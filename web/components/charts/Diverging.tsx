@@ -1,7 +1,7 @@
 "use client";
 import { motion, useReducedMotion } from "motion/react";
 
-/** Batang menyimpang dari garis tengah: di atas rata-rata (aksen) vs di bawah (rose). */
+/** Batang menyimpang dari garis tengah: di atas rata-rata (aksen) vs di bawah (hitam). */
 export function Diverging({ items, format, animKey = "" }: { items: { label: string; sub: string; value: number }[]; format: (v: number) => string; animKey?: string }) {
   const reduce = useReducedMotion();
   const max = Math.max(...items.map((i) => Math.abs(i.value)), 0.01);
@@ -21,7 +21,7 @@ export function Diverging({ items, format, animKey = "" }: { items: { label: str
               <motion.span
                 key={animKey}
                 className="absolute top-1 h-4 rounded-[4px]"
-                style={{ background: up ? "var(--accent)" : "var(--rose)", [up ? "left" : "right"]: "50%" }}
+                style={{ background: up ? "var(--accent)" : "var(--ink)", [up ? "left" : "right"]: "50%" }}
                 initial={reduce ? false : { width: 0 }}
                 animate={{ width: `${w}%` }}
                 transition={{ type: "spring", stiffness: 110, damping: 18, delay: i * 0.04 }}

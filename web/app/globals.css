@@ -16,71 +16,64 @@
   --color-hl-soft: var(--hl-soft);
   --color-good: var(--good);
   --color-bad: var(--bad);
-  --color-rose: var(--rose);
-  --color-on-rose: var(--on-rose);
   --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-fraunces), Georgia, serif;
 }
 
-/* ---------- Tema terang (default: gamagerplis) ---------- */
+/* ---------- Warna gamagerplis: biru, krem, hitam, putih ---------- */
 :root {
   color-scheme: light;
   --card: #fffdf9;
   --ink: #212121;
-  --ink-2: #6b655e;
-  --line: #ebe3d5;
+  --ink-2: #66625c;
+  --line: #ebe4d6;
   --grid: #ece6db;
-  --axis: #c9c1b4;
-  --good: #116b2c;
-  --bad: #b23a3a;
-  /* warna data per platform (divalidasi CVD terhadap kartu #fffdf9), tidak ikut tema */
-  --s-tiktok: #0549ac;
-  --s-instagram: #d0665b;
-  --s-youtube: #2a9d8f;
+  --axis: #c9c2b5;
+  --good: #0549ac;
+  --bad: #212121;
+  /* warna data per platform: hitam, biru, biru muda (jarak warna sudah dicek
+     untuk buta warna; identitas juga dibantu legenda, label, dan tabel) */
+  --s-tiktok: #212121;
+  --s-instagram: #0549ac;
+  --s-youtube: #6e93cf;
 
   --page: #faf6ed;
   --side: #f3ecdf;
   --accent: #0549ac;
   --accent-soft: #e2eaf6;
   --on-accent: #faf6ed;
-  --hl: #95605b;
-  --hl-soft: #f2e4e2;
-  --rose: #b5837f;
-  --on-rose: #212121;
+  --hl: #212121;
+  --hl-soft: #eee6d6;
 }
-[data-theme="rose"] { --page: #f6ecea; --side: #ecdcd9; --accent: #8e4f4a; --accent-soft: #f1e0dd; --hl: #0549ac; --hl-soft: #e2eaf6; --rose: #b5837f; }
-[data-theme="laut"] { --page: #eef4f7; --side: #e0ebf1; --accent: #17608f; --accent-soft: #dcebf5; --hl: #9a5a1c; --hl-soft: #fcecdc; --rose: #9fbfd3; }
-[data-theme="lavender"] { --page: #f3f1fa; --side: #e9e5f6; --accent: #5a45c0; --accent-soft: #e8e4fa; --hl: #9a5a1c; --hl-soft: #fcecdc; --rose: #c3b6ea; }
-[data-theme="mono"] { --page: #f3f3f2; --side: #e8e8e6; --accent: #212121; --accent-soft: #e6e6e4; --hl: #5c5c5c; --hl-soft: #ececea; --rose: #cfcfcd; }
+[data-theme="putih"] { --page: #ffffff; --side: #f6f6f6; --card: #ffffff; --line: #e8e8e8; --grid: #ededed; --axis: #c8c8c8; --hl-soft: #efefef; }
+[data-theme="biru"] { --page: #eef3fb; --side: #e1eaf7; --card: #ffffff; --line: #dbe4f2; --grid: #e4eaf4; --axis: #bccadf; --hl-soft: #e6ebf3; }
+[data-theme="mono"] { --page: #f4f4f3; --side: #ebebea; --card: #ffffff; --line: #e4e4e2; --accent: #212121; --accent-soft: #ebebea; --good: #212121; --hl-soft: #ebebea; }
 
-/* ---------- Mode gelap ---------- */
+/* ---------- Mode gelap (hitam) ---------- */
 :root[data-mode="dark"] {
   color-scheme: dark;
   --card: #262626;
   --ink: #faf6ed;
-  --ink-2: #aaa49b;
+  --ink-2: #a9a49b;
   --line: #363636;
   --grid: #343434;
   --axis: #4d4d4d;
-  --good: #5cc97a;
-  --bad: #ef7b72;
-  --s-tiktok: #4a86e0;
-  --s-instagram: #d9705f;
-  --s-youtube: #26a88f;
+  --good: #78a3ee;
+  --bad: #faf6ed;
+  --s-tiktok: #faf6ed;
+  --s-instagram: #3d7be0;
+  --s-youtube: #9db9e8;
   --page: #1a1a1a;
   --side: #1f1f1f;
-  --on-accent: #161616;
   --accent: #78a3ee;
   --accent-soft: #1d2a42;
-  --hl: #dcaca7;
-  --hl-soft: #3d2c2a;
-  --rose: #a07370;
-  --on-rose: #faf6ed;
+  --on-accent: #161616;
+  --hl: #faf6ed;
+  --hl-soft: #333333;
 }
-:root[data-mode="dark"][data-theme="rose"] { --accent: #dcaca7; --accent-soft: #3d2c2a; --hl: #78a3ee; --hl-soft: #1d2a42; }
-:root[data-mode="dark"][data-theme="laut"] { --accent: #5aaee0; --accent-soft: #15283a; --hl: #f0a868; --hl-soft: #3a2a1c; --rose: #2c4a5e; }
-:root[data-mode="dark"][data-theme="lavender"] { --accent: #a896f2; --accent-soft: #24203a; --hl: #f0a868; --hl-soft: #3a2a1c; --rose: #3e3566; }
-:root[data-mode="dark"][data-theme="mono"] { --accent: #f0f0f0; --accent-soft: #333333; --hl: #b5b5b5; --hl-soft: #2e2e2e; --rose: #3a3a3a; }
+:root[data-mode="dark"][data-theme="putih"] { --page: #141414; --side: #1a1a1a; }
+:root[data-mode="dark"][data-theme="biru"] { --page: #121826; --side: #161d2c; --card: #1d2433; --line: #2b3446; --grid: #2a3242; }
+:root[data-mode="dark"][data-theme="mono"] { --accent: #faf6ed; --accent-soft: #333333; --good: #faf6ed; }
 
 html, body { background: var(--page); color: var(--ink); }
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }

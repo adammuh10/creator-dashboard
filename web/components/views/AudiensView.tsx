@@ -21,7 +21,7 @@ import type { Share } from "@/lib/types";
 
 const shareItems = (s: Share[]) => s.map((x) => ({ label: x.label, value: x.pct, display: pctSmart(x.pct) }));
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0"));
-const GENDER_COLORS = ["var(--accent)", "var(--rose)", "var(--ink-2)"];
+const GENDER_COLORS = ["var(--accent)", "var(--ink)", "color-mix(in oklab, var(--accent) 35%, var(--card))"];
 
 export function AudiensView() {
   const { period, platform } = usePrefs();

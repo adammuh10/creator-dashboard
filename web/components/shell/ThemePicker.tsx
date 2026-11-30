@@ -9,7 +9,7 @@ export function ThemePicker() {
     <div className="space-y-3">
       <div>
         <p className="mb-2 text-[12px] font-semibold text-ink-2">Warna dashboard</p>
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-4 gap-2">
           {THEMES.map((t) => (
             <button
               key={t.id}

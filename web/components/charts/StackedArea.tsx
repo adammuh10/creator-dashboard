@@ -134,9 +134,9 @@ export function StackedArea({
                 <line x1={x(a.i)} x2={x(a.i)} y1={y(totals[a.i]) - 4} y2={y(totals[a.i]) - 16} stroke="var(--ink)" strokeWidth={1} />
                 <circle cx={x(a.i)} cy={y(totals[a.i])} r={3.5} fill="var(--ink)" stroke="var(--card)" strokeWidth={2} />
                 <text
-                  x={Math.min(Math.max(x(a.i), m.l + 60), m.l + iw - 60)}
+                  x={x(a.i) < m.l + 110 ? x(a.i) - 8 : x(a.i) > m.l + iw - 110 ? x(a.i) + 8 : x(a.i)}
                   y={y(totals[a.i]) - 21}
-                  textAnchor="middle"
+                  textAnchor={x(a.i) < m.l + 110 ? "start" : x(a.i) > m.l + iw - 110 ? "end" : "middle"}
                   className="fill-ink text-[11px] font-semibold"
                   style={{ paintOrder: "stroke", stroke: "var(--card)", strokeWidth: 4 }}
                 >

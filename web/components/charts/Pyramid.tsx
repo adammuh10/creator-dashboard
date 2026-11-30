@@ -10,7 +10,7 @@ export function Pyramid({ rows, animKey = "" }: { rows: { label: string; f: numb
     <div>
       <div className="mb-2 flex justify-between text-[12px]">
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-accent" />Perempuan</span>
-        <span className="flex items-center gap-1.5">Laki-laki<span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: "var(--rose)" }} /></span>
+        <span className="flex items-center gap-1.5">Laki-laki<span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: "var(--ink)" }} /></span>
       </div>
       <ul className="space-y-1.5">
         {rows.map((r, i) => (
@@ -21,7 +21,7 @@ export function Pyramid({ rows, animKey = "" }: { rows: { label: string; f: numb
             </span>
             <span className="text-center text-[11.5px] text-ink-2">{r.label}</span>
             <span className="relative flex h-5">
-              <motion.span key={animKey} className="h-full rounded-[4px]" style={{ background: "var(--rose)" }} initial={reduce ? false : { width: 0 }} animate={{ width: `${(r.m / max) * 78}%` }} transition={{ type: "spring", stiffness: 110, damping: 18, delay: i * 0.05 }} />
+              <motion.span key={animKey} className="h-full rounded-[4px]" style={{ background: "var(--ink)" }} initial={reduce ? false : { width: 0 }} animate={{ width: `${(r.m / max) * 78}%` }} transition={{ type: "spring", stiffness: 110, damping: 18, delay: i * 0.05 }} />
               <span className="tnum absolute right-0 top-0.5 text-[11px] font-semibold">{pctSmart(r.m)}</span>
             </span>
           </li>

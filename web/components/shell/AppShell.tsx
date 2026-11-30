@@ -50,7 +50,7 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
         ))}
       </nav>
       <div className="mt-4 flex items-center gap-2 rounded-2xl border border-line bg-card p-2.5">
-        <span className="grid h-9 w-9 place-items-center rounded-full bg-rose text-[13px] font-bold text-on-rose">S</span>
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-[13px] font-bold text-on-accent">S</span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-semibold">Sarita</p>
           <p className="text-[11px] text-ink-2">Mode demo</p>

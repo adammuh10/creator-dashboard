@@ -6,7 +6,7 @@ export function Segera({ title, items }: { title: string; items: string[] }) {
     <>
       <h1 className="mb-4 text-[22px] font-bold sm:text-[26px]">{title}</h1>
       <Card className="max-w-xl">
-        <p className="text-[12px] font-semibold uppercase tracking-wide text-hl">Tahap berikutnya</p>
+        <p className="text-[12px] font-semibold uppercase tracking-wide text-accent">Tahap berikutnya</p>
         <p className="mt-1 text-[14px]">Menu ini sedang dibangun. Isinya mengikuti wireframe:</p>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-[13.5px] text-ink-2">
           {items.map((i) => (

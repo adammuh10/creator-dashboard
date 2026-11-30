@@ -148,7 +148,7 @@ export function RingkasanView() {
         <motion.section
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-3xl bg-rose p-5 text-on-rose sm:p-6 lg:col-span-8"
+          className="relative overflow-hidden rounded-3xl bg-accent p-5 text-on-accent sm:p-6 lg:col-span-8"
         >
           <motion.span
             aria-hidden
@@ -169,7 +169,7 @@ export function RingkasanView() {
               { l: "Followers baru", v: week.cur.netFollowers, f: (n: number) => `+${compact(n)}` },
               { l: "Engagement", v: week.er, f: (n: number) => pct(n) },
             ].map((s) => (
-              <div key={s.l} className="rounded-2xl bg-page/85 px-3 py-2.5 text-ink">
+              <div key={s.l} className="rounded-2xl bg-page px-3 py-2.5 text-ink">
                 <p className="text-[11.5px] text-ink-2">{s.l}</p>
                 <CountUp value={s.v} format={s.f} className="block text-[18px] font-bold sm:text-[22px]" />
                 {s.d !== undefined && <Delta value={s.d} label="vs minggu lalu" />}
@@ -194,7 +194,7 @@ export function RingkasanView() {
             animKey={k}
             goals={[
               { label: "Views", value: goals.views.value, target: goals.views.target, display: `${compact(goals.views.value)} / ${compact(goals.views.target)}`, color: "var(--accent)" },
-              { label: "Followers baru", value: goals.followers.value, target: goals.followers.target, display: `${num(goals.followers.value)} / ${num(goals.followers.target)}`, color: "var(--rose)" },
+              { label: "Followers baru", value: goals.followers.value, target: goals.followers.target, display: `${num(goals.followers.value)} / ${num(goals.followers.target)}`, color: "color-mix(in oklab, var(--accent) 40%, var(--card))" },
               { label: "Postingan", value: goals.posts.value, target: goals.posts.target, display: `${goals.posts.value} / ${goals.posts.target} post`, color: "var(--ink)" },
             ]}
           />
@@ -360,7 +360,7 @@ export function RingkasanView() {
             items={D.vs.map((v) => ({ label: v.post.title, sub: `${PLATFORM_LABEL[v.post.platform]} · ${shortDate(dateOf(v.post.day))}`, value: v.ratio }))}
           />
           <Insight>
-            <b>{D.above} dari 10</b> postingan terakhir di atas rata-rata. Biru = lebih tinggi, rose = lebih rendah.
+            <b>{D.above} dari 10</b> postingan terakhir di atas rata-rata. Biru = lebih tinggi, hitam = lebih rendah.
           </Insight>
         </Card>
       </div>
@@ -414,7 +414,7 @@ export function RingkasanView() {
             format={(n) => `${Math.round(n)}%`}
             series={[
               { key: "s", label: `≤ 30 dtk (${D.ret.nShort})`, color: "var(--accent)", values: D.ret.short },
-              { key: "l", label: `> 60 dtk (${D.ret.nLong})`, color: "var(--rose)", values: D.ret.long },
+              { key: "l", label: `> 60 dtk (${D.ret.nLong})`, color: "var(--ink)", values: D.ret.long },
             ]}
           />
           <Insight>

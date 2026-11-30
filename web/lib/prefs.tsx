@@ -3,15 +3,14 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { Period, PlatformFilter } from "./types";
 
-export type ThemeName = "gamagerplis" | "rose" | "laut" | "lavender" | "mono";
+export type ThemeName = "gamagerplis" | "putih" | "biru" | "mono";
 export type ModePref = "sistem" | "light" | "dark";
 
 export const THEMES: { id: ThemeName; label: string; swatch: [string, string, string] }[] = [
-  { id: "gamagerplis", label: "gamagerplis", swatch: ["#faf6ed", "#0549ac", "#b5837f"] },
-  { id: "rose", label: "Rose", swatch: ["#f6ecea", "#8e4f4a", "#0549ac"] },
-  { id: "laut", label: "Laut", swatch: ["#eef4f7", "#17608f", "#9a5a1c"] },
-  { id: "lavender", label: "Lavender", swatch: ["#f3f1fa", "#5a45c0", "#9a5a1c"] },
-  { id: "mono", label: "Mono", swatch: ["#f3f3f2", "#212121", "#5c5c5c"] },
+  { id: "gamagerplis", label: "Krem", swatch: ["#faf6ed", "#0549ac", "#212121"] },
+  { id: "putih", label: "Putih", swatch: ["#ffffff", "#0549ac", "#212121"] },
+  { id: "biru", label: "Biru", swatch: ["#eef3fb", "#0549ac", "#212121"] },
+  { id: "mono", label: "Hitam putih", swatch: ["#f4f4f3", "#212121", "#ffffff"] },
 ];
 
 interface Prefs {

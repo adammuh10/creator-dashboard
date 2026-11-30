@@ -18,7 +18,7 @@ export const viewport: Viewport = {
 };
 
 // Pasang tema sebelum halaman tampil, supaya tidak berkedip.
-const themeScript = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("cd-theme");if(["gamagerplis","rose","laut","lavender","mono"].indexOf(t)<0)t="gamagerplis";var m=localStorage.getItem("cd-mode")||"sistem";if(m==="sistem")m=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.setAttribute("data-theme",t);d.setAttribute("data-mode",m)}catch(e){}})()`;
+const themeScript = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("cd-theme");if(["gamagerplis","putih","biru","mono"].indexOf(t)<0)t="gamagerplis";var m=localStorage.getItem("cd-mode")||"sistem";if(m==="sistem")m=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.setAttribute("data-theme",t);d.setAttribute("data-mode",m)}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
