@@ -16,6 +16,14 @@ export const pct = (x: number, digits = 1) =>
 /** Persen tanpa desimal, kecuali di bawah 1% (supaya tidak tampil "0%"). */
 export const pctSmart = (x: number) => pct(x, x > 0 && x < 0.01 ? 1 : 0);
 
+/** Angka bulat "enak" di atas v, untuk batas sumbu. */
+export function niceCeil(v: number) {
+  if (v <= 0) return 1;
+  const p = 10 ** Math.floor(Math.log10(v));
+  const steps = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+  return (steps.find((s) => v / p <= s) ?? 10) * p;
+}
+
 export const rupiah = (n: number) => `Rp${nf.format(Math.round(n))}`;
 
 export function duration(sec: number) {

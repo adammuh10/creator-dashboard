@@ -26,7 +26,7 @@ export function ChartCard({
         title={title}
         sub={sub}
         right={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {right}
             {table && (
               <Segmented

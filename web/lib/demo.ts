@@ -307,4 +307,4 @@ export const STORIES: Story[] = makeStories();
 export const LIVES: Live[] = makeLives();
 export const AUDIENCE: Record<Platform, Audience> = makeAudience(DAILY);
 export const YT_REVENUE: YtRevenue = { revenue: 1_240_000, rpm: 9_800, cpm: 21_500, premium: 86_000 };
-export const PROFILE = { name: "Sarita", niche: "Beauty & haircare", weeklyTarget: 6 };
+export const PROFILE = { name: "Sarita", niche: "Beauty & haircare", weeklyTarget: 6, monthlyViews: 420_000, monthlyFollowers: 2_600, monthlyPosts: 24 };

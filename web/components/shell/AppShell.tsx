@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PrefsProvider } from "@/lib/prefs";
+import { Logo } from "../ui/Brand";
 import { Icon } from "../ui/Icon";
 import { NAV } from "./nav";
 import { ThemeButton, ThemePicker } from "./ThemePicker";
@@ -19,9 +20,8 @@ const MOBILE_TABS = [
 function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-side px-3 py-5 lg:flex">
-      <Link href="/ringkasan" className="mb-6 flex items-center gap-2 px-2">
-        <span className="grid h-8 w-8 place-items-center rounded-xl bg-accent text-[13px] font-bold text-on-accent">CD</span>
-        <span className="text-[14px] font-bold">Creator Dashboard</span>
+      <Link href="/ringkasan" className="mb-6 px-2">
+        <Logo />
       </Link>
       <nav className="flex-1 space-y-5 overflow-y-auto" aria-label="Menu utama">
         {NAV.map((g) => (
@@ -50,7 +50,7 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
         ))}
       </nav>
       <div className="mt-4 flex items-center gap-2 rounded-2xl border border-line bg-card p-2.5">
-        <span className="grid h-9 w-9 place-items-center rounded-full bg-hl-soft text-[13px] font-bold text-hl">S</span>
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-rose text-[13px] font-bold text-on-rose">S</span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-semibold">Sarita</p>
           <p className="text-[11px] text-ink-2">Mode demo</p>
@@ -146,9 +146,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Sidebar path={path} onTheme={() => setThemeOpen(true)} />
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-page/90 px-4 py-2.5 backdrop-blur lg:hidden">
-            <Link href="/ringkasan" className="flex items-center gap-2">
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-accent text-[11px] font-bold text-on-accent">CD</span>
-              <span className="text-[14px] font-bold">Creator Dashboard</span>
+            <Link href="/ringkasan">
+              <Logo compact />
             </Link>
             <ThemeButton onClick={() => setThemeOpen(true)} />
           </header>

@@ -3,6 +3,8 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { BarList } from "../charts/BarList";
+import { Bubble } from "../charts/Bubble";
+import { Insight } from "../ui/Insight";
 import { ChartCard } from "../charts/ChartCard";
 import { LineChart } from "../charts/LineChart";
 import { SplitBar } from "../charts/SplitBar";
@@ -12,8 +14,8 @@ import { Icon } from "../ui/Icon";
 import { Filters, PageHeader } from "./PageHeader";
 import { engagement, postsIn, sum } from "@/lib/data";
 import { LIVES, STORIES, YT_REVENUE, dateOf } from "@/lib/demo";
-import { compact, duration, num, pct, rupiah, shortDate } from "@/lib/format";
-import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
+import { compact, duration, niceCeil, num, pct, rupiah, shortDate } from "@/lib/format";
+import { PLATFORMS, PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
 import type { Post } from "@/lib/types";
 
@@ -189,15 +191,71 @@ export function PostinganView() {
         ))}
       </div>
 
+      <Card className="mt-3">
+        <CardHead title="Views vs engagement" sub="Tiap gelembung satu postingan, besar = simpan + bagikan" />
+        <ul className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-2">
+          {PLATFORMS.filter((p) => platform === "all" || p === platform).map((p) => (
+            <li key={p} className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full" style={{ background: PLATFORM_COLOR[p] }} />
+              {PLATFORM_LABEL[p]}
+            </li>
+          ))}
+        </ul>
+        <Bubble
+          animKey={k}
+          height={280}
+          xMax={niceCeil(Math.max(...posts.map((p) => p.views), 1) * 1.05)}
+          yMax={niceCeil(Math.max(0.16, ...posts.map(engagement)) * 1.05)}
+          xLabel="Views"
+          yLabel="Engagement rate"
+          xFormat={compact}
+          yFormat={(v) => pct(v, 0)}
+          refY={{ v: avg(posts, engagement), label: `rata-rata ER ${pct(avg(posts, engagement))}` }}
+          points={posts.map((p) => ({
+            id: p.id,
+            x: p.views,
+            y: engagement(p),
+            size: p.saves + p.shares,
+            color: PLATFORM_COLOR[p.platform],
+            title: p.title,
+            lines: [`${PLATFORM_LABEL[p.platform]} · ${p.format}`, `${compact(p.views)} views · ER ${pct(engagement(p))}`, `${compact(p.saves)} simpan · ${compact(p.shares)} bagikan`],
+          }))}
+        />
+        <Insight>
+          {(() => {
+            const avgV = avg(posts, (p) => p.views);
+            const gems = posts.filter((p) => engagement(p) > avg(posts, engagement) * 1.15 && p.views < avgV).sort((a, b) => engagement(b) - engagement(a));
+            return gems.length ? (
+              <>
+                <b>{gems.length} postingan</b> ER-nya tinggi tapi views masih di bawah rata-rata, misalnya “{gems[0].title}”. Topik seperti ini layak diunggah ulang di jam terbaik.
+              </>
+            ) : (
+              <>Postingan dengan views tinggi juga punya engagement tinggi. Pertahankan formatnya.</>
+            );
+          })()}
+        </Insight>
+      </Card>
+
       <div className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         <ChartCard title={`Rata-rata views per ${byFormat ? "format" : "topik"}`} table={{ columns: [byFormat ? "Format" : "Topik", "Rata-rata views"], rows: formats.map((f) => [f.label, num(f.value)]) }}>
           <BarList animKey={k} items={formats} />
+          {formats.length > 1 && (
+            <Insight>
+              <b>{formats[0].label.replace(/ \(\d+\)/, "")}</b> rata-rata {(formats[0].value / Math.max(1, formats.at(-1)!.value)).toFixed(1).replace(".", ",")}× {formats.at(-1)!.label.replace(/ \(\d+\)/, "")}.
+            </Insight>
+          )}
         </ChartCard>
         <ChartCard title="Durasi video" sub="Rata-rata views per panjang video" table={{ columns: ["Durasi", "Rata-rata views"], rows: durs.map((f) => [f.label, f.display]) }}>
           <BarList animKey={k} items={durs} />
+          <Insight>Arahkan ke batang untuk melihat berapa persen yang ditonton sampai habis.</Insight>
         </ChartCard>
         <ChartCard title="Sumber penonton" sub="Ditimbang dari views" table={{ columns: ["Sumber", "Porsi"], rows: sources.map((s) => [s.label, s.display]) }}>
           <BarList animKey={k} items={sources} />
+          {sources[0] && (
+            <Insight>
+              <b>{sources[0].label}</b> membawa {sources[0].display} penonton. {sources.find((s) => s.label.includes("Pencarian")) ? `Pencarian ${sources.find((s) => s.label.includes("Pencarian"))!.display}: pakai kata kunci di caption dan teks layar.` : ""}
+            </Insight>
+          )}
         </ChartCard>
       </div>
 

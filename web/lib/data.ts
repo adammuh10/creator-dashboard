@@ -1,5 +1,5 @@
-import { AUDIENCE, DAILY, DAYS, POSTS, dateOf } from "./demo";
-import { shortDate } from "./format";
+import { AUDIENCE, DAILY, DAYS, LIVES, POSTS, PROFILE, dateOf, weekday } from "./demo";
+import { HARI_PANJANG, shortDate } from "./format";
 import { PLATFORMS } from "./platforms";
 import type { Audience, Daily, Period, Platform, PlatformFilter, Post, Share } from "./types";
 
@@ -124,4 +124,135 @@ export function consistency(f: PlatformFilter, weeks: number, target: number) {
   }
   const hit = out.filter((w) => w.posts >= target).length;
   return { weeks: out, hit, rate: hit / weeks };
+}
+
+/* ---------- Tambahan untuk dashboard lengkap ---------- */
+
+export function funnel(period: Period, f: PlatformFilter) {
+  const t = totals(period, f);
+  return [
+    { label: "Views", value: t.views, hint: "konten ditonton" },
+    { label: "Interaksi", value: t.interactions, hint: "suka, komentar, bagikan, simpan" },
+    { label: "Kunjungan profil", value: t.profileVisits, hint: "penasaran siapa kamu" },
+    { label: "Follow", value: t.follows, hint: "jadi followers" },
+  ];
+}
+
+const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+export function calendarDays(f: PlatformFilter) {
+  const ps = platformsOf(f);
+  return Array.from({ length: DAYS }, (_, day) => {
+    const posts = POSTS.filter((p) => p.day === day && ps.includes(p.platform));
+    const d = dateOf(day);
+    return { label: shortDate(d), weekday: weekday(day), month: BULAN[d.getUTCMonth()], posts: posts.length, views: sum(posts, (p) => p.views) };
+  });
+}
+
+export function avgViewsByPlatform() {
+  const m = {} as Record<Platform, number>;
+  for (const p of PLATFORMS) {
+    const ps = POSTS.filter((x) => x.platform === p);
+    m[p] = sum(ps, (x) => x.views) / Math.max(1, ps.length);
+  }
+  return m;
+}
+
+/** n postingan terakhir dibanding rata-rata platformnya sendiri. */
+export function vsAverage(f: PlatformFilter, n = 10) {
+  const avg = avgViewsByPlatform();
+  const ps = POSTS.filter((p) => platformsOf(f).includes(p.platform)).slice(-n).reverse();
+  return ps.map((p) => ({ post: p, ratio: p.views / avg[p.platform] - 1 }));
+}
+
+export function platformShare(period: Period) {
+  const rows = (key: keyof Daily) =>
+    PLATFORMS.map((p) => ({ platform: p, v: sum(dailyIn(period, p), (d) => d[key] as number) }));
+  const norm = (arr: { platform: Platform; v: number }[]) => {
+    const t = sum(arr, (x) => x.v) || 1;
+    return arr.map((x) => ({ platform: x.platform, pct: x.v / t }));
+  };
+  return [
+    { label: "Views", parts: norm(rows("views")) },
+    { label: "Interaksi", parts: norm(rows("interactions")) },
+    { label: "Follow baru", parts: norm(rows("follows")) },
+  ];
+}
+
+/** Bulan berjalan (1–26 Nov) dibanding target bulanan. */
+export function monthGoals(f: PlatformFilter) {
+  const ps = platformsOf(f);
+  const dayOfMonth = dateOf(DAYS - 1).getUTCDate();
+  const start = DAYS - dayOfMonth;
+  const d = DAILY.filter((x) => x.day >= start && ps.includes(x.platform));
+  const share = f === "all" ? 1 : 1 / 2.2;
+  const daysInMonth = 30;
+  return {
+    dayOfMonth,
+    daysInMonth,
+    views: { value: sum(d, (x) => x.views), target: PROFILE.monthlyViews * share },
+    followers: { value: sum(d, (x) => x.follows - x.unfollows), target: PROFILE.monthlyFollowers * share },
+    posts: { value: POSTS.filter((p) => p.day >= start && ps.includes(p.platform)).length, target: Math.round(PROFILE.monthlyPosts * share) },
+  };
+}
+
+/** Puncak views harian beserta postingan penyebabnya (untuk anotasi grafik). */
+export function peaks(period: Period, f: PlatformFilter, k = 2) {
+  const { start } = range(period);
+  const { series } = seriesByDay(period, f);
+  const tot = series[0].values.map((_, i) => series.reduce((a, s) => a + s.values[i], 0));
+  const idx = tot.map((v, i) => ({ v, i })).sort((a, b) => b.v - a.v);
+  const chosen: number[] = [];
+  for (const c of idx) {
+    if (chosen.length >= k) break;
+    if (chosen.every((x) => Math.abs(x - c.i) > Math.max(3, tot.length / 8))) chosen.push(c.i);
+  }
+  return chosen.map((i) => {
+    const day = start + i;
+    const cause = POSTS.filter((p) => platformsOf(f).includes(p.platform) && p.day <= day && p.day >= day - 2).sort((a, b) => b.views - a.views)[0];
+    return { i, text: cause ? `“${cause.title}”` : "Puncak" };
+  });
+}
+
+export function milestones(f: PlatformFilter) {
+  const ps = platformsOf(f);
+  const out: { day: number; title: string; sub: string }[] = [];
+  for (const p of ps) {
+    const d = DAILY.filter((x) => x.platform === p);
+    const startK = Math.floor(d[0].followers / 1000);
+    const endK = Math.floor(d.at(-1)!.followers / 1000);
+    for (let k = startK + 1; k <= endK; k++) {
+      const hit = d.find((x) => x.followers >= k * 1000);
+      if (hit && k % (p === "youtube" ? 1 : 2) === 0) out.push({ day: hit.day, title: `${k} rb followers ${p === "tiktok" ? "TikTok" : p === "instagram" ? "Instagram" : "YouTube"}`, sub: "Tembus angka bulat" });
+    }
+  }
+  const best = POSTS.filter((p) => ps.includes(p.platform)).sort((a, b) => b.views - a.views)[0];
+  if (best) out.push({ day: best.day, title: `Rekor views: ${best.title}`, sub: `${new Intl.NumberFormat("id-ID").format(best.views)} views` });
+  if (ps.includes("tiktok")) {
+    const lv = [...LIVES].sort((a, b) => b.peak - a.peak)[0];
+    out.push({ day: lv.day, title: `LIVE terbesar: ${lv.title.replace("Live: ", "")}`, sub: `${lv.peak} penonton di puncak` });
+  }
+  const bestDay = [...Array(DAYS).keys()]
+    .map((day) => ({ day, v: sum(DAILY.filter((x) => x.day === day && ps.includes(x.platform)), (x) => x.views) }))
+    .sort((a, b) => b.v - a.v)[0];
+  out.push({ day: bestDay.day, title: `Hari terbaik: ${HARI_PANJANG[weekday(bestDay.day)]}, ${shortDate(dateOf(bestDay.day))}`, sub: `${new Intl.NumberFormat("id-ID").format(bestDay.v)} views dalam sehari` });
+  return out.sort((a, b) => b.day - a.day).slice(0, 6);
+}
+
+/** Rata-rata kurva retensi video pendek vs panjang. */
+export function retentionCompare(f: PlatformFilter) {
+  const vids = POSTS.filter((p) => platformsOf(f).includes(p.platform) && p.retention && p.format !== "Video panjang");
+  const mean = (ps: Post[]) => Array.from({ length: 21 }, (_, i) => (sum(ps, (p) => p.retention![i]) / Math.max(1, ps.length)) * 100);
+  const short = vids.filter((p) => p.durationSec! <= 30);
+  const long = vids.filter((p) => p.durationSec! > 60);
+  return { short: mean(short), long: mean(long), nShort: short.length, nLong: long.length };
+}
+
+/** Piramida umur × gender (perkiraan dari porsi umur dan gender). */
+export function ageGender(a: Audience) {
+  const f = a.gender.find((g) => g.label === "Perempuan")?.pct ?? 0.5;
+  const tilt = [0.06, 0.04, 0, -0.04, -0.07, -0.09];
+  return a.age.map((g, i) => {
+    const fs = Math.min(0.97, Math.max(0.05, f + (tilt[i] ?? 0)));
+    return { label: g.label, f: g.pct * fs, m: g.pct * (1 - fs) };
+  });
 }
