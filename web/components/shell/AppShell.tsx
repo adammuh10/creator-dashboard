@@ -138,7 +138,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "";
   const [themeOpen, setThemeOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  useEffect(() => setMenuOpen(false), [path]);
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [path]);
 
   return (
     <PrefsProvider>

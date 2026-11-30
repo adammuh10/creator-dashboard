@@ -56,7 +56,7 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
 
   const setTheme = useCallback((t: ThemeName) => {
     setThemeState(t);
-    document.documentElement.setAttribute("data-theme", t);
+    document.documentElement.setAttribute("data-palette", t);
     try { localStorage.setItem("cd-theme", t); } catch {}
   }, []);
 

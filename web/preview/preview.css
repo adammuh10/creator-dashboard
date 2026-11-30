@@ -1,0 +1,9 @@
+@import "../app/globals.css";
+@source "../components";
+@source "../lib";
+@source "./";
+
+:root {
+  --font-inter: "Inter";
+  --font-fraunces: "Fraunces";
+}
