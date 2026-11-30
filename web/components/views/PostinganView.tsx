@@ -96,7 +96,7 @@ function PostDetail({ p, onClose }: { p: Post; onClose: () => void }) {
         </div>
         <dl className="grid grid-cols-2 gap-2">
           {metrics.map(([l, v], i) => (
-            <motion.div key={l} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.025 }} className="rounded-xl bg-page/60 p-2.5">
+            <motion.div key={l} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.025 }} className="rounded-xl bg-hl-soft p-2.5">
               <dt className="text-[11.5px] text-ink-2">{l}</dt>
               <dd className="tnum text-[16px] font-bold">{v}</dd>
             </motion.div>
@@ -121,8 +121,8 @@ function PostDetail({ p, onClose }: { p: Post; onClose: () => void }) {
           <h3 className="mb-2 text-[14px] font-semibold">Dari mana penontonnya</h3>
           <SplitBar
             parts={[
-              { label: "Followers", pct: p.followersShare, color: "var(--accent)" },
-              { label: "Bukan followers", pct: 1 - p.followersShare, color: "var(--hl)" },
+              { label: "Followers", pct: p.followersShare, color: "var(--d-blue)" },
+              { label: "Bukan followers", pct: 1 - p.followersShare, color: "var(--d-ink)" },
             ]}
           />
           <div className="mt-4">
@@ -280,7 +280,7 @@ export function PostinganView() {
             </thead>
             <tbody>
               {sorted.map((p) => (
-                <tr key={p.id} onClick={() => setOpen(p)} className="cursor-pointer border-b border-line/70 bg-card odd:bg-[color-mix(in_oklab,var(--page)_45%,var(--card))] hover:bg-accent-soft">
+                <tr key={p.id} onClick={() => setOpen(p)} className="cursor-pointer border-b border-line/70 bg-card odd:bg-[linear-gradient(var(--hl-soft),var(--hl-soft))] hover:bg-accent-soft">
                   <td className="sticky left-0 max-w-[260px] bg-inherit px-4 py-2 sm:px-5">
                     <div className="flex items-center gap-2">
                       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: PLATFORM_COLOR[p.platform] }} title={PLATFORM_LABEL[p.platform]} />
@@ -318,7 +318,7 @@ export function PostinganView() {
               </thead>
               <tbody>
                 {[...STORIES].reverse().map((s) => (
-                  <tr key={s.id} className="border-b border-line/70 odd:bg-page/30">
+                  <tr key={s.id} className="border-b border-line/70 odd:bg-hl-soft">
                     <td className="px-2 py-2 pl-4 sm:pl-5">
                       <span className="font-medium">{s.title}</span> <span className="text-[11px] text-ink-2">{shortDate(dateOf(s.day))}</span>
                     </td>
@@ -374,7 +374,7 @@ export function PostinganView() {
               ["CPM", YT_REVENUE.cpm],
               ["YouTube Premium", YT_REVENUE.premium],
             ] as [string, number][]).map(([l, v]) => (
-              <div key={l} className="rounded-xl bg-page/60 p-3">
+              <div key={l} className="rounded-xl bg-hl-soft p-3">
                 <p className="text-[12px] text-ink-2">{l}</p>
                 <CountUp value={v} format={rupiah} className="text-[18px] font-bold" />
               </div>

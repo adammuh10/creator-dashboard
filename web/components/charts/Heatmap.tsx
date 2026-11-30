@@ -23,7 +23,7 @@ export function Heatmap({
   const reduce = useReducedMotion();
   const max = Math.max(...values.flat(), 1);
   const [hover, setHover] = useState<{ r: number; c: number } | null>(null);
-  const bg = (v: number) => `color-mix(in oklab, var(--accent) ${Math.round(6 + (v / max) * 94)}%, var(--card))`;
+  const bg = (v: number) => `color-mix(in oklab, var(--seq) ${Math.round(6 + (v / max) * 94)}%, var(--card))`;
   return (
     <div>
       <div className="grid gap-[3px]" style={{ gridTemplateColumns: `34px repeat(${cols.length}, minmax(0,1fr))` }} role="img" aria-label="Peta panas">
@@ -58,7 +58,7 @@ export function Heatmap({
         <span className="min-h-[1.2em]">{hover ? caption(rows[hover.r], cols[hover.c], format(values[hover.r][hover.c])) : "Arahkan ke kotak untuk melihat angkanya"}</span>
         <span className="flex shrink-0 items-center gap-1.5">
           sedikit
-          <span className="h-2 w-14 rounded-full" style={{ background: "linear-gradient(90deg, color-mix(in oklab, var(--accent) 6%, var(--card)), var(--accent))" }} />
+          <span className="h-2 w-14 rounded-full" style={{ background: "linear-gradient(90deg, color-mix(in oklab, var(--seq) 6%, var(--card)), var(--seq))" }} />
           banyak
         </span>
       </div>

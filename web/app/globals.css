@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where([data-mode=dark], [data-mode=dark] *));
+@custom-variant dark (&:where([data-palette=hitam], [data-palette=hitam] *));
 
 @theme inline {
   --color-page: var(--page);
@@ -14,70 +14,82 @@
   --color-on-accent: var(--on-accent);
   --color-hl: var(--hl);
   --color-hl-soft: var(--hl-soft);
+  --color-hero: var(--hero);
+  --color-on-hero: var(--on-hero);
+  --color-on-page: var(--on-page);
+  --color-on-page-2: var(--on-page-2);
+  --color-on-side: var(--on-side);
+  --color-side-on: var(--side-on);
   --color-good: var(--good);
   --color-bad: var(--bad);
   --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-fraunces), Georgia, serif;
 }
 
-/* ---------- Warna gamagerplis: biru, krem, hitam, putih ---------- */
-:root {
+/* ---------- Warna gamagerplis: HANYA #0549AC, #FAF6ED, #212121, #FFFFFF ----------
+   Variasi cuma boleh berupa transparansi dari kode yang sama. */
+:root,
+[data-palette="krem"] {
   color-scheme: light;
-  --card: #fffdf9;
+  --page: #faf6ed;
+  --on-page: #212121;
+  --on-page-2: rgba(33, 33, 33, 0.68);
+  --side: #faf6ed;
+  --on-side: #212121;
+  --side-on: rgba(5, 73, 172, 0.1);
+  --card: #ffffff;
   --ink: #212121;
-  --ink-2: #66625c;
-  --line: #ebe4d6;
-  --grid: #ece6db;
-  --axis: #c9c2b5;
+  --ink-2: rgba(33, 33, 33, 0.66);
+  --line: rgba(33, 33, 33, 0.12);
+  --grid: rgba(33, 33, 33, 0.08);
+  --axis: rgba(33, 33, 33, 0.32);
+  --accent: #0549ac;
+  --on-accent: #faf6ed;
+  --accent-soft: rgba(5, 73, 172, 0.08);
+  --hero: #0549ac;
+  --on-hero: #faf6ed;
+  --hl: #212121;
+  --hl-soft: rgba(33, 33, 33, 0.06);
   --good: #0549ac;
   --bad: #212121;
-  /* warna data per platform: hitam, biru, biru muda (jarak warna sudah dicek
-     untuk buta warna; identitas juga dibantu legenda, label, dan tabel) */
-  --s-tiktok: #212121;
-  --s-instagram: #0549ac;
-  --s-youtube: #6e93cf;
-
-  --page: #faf6ed;
-  --side: #f3ecdf;
-  --accent: #0549ac;
-  --accent-soft: #e2eaf6;
-  --on-accent: #faf6ed;
-  --hl: #212121;
-  --hl-soft: #eee6d6;
+  --seq: #0549ac;
+  --d-blue: #0549ac;
+  --d-ink: #212121;
+  --d-soft: rgba(5, 73, 172, 0.38);
+  --btn: var(--accent);
+  --on-btn: var(--on-accent);
+  --s-tiktok: var(--d-ink);
+  --s-instagram: var(--d-blue);
+  --s-youtube: var(--d-soft);
 }
-[data-palette="putih"] { --page: #ffffff; --side: #f6f6f6; --card: #ffffff; --line: #e8e8e8; --grid: #ededed; --axis: #c8c8c8; --hl-soft: #efefef; }
-[data-palette="biru"] { --page: #eef3fb; --side: #e1eaf7; --card: #ffffff; --line: #dbe4f2; --grid: #e4eaf4; --axis: #bccadf; --hl-soft: #e6ebf3; }
-[data-palette="mono"] { --page: #f4f4f3; --side: #ebebea; --card: #ffffff; --line: #e4e4e2; --accent: #212121; --accent-soft: #ebebea; --good: #212121; --hl-soft: #ebebea; }
-
-/* ---------- Mode gelap (hitam) ---------- */
-:root[data-mode="dark"] {
+[data-palette="putih"] { --page: #ffffff; --side: #ffffff; --card: #faf6ed; }
+[data-palette="biru"] {
+  --page: #0549ac; --on-page: #faf6ed; --on-page-2: rgba(250, 246, 237, 0.78);
+  --side: #0549ac; --on-side: #faf6ed; --side-on: rgba(250, 246, 237, 0.16);
+  --card: #faf6ed; --hero: #212121; --on-hero: #faf6ed;
+  --btn: #212121; --on-btn: #faf6ed;
+}
+[data-palette="hitam"] {
   color-scheme: dark;
-  --card: #262626;
-  --ink: #faf6ed;
-  --ink-2: #a9a49b;
-  --line: #363636;
-  --grid: #343434;
-  --axis: #4d4d4d;
-  --good: #78a3ee;
-  --bad: #faf6ed;
-  --s-tiktok: #faf6ed;
-  --s-instagram: #3d7be0;
-  --s-youtube: #9db9e8;
-  --page: #1a1a1a;
-  --side: #1f1f1f;
-  --accent: #78a3ee;
-  --accent-soft: #1d2a42;
-  --on-accent: #161616;
-  --hl: #faf6ed;
-  --hl-soft: #333333;
+  --page: #212121; --on-page: #faf6ed; --on-page-2: rgba(250, 246, 237, 0.7);
+  --side: #212121; --on-side: #faf6ed; --side-on: rgba(250, 246, 237, 0.1);
+  --card: #212121; --ink: #faf6ed; --ink-2: rgba(250, 246, 237, 0.68);
+  --line: rgba(250, 246, 237, 0.16); --grid: rgba(250, 246, 237, 0.1); --axis: rgba(250, 246, 237, 0.36);
+  --accent: #faf6ed; --on-accent: #212121; --accent-soft: rgba(250, 246, 237, 0.08);
+  --hero: #0549ac; --on-hero: #faf6ed;
+  --hl: #faf6ed; --hl-soft: rgba(250, 246, 237, 0.08);
+  --good: #faf6ed; --bad: #faf6ed; --seq: #faf6ed;
+  --d-ink: #faf6ed; --d-soft: rgba(250, 246, 237, 0.4);
 }
-:root[data-mode="dark"][data-palette="putih"] { --page: #141414; --side: #1a1a1a; }
-:root[data-mode="dark"][data-palette="biru"] { --page: #121826; --side: #161d2c; --card: #1d2433; --line: #2b3446; --grid: #2a3242; }
-:root[data-mode="dark"][data-palette="mono"] { --accent: #faf6ed; --accent-soft: #333333; --good: #faf6ed; }
 
-html, body { background: var(--page); color: var(--ink); }
+@layer base {
+  .bg-card { color: var(--ink); }
+}
+
+html, body { background: var(--page); color: var(--on-page); }
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 .tnum { font-variant-numeric: tabular-nums; }
+table { color: inherit; font-size: inherit; }
 * { -webkit-tap-highlight-color: transparent; }
 ::selection { background: var(--accent-soft); }
 .scroll-x { overflow-x: auto; scrollbar-width: thin; }
@@ -85,3 +97,10 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 .font-display { font-family: var(--font-display); font-variation-settings: "SOFT" 100, "WONK" 0; letter-spacing: -0.01em; }
+
+@media print {
+  body * { visibility: hidden !important; }
+  .print-area, .print-area * { visibility: visible !important; }
+  .print-area { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; }
+  @page { size: A4; margin: 14mm; }
+}

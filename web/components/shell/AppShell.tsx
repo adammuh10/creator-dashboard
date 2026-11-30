@@ -19,14 +19,14 @@ const MOBILE_TABS = [
 
 function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-side px-3 py-5 lg:flex">
+    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-side px-3 py-5 text-on-side lg:flex">
       <Link href="/ringkasan" className="mb-6 px-2">
         <Logo />
       </Link>
       <nav className="flex-1 space-y-5 overflow-y-auto" aria-label="Menu utama">
         {NAV.map((g) => (
           <div key={g.group}>
-            <p className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-ink-2">{g.group}</p>
+            <p className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide opacity-60">{g.group}</p>
             <ul className="space-y-0.5">
               {g.items.map((it) => {
                 const on = path.startsWith(it.href);
@@ -35,12 +35,12 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
                     <Link
                       href={it.href}
                       aria-current={on ? "page" : undefined}
-                      className={`relative flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13.5px] transition-colors ${on ? "font-semibold text-accent" : "text-ink hover:bg-line/50"}`}
+                      className={`relative flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13.5px] transition-colors ${on ? "font-semibold" : "opacity-80 hover:opacity-100"}`}
                     >
-                      {on && <motion.span layoutId="side-on" className="absolute inset-0 rounded-xl bg-accent-soft" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+                      {on && <motion.span layoutId="side-on" className="absolute inset-0 rounded-xl bg-side-on" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
                       <span className="relative"><Icon name={it.icon} /></span>
                       <span className="relative flex-1">{it.label}</span>
-                      {!it.ready && <span className="relative rounded-md bg-line px-1.5 py-0.5 text-[10px] font-semibold text-ink-2">segera</span>}
+                      {!it.ready && <span className="relative rounded-md bg-side-on px-1.5 py-0.5 text-[10px] font-semibold">segera</span>}
                     </Link>
                   </li>
                 );
@@ -112,7 +112,7 @@ function MobileNav({ path, onMenu }: { path: string; onMenu: () => void }) {
             <li key={t.href} className="flex justify-center">
               <Link href={t.href} aria-current={on ? "page" : undefined} className={`flex flex-col items-center gap-0.5 py-2 text-[10.5px] ${on ? "font-semibold text-accent" : "text-ink-2"}`}>
                 {t.center ? (
-                  <span className={`-mt-5 grid h-12 w-12 place-items-center rounded-full shadow-lg ${on ? "bg-accent text-on-accent" : "bg-ink text-page"}`}>
+                  <span className={`-mt-5 grid h-12 w-12 place-items-center rounded-full shadow-lg ${on ? "bg-accent text-on-accent" : "bg-hero text-on-hero"}`}>
                     <Icon name={t.icon} className="h-5 w-5" />
                   </span>
                 ) : (

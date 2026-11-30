@@ -11,7 +11,7 @@ export function SaranCard({ s, i, compact = false, done, onDone }: { s: Saran; i
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: i * 0.06, layout: { type: "spring", stiffness: 400, damping: 36 } }}
-      className={`rounded-xl border p-3 ${done ? "border-line bg-page/50" : "border-line bg-card"}`}
+      className={`rounded-xl border p-3 ${done ? "border-line bg-hl-soft" : "border-line bg-card"}`}
     >
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="w-full text-left">
         <div className="mb-1 flex items-center gap-1.5">
@@ -26,7 +26,7 @@ export function SaranCard({ s, i, compact = false, done, onDone }: { s: Saran; i
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
             {compact && <p className="mt-1 text-[12.5px] text-ink-2">{s.alasan}</p>}
-            <dl className="mt-2 space-y-1 rounded-lg bg-page/60 p-2 text-[12px]">
+            <dl className="mt-2 space-y-1 rounded-lg bg-hl-soft p-2 text-[12px]">
               {s.bukti.map((b) => (
                 <div key={b.label} className="flex justify-between gap-3">
                   <dt className="text-ink-2">{b.label}</dt>

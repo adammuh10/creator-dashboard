@@ -8,22 +8,23 @@ npm run dev      # http://localhost:3000
 npm run build && npm start
 ```
 
-## Isi tahap 1
+## Isi
 
-- **Ringkasan:** kartu angka dengan hitung naik, grafik views per platform
-  (garis tergambar + crosshair), jam terbaik posting, konsistensi, aktivitas
-  profil, postingan teratas, 3 saran teratas.
-- **Saran AI:** saran minggu ini dari data insight, dengan bukti angka,
-  filter kategori, dan tanda "sudah dilakukan". Logikanya di `lib/insights.ts`.
-- **Postingan:** semua metrik per postingan, tabel bisa diurutkan, detail
-  dengan retensi dan sumber penonton; Story (Instagram), LIVE (TikTok),
-  pendapatan (YouTube).
-- **Audiens:** gender, umur, kota, negara, jam aktif, follow baru, penonton
-  baru vs kembali, followers vs bukan, minat (TikTok), bahasa (YouTube).
-- **Tampilan:** sidebar di desktop, bar bawah + menu di HP. 5 warna tema
-  (Krem, Lavender, Laut, Mawar, Mono) × terang/gelap/ikuti sistem.
+- **Ringkasan, Saran AI, Postingan, Audiens:** analitik lengkap dengan grafik
+  bergerak (diputar saat bagiannya muncul di layar).
+- **Tugas:** hari ini, papan per tahap, kalender; konten baru dengan tugas
+  mundur dari tanggal terbit.
+- **Ide & Tren:** bank ide (jadwalkan ke Tugas), hashtag dari postingan sendiri,
+  saran topik, tautan tren.
+- **Cuan:** kerja sama, invoice (pajak, gross-up, rinci/ringkas, terbilang,
+  tanda tangan, kwitansi, arsip), rate card manual/otomatis + paket, data penagih.
+- **Laporan:** mingguan/bulanan, siap unduh PDF.
+- **Impor:** CSV dari TikTok Studio, Meta Business Suite, YouTube Studio dengan
+  pengenalan kolom otomatis.
+- **Akun:** profil, langganan, privasi (unduh data, hapus akun), notifikasi.
+- **Warna:** hanya #0549AC, #FAF6ED, #212121, #FFFFFF. Tema Krem, Putih, Biru, Hitam.
 
-Daftar lengkap metrik: [docs/metrik-insight.md](../docs/metrik-insight.md).
+Pratinjau satu file: `npm run preview:build` → `preview/dist/index.html`.
 
 ## Catatan
 

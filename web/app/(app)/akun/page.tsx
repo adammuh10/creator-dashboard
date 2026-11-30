@@ -1,5 +1,5 @@
-import { Segera } from "@/components/views/Segera";
+import { AkunView } from "@/components/views/AkunView";
 export const metadata = { title: "Akun" };
 export default function Page() {
-  return <Segera title="Akun" items={["Profil dan keamanan", "Langganan", "Privasi & data: unduh data, izin AI, hapus akun"]} />;
+  return <AkunView />;
 }

@@ -148,11 +148,11 @@ export function RingkasanView() {
         <motion.section
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-3xl bg-accent p-5 text-on-accent sm:p-6 lg:col-span-8"
+          className="relative overflow-hidden rounded-3xl bg-hero p-5 text-on-hero sm:p-6 lg:col-span-8"
         >
           <motion.span
             aria-hidden
-            className="absolute -right-10 -top-16 h-56 w-56 rounded-full bg-page/25"
+            className="absolute -right-10 -top-16 h-56 w-56 rounded-full bg-on-hero/15"
             animate={{ scale: [1, 1.08, 1], rotate: [0, 8, 0] }}
             transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
           />
@@ -161,7 +161,7 @@ export function RingkasanView() {
               <p className="text-[12.5px] font-semibold uppercase tracking-wide opacity-80">Minggu ini · {shortDate(dateOf(83))} – {shortDate(dateOf(89))}</p>
               <h2 className="font-display mt-1 max-w-xl text-[22px] font-bold leading-snug sm:text-[26px]">{week.kalimat}</h2>
             </div>
-            <Cat alive className="hidden h-16 w-20 shrink-0 text-page sm:block" />
+            <Cat alive className="hidden h-16 w-20 shrink-0 text-on-hero sm:block" />
           </div>
           <div className="relative mt-4 grid grid-cols-3 gap-2 sm:gap-3">
             {[
@@ -169,7 +169,7 @@ export function RingkasanView() {
               { l: "Followers baru", v: week.cur.netFollowers, f: (n: number) => `+${compact(n)}` },
               { l: "Engagement", v: week.er, f: (n: number) => pct(n) },
             ].map((s) => (
-              <div key={s.l} className="rounded-2xl bg-page px-3 py-2.5 text-ink">
+              <div key={s.l} className="rounded-2xl bg-card px-3 py-2.5 text-ink">
                 <p className="text-[11.5px] text-ink-2">{s.l}</p>
                 <CountUp value={s.v} format={s.f} className="block text-[18px] font-bold sm:text-[22px]" />
                 {s.d !== undefined && <Delta value={s.d} label="vs minggu lalu" />}
@@ -177,7 +177,7 @@ export function RingkasanView() {
             ))}
           </div>
           {D.saran[0] && (
-            <Link href="/saran" className="relative mt-3 flex items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-page transition hover:opacity-90">
+            <Link href="/saran" className="relative mt-3 flex items-center gap-3 rounded-2xl border-2 border-on-hero/30 px-4 py-3 text-on-hero transition hover:bg-on-hero/10">
               <Icon name="spark" className="h-5 w-5 shrink-0" />
               <span className="min-w-0 flex-1">
                 <span className="block text-[11.5px] opacity-70">Fokus minggu ini</span>
@@ -193,9 +193,9 @@ export function RingkasanView() {
           <GoalRings
             animKey={k}
             goals={[
-              { label: "Views", value: goals.views.value, target: goals.views.target, display: `${compact(goals.views.value)} / ${compact(goals.views.target)}`, color: "var(--accent)" },
-              { label: "Followers baru", value: goals.followers.value, target: goals.followers.target, display: `${num(goals.followers.value)} / ${num(goals.followers.target)}`, color: "color-mix(in oklab, var(--accent) 40%, var(--card))" },
-              { label: "Postingan", value: goals.posts.value, target: goals.posts.target, display: `${goals.posts.value} / ${goals.posts.target} post`, color: "var(--ink)" },
+              { label: "Views", value: goals.views.value, target: goals.views.target, display: `${compact(goals.views.value)} / ${compact(goals.views.target)}`, color: "var(--d-blue)" },
+              { label: "Followers baru", value: goals.followers.value, target: goals.followers.target, display: `${num(goals.followers.value)} / ${num(goals.followers.target)}`, color: "var(--d-soft)" },
+              { label: "Postingan", value: goals.posts.value, target: goals.posts.target, display: `${goals.posts.value} / ${goals.posts.target} post`, color: "var(--d-ink)" },
             ]}
           />
           <Insight>
@@ -388,7 +388,7 @@ export function RingkasanView() {
                   key={`${w.week}${k}`}
                   title={`Minggu ${w.week}: ${w.posts} post`}
                   className="flex-1 rounded-t-[4px]"
-                  style={{ background: w.posts >= D.target ? "var(--accent)" : "color-mix(in oklab, var(--accent) 30%, var(--card))" }}
+                  style={{ background: w.posts >= D.target ? "var(--accent)" : "color-mix(in oklab, var(--seq) 30%, var(--card))" }}
                   initial={{ height: 0 }}
                   animate={{ height: `${(w.posts / mx) * 100}%` }}
                   transition={{ type: "spring", stiffness: 140, damping: 18, delay: i * 0.05 }}
@@ -413,8 +413,8 @@ export function RingkasanView() {
             yMax={100}
             format={(n) => `${Math.round(n)}%`}
             series={[
-              { key: "s", label: `≤ 30 dtk (${D.ret.nShort})`, color: "var(--accent)", values: D.ret.short },
-              { key: "l", label: `> 60 dtk (${D.ret.nLong})`, color: "var(--ink)", values: D.ret.long },
+              { key: "s", label: `≤ 30 dtk (${D.ret.nShort})`, color: "var(--d-blue)", values: D.ret.short },
+              { key: "l", label: `> 60 dtk (${D.ret.nLong})`, color: "var(--d-ink)", values: D.ret.long },
             ]}
           />
           <Insight>

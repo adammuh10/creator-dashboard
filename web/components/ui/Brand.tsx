@@ -9,8 +9,9 @@ export function Cat({ className = "h-7 w-8", alive = false, stroke = "currentCol
     <svg viewBox="0 0 64 44" fill="none" stroke={stroke} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
       <motion.path
         d="M6 42C4 30 6 20 10 12L12 3L24 12C29 10.5 35 10.5 40 12L52 3L54 12C58 20 60 30 58 42"
-        animate={live ? { d: ["M6 42C4 30 6 20 10 12L12 3L24 12C29 10.5 35 10.5 40 12L52 3L54 12C58 20 60 30 58 42", "M6 42C4 30 6 20 10 12L13 5L24 12C29 10.5 35 10.5 40 12L52 3L54 12C58 20 60 30 58 42", "M6 42C4 30 6 20 10 12L12 3L24 12C29 10.5 35 10.5 40 12L52 3L54 12C58 20 60 30 58 42"] } : undefined}
-        transition={live ? { duration: 0.5, repeat: Infinity, repeatDelay: 4.2 } : undefined}
+        style={{ originX: "32px", originY: "42px" }}
+        animate={live ? { rotate: [0, -3, 2, 0] } : undefined}
+        transition={live ? { duration: 0.9, repeat: Infinity, repeatDelay: 3.6, ease: "easeInOut" } : undefined}
       />
       <motion.g
         style={{ originY: "26px" }}
@@ -28,12 +29,12 @@ export function Cat({ className = "h-7 w-8", alive = false, stroke = "currentCol
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-on-accent">
+      <span className="grid h-9 w-9 place-items-center rounded-xl bg-hero text-on-hero">
         <Cat className="h-5 w-6" />
       </span>
       <span className="leading-none">
         <span className="font-display block text-[16px] font-bold">Creator Dashboard</span>
-        {!compact && <span className="mt-0.5 block text-[11px] text-ink-2">by gamagerplis</span>}
+        {!compact && <span className="mt-0.5 block text-[11px] opacity-70">by gamagerplis</span>}
       </span>
     </span>
   );

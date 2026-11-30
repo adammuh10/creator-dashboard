@@ -8,10 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..800,0..100,0..1&family=Inter:wght@400..800&display=swap" rel="stylesheet">
 <script>
-(function(){try{var d=document.documentElement;var t=null,m=null;try{t=localStorage.getItem("cd-theme");m=localStorage.getItem("cd-mode")}catch(e){}
-if(["gamagerplis","putih","biru","mono"].indexOf(t)<0)t="gamagerplis";
-if(!m||m==="sistem"){var host=d.getAttribute("data-theme");m=host==="dark"?"dark":host==="light"?"light":(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}
-d.setAttribute("data-palette",t);d.setAttribute("data-mode",m)}catch(e){}})();
+(function(){try{var d=document.documentElement;var t=null;try{t=localStorage.getItem("cd-palette")}catch(e){}if(["krem","putih","biru","hitam"].indexOf(t)<0){var h=d.getAttribute("data-theme");t=h==="dark"||(!h&&matchMedia("(prefers-color-scheme: dark)").matches)?"hitam":"krem"}d.setAttribute("data-palette",t)}catch(e){}})();
 </script>
 </head>
 <body>

@@ -59,7 +59,7 @@ export function ChartCard({
             </thead>
             <tbody>
               {table.rows.map((r, ri) => (
-                <tr key={ri} className="odd:bg-page/40">
+                <tr key={ri} className="odd:bg-hl-soft">
                   {r.map((v, i) => (
                     <td key={i} className={`px-2 py-1.5 ${i ? "tnum text-right" : ""}`}>
                       {v}

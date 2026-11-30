@@ -71,7 +71,7 @@ export function SaranView() {
             key={c}
             onClick={() => setKat(c)}
             aria-pressed={kat === c}
-            className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-[12.5px] font-medium ${kat === c ? "border-ink bg-ink text-page" : "border-line bg-card text-ink-2 hover:text-ink"}`}
+            className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-[12.5px] font-medium ${kat === c ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-ink-2 hover:text-ink"}`}
           >
             {c}
           </button>

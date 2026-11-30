@@ -18,17 +18,17 @@ export const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: "Kerja",
     items: [
-      { href: "/tugas", label: "Tugas", icon: "check", ready: false },
-      { href: "/ide", label: "Ide & Tren", icon: "bulb", ready: false },
-      { href: "/cuan", label: "Cuan", icon: "wallet", ready: false },
+      { href: "/tugas", label: "Tugas", icon: "check", ready: true },
+      { href: "/ide", label: "Ide & Tren", icon: "bulb", ready: true },
+      { href: "/cuan", label: "Cuan", icon: "wallet", ready: true },
     ],
   },
   {
     group: "Lainnya",
     items: [
-      { href: "/laporan", label: "Laporan", icon: "file", ready: false },
-      { href: "/impor", label: "Impor data", icon: "upload", ready: false },
-      { href: "/akun", label: "Akun", icon: "user", ready: false },
+      { href: "/laporan", label: "Laporan", icon: "file", ready: true },
+      { href: "/impor", label: "Impor data", icon: "upload", ready: true },
+      { href: "/akun", label: "Akun", icon: "user", ready: true },
     ],
   },
 ];

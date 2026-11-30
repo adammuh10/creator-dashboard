@@ -53,7 +53,7 @@ export function CalendarHeat({
                     onFocus={() => setHover(idx)}
                     onPointerLeave={() => setHover(null)}
                     className={`h-[17px] w-[17px] rounded-[4px] ${hover === idx ? "ring-2 ring-ink" : ""}`}
-                    style={{ background: d.posts ? `color-mix(in oklab, var(--accent) ${Math.round(22 + (d.views / max) * 78)}%, var(--card))` : "var(--line)" }}
+                    style={{ background: d.posts ? `color-mix(in oklab, var(--seq) ${Math.round(22 + (d.views / max) * 78)}%, var(--card))` : "var(--line)" }}
                     initial={reduce ? false : { opacity: 0, scale: 0.3 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ delay: Math.min(1, wi * 0.05 + r * 0.02), type: "spring", stiffness: 300, damping: 20 }}

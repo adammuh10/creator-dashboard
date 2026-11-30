@@ -21,7 +21,7 @@ import type { Share } from "@/lib/types";
 
 const shareItems = (s: Share[]) => s.map((x) => ({ label: x.label, value: x.pct, display: pctSmart(x.pct) }));
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0"));
-const GENDER_COLORS = ["var(--accent)", "var(--ink)", "color-mix(in oklab, var(--accent) 35%, var(--card))"];
+const GENDER_COLORS = ["var(--d-blue)", "var(--d-ink)", "var(--d-soft)"];
 
 export function AudiensView() {
   const { period, platform } = usePrefs();
@@ -130,8 +130,8 @@ export function AudiensView() {
           <SplitBar
             animKey={k}
             parts={[
-              { label: "Followers", pct: fromFollowers, color: "var(--accent)" },
-              { label: "Bukan followers", pct: 1 - fromFollowers, color: "var(--hl)" },
+              { label: "Followers", pct: fromFollowers, color: "var(--d-blue)" },
+              { label: "Bukan followers", pct: 1 - fromFollowers, color: "var(--d-ink)" },
             ]}
           />
           <div className="mt-5">
@@ -139,8 +139,8 @@ export function AudiensView() {
             <SplitBar
               animKey={k}
               parts={[
-                { label: "Baru", pct: a.newViewers, color: "var(--accent)" },
-                { label: "Kembali", pct: 1 - a.newViewers, color: "var(--hl)" },
+                { label: "Baru", pct: a.newViewers, color: "var(--d-blue)" },
+                { label: "Kembali", pct: 1 - a.newViewers, color: "var(--d-ink)" },
               ]}
             />
           </div>
@@ -163,8 +163,8 @@ export function AudiensView() {
               <SplitBar
                 animKey={k}
                 parts={[
-                  { label: "Dari subscriber", pct: AUDIENCE.youtube.subscriberWatch!, color: "var(--accent)" },
-                  { label: "Bukan subscriber", pct: 1 - AUDIENCE.youtube.subscriberWatch!, color: "var(--hl)" },
+                  { label: "Dari subscriber", pct: AUDIENCE.youtube.subscriberWatch!, color: "var(--d-blue)" },
+                  { label: "Bukan subscriber", pct: 1 - AUDIENCE.youtube.subscriberWatch!, color: "var(--d-ink)" },
                 ]}
               />
             </div>

@@ -1,0 +1,338 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
+import { Card, CardHead } from "../ui/Card";
+import { CountUp } from "../ui/CountUp";
+import { Insight } from "../ui/Insight";
+import { Field, Modal, Pill, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
+import { Segmented } from "../ui/Segmented";
+import { PageHeader } from "./PageHeader";
+import { Paper, PenagihTab, RateCardTab } from "./CuanParts";
+import {
+  addDays,
+  DEALS,
+  DEFAULT_PENAGIH,
+  hitung,
+  incomeByMonth,
+  PAJAK,
+  subtotal,
+  tgl,
+  TODAY,
+  type Deal,
+  type Invoice,
+  type Item,
+  type Pajak,
+  type Penagih,
+  type StatusKonten,
+} from "@/lib/cuan";
+import { compact, num, rupiah } from "@/lib/format";
+import { uid, useLocal } from "@/lib/store";
+
+type Tab = "deal" | "invoice" | "rate" | "penagih";
+
+const INV_AWAL: Invoice[] = [
+  { id: "v1", no: "INV/2026/11/003", dealId: "d2", date: "2026-11-21", dueDays: 3, items: DEALS[1].items, billTo: DEALS[1].billTo, pajak: "pph21", grossUp: false, view: "rinci", status: "Telat" },
+  { id: "v2", no: "INV/2026/11/002", dealId: "d3", date: "2026-11-13", dueDays: 7, items: DEALS[2].items, billTo: DEALS[2].billTo, pajak: "none", grossUp: false, view: "ringkas", status: "Lunas", paidDate: "2026-11-19" },
+  { id: "v3", no: "INV/2026/11/001", dealId: "d5", date: "2026-11-04", dueDays: 14, items: DEALS[4].items, billTo: DEALS[4].billTo, pajak: "pph21", grossUp: true, view: "rinci", status: "Lunas", paidDate: "2026-11-14" },
+];
+
+function BayarPill({ s }: { s: string }) {
+  return <Pill tone={s === "Lunas" ? "soft" : s === "Telat" ? "solid" : "line"}>{s}</Pill>;
+}
+
+/* ---------- Editor invoice ---------- */
+function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; onSave: (i: Invoice) => void; onClose: () => void }) {
+  const [d, setD] = useState<Invoice>(inv);
+  const h = hitung(d);
+  const locked = d.status !== "Draft";
+  const setItem = (i: number, patch: Partial<Item>) => setD((x) => ({ ...x, items: x.items.map((it, k) => (k === i ? { ...it, ...patch } : it)) }));
+  return (
+    <Modal open onClose={onClose} title={locked ? `${d.no} · ${d.status}` : "Buat invoice"} wide>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <fieldset disabled={locked} className="space-y-3 disabled:opacity-60">
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="No invoice"><input id="inv-no" className={inputCls} value={d.no} onChange={(e) => setD({ ...d, no: e.target.value })} /></Field>
+            <Field label="Tanggal"><input id="inv-tgl" type="date" className={inputCls} value={d.date} onChange={(e) => setD({ ...d, date: e.target.value })} /></Field>
+          </div>
+          <Field label="Jatuh tempo">
+            <select id="inv-due" className={inputCls} value={d.dueDays} onChange={(e) => setD({ ...d, dueDays: Number(e.target.value) })}>
+              {[7, 14, 30].map((n) => (
+                <option key={n} value={n}>NET {n} ({tgl(addDays(d.date, n))})</option>
+              ))}
+            </select>
+          </Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Bill to"><input id="inv-bill" className={inputCls} value={d.billTo.name} onChange={(e) => setD({ ...d, billTo: { ...d.billTo, name: e.target.value } })} /></Field>
+            <Field label="PIC"><input id="inv-pic" className={inputCls} value={d.billTo.pic} onChange={(e) => setD({ ...d, billTo: { ...d.billTo, pic: e.target.value } })} /></Field>
+          </div>
+          <Field label="Alamat"><input id="inv-alamat" className={inputCls} value={d.billTo.address} onChange={(e) => setD({ ...d, billTo: { ...d.billTo, address: e.target.value } })} /></Field>
+          <div>
+            <p className="mb-1 text-[12px] font-medium text-ink-2">Item (dari SOW)</p>
+            {d.items.map((it, i) => (
+              <div key={i} className="mb-1.5 grid grid-cols-[1fr_52px_112px_auto] gap-1.5">
+                <input aria-label="Deskripsi" className={inputCls} value={it.desc} onChange={(e) => setItem(i, { desc: e.target.value })} />
+                <input aria-label="Qty" className={`${inputCls} text-right`} inputMode="numeric" value={it.qty} onChange={(e) => setItem(i, { qty: Number(e.target.value.replace(/\D/g, "")) || 0 })} />
+                <input aria-label="Harga" className={`${inputCls} tnum text-right`} inputMode="numeric" value={num(it.price)} onChange={(e) => setItem(i, { price: Number(e.target.value.replace(/\D/g, "")) || 0 })} />
+                <button type="button" onClick={() => setD((x) => ({ ...x, items: x.items.filter((_, k) => k !== i) }))} className="rounded-lg px-1.5 text-ink-2 hover:bg-hl-soft" aria-label="Hapus item">✕</button>
+              </div>
+            ))}
+            <button type="button" onClick={() => setD((x) => ({ ...x, items: [...x.items, { desc: "Item baru", qty: 1, price: 0 }] }))} className="text-[13px] font-semibold text-accent">+ Item</button>
+          </div>
+          <div>
+            <p className="mb-1 text-[12px] font-medium text-ink-2">Brand memotong pajak?</p>
+            <div className="flex flex-wrap gap-1.5">
+              {(Object.keys(PAJAK) as Pajak[]).map((k) => (
+                <button type="button" key={k} onClick={() => setD({ ...d, pajak: k, grossUp: k === "none" ? false : d.grossUp })} className={`rounded-full border px-3 py-1.5 text-[12.5px] font-medium ${d.pajak === k ? "border-accent bg-accent text-on-accent" : "border-line"}`}>
+                  {PAJAK[k].label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {d.pajak !== "none" && (
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-line p-3">
+              <span>
+                <span className="block text-[13.5px] font-semibold">Gross-up</span>
+                <span className="block text-[12px] text-ink-2">Naikkan tagihan supaya tetap terima {rupiah(subtotal(d.items))}</span>
+              </span>
+              <input id="inv-grossup" type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={d.grossUp} onChange={(e) => setD({ ...d, grossUp: e.target.checked })} />
+            </label>
+          )}
+          <Segmented label="Tampilan invoice" value={d.view} onChange={(v) => setD({ ...d, view: v })} options={[{ value: "rinci", label: "Rinci" }, { value: "ringkas", label: "Ringkas" }]} />
+          <div className="rounded-xl bg-accent-soft p-3 text-[13px]">
+            <div className="flex justify-between"><span>Ditagih</span><b className="tnum">{rupiah(h.billed)}</b></div>
+            {h.potongan > 0 && <div className="flex justify-between text-ink-2"><span>Dipotong {PAJAK[d.pajak].label.split(" (")[0]}</span><span className="tnum">−{rupiah(h.potongan)}</span></div>}
+            <div className="flex justify-between"><span>Kamu terima</span><b className="tnum text-accent">{rupiah(h.net)}</b></div>
+          </div>
+        </fieldset>
+        <div>
+          <Paper inv={d} p={p} kwitansi={d.status === "Lunas"} />
+          <div className="mt-3 flex flex-wrap gap-2">
+            {d.status === "Draft" && (
+              <>
+                <button className={btnGhost} onClick={() => onSave(d)}>Simpan draft</button>
+                <button className={btnCls} onClick={() => onSave({ ...d, status: "Terkirim" })}>Tandai terkirim</button>
+              </>
+            )}
+            {(d.status === "Terkirim" || d.status === "Telat") && (
+              <button className={btnCls} onClick={() => onSave({ ...d, status: "Lunas", paidDate: TODAY })}>Tandai lunas + buat kwitansi</button>
+            )}
+            <button className={btnGhost} onClick={() => window.print()}>Unduh PDF</button>
+          </div>
+          {!p.ttd && <p className="mt-2 text-[12px] text-ink-2">Tanda tangan belum ada. Isi di tab Data penagih.</p>}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/* ---------- Kerja sama baru ---------- */
+function DealBaru({ open, onClose, onSave }: { open: boolean; onClose: () => void; onSave: (d: Deal) => void }) {
+  const blank = (): Deal => ({ id: "", brand: "", akun: "@sarita", items: [{ desc: "Reels IG", qty: 1, price: 1_200_000 }], postDate: addDays(TODAY, 7), konten: "Deal", bayar: "Belum", billTo: { name: "", address: "", pic: "", email: "" } });
+  const [d, setD] = useState<Deal>(blank);
+  return (
+    <Modal open={open} onClose={onClose} title="Kerja sama baru">
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!d.brand.trim()) return;
+          onSave({ ...d, id: uid(), billTo: { ...d.billTo, name: d.billTo.name || d.brand } });
+          setD(blank());
+          onClose();
+        }}
+      >
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Brand"><input id="deal-brand" className={inputCls} value={d.brand} onChange={(e) => setD({ ...d, brand: e.target.value })} placeholder="mis. GlowLab" /></Field>
+          <Field label="Tanggal posting"><input id="deal-tgl" type="date" className={inputCls} value={d.postDate} onChange={(e) => setD({ ...d, postDate: e.target.value })} /></Field>
+        </div>
+        <div>
+          <p className="mb-1 text-[12px] font-medium text-ink-2">SOW</p>
+          {d.items.map((it, i) => (
+            <div key={i} className="mb-1.5 grid grid-cols-[1fr_52px_112px] gap-1.5">
+              <input aria-label="Deskripsi" className={inputCls} value={it.desc} onChange={(e) => setD({ ...d, items: d.items.map((x, k) => (k === i ? { ...x, desc: e.target.value } : x)) })} />
+              <input aria-label="Qty" className={`${inputCls} text-right`} inputMode="numeric" value={it.qty} onChange={(e) => setD({ ...d, items: d.items.map((x, k) => (k === i ? { ...x, qty: Number(e.target.value.replace(/\D/g, "")) || 0 } : x)) })} />
+              <input aria-label="Harga" className={`${inputCls} tnum text-right`} inputMode="numeric" value={num(it.price)} onChange={(e) => setD({ ...d, items: d.items.map((x, k) => (k === i ? { ...x, price: Number(e.target.value.replace(/\D/g, "")) || 0 } : x)) })} />
+            </div>
+          ))}
+          <button type="button" onClick={() => setD({ ...d, items: [...d.items, { desc: "IG Story", qty: 1, price: 150_000 }] })} className="text-[13px] font-semibold text-accent">+ Baris SOW</button>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Nama perusahaan (bill to)"><input id="deal-pt" className={inputCls} value={d.billTo.name} onChange={(e) => setD({ ...d, billTo: { ...d.billTo, name: e.target.value } })} /></Field>
+          <Field label="PIC"><input id="deal-pic" className={inputCls} value={d.billTo.pic} onChange={(e) => setD({ ...d, billTo: { ...d.billTo, pic: e.target.value } })} /></Field>
+        </div>
+        <p className="text-[12.5px] text-ink-2">Fee: <b className="text-ink">{rupiah(subtotal(d.items))}</b>. Baris SOW otomatis jadi item invoice.</p>
+        <button className={`${btnCls} w-full`} disabled={!d.brand.trim()}>Simpan</button>
+      </form>
+    </Modal>
+  );
+}
+
+export function CuanView() {
+  const [tab, setTab] = useState<Tab>("deal");
+  const [deals, setDeals] = useLocal<Deal[]>("deals", DEALS);
+  const [invs, setInvs] = useLocal<Invoice[]>("invoices", INV_AWAL);
+  const [p, setP] = useLocal<Penagih>("penagih", DEFAULT_PENAGIH);
+  const [edit, setEdit] = useState<Invoice | null>(null);
+  const [newDeal, setNewDeal] = useState(false);
+  const [filter, setFilter] = useState<"Semua" | Invoice["status"]>("Semua");
+  const [toast, setToast] = useState<string | null>(null);
+  const flash = (t: string) => {
+    setToast(t);
+    setTimeout(() => setToast(null), 2200);
+  };
+
+  const month = deals.filter((d) => d.bayar === "Lunas" && d.paidDate?.startsWith("2026-11")).reduce((a, d) => a + subtotal(d.items), 0);
+  const unpaid = deals.filter((d) => d.bayar !== "Lunas").reduce((a, d) => a + subtotal(d.items), 0);
+  const telat = deals.filter((d) => d.bayar === "Telat").length;
+  const income = incomeByMonth(deals);
+  const imax = Math.max(...income.map((i) => i.value), 1);
+
+  const buatInvoice = (d: Deal) => {
+    const existing = invs.find((v) => v.dealId === d.id);
+    if (existing) return setEdit(existing);
+    const n = invs.length + 1;
+    setEdit({ id: uid(), no: `INV/2026/11/${String(n).padStart(3, "0")}`, dealId: d.id, date: TODAY, dueDays: 14, items: d.items, billTo: d.billTo, pajak: "pph21", grossUp: false, view: "rinci", status: "Draft" });
+  };
+  const simpan = (v: Invoice) => {
+    setInvs((l) => (l.some((x) => x.id === v.id) ? l.map((x) => (x.id === v.id ? v : x)) : [v, ...l]));
+    setDeals((l) => l.map((d) => (d.id !== v.dealId ? d : { ...d, bayar: v.status === "Lunas" ? "Lunas" : v.status === "Terkirim" ? "Ditagih" : v.status === "Telat" ? "Telat" : d.bayar, paidDate: v.paidDate ?? d.paidDate })));
+    setEdit(null);
+    flash(v.status === "Lunas" ? "Lunas. Kwitansi dibuat." : v.status === "Terkirim" ? "Invoice ditandai terkirim dan dikunci." : "Draft tersimpan");
+  };
+  const ubahKonten = (id: string, k: StatusKonten) => setDeals((l) => l.map((d) => (d.id === id ? { ...d, konten: k } : d)));
+
+  return (
+    <>
+      <PageHeader title="Cuan" sub="Kerja sama yang sudah deal, invoice dengan pajak dan tanda tangan, dan rate card. Khusus untuk kreator.">
+        {tab === "deal" && <button className={btnCls} onClick={() => setNewDeal(true)}>+ Kerja sama</button>}
+      </PageHeader>
+      <div className="scroll-x -mx-4 mb-4 px-4 sm:mx-0 sm:px-0">
+        <Segmented<Tab> label="Bagian Cuan" value={tab} onChange={setTab} options={[{ value: "deal", label: "Kerja sama" }, { value: "invoice", label: `Invoice (${invs.length})` }, { value: "rate", label: "Rate card" }, { value: "penagih", label: "Data penagih" }]} />
+      </div>
+
+      <AnimatePresence mode="wait">
+        <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }}>
+          {tab === "deal" && (
+            <>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {[
+                  { l: "Masuk bulan ini", v: month, f: (n: number) => rupiah(n) },
+                  { l: "Belum dibayar", v: unpaid, f: (n: number) => rupiah(n) },
+                  { l: "Invoice telat", v: telat, f: (n: number) => `${Math.round(n)}` },
+                  { l: "Deal berjalan", v: deals.filter((d) => d.konten !== "Posted").length, f: (n: number) => `${Math.round(n)}` },
+                ].map((k) => (
+                  <Card key={k.l} className="!p-4">
+                    <p className="text-[12.5px] text-ink-2">{k.l}</p>
+                    <CountUp value={k.v} format={k.f} className="mt-1 block text-[20px] font-bold sm:text-[22px]" />
+                  </Card>
+                ))}
+              </div>
+              <div className="mt-3 grid gap-3 lg:grid-cols-12">
+                <Card className="lg:col-span-4">
+                  <CardHead title="Pemasukan per bulan" sub="Dari kerja sama yang sudah lunas" />
+                  <div className="flex h-44 items-end gap-3" role="img" aria-label="Pemasukan per bulan">
+                    {income.map((m, i) => (
+                      <div key={m.label} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                        <span className="tnum text-[11px] font-semibold">{m.value ? compact(m.value) : "–"}</span>
+                        <motion.span className="w-full rounded-t-[6px]" style={{ background: i === income.length - 1 ? "var(--d-blue)" : "var(--d-soft)" }} initial={{ height: 0 }} animate={{ height: `${(m.value / imax) * 80}%` }} transition={{ type: "spring", stiffness: 120, damping: 16, delay: i * 0.08 }} />
+                        <span className="text-[11px] text-ink-2">{m.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <Insight>Rata-rata {rupiah(income.reduce((a, m) => a + m.value, 0) / income.length)} per bulan. Belum dibayar {rupiah(unpaid)}.</Insight>
+                </Card>
+                <Card className="!p-0 lg:col-span-8">
+                  <div className="p-4 pb-2 sm:p-5 sm:pb-2">
+                    <CardHead title={`${deals.length} kerja sama`} sub="Ubah status konten langsung di tabel" />
+                  </div>
+                  <div className="scroll-x">
+                    <table className="w-full min-w-[760px] text-[12.5px]">
+                      <thead>
+                        <tr className="border-y border-line text-ink-2">
+                          {["Brand", "SOW", "Posting", "Konten", "Fee", "Bayar", ""].map((h, i) => (
+                            <th key={i} className={`px-3 py-2 font-medium ${h === "Fee" ? "text-right" : "text-left"} ${i === 0 ? "pl-4 sm:pl-5" : ""}`}>{h}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <AnimatePresence initial={false}>
+                          {[...deals].sort((a, b) => b.postDate.localeCompare(a.postDate)).map((d) => (
+                            <motion.tr layout key={d.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="border-b border-line/70">
+                              <td className="px-3 py-2 pl-4 font-semibold sm:pl-5">{d.brand}</td>
+                              <td className="px-3 py-2 text-ink-2">{d.items.map((i) => `${i.desc} ×${i.qty}`).join(", ")}</td>
+                              <td className="whitespace-nowrap px-3 py-2">{tgl(d.postDate).replace(" 2026", "")}</td>
+                              <td className="px-3 py-2">
+                                <select aria-label={`Status konten ${d.brand}`} value={d.konten} onChange={(e) => ubahKonten(d.id, e.target.value as StatusKonten)} className="rounded-lg border border-line bg-card px-2 py-1 text-[12px]">
+                                  {(["Deal", "Draft", "Revisi", "Approved", "Posted"] as const).map((s) => (
+                                    <option key={s}>{s}</option>
+                                  ))}
+                                </select>
+                              </td>
+                              <td className="tnum whitespace-nowrap px-3 py-2 text-right font-semibold">{rupiah(subtotal(d.items))}</td>
+                              <td className="px-3 py-2"><BayarPill s={d.bayar} /></td>
+                              <td className="px-3 py-2 text-right">
+                                <button onClick={() => buatInvoice(d)} className="whitespace-nowrap rounded-lg px-2 py-1 text-[12px] font-semibold text-accent hover:bg-accent-soft">
+                                  {invs.some((v) => v.dealId === d.id) ? "Lihat invoice" : "Buat invoice"}
+                                </button>
+                              </td>
+                            </motion.tr>
+                          ))}
+                        </AnimatePresence>
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              </div>
+            </>
+          )}
+
+          {tab === "invoice" && (
+            <Card className="!p-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-4 pb-2 sm:p-5 sm:pb-2">
+                <CardHead title="Arsip invoice" sub="Invoice yang sudah terkirim terkunci; kwitansi dibuat saat lunas" />
+                <Segmented size="sm" label="Filter status" value={filter} onChange={setFilter} options={(["Semua", "Draft", "Terkirim", "Telat", "Lunas"] as const).map((s) => ({ value: s, label: s }))} />
+              </div>
+              <div className="scroll-x">
+                <table className="w-full min-w-[700px] text-[12.5px]">
+                  <thead>
+                    <tr className="border-y border-line text-ink-2">
+                      {["No", "Bill to", "Tanggal", "Jatuh tempo", "Total net", "Status", ""].map((h, i) => (
+                        <th key={i} className={`px-3 py-2 font-medium ${h === "Total net" ? "text-right" : "text-left"} ${i === 0 ? "pl-4 sm:pl-5" : ""}`}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {invs
+                      .filter((v) => filter === "Semua" || v.status === filter)
+                      .map((v) => (
+                        <motion.tr layout key={v.id} className="border-b border-line/70">
+                          <td className="px-3 py-2 pl-4 font-semibold sm:pl-5">{v.no}</td>
+                          <td className="px-3 py-2">{v.billTo.name}</td>
+                          <td className="whitespace-nowrap px-3 py-2">{tgl(v.date)}</td>
+                          <td className="whitespace-nowrap px-3 py-2">{tgl(addDays(v.date, v.dueDays))}</td>
+                          <td className="tnum px-3 py-2 text-right font-semibold">{rupiah(hitung(v).net)}</td>
+                          <td className="px-3 py-2"><BayarPill s={v.status} /></td>
+                          <td className="px-3 py-2 text-right">
+                            <button onClick={() => setEdit(v)} className="rounded-lg px-2 py-1 text-[12px] font-semibold text-accent hover:bg-accent-soft">{v.status === "Lunas" ? "Kwitansi" : "Buka"}</button>
+                          </td>
+                        </motion.tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="p-4 text-[12px] text-ink-2 sm:px-5">Buat invoice baru dari tab Kerja sama → Buat invoice.</p>
+            </Card>
+          )}
+
+          {tab === "rate" && <RateCardTab p={p} />}
+          {tab === "penagih" && <PenagihTab p={p} setP={setP} />}
+        </motion.div>
+      </AnimatePresence>
+
+      {edit && <InvoiceEditor inv={edit} p={p} onSave={simpan} onClose={() => setEdit(null)} />}
+      <DealBaru open={newDeal} onClose={() => setNewDeal(false)} onSave={(d) => { setDeals((l) => [d, ...l]); flash("Kerja sama tersimpan"); }} />
+      <Toast text={toast} />
+    </>
+  );
+}

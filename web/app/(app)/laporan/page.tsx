@@ -1,5 +1,5 @@
-import { Segera } from "@/components/views/Segera";
+import { LaporanView } from "@/components/views/LaporanView";
 export const metadata = { title: "Laporan" };
 export default function Page() {
-  return <Segera title="Laporan" items={["Laporan mingguan dan bulanan", "Unduh PDF"]} />;
+  return <LaporanView />;
 }

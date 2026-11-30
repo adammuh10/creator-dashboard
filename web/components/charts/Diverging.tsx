@@ -21,7 +21,7 @@ export function Diverging({ items, format, animKey = "" }: { items: { label: str
               <motion.span
                 key={animKey}
                 className="absolute top-1 h-4 rounded-[4px]"
-                style={{ background: up ? "var(--accent)" : "var(--ink)", [up ? "left" : "right"]: "50%" }}
+                style={{ background: up ? "var(--d-blue)" : "var(--d-ink)", [up ? "left" : "right"]: "50%" }}
                 initial={reduce ? false : { width: 0 }}
                 animate={{ width: `${w}%` }}
                 transition={{ type: "spring", stiffness: 110, damping: 18, delay: i * 0.04 }}

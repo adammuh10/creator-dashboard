@@ -1,8 +1,45 @@
-import type { ReactNode } from "react";
+"use client";
+import { motion, useReducedMotion } from "motion/react";
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+/**
+ * Kartu dengan "reveal": isi (dan semua animasi grafiknya) dipasang ulang
+ * saat kartu masuk layar, jadi grafik bergerak tepat ketika dilihat.
+ */
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  const [seen, setSeen] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || seen) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < window.innerHeight && r.bottom > 0) {
+      setSeen(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -12% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [seen]);
   return (
-    <section className={`rounded-2xl border border-line bg-card p-4 sm:p-5 ${className}`}>{children}</section>
+    <motion.section
+      ref={ref}
+      initial={reduce ? false : { opacity: 0, y: 18 }}
+      animate={seen ? { opacity: 1, y: 0 } : undefined}
+      transition={{ type: "spring", stiffness: 260, damping: 26 }}
+      className={`rounded-2xl border border-line bg-card p-4 text-ink sm:p-5 ${className}`}
+    >
+      <Fragment key={seen ? "in" : "out"}>{children}</Fragment>
+    </motion.section>
   );
 }
 

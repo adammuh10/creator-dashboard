@@ -1,0 +1,444 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { Cat } from "../ui/Brand";
+import { Card, CardHead } from "../ui/Card";
+import { Insight } from "../ui/Insight";
+import { Field, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
+import { Segmented } from "../ui/Segmented";
+import { addDays, hitung, PAJAK, rateOtomatis, terbilangRupiah, tgl, type Invoice, type Penagih } from "@/lib/cuan";
+import { followersNow } from "@/lib/data";
+import { compact, num, pct, rupiah } from "@/lib/format";
+import { uid, useLocal } from "@/lib/store";
+
+/* ---------- Kertas invoice / kwitansi (selalu putih, tinta #212121, aksen #0549AC) ---------- */
+export function Paper({ inv, p, kwitansi = false }: { inv: Invoice; p: Penagih; kwitansi?: boolean }) {
+  const h = hitung(inv);
+  const rinci = inv.view === "rinci" && h.potongan > 0;
+  const jumlah = rinci ? h.net : h.billed;
+  return (
+    <div className="print-area rounded-xl border border-[#212121]/15 bg-[#ffffff] p-5 text-[11.5px] leading-relaxed text-[#212121] shadow-sm sm:p-6">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="font-display text-[24px] font-bold tracking-wide text-[#0549ac]">{kwitansi ? "KWITANSI" : "INVOICE"}</p>
+          <p className="font-semibold">{kwitansi ? inv.no.replace("INV", "KW") : inv.no}</p>
+        </div>
+        <div className="text-right">
+          <p>Tanggal: {tgl(kwitansi && inv.paidDate ? inv.paidDate : inv.date)}</p>
+          {!kwitansi && <p>Jatuh tempo: {tgl(addDays(inv.date, inv.dueDays))}</p>}
+        </div>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-4">
+        <div>
+          <p className="text-[10px] font-semibold uppercase text-[#212121]/60">Dari</p>
+          <p className="font-semibold">{p.nama}</p>
+          <p>NIK {p.nik}</p>
+          <p>NPWP {p.npwp}</p>
+          <p>HP {p.hp}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-[10px] font-semibold uppercase text-[#212121]/60">{kwitansi ? "Diterima dari" : "Bill to"}</p>
+          <p className="font-semibold">{inv.billTo.name}</p>
+          <p>{inv.billTo.address}</p>
+          <p>u.p. {inv.billTo.pic}</p>
+        </div>
+      </div>
+      <table className="mt-4 w-full">
+        <thead>
+          <tr className="border-b-2 border-[#0549ac] text-left">
+            <th className="py-1">Deskripsi</th>
+            <th className="py-1 text-right">Qty</th>
+            <th className="py-1 text-right">Harga</th>
+            <th className="py-1 text-right">Jumlah</th>
+          </tr>
+        </thead>
+        <tbody>
+          {h.items.map((it, i) => (
+            <tr key={i} className="border-b border-[#212121]/10">
+              <td className="py-1">{it.desc}</td>
+              <td className="tnum py-1 text-right">{it.qty}</td>
+              <td className="tnum py-1 text-right">{num(it.price)}</td>
+              <td className="tnum py-1 text-right">{num(it.qty * it.price)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="ml-auto mt-2 w-full max-w-[260px] space-y-0.5">
+        <div className="flex justify-between"><span>Subtotal</span><span className="tnum">{rupiah(h.billed)}</span></div>
+        {rinci && (
+          <div className="flex justify-between"><span>{PAJAK[inv.pajak].label.split(" (")[0]} dipotong</span><span className="tnum">−{rupiah(h.potongan)}</span></div>
+        )}
+        <div className="flex justify-between border-t-2 border-[#212121] pt-1 text-[13px] font-bold">
+          <span>{rinci ? "Total net (ditransfer)" : "Total"}</span>
+          <span className="tnum">{rupiah(jumlah)}</span>
+        </div>
+      </div>
+      <p className="mt-2 italic">Terbilang: {terbilangRupiah(jumlah)}</p>
+      <div className="mt-4 flex items-end justify-between gap-4">
+        <div>
+          <p className="text-[10px] font-semibold uppercase text-[#212121]/60">{kwitansi ? "Status" : "Transfer ke"}</p>
+          {kwitansi ? (
+            <p className="font-semibold text-[#0549ac]">LUNAS</p>
+          ) : (
+            <>
+              <p className="font-semibold">{p.bank} {p.rek}</p>
+              <p>a.n. {p.atasNama}</p>
+            </>
+          )}
+          {h.billed > 5_000_000 && !kwitansi && <p className="mt-1 text-[10px]">Meterai Rp10.000</p>}
+        </div>
+        <div className="text-center">
+          <p>{p.kota}, {tgl(kwitansi && inv.paidDate ? inv.paidDate : inv.date)}</p>
+          <div className="mx-auto my-1 grid h-14 w-32 place-items-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {p.ttd ? <img src={p.ttd} alt="Tanda tangan" className="max-h-14" /> : <span className="text-[10px] text-[#212121]/50">(tanda tangan belum diisi)</span>}
+          </div>
+          <p className="font-semibold">{p.nama}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Tanda tangan ---------- */
+function SignaturePad({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const drawing = useRef(false);
+  const dirty = useRef(false);
+  useEffect(() => {
+    const c = ref.current!;
+    const ratio = window.devicePixelRatio || 1;
+    c.width = c.clientWidth * ratio;
+    c.height = c.clientHeight * ratio;
+    const ctx = c.getContext("2d")!;
+    ctx.scale(ratio, ratio);
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#212121";
+    if (value) {
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0, c.clientWidth, c.clientHeight);
+      img.src = value;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const pos = (e: React.PointerEvent) => {
+    const r = ref.current!.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top] as const;
+  };
+  const clear = () => {
+    const c = ref.current!;
+    c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
+    dirty.current = false;
+    onChange(null);
+  };
+  return (
+    <div>
+      <canvas
+        ref={ref}
+        className="h-36 w-full touch-none rounded-xl border-2 border-dashed border-line bg-[#ffffff]"
+        aria-label="Area tanda tangan"
+        onPointerDown={(e) => {
+          drawing.current = true;
+          (e.target as HTMLCanvasElement).setPointerCapture(e.pointerId);
+          const ctx = ref.current!.getContext("2d")!;
+          const [x, y] = pos(e);
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+        }}
+        onPointerMove={(e) => {
+          if (!drawing.current) return;
+          const ctx = ref.current!.getContext("2d")!;
+          const [x, y] = pos(e);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+          dirty.current = true;
+        }}
+        onPointerUp={() => {
+          drawing.current = false;
+          if (dirty.current) onChange(ref.current!.toDataURL("image/png"));
+        }}
+      />
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button type="button" onClick={clear} className={btnGhost}>Ulangi</button>
+        <label className={`${btnGhost} cursor-pointer`}>
+          Upload PNG
+          <input
+            id="ttd-upload"
+            type="file"
+            accept="image/png,image/jpeg"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              const rd = new FileReader();
+              rd.onload = () => {
+                onChange(String(rd.result));
+                const c = ref.current!;
+                const ctx = c.getContext("2d")!;
+                const img = new Image();
+                img.onload = () => {
+                  ctx.clearRect(0, 0, c.width, c.height);
+                  ctx.drawImage(img, 0, 0, c.clientWidth, c.clientHeight);
+                };
+                img.src = String(rd.result);
+              };
+              rd.readAsDataURL(f);
+            }}
+          />
+        </label>
+        <span className="text-[12px] text-ink-2">{value ? "Tanda tangan tersimpan" : "Gambar dengan mouse, trackpad, atau jari"}</span>
+      </div>
+    </div>
+  );
+}
+
+export function PenagihTab({ p, setP }: { p: Penagih; setP: (fn: (x: Penagih) => Penagih) => void }) {
+  const [toast, setToast] = useState<string | null>(null);
+  const f = (k: keyof Penagih) => ({
+    id: `penagih-${k}`,
+    className: inputCls,
+    value: (p[k] as string) ?? "",
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      const v = e.target.value;
+      setP((x) => ({ ...x, [k]: v, ...(k === "nik" && x.npwp === x.nik ? { npwp: v } : {}) }));
+    },
+  });
+  return (
+    <div className="grid gap-3 lg:grid-cols-12">
+      <Card className="lg:col-span-7">
+        <CardHead title="Data penagih" sub="Diisi sekali, dipakai di semua invoice. Disimpan di perangkat ini (mode demo)." />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Nama sesuai rekening"><input {...f("nama")} /></Field>
+          <Field label="No HP / WA"><input {...f("hp")} inputMode="tel" /></Field>
+          <Field label="NIK"><input {...f("nik")} inputMode="numeric" /></Field>
+          <Field label="NPWP (otomatis dari NIK, bisa diubah)"><input {...f("npwp")} inputMode="numeric" /></Field>
+          <Field label="Bank"><input {...f("bank")} /></Field>
+          <Field label="No rekening"><input {...f("rek")} inputMode="numeric" /></Field>
+          <Field label="Atas nama"><input {...f("atasNama")} /></Field>
+          <Field label="Kota (untuk tanggal tanda tangan)"><input {...f("kota")} /></Field>
+        </div>
+        <h3 className="mb-2 mt-5 text-[14px] font-semibold">Tanda tangan</h3>
+        <SignaturePad value={p.ttd} onChange={(v) => setP((x) => ({ ...x, ttd: v }))} />
+        <button
+          className={`${btnCls} mt-4`}
+          onClick={() => {
+            setToast("Data penagih tersimpan");
+            setTimeout(() => setToast(null), 2000);
+          }}
+        >
+          Simpan
+        </button>
+        <Insight>NIK, NPWP, dan rekening hanya tercetak di PDF invoice yang kamu unduh sendiri. Saat tersambung ke server, data ini disimpan terenkripsi.</Insight>
+      </Card>
+      <div className="lg:col-span-5">
+        <p className="mb-2 text-[12.5px] font-semibold text-on-page-2">Pratinjau di invoice</p>
+        <Paper
+          p={p}
+          inv={{ id: "x", no: "INV/2026/11/004", dealId: "", date: "2026-11-26", dueDays: 14, items: [{ desc: "Reels IG", qty: 1, price: 1_200_000 }], billTo: { name: "PT Contoh Brand", address: "Jakarta", pic: "Rina", email: "" }, pajak: "pph21", grossUp: true, view: "rinci", status: "Draft" }}
+        />
+      </div>
+      <Toast text={toast} />
+    </div>
+  );
+}
+
+/* ---------- Rate card ---------- */
+interface Row { id: string; label: string; harga: number }
+interface Paket { id: string; nama: string; isi: { label: string; qty: number }[]; diskon: number }
+
+export function RateCardTab({ p }: { p: Penagih }) {
+  const [cara, setCara] = useLocal<"manual" | "otomatis">("rc-cara", "manual");
+  const [manual, setManual] = useLocal<Row[]>("rc-manual", [
+    { id: "r1", label: "Reels IG", harga: 1_200_000 },
+    { id: "r2", label: "Video TikTok", harga: 1_000_000 },
+    { id: "r3", label: "IG Story (1 frame)", harga: 150_000 },
+    { id: "r4", label: "Carousel IG", harga: 800_000 },
+  ]);
+  const [addon, setAddon] = useLocal<Row[]>("rc-addon", [
+    { id: "a1", label: "Mirroring ke TikTok", harga: 300_000 },
+    { id: "a2", label: "Hak pakai per bulan", harga: 350_000 },
+  ]);
+  const [tarif, setTarif] = useLocal<number>("rc-tarif", 25_000);
+  const [override, setOverride] = useLocal<Record<string, number>>("rc-override", {});
+  const [paket, setPaket] = useLocal<Paket[]>("rc-paket", [{ id: "p1", nama: "Bundle Launch", isi: [{ label: "Reels IG", qty: 1 }, { label: "Video TikTok", qty: 1 }, { label: "IG Story (1 frame)", qty: 3 }], diskon: 10 }]);
+  const [syarat, setSyarat] = useLocal<string>("rc-syarat", "DP 50% · revisi 2× · pengerjaan 7 hari · hak pakai di luar akun dihitung terpisah");
+  const auto = rateOtomatis(tarif);
+  const rows: Row[] = cara === "manual" ? manual : auto.map((a) => ({ id: a.label, label: a.label, harga: override[a.label] ?? a.harga }));
+  const hargaOf = (label: string) => rows.find((r) => r.label === label)?.harga ?? 0;
+  const paketHarga = (pk: Paket) => {
+    const full = pk.isi.reduce((a, i) => a + hargaOf(i.label) * i.qty, 0);
+    return { full, harga: Math.round((full * (1 - pk.diskon / 100)) / 50_000) * 50_000 };
+  };
+  const editRow = (set: typeof setManual, id: string, patch: Partial<Row>) => set((l) => l.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+
+  return (
+    <div className="grid gap-3 lg:grid-cols-12">
+      <Card className="lg:col-span-7">
+        <CardHead
+          title="Buat rate card"
+          sub="Pilih: isi harga sendiri, atau dihitung dari datamu"
+          right={<Segmented label="Cara membuat rate card" value={cara} onChange={setCara} options={[{ value: "manual", label: "Isi manual" }, { value: "otomatis", label: "Hitung otomatis" }]} />}
+        />
+        <AnimatePresence mode="wait">
+          {cara === "manual" ? (
+            <motion.div key="m" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }}>
+              <h3 className="mb-2 text-[13px] font-semibold">Harga per format</h3>
+              <ul className="space-y-2">
+                {manual.map((r) => (
+                  <li key={r.id} className="grid grid-cols-[1fr_140px_auto] gap-2">
+                    <input aria-label="Format" className={inputCls} value={r.label} onChange={(e) => editRow(setManual, r.id, { label: e.target.value })} />
+                    <input aria-label="Harga" className={`${inputCls} tnum text-right`} inputMode="numeric" value={num(r.harga)} onChange={(e) => editRow(setManual, r.id, { harga: Number(e.target.value.replace(/\D/g, "")) || 0 })} />
+                    <button onClick={() => setManual((l) => l.filter((x) => x.id !== r.id))} className="rounded-lg px-2 text-ink-2 hover:bg-hl-soft" aria-label={`Hapus ${r.label}`}>✕</button>
+                  </li>
+                ))}
+              </ul>
+              <button onClick={() => setManual((l) => [...l, { id: uid(), label: "Format baru", harga: 500_000 }])} className="mt-2 text-[13px] font-semibold text-accent">+ Tambah format</button>
+            </motion.div>
+          ) : (
+            <motion.div key="o" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }}>
+              <Field label="Tarif per 1.000 views (Rp)" className="max-w-[240px]">
+                <input id="rc-tarif" className={`${inputCls} tnum`} inputMode="numeric" value={num(tarif)} onChange={(e) => setTarif(Number(e.target.value.replace(/\D/g, "")) || 0)} />
+              </Field>
+              <div className="scroll-x mt-3">
+                <table className="w-full min-w-[460px] text-[12.5px]">
+                  <thead>
+                    <tr className="border-b border-line text-ink-2">
+                      <th className="py-1.5 text-left font-medium">Format</th>
+                      <th className="py-1.5 text-right font-medium">Median views</th>
+                      <th className="py-1.5 text-right font-medium">Harga rumus</th>
+                      <th className="py-1.5 text-right font-medium">Harga kamu</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {auto.map((a) => (
+                      <tr key={a.label} className="border-b border-line/60">
+                        <td className="py-1.5 font-medium">{a.label}</td>
+                        <td className="tnum py-1.5 text-right">{compact(a.median)}</td>
+                        <td className="tnum py-1.5 text-right text-ink-2">{rupiah(a.harga)}</td>
+                        <td className="py-1.5 text-right">
+                          <input aria-label={`Harga kamu ${a.label}`} className={`${inputCls} tnum w-32 py-1.5 text-right`} inputMode="numeric" value={num(override[a.label] ?? a.harga)} onChange={(e) => setOverride((o) => ({ ...o, [a.label]: Number(e.target.value.replace(/\D/g, "")) || 0 }))} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <Insight>Rumus: median views ÷ 1.000 × tarif × faktor engagement (0,8–1,5) × faktor format, dibulatkan ke Rp50.000. Ubah "harga kamu" kalau mau beda dari rumus.</Insight>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <h3 className="mb-2 mt-5 text-[13px] font-semibold">Add-on</h3>
+        <ul className="space-y-2">
+          {addon.map((r) => (
+            <li key={r.id} className="grid grid-cols-[1fr_140px_auto] gap-2">
+              <input aria-label="Add-on" className={inputCls} value={r.label} onChange={(e) => editRow(setAddon, r.id, { label: e.target.value })} />
+              <input aria-label="Harga add-on" className={`${inputCls} tnum text-right`} inputMode="numeric" value={num(r.harga)} onChange={(e) => editRow(setAddon, r.id, { harga: Number(e.target.value.replace(/\D/g, "")) || 0 })} />
+              <button onClick={() => setAddon((l) => l.filter((x) => x.id !== r.id))} className="rounded-lg px-2 text-ink-2 hover:bg-hl-soft" aria-label={`Hapus ${r.label}`}>✕</button>
+            </li>
+          ))}
+        </ul>
+        <button onClick={() => setAddon((l) => [...l, { id: uid(), label: "Add-on baru", harga: 200_000 }])} className="mt-2 text-[13px] font-semibold text-accent">+ Tambah add-on</button>
+
+        <h3 className="mb-2 mt-5 text-[13px] font-semibold">Paket custom</h3>
+        {paket.map((pk) => {
+          const ph = paketHarga(pk);
+          return (
+            <div key={pk.id} className="mb-2 rounded-xl border border-line p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <input aria-label="Nama paket" className={`${inputCls} flex-1`} value={pk.nama} onChange={(e) => setPaket((l) => l.map((x) => (x.id === pk.id ? { ...x, nama: e.target.value } : x)))} />
+                <label className="flex items-center gap-1 text-[12.5px] text-ink-2">
+                  Diskon
+                  <input aria-label="Diskon paket" className={`${inputCls} w-16 py-1.5 text-right`} inputMode="numeric" value={pk.diskon} onChange={(e) => setPaket((l) => l.map((x) => (x.id === pk.id ? { ...x, diskon: Math.min(90, Number(e.target.value.replace(/\D/g, "")) || 0) } : x)))} />%
+                </label>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {rows.map((r) => {
+                  const q = pk.isi.find((i) => i.label === r.label)?.qty ?? 0;
+                  const setQ = (n: number) =>
+                    setPaket((l) => l.map((x) => (x.id !== pk.id ? x : { ...x, isi: n <= 0 ? x.isi.filter((i) => i.label !== r.label) : x.isi.some((i) => i.label === r.label) ? x.isi.map((i) => (i.label === r.label ? { ...i, qty: n } : i)) : [...x.isi, { label: r.label, qty: n }] })));
+                  return (
+                    <span key={r.id} className={`flex items-center gap-1 rounded-full border px-2 py-1 text-[12px] ${q ? "border-accent bg-accent-soft" : "border-line"}`}>
+                      <button onClick={() => setQ(q - 1)} aria-label={`Kurangi ${r.label}`} className="px-1">−</button>
+                      {r.label} ×{q}
+                      <button onClick={() => setQ(q + 1)} aria-label={`Tambah ${r.label}`} className="px-1">+</button>
+                    </span>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-[12.5px]">
+                <span className="text-ink-2">Satuan {rupiah(ph.full)} → </span>
+                <b>{rupiah(ph.harga)}</b> <span className="text-ink-2">(hemat {rupiah(ph.full - ph.harga)})</span>
+              </p>
+            </div>
+          );
+        })}
+        <button onClick={() => setPaket((l) => [...l, { id: uid(), nama: "Paket bulanan", isi: [], diskon: 15 }])} className="text-[13px] font-semibold text-accent">+ Paket baru</button>
+
+        <Field label="Syarat" className="mt-4">
+          <textarea id="rc-syarat" className={`${inputCls} min-h-20`} value={syarat} onChange={(e) => setSyarat(e.target.value)} />
+        </Field>
+      </Card>
+
+      <div className="lg:col-span-5">
+        <div className="lg:sticky lg:top-6">
+          <p className="mb-2 text-[12.5px] font-semibold text-on-page-2">Pratinjau rate card</p>
+          <div className="print-area overflow-hidden rounded-2xl bg-[#0549ac] text-[#faf6ed]">
+            <div className="flex items-center justify-between p-5">
+              <div>
+                <p className="font-display text-[26px] font-bold leading-none">Rate card</p>
+                <p className="mt-1 text-[13px] opacity-80">@sarita · Beauty & haircare</p>
+              </div>
+              <Cat alive className="h-12 w-14" />
+            </div>
+            <div className="grid grid-cols-3 gap-2 px-5 pb-4 text-center">
+              {[
+                ["Followers", compact(followersNow("all"))],
+                ["Median views", compact(auto[0]?.median ?? 0)],
+                ["Engagement", pct(auto[0]?.er ?? 0)],
+              ].map(([a, b]) => (
+                <div key={a} className="rounded-xl bg-[#faf6ed]/12 py-2">
+                  <p className="text-[16px] font-bold">{b}</p>
+                  <p className="text-[10.5px] opacity-80">{a}</p>
+                </div>
+              ))}
+            </div>
+            <div className="space-y-3 bg-[#faf6ed] p-5 text-[13px] text-[#212121]">
+              <ul>
+                <AnimatePresence initial={false}>
+                  {rows.map((r) => (
+                    <motion.li layout key={r.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex justify-between border-b border-[#212121]/10 py-1.5">
+                      <span>{r.label}</span>
+                      <span className="tnum font-semibold">{rupiah(r.harga)}</span>
+                    </motion.li>
+                  ))}
+                </AnimatePresence>
+              </ul>
+              {addon.length > 0 && (
+                <div>
+                  <p className="mb-1 text-[11px] font-semibold uppercase text-[#212121]/60">Add-on</p>
+                  {addon.map((r) => (
+                    <p key={r.id} className="flex justify-between py-0.5"><span>{r.label}</span><span className="tnum">+{rupiah(r.harga)}</span></p>
+                  ))}
+                </div>
+              )}
+              {paket.map((pk) => (
+                <div key={pk.id} className="rounded-xl bg-[#0549ac] p-3 text-[#faf6ed]">
+                  <p className="flex justify-between font-semibold"><span>{pk.nama}</span><span className="tnum">{rupiah(paketHarga(pk).harga)}</span></p>
+                  <p className="text-[11.5px] opacity-85">{pk.isi.map((i) => `${i.qty}× ${i.label}`).join(" + ") || "Pilih isi paket"}</p>
+                </div>
+              ))}
+              <p className="text-[11.5px] text-[#212121]/70">{syarat}</p>
+              <p className="text-[11.5px] text-[#212121]/70">Kontak: {p.hp}</p>
+            </div>
+          </div>
+          <button onClick={() => window.print()} className={`${btnCls} mt-3 w-full`}>Unduh PDF</button>
+          <p className="mt-1 text-center text-[11.5px] text-on-page-2">Di halaman pratinjau claude.ai, unduh dimatikan; di website asli tombol ini membuka simpan PDF.</p>
+        </div>
+      </div>
+    </div>
+  );
+}

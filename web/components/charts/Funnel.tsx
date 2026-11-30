@@ -25,7 +25,7 @@ export function Funnel({ steps, animKey = "" }: { steps: { label: string; value:
                 <motion.div
                   key={animKey}
                   className="h-full rounded-lg"
-                  style={{ background: `color-mix(in oklab, var(--accent) ${100 - i * 18}%, var(--card))` }}
+                  style={{ background: `color-mix(in oklab, var(--seq) ${100 - i * 18}%, var(--card))` }}
                   initial={reduce ? false : { width: 0 }}
                   animate={{ width: `${Math.max(rate * 100, 1.5)}%` }}
                   transition={{ type: "spring", stiffness: 90, damping: 18, delay: i * 0.15 }}
