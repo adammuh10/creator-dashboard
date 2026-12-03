@@ -46,7 +46,13 @@ import {
   totals,
   vsAverage,
 } from "@/lib/data";
-import { PROFILE, dateOf } from "@/lib/demo";
+import { PROFILE } from "@/lib/demo";
+import { dateOf, hasData } from "@/lib/dataset";
+import { useData } from "@/lib/data-context";
+import { useAuth } from "@/lib/auth";
+import { useLocal } from "@/lib/store";
+import { EmptyData } from "./EmptyData";
+import { BULAN_PANJANG as BULAN_ID } from "@/lib/cuan";
 import { HARI, HARI_PANJANG, compact, duration, num, pct, shortDate } from "@/lib/format";
 import { ringkasanMinggu, saranMingguIni } from "@/lib/insights";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
@@ -75,6 +81,10 @@ function Kpi({ label, value, format, d, spark, k, note }: { label: string; value
 
 export function RingkasanView() {
   const { period, platform } = usePrefs();
+  const { ds } = useData();
+  const { demo, session } = useAuth();
+  const [profil] = useLocal("profil", { nama: demo ? PROFILE.name : "", email: "" });
+  const nama = profil.nama || session?.user.email?.split("@")[0] || "kreator";
   const [metric, setMetric] = useState<Metric>("views");
   const k = `${period}-${platform}`;
 
@@ -91,7 +101,8 @@ export function RingkasanView() {
     const comp = (ps: typeof vids) => sum(ps, (p) => p.completion ?? 0) / Math.max(1, ps.length);
     const target = platform === "all" ? PROFILE.weeklyTarget : Math.ceil(PROFILE.weeklyTarget / 2);
     const a = audienceOf(platform);
-    const peakHour = a.active.flat().indexOf(Math.max(...a.active.flat())) % 24;
+    const flat = a?.active.flat() ?? [];
+    const peakHour = flat.length && Math.max(...flat) > 0 ? flat.indexOf(Math.max(...flat)) % 24 : null;
     const cal = calendarDays(platform);
     const vs = vsAverage(platform, 10);
     return {
@@ -122,10 +133,10 @@ export function RingkasanView() {
       miles: milestones(platform),
       top: [...posts].sort((a, b) => b.views - a.views).slice(0, 6),
     };
-  }, [period, platform]);
+  }, [period, platform, ds]);
 
-  const line = useMemo(() => seriesByDay(period, platform, metric as keyof Daily), [period, platform, metric]);
-  const pk = useMemo(() => (metric === "views" ? peaks(period, platform) : []), [period, platform, metric]);
+  const line = useMemo(() => seriesByDay(period, platform, metric as keyof Daily), [period, platform, metric, ds]);
+  const pk = useMemo(() => (metric === "views" ? peaks(period, platform) : []), [period, platform, metric, ds]);
   const dd = (a: number, b?: number) => (D.prev && b ? (a - b) / b : undefined);
   const sp = (key: keyof Daily) => sparkline(period, platform, key);
   const { cur, prev, week, goals, fun } = D;
@@ -138,9 +149,18 @@ export function RingkasanView() {
   const fols = D.share[2].parts;
   const tt = (arr: typeof views, p: string) => arr.find((x) => x.platform === p)?.pct ?? 0;
 
+  if (!hasData(platformsOf(platform)))
+    return (
+      <>
+        <PageHeader title={`Halo, ${nama}`} sub="Dashboard-mu masih kosong. Mulai dengan impor data." />
+        <Filters />
+        <EmptyData platformName={platform === "all" ? undefined : PLATFORM_LABEL[platform]} />
+      </>
+    );
+
   return (
     <>
-      <PageHeader title={`Halo, ${PROFILE.name}`} sub="Ringkasan performa semua akunmu. Arahkan atau ketuk grafik untuk melihat angkanya." />
+      <PageHeader title={`Halo, ${nama}`} sub="Ringkasan performa semua akunmu. Arahkan atau ketuk grafik untuk melihat angkanya." />
       <Filters />
 
       {/* ---------- Hero + target ---------- */}
@@ -158,7 +178,7 @@ export function RingkasanView() {
           />
           <div className="relative flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-[12.5px] font-semibold uppercase tracking-wide opacity-80">Minggu ini · {shortDate(dateOf(83))} – {shortDate(dateOf(89))}</p>
+              <p className="text-[12.5px] font-semibold uppercase tracking-wide opacity-80">Minggu ini · {shortDate(dateOf(ds.days - 7))} – {shortDate(dateOf(ds.days - 1))}</p>
               <h2 className="font-display mt-1 max-w-xl text-[22px] font-bold leading-snug sm:text-[26px]">{week.kalimat}</h2>
             </div>
             <Cat alive className="hidden h-16 w-20 shrink-0 text-on-hero sm:block" />
@@ -189,7 +209,7 @@ export function RingkasanView() {
         </motion.section>
 
         <Card className="lg:col-span-4">
-          <CardHead title="Target November" sub={`Hari ke-${goals.dayOfMonth} dari ${goals.daysInMonth}`} />
+          <CardHead title={`Target ${BULAN_ID[dateOf(ds.days - 1).getUTCMonth()]}`} sub={`Hari ke-${goals.dayOfMonth} dari ${goals.daysInMonth}`} />
           <GoalRings
             animKey={k}
             goals={[
@@ -435,17 +455,20 @@ export function RingkasanView() {
               </Link>
             }
           />
-          <Pyramid animKey={k} rows={ageGender(D.a)} />
+          {D.a && D.a.age.length ? <Pyramid animKey={k} rows={ageGender(D.a)} /> : <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">Impor file audiens (umur, gender, kota) di menu Impor untuk melihat bagian ini.</p>}
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {D.a.cities.slice(0, 4).map((c) => (
+            {(D.a?.cities ?? []).slice(0, 4).map((c) => (
               <span key={c.label} className="rounded-full bg-hl-soft px-2.5 py-1 text-[11.5px] font-medium text-hl">
                 {c.label} {pct(c.pct, 0)}
               </span>
             ))}
           </div>
-          <Insight>
-            Paling aktif sekitar <b>jam {String(D.peakHour).padStart(2, "0")}.00</b>. {pct(D.a.newViewers, 0)} penonton adalah orang baru.
-          </Insight>
+          {(D.peakHour !== null || D.a?.newViewers !== undefined) && (
+            <Insight>
+              {D.peakHour !== null && <>Paling aktif sekitar <b>jam {String(D.peakHour).padStart(2, "0")}.00</b>. </>}
+              {D.a?.newViewers !== undefined && <>{pct(D.a.newViewers, 0)} penonton adalah orang baru.</>}
+            </Insight>
+          )}
         </Card>
 
         <Card className="lg:col-span-5">

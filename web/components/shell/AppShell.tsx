@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { DataProvider, useData } from "@/lib/data-context";
+import { useLocal } from "@/lib/store";
 import { PrefsProvider } from "@/lib/prefs";
 import { Cat } from "../ui/Brand";
 import { Logo } from "../ui/Brand";
@@ -21,6 +23,8 @@ const MOBILE_TABS = [
 
 function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
   const { session, demo, signOut } = useAuth();
+  const [profil] = useLocal("profil", { nama: demo ? "Sarita" : "", email: "" });
+  const nama = profil.nama || session?.user.email?.split("@")[0] || "Kreator";
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-side px-3 py-5 text-on-side lg:flex">
       <Link href="/ringkasan" className="mb-6 px-2">
@@ -53,9 +57,9 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
         ))}
       </nav>
       <div className="mt-4 flex items-center gap-2 rounded-2xl border border-line bg-card p-2.5">
-        <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-[13px] font-bold text-on-accent">S</span>
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-[13px] font-bold text-on-accent">{nama.charAt(0).toUpperCase()}</span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-semibold">Sarita</p>
+          <p className="truncate text-[13px] font-semibold">{nama}</p>
           <p className="truncate text-[11px] text-ink-2">{demo ? "Mode demo" : session?.user.email}</p>
           {!demo && <button onClick={signOut} className="text-[11px] font-semibold text-accent">Keluar</button>}
         </div>
@@ -142,7 +146,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <AuthProvider>
       <Gate>
-        <Shell>{children}</Shell>
+        <DataProvider>
+          <Shell>{children}</Shell>
+        </DataProvider>
       </Gate>
     </AuthProvider>
   );
@@ -166,6 +172,7 @@ function Gate({ children }: { children: ReactNode }) {
 
 function Shell({ children }: { children: ReactNode }) {
   const { demo } = useAuth();
+  const { ready } = useData();
   const path = usePathname() ?? "";
   const [themeOpen, setThemeOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -190,7 +197,11 @@ function Shell({ children }: { children: ReactNode }) {
                 <b>Mode demo.</b> Angka analitik adalah data contoh; yang kamu isi tersimpan di browser ini.
               </p>
             )}
-            {children}
+            {ready ? children : (
+              <div className="grid min-h-[50vh] place-items-center">
+                <Cat alive className="h-12 w-14 text-on-page" />
+              </div>
+            )}
           </main>
         </div>
       </div>

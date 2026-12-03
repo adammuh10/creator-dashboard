@@ -9,12 +9,13 @@ import { Insight } from "../ui/Insight";
 import { Field, Modal, Pill, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { PageHeader } from "./PageHeader";
-import { addDays, tgl, TODAY } from "@/lib/cuan";
+import { addDays, BULAN_PANJANG, tgl, TODAY, ymAdd } from "@/lib/cuan";
 import { bestTimes, postsIn } from "@/lib/data";
 import { HARI_PANJANG } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
 import { uid, useLocal } from "@/lib/store";
 import { KONTEN, OFFSET, STAGES, type Konten } from "@/lib/tugas";
+import { useAuth } from "@/lib/auth";
 import type { Platform } from "@/lib/types";
 
 type Tab = "hari" | "papan" | "kalender";
@@ -60,7 +61,8 @@ function KontenBaru({ open, onClose, onSave, date }: { open: boolean; onClose: (
 
 export function TugasView() {
   const [tab, setTab] = useState<Tab>("hari");
-  const [list, setList] = useLocal<Konten[]>("konten", KONTEN);
+  const { demo } = useAuth();
+  const [list, setList] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
   const [open, setOpen] = useState(false);
   const bt = useMemo(() => bestTimes(postsIn(90, "all")), []);
   const move = (id: string, dir: 1 | -1) => setList((l) => l.map((k) => (k.id === id ? { ...k, stage: Math.max(0, Math.min(4, k.stage + dir)) } : k)));
@@ -109,7 +111,7 @@ export function TugasView() {
                     </motion.li>
                   ))}
                 </AnimatePresence>
-                {!today.length && <p className="rounded-xl bg-hl-soft p-4 text-center text-[13.5px] text-ink-2">Semua tugas hari ini selesai.</p>}
+                {!today.length && <p className="rounded-xl bg-hl-soft p-4 text-center text-[13.5px] text-ink-2">{list.length ? "Semua tugas hari ini selesai." : "Belum ada konten. Klik + Konten baru untuk mulai."}</p>}
               </ul>
               <h3 className="mb-2 mt-5 text-[13px] font-semibold text-ink-2">Berikutnya</h3>
               <ul className="divide-y divide-line">
@@ -136,7 +138,7 @@ export function TugasView() {
                 ))}
               </div>
               <Insight>
-                {doneToday ? <>{doneToday} konten terbit 2 hari terakhir. </> : null}Jam terbaik posting: <b>{HARI_PANJANG[bt.best.d]} {bt.blocks[bt.best.b]}</b>.
+                {doneToday ? <>{doneToday} konten terbit 2 hari terakhir. </> : null}{bt.best.v > 0 ? <>Jam terbaik posting: <b>{HARI_PANJANG[bt.best.d]} {bt.blocks[bt.best.b]}</b>.</> : <>Jam terbaik posting muncul setelah kamu impor data.</>}
               </Insight>
             </Card>
           </div>
@@ -178,24 +180,26 @@ export function TugasView() {
         )}
       </LayoutGroup>
 
-      {tab === "kalender" && <Kalender list={list} best={bt.best.d} />}
+      {tab === "kalender" && <Kalender list={list} best={bt.best.v > 0 ? bt.best.d : -1} />}
       <KontenBaru open={open} onClose={() => setOpen(false)} onSave={(k) => setList((l) => [...l, k])} />
     </>
   );
 }
 
 function Kalender({ list, best }: { list: Konten[]; best: number }) {
-  const [month, setMonth] = useState<"2026-11" | "2026-12">("2026-12");
+  const now = TODAY.slice(0, 7);
+  const nextM = ymAdd(now, 1);
+  const [month, setMonth] = useState<string>(now);
   const first = new Date(`${month}-01T00:00:00Z`);
-  const days = month === "2026-11" ? 30 : 31;
+  const days = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
   const lead = (first.getUTCDay() + 6) % 7;
   const cells = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`)];
   return (
     <Card>
       <CardHead
-        title={month === "2026-11" ? "November 2026" : "Desember 2026"}
-        sub={`Hari berwarna = ${HARI_PANJANG[best]}, hari dengan rata-rata views tertinggi`}
-        right={<Segmented size="sm" label="Bulan" value={month} onChange={setMonth} options={[{ value: "2026-11", label: "Nov" }, { value: "2026-12", label: "Des" }]} />}
+        title={`${BULAN_PANJANG[+month.slice(5, 7) - 1]} ${month.slice(0, 4)}`}
+        sub={best >= 0 ? `Hari berwarna = ${HARI_PANJANG[best]}, hari dengan rata-rata views tertinggi` : "Tambah konten dengan tombol + Konten baru"}
+        right={<Segmented size="sm" label="Bulan" value={month} onChange={setMonth} options={[{ value: now, label: BULAN_PANJANG[+now.slice(5, 7) - 1].slice(0, 3) }, { value: nextM, label: BULAN_PANJANG[+nextM.slice(5, 7) - 1].slice(0, 3) }]} />}
       />
       <div className="grid grid-cols-7 gap-1 text-[11px]">
         {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((h) => (

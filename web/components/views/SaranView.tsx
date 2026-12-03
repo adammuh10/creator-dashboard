@@ -6,7 +6,10 @@ import { Delta } from "../ui/Delta";
 import { Filters, PageHeader } from "./PageHeader";
 import { SaranCard } from "./SaranCard";
 import { range } from "@/lib/data";
-import { dateOf } from "@/lib/demo";
+import { dateOf, hasData } from "@/lib/dataset";
+import { useData } from "@/lib/data-context";
+import { platformsOf } from "@/lib/data";
+import { EmptyData } from "./EmptyData";
 import { compact, pct, shortDate } from "@/lib/format";
 import { ringkasanMinggu, saranMingguIni, type Kategori } from "@/lib/insights";
 import { PLATFORM_LABEL } from "@/lib/platforms";
@@ -14,14 +17,24 @@ import { usePrefs } from "@/lib/prefs";
 
 export function SaranView() {
   const { platform } = usePrefs();
-  const all = useMemo(() => saranMingguIni(platform), [platform]);
-  const week = useMemo(() => ringkasanMinggu(platform), [platform]);
+  const { ds } = useData();
+  const all = useMemo(() => saranMingguIni(platform), [platform, ds]);
+  const week = useMemo(() => ringkasanMinggu(platform), [platform, ds]);
   const [kat, setKat] = useState<Kategori | "Semua">("Semua");
   const [done, setDone] = useState<Record<string, boolean>>({});
   const cats = ["Semua", ...Array.from(new Set(all.map((s) => s.kategori)))] as (Kategori | "Semua")[];
   const list = kat === "Semua" ? all : all.filter((s) => s.kategori === kat);
   const r = range(7);
   const doneCount = all.filter((s) => done[s.id]).length;
+
+  if (!hasData(platformsOf(platform)))
+    return (
+      <>
+        <PageHeader title="Saran minggu ini" sub="Saran dihitung dari data impormu." />
+        <Filters period={false} />
+        <EmptyData />
+      </>
+    );
 
   return (
     <>
@@ -78,6 +91,7 @@ export function SaranView() {
         ))}
       </div>
 
+      {!all.length && <p className="mt-3 rounded-2xl border border-line bg-card p-4 text-[14px] text-ink">Butuh minimal 3 postingan dalam 90 hari terakhir supaya pola bisa dihitung. Impor lebih banyak data postingan.</p>}
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         {list.map((s, i) => (
           <SaranCard key={s.id} s={s} i={i} done={!!done[s.id]} onDone={() => setDone((d) => ({ ...d, [s.id]: !d[s.id] }))} />

@@ -19,6 +19,7 @@ import {
   subtotal,
   tgl,
   TODAY,
+  invPrefix,
   type Deal,
   type Invoice,
   type Item,
@@ -28,6 +29,9 @@ import {
 } from "@/lib/cuan";
 import { compact, num, rupiah } from "@/lib/format";
 import { uid, useLocal } from "@/lib/store";
+import { useAuth } from "@/lib/auth";
+
+const EMPTY_PENAGIH: Penagih = { nama: "", hp: "", nik: "", npwp: "", bank: "", rek: "", atasNama: "", kota: "", ttd: null };
 
 type Tab = "deal" | "invoice" | "rate" | "penagih";
 
@@ -170,9 +174,10 @@ function DealBaru({ open, onClose, onSave }: { open: boolean; onClose: () => voi
 
 export function CuanView() {
   const [tab, setTab] = useState<Tab>("deal");
-  const [deals, setDeals] = useLocal<Deal[]>("deals", DEALS);
-  const [invs, setInvs] = useLocal<Invoice[]>("invoices", INV_AWAL);
-  const [p, setP] = useLocal<Penagih>("penagih", DEFAULT_PENAGIH);
+  const { demo } = useAuth();
+  const [deals, setDeals] = useLocal<Deal[]>("deals", demo ? DEALS : []);
+  const [invs, setInvs] = useLocal<Invoice[]>("invoices", demo ? INV_AWAL : []);
+  const [p, setP] = useLocal<Penagih>("penagih", demo ? DEFAULT_PENAGIH : EMPTY_PENAGIH);
   const [edit, setEdit] = useState<Invoice | null>(null);
   const [newDeal, setNewDeal] = useState(false);
   const [filter, setFilter] = useState<"Semua" | Invoice["status"]>("Semua");
@@ -182,7 +187,7 @@ export function CuanView() {
     setTimeout(() => setToast(null), 2200);
   };
 
-  const month = deals.filter((d) => d.bayar === "Lunas" && d.paidDate?.startsWith("2026-11")).reduce((a, d) => a + subtotal(d.items), 0);
+  const month = deals.filter((d) => d.bayar === "Lunas" && d.paidDate?.startsWith(TODAY.slice(0, 7))).reduce((a, d) => a + subtotal(d.items), 0);
   const unpaid = deals.filter((d) => d.bayar !== "Lunas").reduce((a, d) => a + subtotal(d.items), 0);
   const telat = deals.filter((d) => d.bayar === "Telat").length;
   const income = incomeByMonth(deals);
@@ -192,7 +197,7 @@ export function CuanView() {
     const existing = invs.find((v) => v.dealId === d.id);
     if (existing) return setEdit(existing);
     const n = invs.length + 1;
-    setEdit({ id: uid(), no: `INV/2026/11/${String(n).padStart(3, "0")}`, dealId: d.id, date: TODAY, dueDays: 14, items: d.items, billTo: d.billTo, pajak: "pph21", grossUp: false, view: "rinci", status: "Draft" });
+    setEdit({ id: uid(), no: `${invPrefix()}${String(n).padStart(3, "0")}`, dealId: d.id, date: TODAY, dueDays: 14, items: d.items, billTo: d.billTo, pajak: "pph21", grossUp: false, view: "rinci", status: "Draft" });
   };
   const simpan = (v: Invoice) => {
     setInvs((l) => (l.some((x) => x.id === v.id) ? l.map((x) => (x.id === v.id ? v : x)) : [v, ...l]));
@@ -244,7 +249,7 @@ export function CuanView() {
                 </Card>
                 <Card className="!p-0 lg:col-span-8">
                   <div className="p-4 pb-2 sm:p-5 sm:pb-2">
-                    <CardHead title={`${deals.length} kerja sama`} sub="Ubah status konten langsung di tabel" />
+                    <CardHead title={`${deals.length} kerja sama`} sub={deals.length ? "Ubah status konten langsung di tabel" : "Belum ada. Klik + Kerja sama untuk menambah deal pertamamu."} />
                   </div>
                   <div className="scroll-x">
                     <table className="w-full min-w-[760px] text-[12.5px]">

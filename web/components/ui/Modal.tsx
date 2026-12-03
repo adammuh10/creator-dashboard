@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 
 export function Modal({ open, onClose, title, children, wide = false }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
@@ -74,5 +74,24 @@ export function Toast({ text }: { text: string | null }) {
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/** Input kata sandi dengan tombol tampilkan/sembunyikan. */
+export function PasswordInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  const [show, setShow] = useState(false);
+  return (
+    <span className="relative block">
+      <input {...props} type={show ? "text" : "password"} className={`${inputCls} pr-20`} />
+      <button
+        type="button"
+        onClick={() => setShow((s) => !s)}
+        aria-label={show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+        aria-pressed={show}
+        className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold text-accent hover:bg-accent-soft"
+      >
+        {show ? "Sembunyi" : "Lihat"}
+      </button>
+    </span>
   );
 }

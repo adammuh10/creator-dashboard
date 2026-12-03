@@ -13,14 +13,17 @@ import { btnCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { PageHeader } from "./PageHeader";
 import { engagement, peaks, postsIn, range, seriesByDay, sum, totals } from "@/lib/data";
-import { dateOf } from "@/lib/demo";
+import { dateOf, hasData } from "@/lib/dataset";
+import { useData } from "@/lib/data-context";
+import { EmptyData } from "./EmptyData";
 import { compact, num, pct, shortDate } from "@/lib/format";
 import { saranMingguIni } from "@/lib/insights";
-import { PLATFORM_COLOR, PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
+import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import type { Period } from "@/lib/types";
 
 export function LaporanView() {
   const [period, setPeriod] = useState<Period>(7);
+  const { ds } = useData();
   const D = useMemo(() => {
     const cur = totals(period, "all");
     const prev = totals(period, "all", 1);
@@ -34,11 +37,11 @@ export function LaporanView() {
       top: [...posts].sort((a, b) => b.views - a.views).slice(0, 5),
       line: seriesByDay(period, "all"),
       pk: peaks(period, "all", 1),
-      per: PLATFORMS.map((p) => ({ p, t: totals(period, p), tp: totals(period, p, 1) })),
+      per: ds.platforms.map((p) => ({ p, t: totals(period, p), tp: totals(period, p, 1) })),
       saran: saranMingguIni("all").slice(0, 3),
       er: posts.length ? sum(posts, engagement) / posts.length : 0,
     };
-  }, [period]);
+  }, [period, ds]);
   const rows: [string, number, number, (n: number) => string][] = [
     ["Views", D.cur.views, D.prev.views, compact],
     ["Jangkauan", D.cur.reach, D.prev.reach, compact],
@@ -49,6 +52,13 @@ export function LaporanView() {
     ["Postingan", D.cur.posts, D.prev.posts, num],
   ];
   const label = period === 7 ? "Laporan mingguan" : "Laporan bulanan";
+  if (!hasData(ds.platforms))
+    return (
+      <>
+        <PageHeader title="Laporan" sub="Laporan mingguan dan bulanan dari data impormu." />
+        <EmptyData />
+      </>
+    );
 
   return (
     <>
@@ -94,7 +104,7 @@ export function LaporanView() {
           </ChartCard>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className={`grid gap-3 ${D.per.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
           {D.per.map(({ p, t, tp }) => (
             <Card key={p}>
               <div className="flex items-center gap-2">

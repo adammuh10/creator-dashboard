@@ -1,4 +1,5 @@
-import { POSTS } from "./demo";
+import { DS } from "./dataset";
+import { supabaseReady } from "./supabase";
 import { engagement } from "./data";
 import type { Platform } from "./types";
 
@@ -130,10 +131,17 @@ export const addDays = (iso: string, days: number) => {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 };
-export const TODAY = "2026-11-26";
+/** Hari ini: tanggal asli untuk pengguna; tanggal tetap untuk mode demo (data contoh). */
+export const TODAY = supabaseReady ? new Date().toLocaleDateString("sv-SE") : "2026-11-26";
+export const BULAN_PANJANG = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+export const ymAdd = (ym: string, n: number) => {
+  const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1));
+  return d.toISOString().slice(0, 7);
+};
+export const invPrefix = () => `INV/${TODAY.slice(0, 4)}/${TODAY.slice(5, 7)}/`;
 
 export function incomeByMonth(deals: Deal[]) {
-  const months = ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11"];
+  const months = [-4, -3, -2, -1, 0].map((n) => ymAdd(TODAY.slice(0, 7), n));
   return months.map((m) => ({
     label: BLN[Number(m.slice(5)) - 1],
     value: deals.filter((d) => d.bayar === "Lunas" && d.paidDate?.startsWith(m)).reduce((a, d) => a + subtotal(d.items), 0),
@@ -149,8 +157,8 @@ export function rateOtomatis(tarifPer1000: number) {
     { platform: "youtube", format: "Shorts", label: "YouTube Shorts", f: 0.9 },
   ];
   return fmt.map((x) => {
-    const ps = POSTS.filter((p) => p.platform === x.platform && (p.format === x.format || (x.format === "Carousel" && p.format === "Carousel"))).map((p) => p.views).sort((a, b) => a - b);
-    const ers = POSTS.filter((p) => p.platform === x.platform).map(engagement);
+    const ps = DS.posts.filter((p) => p.platform === x.platform && (p.format === x.format || (x.format === "Carousel" && p.format === "Carousel"))).map((p) => p.views).sort((a, b) => a - b);
+    const ers = DS.posts.filter((p) => p.platform === x.platform).map(engagement);
     const median = ps.length ? ps[Math.floor(ps.length / 2)] : 0;
     const er = ers.reduce((a, b) => a + b, 0) / Math.max(1, ers.length);
     const fe = Math.min(1.5, Math.max(0.8, er / 0.06));

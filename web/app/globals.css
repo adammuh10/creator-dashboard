@@ -61,6 +61,7 @@
   --s-tiktok: var(--d-ink);
   --s-instagram: var(--d-blue);
   --s-youtube: var(--d-soft);
+  --s-facebook: rgba(33, 33, 33, 0.42);
 }
 [data-palette="putih"] { --page: #ffffff; --side: #ffffff; --card: #faf6ed; }
 [data-palette="biru"] {
@@ -80,6 +81,7 @@
   --hl: #faf6ed; --hl-soft: rgba(250, 246, 237, 0.08);
   --good: #faf6ed; --bad: #faf6ed; --seq: #faf6ed;
   --d-ink: #faf6ed; --d-soft: rgba(250, 246, 237, 0.4);
+  --s-facebook: rgba(5, 73, 172, 0.55);
 }
 
 @layer base {
@@ -102,5 +104,6 @@ table { color: inherit; font-size: inherit; }
   body * { visibility: hidden !important; }
   .print-area, .print-area * { visibility: visible !important; }
   .print-area { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; }
+  .print-area * { opacity: 1 !important; transform: none !important; }
   @page { size: A4; margin: 14mm; }
 }

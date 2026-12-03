@@ -64,7 +64,13 @@ Sudah ada: landing page, daftar/masuk/lupa sandi (email dan Google), semua
 menu dashboard, data isian pengguna tersimpan per akun (`user_state`), hapus
 akun, halaman legal, SEO dasar, header keamanan, CI di GitHub.
 
+Impor data: pengguna baru mulai dari kosong. File CSV/Excel dari TikTok Studio,
+Meta Business Suite (Instagram dan Facebook), dan YouTube Studio dibaca di
+browser, kolomnya dikenali otomatis (judul kolom Inggris maupun Indonesia),
+lalu disimpan di akun (`user_state`: `imp-posts`, `imp-daily`, `imp-aud`).
+Grafik memakai 90 hari terakhir dari tanggal terbaru di data impor.
+
 Tahap berikutnya:
-1. Grafik analitik membaca data impor asli (tabel `posts`), bukan data contoh.
+1. Sumber penonton, retensi, dan jam aktif followers (perlu contoh file ekspor asli).
 2. Pembayaran langganan Pro.
 3. Saran mingguan dipoles AI (opsional) dan baca screenshot insight.

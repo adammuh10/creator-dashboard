@@ -1,0 +1,53 @@
+"use client";
+
+import { createContext, useContext, useMemo } from "react";
+import { useAuth } from "./auth";
+import { DEMO, setDataset, type Dataset } from "./dataset";
+import { buildDataset, type ImpAud, type ImpDaily, type ImpPost } from "./importer";
+import { useLocal } from "./store";
+import type { Platform } from "./types";
+
+export interface ImpLog {
+  id: string;
+  platform: Platform;
+  file: string;
+  kind: string;
+  rows: number;
+  at: string;
+}
+
+interface DataCtx {
+  ds: Dataset;
+  ready: boolean;
+  empty: boolean;
+  posts: ImpPost[];
+  daily: ImpDaily[];
+  aud: ImpAud;
+  log: ImpLog[];
+  setPosts: (f: (p: ImpPost[]) => ImpPost[]) => void;
+  setDaily: (f: (p: ImpDaily[]) => ImpDaily[]) => void;
+  setAud: (f: (p: ImpAud) => ImpAud) => void;
+  setLog: (f: (p: ImpLog[]) => ImpLog[]) => void;
+}
+const Ctx = createContext<DataCtx | null>(null);
+
+/** Pengguna login: data dari impornya sendiri (awalnya kosong). Mode demo: data contoh. */
+export function DataProvider({ children }: { children: React.ReactNode }) {
+  const { demo } = useAuth();
+  const [posts, setPosts, r1] = useLocal<ImpPost[]>("imp-posts", []);
+  const [daily, setDaily, r2] = useLocal<ImpDaily[]>("imp-daily", []);
+  const [aud, setAud, r3] = useLocal<ImpAud>("imp-aud", {});
+  const [log, setLog] = useLocal<ImpLog[]>("imp-log", []);
+  const ds = useMemo(() => (demo ? DEMO : buildDataset(posts, daily, aud)), [demo, posts, daily, aud]);
+  setDataset(ds); // dipakai fungsi di lib/data.ts selama render anak-anaknya
+  const empty = !ds.posts.length && !ds.daily.some((d) => d.views || d.followers || d.follows);
+  return (
+    <Ctx.Provider value={{ ds, ready: demo || (r1 && r2 && r3), empty, posts, daily, aud, log, setPosts, setDaily, setAud, setLog }}>{children}</Ctx.Provider>
+  );
+}
+
+export function useData() {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useData di luar DataProvider");
+  return v;
+}

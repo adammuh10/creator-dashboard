@@ -1,25 +1,25 @@
-import { AUDIENCE, DAILY, DAYS, LIVES, POSTS, PROFILE, dateOf, weekday } from "./demo";
+import { PROFILE } from "./demo";
+import { DS, dateOf, weekday } from "./dataset";
 import { HARI_PANJANG, shortDate } from "./format";
-import { PLATFORMS } from "./platforms";
 import type { Audience, Daily, Period, Platform, PlatformFilter, Post, Share } from "./types";
 
-export const platformsOf = (f: PlatformFilter): Platform[] => (f === "all" ? PLATFORMS : [f]);
+export const platformsOf = (f: PlatformFilter): Platform[] => (f === "all" ? DS.platforms : [f]);
 
 export function range(period: Period, offset = 0) {
-  const end = DAYS - 1 - offset * period;
+  const end = DS.days - 1 - offset * period;
   return { start: end - period + 1, end };
 }
 
 export function dailyIn(period: Period, f: PlatformFilter, offset = 0): Daily[] {
   const { start, end } = range(period, offset);
   const ps = platformsOf(f);
-  return DAILY.filter((d) => d.day >= start && d.day <= end && ps.includes(d.platform));
+  return DS.daily.filter((d) => d.day >= start && d.day <= end && ps.includes(d.platform));
 }
 
 export function postsIn(period: Period, f: PlatformFilter, offset = 0): Post[] {
   const { start, end } = range(period, offset);
   const ps = platformsOf(f);
-  return POSTS.filter((p) => p.day >= start && p.day <= end && ps.includes(p.platform));
+  return DS.posts.filter((p) => p.day >= start && p.day <= end && ps.includes(p.platform));
 }
 
 export function sum<T>(arr: T[], fn: (x: T) => number) {
@@ -54,7 +54,10 @@ export function seriesByDay(period: Period, f: PlatformFilter, key: keyof Daily 
   for (let d = start; d <= end; d++) labels.push(shortDate(dateOf(d)));
   const series = platformsOf(f).map((p) => ({
     platform: p,
-    values: DAILY.filter((x) => x.platform === p && x.day >= start && x.day <= end).map((x) => x[key] as number),
+    values: (() => {
+      const m = new Map(DS.daily.filter((x) => x.platform === p && x.day >= start && x.day <= end).map((x) => [x.day, x[key] as number]));
+      return Array.from({ length: end - start + 1 }, (_, k) => m.get(start + k) ?? 0);
+    })(),
   }));
   return { labels, series };
 }
@@ -66,36 +69,42 @@ export function sparkline(period: Period, f: PlatformFilter, key: keyof Daily) {
 }
 
 export function followersNow(f: PlatformFilter) {
-  return sum(platformsOf(f), (p) => DAILY.filter((d) => d.platform === p).at(-1)!.followers);
+  return sum(platformsOf(f), (p) => DS.daily.filter((d) => d.platform === p).at(-1)?.followers ?? 0);
 }
 
-/** Gabungkan audiens beberapa platform, ditimbang jumlah followers. */
-export function audienceOf(f: PlatformFilter): Audience & { platforms: Platform[] } {
-  const ps = platformsOf(f);
-  if (ps.length === 1) return { ...AUDIENCE[ps[0]], platforms: ps };
-  const auds = ps.map((p) => AUDIENCE[p]);
-  const total = sum(auds, (a) => a.followers);
+const EMPTY_ACTIVE = () => Array.from({ length: 7 }, () => new Array(24).fill(0));
+
+/** Gabungkan audiens beberapa platform, ditimbang jumlah followers. null kalau belum ada data audiens. */
+export function audienceOf(f: PlatformFilter): (Audience & { platforms: Platform[] }) | null {
+  const ps = platformsOf(f).filter((p) => DS.audience[p]);
+  if (!ps.length) return null;
+  const fill = (a: Audience): Audience => ({ ...a, gender: a.gender ?? [], age: a.age ?? [], countries: a.countries ?? [], cities: a.cities ?? [], active: a.active ?? EMPTY_ACTIVE() });
+  if (ps.length === 1) return { ...fill(DS.audience[ps[0]]!), platforms: ps };
+  const auds = ps.map((p) => fill(DS.audience[p]!));
+  const weight = (a: Audience) => a.followers || 1;
+  const total = sum(auds, weight);
   const merge = (pick: (a: Audience) => Share[]): Share[] => {
+    const parts = auds.filter((a) => pick(a).length);
+    const tw = sum(parts, weight) || 1;
     const m = new Map<string, number>();
-    for (const a of auds) for (const s of pick(a)) m.set(s.label, (m.get(s.label) ?? 0) + (s.pct * a.followers) / total);
+    for (const a of parts) for (const s of pick(a)) m.set(s.label, (m.get(s.label) ?? 0) + (s.pct * weight(a)) / tw);
     const arr = [...m.entries()].map(([label, pct]) => ({ label, pct }));
     const other = arr.filter((x) => x.label === "Lainnya");
     return [...arr.filter((x) => x.label !== "Lainnya").sort((a, b) => b.pct - a.pct), ...other];
   };
-  const active = Array.from({ length: 7 }, (_, d) =>
-    Array.from({ length: 24 }, (_, h) => sum(auds, (a) => (a.active[d][h] * a.followers) / total)),
-  );
+  const active = Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, (_, h) => sum(auds, (a) => (a.active[d][h] * weight(a)) / total)));
   const ageOrder = ["13–17", "18–24", "25–34", "35–44", "45–54", "55+"];
+  const nv = auds.filter((a) => a.newViewers !== undefined);
   return {
     platform: ps[0],
     platforms: ps,
-    followers: total,
+    followers: sum(auds, (a) => a.followers),
     gender: merge((a) => a.gender),
     age: merge((a) => a.age).sort((a, b) => ageOrder.indexOf(a.label) - ageOrder.indexOf(b.label)),
     countries: merge((a) => a.countries),
     cities: merge((a) => a.cities),
     active,
-    newViewers: sum(auds, (a) => (a.newViewers * a.followers) / total),
+    newViewers: nv.length ? sum(nv, (a) => a.newViewers!) / nv.length : undefined,
   };
 }
 
@@ -105,7 +114,7 @@ export function bestTimes(posts: Post[]) {
   const acc = Array.from({ length: 7 }, () => blocks.map(() => ({ v: 0, n: 0 })));
   for (const p of posts) {
     const b = Math.min(5, Math.max(0, Math.floor((p.hour - 6) / 3)));
-    const wd = (new Date(Date.UTC(2026, 10, 26) - (DAYS - 1 - p.day) * 86400000).getUTCDay() + 6) % 7;
+    const wd = weekday(p.day);
     acc[wd][b].v += p.views;
     acc[wd][b].n += 1;
   }
@@ -118,9 +127,9 @@ export function bestTimes(posts: Post[]) {
 export function consistency(f: PlatformFilter, weeks: number, target: number) {
   const out: { week: number; posts: number }[] = [];
   for (let w = weeks - 1; w >= 0; w--) {
-    const end = DAYS - 1 - w * 7;
+    const end = DS.days - 1 - w * 7;
     const start = end - 6;
-    out.push({ week: weeks - w, posts: POSTS.filter((p) => p.day >= start && p.day <= end && platformsOf(f).includes(p.platform)).length });
+    out.push({ week: weeks - w, posts: DS.posts.filter((p) => p.day >= start && p.day <= end && platformsOf(f).includes(p.platform)).length });
   }
   const hit = out.filter((w) => w.posts >= target).length;
   return { weeks: out, hit, rate: hit / weeks };
@@ -141,8 +150,8 @@ export function funnel(period: Period, f: PlatformFilter) {
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 export function calendarDays(f: PlatformFilter) {
   const ps = platformsOf(f);
-  return Array.from({ length: DAYS }, (_, day) => {
-    const posts = POSTS.filter((p) => p.day === day && ps.includes(p.platform));
+  return Array.from({ length: DS.days }, (_, day) => {
+    const posts = DS.posts.filter((p) => p.day === day && ps.includes(p.platform));
     const d = dateOf(day);
     return { label: shortDate(d), weekday: weekday(day), month: BULAN[d.getUTCMonth()], posts: posts.length, views: sum(posts, (p) => p.views) };
   });
@@ -150,8 +159,8 @@ export function calendarDays(f: PlatformFilter) {
 
 export function avgViewsByPlatform() {
   const m = {} as Record<Platform, number>;
-  for (const p of PLATFORMS) {
-    const ps = POSTS.filter((x) => x.platform === p);
+  for (const p of DS.platforms) {
+    const ps = DS.posts.filter((x) => x.platform === p);
     m[p] = sum(ps, (x) => x.views) / Math.max(1, ps.length);
   }
   return m;
@@ -160,13 +169,13 @@ export function avgViewsByPlatform() {
 /** n postingan terakhir dibanding rata-rata platformnya sendiri. */
 export function vsAverage(f: PlatformFilter, n = 10) {
   const avg = avgViewsByPlatform();
-  const ps = POSTS.filter((p) => platformsOf(f).includes(p.platform)).slice(-n).reverse();
+  const ps = DS.posts.filter((p) => platformsOf(f).includes(p.platform)).slice(-n).reverse();
   return ps.map((p) => ({ post: p, ratio: p.views / avg[p.platform] - 1 }));
 }
 
 export function platformShare(period: Period) {
   const rows = (key: keyof Daily) =>
-    PLATFORMS.map((p) => ({ platform: p, v: sum(dailyIn(period, p), (d) => d[key] as number) }));
+    DS.platforms.map((p) => ({ platform: p, v: sum(dailyIn(period, p), (d) => d[key] as number) }));
   const norm = (arr: { platform: Platform; v: number }[]) => {
     const t = sum(arr, (x) => x.v) || 1;
     return arr.map((x) => ({ platform: x.platform, pct: x.v / t }));
@@ -181,9 +190,9 @@ export function platformShare(period: Period) {
 /** Bulan berjalan (1–26 Nov) dibanding target bulanan. */
 export function monthGoals(f: PlatformFilter) {
   const ps = platformsOf(f);
-  const dayOfMonth = dateOf(DAYS - 1).getUTCDate();
-  const start = DAYS - dayOfMonth;
-  const d = DAILY.filter((x) => x.day >= start && ps.includes(x.platform));
+  const dayOfMonth = dateOf(DS.days - 1).getUTCDate();
+  const start = DS.days - dayOfMonth;
+  const d = DS.daily.filter((x) => x.day >= start && ps.includes(x.platform));
   const share = f === "all" ? 1 : 1 / 2.2;
   const daysInMonth = 30;
   return {
@@ -191,7 +200,7 @@ export function monthGoals(f: PlatformFilter) {
     daysInMonth,
     views: { value: sum(d, (x) => x.views), target: PROFILE.monthlyViews * share },
     followers: { value: sum(d, (x) => x.follows - x.unfollows), target: PROFILE.monthlyFollowers * share },
-    posts: { value: POSTS.filter((p) => p.day >= start && ps.includes(p.platform)).length, target: Math.round(PROFILE.monthlyPosts * share) },
+    posts: { value: DS.posts.filter((p) => p.day >= start && ps.includes(p.platform)).length, target: Math.round(PROFILE.monthlyPosts * share) },
   };
 }
 
@@ -199,8 +208,9 @@ export function monthGoals(f: PlatformFilter) {
 export function peaks(period: Period, f: PlatformFilter, k = 2) {
   const { start } = range(period);
   const { series } = seriesByDay(period, f);
+  if (!series.length) return [];
   const tot = series[0].values.map((_, i) => series.reduce((a, s) => a + s.values[i], 0));
-  const idx = tot.map((v, i) => ({ v, i })).sort((a, b) => b.v - a.v);
+  const idx = tot.map((v, i) => ({ v, i })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
   const chosen: number[] = [];
   for (const c of idx) {
     if (chosen.length >= k) break;
@@ -208,7 +218,7 @@ export function peaks(period: Period, f: PlatformFilter, k = 2) {
   }
   return chosen.map((i) => {
     const day = start + i;
-    const cause = POSTS.filter((p) => platformsOf(f).includes(p.platform) && p.day <= day && p.day >= day - 2).sort((a, b) => b.views - a.views)[0];
+    const cause = DS.posts.filter((p) => platformsOf(f).includes(p.platform) && p.day <= day && p.day >= day - 2).sort((a, b) => b.views - a.views)[0];
     return { i, text: cause ? `“${cause.title}”` : "Puncak" };
   });
 }
@@ -217,7 +227,8 @@ export function milestones(f: PlatformFilter) {
   const ps = platformsOf(f);
   const out: { day: number; title: string; sub: string }[] = [];
   for (const p of ps) {
-    const d = DAILY.filter((x) => x.platform === p);
+    const d = DS.daily.filter((x) => x.platform === p && x.followers > 0);
+    if (!d.length) continue;
     const startK = Math.floor(d[0].followers / 1000);
     const endK = Math.floor(d.at(-1)!.followers / 1000);
     for (let k = startK + 1; k <= endK; k++) {
@@ -225,22 +236,22 @@ export function milestones(f: PlatformFilter) {
       if (hit && k % (p === "youtube" ? 1 : 2) === 0) out.push({ day: hit.day, title: `${k} rb followers ${p === "tiktok" ? "TikTok" : p === "instagram" ? "Instagram" : "YouTube"}`, sub: "Tembus angka bulat" });
     }
   }
-  const best = POSTS.filter((p) => ps.includes(p.platform)).sort((a, b) => b.views - a.views)[0];
+  const best = DS.posts.filter((p) => ps.includes(p.platform)).sort((a, b) => b.views - a.views)[0];
   if (best) out.push({ day: best.day, title: `Rekor views: ${best.title}`, sub: `${new Intl.NumberFormat("id-ID").format(best.views)} views` });
-  if (ps.includes("tiktok")) {
-    const lv = [...LIVES].sort((a, b) => b.peak - a.peak)[0];
+  const lv = [...DS.lives].sort((a, b) => b.peak - a.peak)[0];
+  if (ps.includes("tiktok") && lv) {
     out.push({ day: lv.day, title: `LIVE terbesar: ${lv.title.replace("Live: ", "")}`, sub: `${lv.peak} penonton di puncak` });
   }
-  const bestDay = [...Array(DAYS).keys()]
-    .map((day) => ({ day, v: sum(DAILY.filter((x) => x.day === day && ps.includes(x.platform)), (x) => x.views) }))
+  const bestDay = [...Array(DS.days).keys()]
+    .map((day) => ({ day, v: sum(DS.daily.filter((x) => x.day === day && ps.includes(x.platform)), (x) => x.views) }))
     .sort((a, b) => b.v - a.v)[0];
-  out.push({ day: bestDay.day, title: `Hari terbaik: ${HARI_PANJANG[weekday(bestDay.day)]}, ${shortDate(dateOf(bestDay.day))}`, sub: `${new Intl.NumberFormat("id-ID").format(bestDay.v)} views dalam sehari` });
+  if (bestDay && bestDay.v > 0) out.push({ day: bestDay.day, title: `Hari terbaik: ${HARI_PANJANG[weekday(bestDay.day)]}, ${shortDate(dateOf(bestDay.day))}`, sub: `${new Intl.NumberFormat("id-ID").format(bestDay.v)} views dalam sehari` });
   return out.sort((a, b) => b.day - a.day).slice(0, 6);
 }
 
 /** Rata-rata kurva retensi video pendek vs panjang. */
 export function retentionCompare(f: PlatformFilter) {
-  const vids = POSTS.filter((p) => platformsOf(f).includes(p.platform) && p.retention && p.format !== "Video panjang");
+  const vids = DS.posts.filter((p) => platformsOf(f).includes(p.platform) && p.retention && p.format !== "Video panjang");
   const mean = (ps: Post[]) => Array.from({ length: 21 }, (_, i) => (sum(ps, (p) => p.retention![i]) / Math.max(1, ps.length)) * 100);
   const short = vids.filter((p) => p.durationSec! <= 30);
   const long = vids.filter((p) => p.durationSec! > 60);

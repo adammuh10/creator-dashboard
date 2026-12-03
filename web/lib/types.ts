@@ -1,4 +1,4 @@
-export type Platform = "tiktok" | "instagram" | "youtube";
+export type Platform = "tiktok" | "instagram" | "youtube" | "facebook";
 export type PlatformFilter = Platform | "all";
 export type Period = 7 | 30 | 90;
 
@@ -27,7 +27,7 @@ export interface Post {
   saves: number;
   profileVisits: number;
   newFollowers: number;
-  followersShare: number; // porsi views dari followers (0..1)
+  followersShare?: number; // porsi views dari followers (0..1), kalau ada di file
   avgWatchSec?: number;
   completion?: number; // ditonton sampai habis (0..1)
   retention?: number[]; // 21 titik, 0..1
@@ -92,7 +92,7 @@ export interface Audience {
   countries: Share[];
   cities: Share[];
   active: number[][]; // 7 hari x 24 jam, 0..1
-  newViewers: number; // porsi penonton baru (0..1)
+  newViewers?: number; // porsi penonton baru (0..1)
   interests?: string[];
   languages?: Share[];
   subscriberWatch?: number; // YouTube: porsi waktu tonton dari subscriber

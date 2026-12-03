@@ -7,7 +7,9 @@ import { Card, CardHead } from "../ui/Card";
 import { Insight } from "../ui/Insight";
 import { Field, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
-import { addDays, hitung, PAJAK, rateOtomatis, terbilangRupiah, tgl, type Invoice, type Penagih } from "@/lib/cuan";
+import { addDays, hitung, invPrefix, PAJAK, rateOtomatis, terbilangRupiah, tgl, TODAY, type Invoice, type Penagih } from "@/lib/cuan";
+import { useAuth } from "@/lib/auth";
+import { DS } from "@/lib/dataset";
 import { followersNow } from "@/lib/data";
 import { compact, num, pct, rupiah } from "@/lib/format";
 import { uid, useLocal } from "@/lib/store";
@@ -237,7 +239,7 @@ export function PenagihTab({ p, setP }: { p: Penagih; setP: (fn: (x: Penagih) =>
         <p className="mb-2 text-[12.5px] font-semibold text-on-page-2">Pratinjau di invoice</p>
         <Paper
           p={p}
-          inv={{ id: "x", no: "INV/2026/11/004", dealId: "", date: "2026-11-26", dueDays: 14, items: [{ desc: "Reels IG", qty: 1, price: 1_200_000 }], billTo: { name: "PT Contoh Brand", address: "Jakarta", pic: "Rina", email: "" }, pajak: "pph21", grossUp: true, view: "rinci", status: "Draft" }}
+          inv={{ id: "x", no: `${invPrefix()}001`, dealId: "", date: TODAY, dueDays: 14, items: [{ desc: "Reels IG", qty: 1, price: 1_200_000 }], billTo: { name: "PT Contoh Brand", address: "Jakarta", pic: "Rina", email: "" }, pajak: "pph21", grossUp: true, view: "rinci", status: "Draft" }}
         />
       </div>
       <Toast text={toast} />
@@ -250,20 +252,22 @@ interface Row { id: string; label: string; harga: number }
 interface Paket { id: string; nama: string; isi: { label: string; qty: number }[]; diskon: number }
 
 export function RateCardTab({ p }: { p: Penagih }) {
+  const { demo } = useAuth();
+  const [profil] = useLocal("profil", { nama: demo ? "Sarita" : "", email: "" });
   const [cara, setCara] = useLocal<"manual" | "otomatis">("rc-cara", "manual");
   const [manual, setManual] = useLocal<Row[]>("rc-manual", [
-    { id: "r1", label: "Reels IG", harga: 1_200_000 },
-    { id: "r2", label: "Video TikTok", harga: 1_000_000 },
-    { id: "r3", label: "IG Story (1 frame)", harga: 150_000 },
-    { id: "r4", label: "Carousel IG", harga: 800_000 },
+    { id: "r1", label: "Reels IG", harga: demo ? 1_200_000 : 0 },
+    { id: "r2", label: "Video TikTok", harga: demo ? 1_000_000 : 0 },
+    { id: "r3", label: "IG Story (1 frame)", harga: demo ? 150_000 : 0 },
+    { id: "r4", label: "Carousel IG", harga: demo ? 800_000 : 0 },
   ]);
-  const [addon, setAddon] = useLocal<Row[]>("rc-addon", [
+  const [addon, setAddon] = useLocal<Row[]>("rc-addon", !demo ? [] : [
     { id: "a1", label: "Mirroring ke TikTok", harga: 300_000 },
     { id: "a2", label: "Hak pakai per bulan", harga: 350_000 },
   ]);
   const [tarif, setTarif] = useLocal<number>("rc-tarif", 25_000);
   const [override, setOverride] = useLocal<Record<string, number>>("rc-override", {});
-  const [paket, setPaket] = useLocal<Paket[]>("rc-paket", [{ id: "p1", nama: "Bundle Launch", isi: [{ label: "Reels IG", qty: 1 }, { label: "Video TikTok", qty: 1 }, { label: "IG Story (1 frame)", qty: 3 }], diskon: 10 }]);
+  const [paket, setPaket] = useLocal<Paket[]>("rc-paket", !demo ? [] : [{ id: "p1", nama: "Bundle Launch", isi: [{ label: "Reels IG", qty: 1 }, { label: "Video TikTok", qty: 1 }, { label: "IG Story (1 frame)", qty: 3 }], diskon: 10 }]);
   const [syarat, setSyarat] = useLocal<string>("rc-syarat", "DP 50% · revisi 2× · pengerjaan 7 hari · hak pakai di luar akun dihitung terpisah");
   const auto = rateOtomatis(tarif);
   const rows: Row[] = cara === "manual" ? manual : auto.map((a) => ({ id: a.label, label: a.label, harga: override[a.label] ?? a.harga }));
@@ -326,6 +330,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
                   </tbody>
                 </table>
               </div>
+              {!DS.posts.length && <p className="mt-3 rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">Impor data postingan dulu supaya median views bisa dihitung. Sementara itu pakai Isi manual.</p>}
               <Insight>Rumus: median views ÷ 1.000 × tarif × faktor engagement (0,8–1,5) × faktor format, dibulatkan ke Rp50.000. Ubah "harga kamu" kalau mau beda dari rumus.</Insight>
             </motion.div>
           )}
@@ -390,7 +395,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
             <div className="flex items-center justify-between p-5">
               <div>
                 <p className="font-display text-[26px] font-bold leading-none">Rate card</p>
-                <p className="mt-1 text-[13px] opacity-80">@sarita · Beauty & haircare</p>
+                <p className="mt-1 text-[13px] opacity-80">{profil.nama || p.nama || "Nama kamu"}</p>
               </div>
               <Cat alive className="h-12 w-14" />
             </div>

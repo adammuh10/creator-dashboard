@@ -162,8 +162,8 @@ function makePosts(): Post[] {
   return posts.sort((a, b) => a.day - b.day || a.hour - b.hour);
 }
 
-const START_FOLLOWERS: Record<Platform, number> = { tiktok: 29400, instagram: 16900, youtube: 3900 };
-const BASELINE: Record<Platform, number> = { tiktok: 1400, instagram: 900, youtube: 380 };
+const START_FOLLOWERS: Record<string, number> = { tiktok: 29400, instagram: 16900, youtube: 3900 };
+const BASELINE: Record<string, number> = { tiktok: 1400, instagram: 900, youtube: 380 };
 
 function makeDaily(posts: Post[]): Daily[] {
   const out: Daily[] = [];
@@ -262,7 +262,7 @@ const share = (pairs: [string, number][]) => {
   return pairs.map(([label, v]) => ({ label, pct: v / sum }));
 };
 
-function makeAudience(daily: Daily[]): Record<Platform, Audience> {
+function makeAudience(daily: Daily[]): Partial<Record<Platform, Audience>> {
   const last = (p: Platform) => daily.filter((d) => d.platform === p).at(-1)!.followers;
   return {
     tiktok: {
@@ -305,6 +305,6 @@ export const POSTS: Post[] = makePosts();
 export const DAILY: Daily[] = makeDaily(POSTS);
 export const STORIES: Story[] = makeStories();
 export const LIVES: Live[] = makeLives();
-export const AUDIENCE: Record<Platform, Audience> = makeAudience(DAILY);
+export const AUDIENCE: Partial<Record<Platform, Audience>> = makeAudience(DAILY);
 export const YT_REVENUE: YtRevenue = { revenue: 1_240_000, rpm: 9_800, cpm: 21_500, premium: 86_000 };
 export const PROFILE = { name: "Sarita", niche: "Beauty & haircare", weeklyTarget: 6, monthlyViews: 420_000, monthlyFollowers: 2_600, monthlyPosts: 24 };

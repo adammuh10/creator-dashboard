@@ -10,7 +10,9 @@ import { Segmented } from "../ui/Segmented";
 import { PageHeader } from "./PageHeader";
 import { addDays, TODAY } from "@/lib/cuan";
 import { engagement, sum } from "@/lib/data";
-import { POSTS } from "@/lib/demo";
+import { DS } from "@/lib/dataset";
+import { useAuth } from "@/lib/auth";
+import { useData } from "@/lib/data-context";
 import { compact, pct } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
 import { uid, useLocal } from "@/lib/store";
@@ -41,8 +43,10 @@ const HASHTAG: Record<string, string> = {
 
 export function IdeView() {
   const [tab, setTab] = useState<"bank" | "tren">("bank");
-  const [ide, setIde] = useLocal<Ide[]>("ide", IDE_AWAL);
-  const [, setKonten] = useLocal<Konten[]>("konten", KONTEN);
+  const { demo } = useAuth();
+  const { ds } = useData();
+  const [ide, setIde] = useLocal<Ide[]>("ide", demo ? IDE_AWAL : []);
+  const [, setKonten] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
   const [text, setText] = useState("");
   const [platform, setPlatform] = useState<Platform>("tiktok");
   const [prio, setPrio] = useState<Ide["prioritas"]>("Sedang");
@@ -53,13 +57,13 @@ export function IdeView() {
   };
 
   const topics = useMemo(() => {
-    const m = new Map<string, typeof POSTS>();
-    for (const p of POSTS) m.set(p.topic, [...(m.get(p.topic) ?? []), p]);
+    const m = new Map<string, typeof DS.posts>();
+    for (const p of DS.posts) m.set(p.topic, [...(m.get(p.topic) ?? []), p]);
     return [...m.entries()]
       .map(([t, ps]) => ({ t, tag: HASHTAG[t] ?? `#${t.toLowerCase().replace(/\s/g, "")}`, n: ps.length, v: sum(ps, (p) => p.views) / ps.length, er: sum(ps, engagement) / ps.length, sv: sum(ps, (p) => p.saves + p.shares) / Math.max(1, sum(ps, (p) => p.views)) }))
       .sort((a, b) => b.v - a.v);
-  }, []);
-  const saranTopik = [
+  }, [ds]);
+  const saranTopik = topics.length < 2 ? [] : [
     { judul: `${topics[0].t} untuk pemula`, alasan: `${topics[0].tag} rata-rata ${compact(topics[0].v)} views, tertinggi di akunmu.` },
     { judul: `${topics[0].t} vs ${topics[1].t.toLowerCase()}: mana dulu?`, alasan: `Gabungan dua topik terbaikmu (${topics[0].tag}, ${topics[1].tag}).` },
     { judul: `3 langkah ${topics[1].t.toLowerCase()} yang sering salah`, alasan: `Format tutorial 3 langkah paling sering ditonton sampai habis.` },
@@ -124,6 +128,7 @@ export function IdeView() {
           </Card>
           <Card className="lg:col-span-4">
             <CardHead title="Saran topik" sub="Saran AI dari datamu, bukan tren real-time" />
+            {!saranTopik.length && <p className="text-[13px] text-ink-2">Saran topik muncul setelah ada data postingan dari beberapa topik. Impor data dulu di menu Impor.</p>}
             <ul className="space-y-2">
               {saranTopik.map((s, k) => (
                 <motion.li key={s.judul} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: k * 0.08 }} className="rounded-xl border border-line p-3">
@@ -148,7 +153,8 @@ export function IdeView() {
       {tab === "tren" && (
         <div className="grid gap-3 lg:grid-cols-12">
           <Card className="lg:col-span-7">
-            <CardHead title="Hashtag yang dipantau" sub="Dihitung dari postinganmu sendiri, 90 hari" />
+            <CardHead title="Topik yang dipantau" sub="Dihitung dari postinganmu sendiri, 90 hari" />
+            {topics.length < 2 && <p className="mb-3 rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">Belum cukup data. Impor data postingan dulu; topik dikelompokkan dari postinganmu.</p>}
             <BarList items={topics.map((t) => ({ label: `${t.tag} (${t.n})`, value: t.v, display: compact(t.v), hint: `${t.tag}: ${t.n} post, ER ${pct(t.er)}` }))} />
             <div className="scroll-x mt-4">
               <table className="w-full min-w-[420px] text-[12.5px]">
@@ -174,9 +180,9 @@ export function IdeView() {
                 </tbody>
               </table>
             </div>
-            <Insight>
+            {topics.length >= 2 && <Insight>
               <b>{topics[0].tag}</b> rata-rata {(topics[0].v / topics.at(-1)!.v).toFixed(1).replace(".", ",")}× {topics.at(-1)!.tag}. Prioritaskan topik di atas.
-            </Insight>
+            </Insight>}
           </Card>
           <Card className="lg:col-span-5">
             <CardHead title="Cek tren di luar akunmu" sub="Buka di tab baru, lalu simpan idenya di sini" />

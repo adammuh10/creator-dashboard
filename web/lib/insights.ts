@@ -1,7 +1,8 @@
 // Mesin "Saran minggu ini": aturan yang membaca data impor dan
 // menghasilkan saran dengan bukti angka. Nanti kalimatnya bisa dipoles AI,
 // tapi angka dan logikanya tetap dari sini supaya bisa dicek.
-import { AUDIENCE, PROFILE, STORIES } from "./demo";
+import { PROFILE } from "./demo";
+import { DS } from "./dataset";
 import { bestTimes, consistency, engagement, platformsOf, postsIn, sum, totals } from "./data";
 import { HARI_PANJANG, compact, delta, pct } from "./format";
 import { PLATFORM_LABEL } from "./platforms";
@@ -26,6 +27,7 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
   const posts = postsIn(90, f);
   const recent = postsIn(30, f);
   const out: Saran[] = [];
+  if (posts.length < 3) return out; // butuh minimal beberapa postingan untuk menarik pola
   const baseViews = avg(posts, (p) => p.views);
 
   // 1. Waktu terbaik dan terburuk
@@ -96,7 +98,7 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
   }
 
   // 4. Momentum: postingan yang meledak 14 hari terakhir
-  const last14 = postsIn(30, f).filter((p) => p.day >= 90 - 14);
+  const last14 = postsIn(30, f).filter((p) => p.day >= DS.days - 14);
   const star = [...last14].sort((a, b) => b.views / baseViews - a.views / baseViews)[0];
   if (star && star.views > baseViews * 1.8)
     out.push({
@@ -161,15 +163,16 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
   }
 
   // 7. Jangkauan ke non-followers
-  const nonFol = 1 - avg(recent, (p) => p.followersShare);
+  const withShare = recent.filter((p) => p.followersShare !== undefined);
+  const nonFol = withShare.length ? 1 - avg(withShare, (p) => p.followersShare!) : null;
   const t = totals(30, f);
   const folRate = t.views ? t.follows / t.views : 0;
-  out.push({
+  if (nonFol !== null && t.views > 0) out.push({
     id: "nonfollower",
     kategori: "Pertumbuhan",
     dampak: folRate < 0.006 ? "Tinggi" : "Sedang",
     judul: "Ajak penonton baru untuk follow",
-    alasan: `${pct(nonFol, 0)} views datang dari yang belum follow, tapi baru ${pct(folRate, 2)} yang jadi followers.`,
+    alasan: `${pct(nonFol ?? 0, 0)} views datang dari yang belum follow, tapi baru ${pct(folRate, 2)} yang jadi followers.`,
     aksi: 'Tutup video dengan alasan follow: "part 2 besok jam 7 malam".',
     bukti: [
       { label: "Views 30 hari", nilai: compact(t.views) },
@@ -180,10 +183,10 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
 
   // 8. Audiens
   const ps = platformsOf(f);
-  const main = AUDIENCE[ps.length === 1 ? ps[0] : "tiktok"];
-  const topAge = [...main.age].sort((a, b) => b.pct - a.pct)[0];
-  const topCity = main.cities[0];
-  out.push({
+  const main = DS.audience[ps.length === 1 ? ps[0] : (ps.find((p) => DS.audience[p]) ?? ps[0])];
+  const topAge = main?.age?.length ? [...main.age].sort((a, b) => b.pct - a.pct)[0] : null;
+  const topCity = main?.cities?.[0];
+  if (main && topAge && topCity && main.gender?.length) out.push({
     id: "audiens",
     kategori: "Audiens",
     dampak: "Sedang",
@@ -227,8 +230,8 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
   }
 
   // 11. Story (Instagram)
-  if (ps.includes("instagram")) {
-    const st = STORIES;
+  if (ps.includes("instagram") && DS.stories.length) {
+    const st = DS.stories;
     const exit = sum(st, (s) => s.exits) / sum(st, (s) => s.views);
     const sticker = st.filter((s) => s.stickerTaps > 0);
     out.push({

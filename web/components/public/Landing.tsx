@@ -7,6 +7,7 @@ import { StackedArea } from "../charts/StackedArea";
 import { Cat } from "../ui/Brand";
 import { CountUp } from "../ui/CountUp";
 import { peaks, seriesByDay, totals } from "@/lib/data";
+import { DEMO, withDataset } from "@/lib/dataset";
 import { compact, num, pct } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 
@@ -28,9 +29,7 @@ const TANYA = [
 
 export function Landing() {
   const reduce = useReducedMotion();
-  const line = useMemo(() => seriesByDay(30, "all"), []);
-  const pk = useMemo(() => peaks(30, "all", 1), []);
-  const t = useMemo(() => totals(30, "all"), []);
+  const { line, pk, t } = useMemo(() => withDataset(DEMO, () => ({ line: seriesByDay(30, "all"), pk: peaks(30, "all", 1), t: totals(30, "all") })), []);
   const [open, setOpen] = useState<number | null>(0);
 
   return (

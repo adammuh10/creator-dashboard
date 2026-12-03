@@ -5,11 +5,12 @@ import { useState } from "react";
 import { ThemePicker } from "../shell/ThemePicker";
 import { Cat } from "../ui/Brand";
 import { Card, CardHead } from "../ui/Card";
-import { Field, Pill, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
+import { Field, PasswordInput, Pill, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { PageHeader } from "./PageHeader";
 import { useLocal } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
 
 type Tab = "profil" | "langganan" | "privasi" | "notif";
 
@@ -29,7 +30,10 @@ function Toggle({ on, onChange, label, sub }: { on: boolean; onChange: (v: boole
 
 export function AkunView() {
   const [tab, setTab] = useState<Tab>("profil");
-  const [prof, setProf] = useLocal("profil", { nama: "Sarita", email: "sarita@email.com" });
+  const { demo, session } = useAuth();
+  const [prof, setProf] = useLocal("profil", { nama: demo ? "Sarita" : "", email: demo ? "sarita@email.com" : "" });
+  const email = session?.user.email ?? prof.email;
+  const [sandi, setSandi] = useState("");
   const [izin, setIzin] = useLocal("izin", { ai: true, promo: false, ringkasan: true });
   const [notif, setNotif] = useLocal("notif", { hari: "Senin", jam: "08.00" });
   const [batal, setBatal] = useLocal("batal", false);
@@ -43,7 +47,7 @@ export function AkunView() {
       <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="mx-auto mt-10 max-w-md text-center">
         <Cat alive className="mx-auto h-20 w-24 text-on-page" />
         <h1 className="font-display mt-4 text-[28px] font-bold">Akunmu sudah dihapus</h1>
-        <p className="mt-2 text-[14px] text-on-page-2">Data hilang dari sistem sekarang, dan dari cadangan paling lambat 30 hari. Email konfirmasi dikirim ke {prof.email}.</p>
+        <p className="mt-2 text-[14px] text-on-page-2">Data hilang dari sistem sekarang, dan dari cadangan paling lambat 30 hari. Email konfirmasi dikirim ke {email}.</p>
         <button className={`${btnGhost} mt-5`} onClick={() => { setTerhapus(false); setHapus(""); }}>Kembali (mode demo)</button>
       </motion.div>
     );
@@ -62,21 +66,37 @@ export function AkunView() {
                 <CardHead title="Profil" />
                 <div className="space-y-3">
                   <Field label="Nama"><input id="akun-nama" className={inputCls} value={prof.nama} onChange={(e) => setProf({ ...prof, nama: e.target.value })} /></Field>
-                  <Field label="Email"><input id="akun-email" type="email" className={inputCls} value={prof.email} onChange={(e) => setProf({ ...prof, email: e.target.value })} /></Field>
-                  <Field label="Kata sandi baru"><input id="akun-sandi" type="password" className={inputCls} placeholder="Minimal 8 karakter" /></Field>
-                  <button className={btnCls} onClick={() => flash("Profil tersimpan")}>Simpan</button>
+                  <Field label="Email"><input id="akun-email" type="email" className={inputCls} value={email} readOnly={!demo} onChange={(e) => setProf({ ...prof, email: e.target.value })} /></Field>
+                  <Field label="Kata sandi baru (kosongkan kalau tidak diganti)"><PasswordInput id="akun-sandi" placeholder="Minimal 8 karakter" minLength={8} value={sandi} onChange={(e) => setSandi(e.target.value)} autoComplete="new-password" /></Field>
+                  <button
+                    className={btnCls}
+                    onClick={async () => {
+                      if (sandi) {
+                        if (sandi.length < 8) return flash("Kata sandi minimal 8 karakter");
+                        const sb = supabase();
+                        if (sb) {
+                          const { error } = await sb.auth.updateUser({ password: sandi });
+                          if (error) return flash("Gagal mengganti kata sandi. Coba masuk ulang.");
+                        }
+                        setSandi("");
+                      }
+                      flash(sandi ? "Profil dan kata sandi tersimpan" : "Profil tersimpan");
+                    }}
+                  >
+                    Simpan
+                  </button>
                 </div>
               </Card>
               <Card>
                 <CardHead title="Login & sesi" />
-                <div className="flex items-center justify-between border-b border-line py-3 text-[14px]"><span>Google</span><Pill>Terhubung</Pill></div>
-                {[["Chrome · Mac", "sekarang"], ["Safari · iPhone", "2 hari lalu"]].map(([a, b]) => (
+                {!demo && <div className="flex items-center justify-between border-b border-line py-3 text-[14px]"><span>Masuk sebagai</span><span className="text-[13px] text-ink-2">{email}</span></div>}
+                {(demo ? [["Chrome · Mac", "sekarang"], ["Safari · iPhone", "2 hari lalu"]] : [["Perangkat ini", "sekarang"]]).map(([a, b]) => (
                   <div key={a} className="flex items-center justify-between border-b border-line py-3 text-[14px]">
                     <span>{a} <span className="text-[12px] text-ink-2">· {b}</span></span>
                     {b !== "sekarang" && <button className="text-[12.5px] font-semibold text-accent" onClick={() => flash(`${a} dikeluarkan`)}>Keluar</button>}
                   </div>
                 ))}
-                <button className={`${btnGhost} mt-3`} onClick={() => flash("Keluar dari semua perangkat lain")}>Keluar dari semua perangkat</button>
+                <button className={`${btnGhost} mt-3`} onClick={async () => { await supabase()?.auth.signOut({ scope: "others" }); flash("Keluar dari semua perangkat lain"); }}>Keluar dari perangkat lain</button>
               </Card>
             </div>
           )}
@@ -90,7 +110,7 @@ export function AkunView() {
                 <Card key={p.n} className={p.n === "Pro" ? "border-2 !border-accent" : ""}>
                   <div className="flex items-center justify-between">
                     <h3 className="font-display text-[22px] font-bold">{p.n}</h3>
-                    {p.n === "Pro" && <Pill tone="solid">{batal ? "Berhenti 26 Des" : "Paketmu"}</Pill>}
+                    {p.n === (demo ? "Pro" : "Gratis") && <Pill tone="solid">{demo && batal ? "Berhenti 26 Des" : "Paketmu"}</Pill>}
                   </div>
                   <p className="mt-1 text-[20px] font-bold">{p.h}</p>
                   <ul className="mt-3 space-y-1.5 text-[13.5px]">
@@ -98,7 +118,10 @@ export function AkunView() {
                       <li key={x} className="flex gap-2"><span className="text-accent">✓</span>{x}</li>
                     ))}
                   </ul>
-                  {p.n === "Pro" && (
+                  {p.n === "Pro" && !demo && (
+                    <p className="mt-4 border-t border-line pt-3 text-[13px] text-ink-2">Pembayaran Pro segera hadir. Selama masa awal, semua fitur bisa dipakai gratis.</p>
+                  )}
+                  {p.n === "Pro" && demo && (
                     <div className="mt-4 border-t border-line pt-3 text-[13px]">
                       <p className="text-ink-2">Tagihan berikutnya 26 Des 2026 · QRIS / e-wallet</p>
                       {batal ? (

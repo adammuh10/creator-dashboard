@@ -6,172 +6,272 @@ import { Card, CardHead } from "../ui/Card";
 import { Insight } from "../ui/Insight";
 import { Pill, Toast, btnCls, btnGhost } from "../ui/Modal";
 import { PageHeader } from "./PageHeader";
+import { useAuth } from "@/lib/auth";
+import { tgl } from "@/lib/cuan";
+import { useData } from "@/lib/data-context";
+import { num as fmt } from "@/lib/format";
+import {
+  detectKind,
+  FIELD_LABEL,
+  KIND_LABEL,
+  mapColumns,
+  mergeDaily,
+  mergePosts,
+  parseCsv,
+  readFile,
+  splitTable,
+  toDaily,
+  toPosts,
+  toShares,
+  type Kind,
+} from "@/lib/importer";
 import { PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
-import { uid, useLocal } from "@/lib/store";
+import { uid } from "@/lib/store";
 import type { Platform } from "@/lib/types";
 
-const PANDUAN: Record<Platform, string> = {
-  tiktok: "TikTok Studio (web) → Analitik → Konten → Unduh data",
-  instagram: "Meta Business Suite → Insight → Konten → Ekspor data",
-  youtube: "YouTube Studio → Analitik → Mode lanjutan → Ekspor (CSV)",
+const PANDUAN: Record<Platform, string[]> = {
+  tiktok: ["Buka TikTok Studio di browser (tiktok.com/tiktokstudio)", "Analitik → pilih rentang tanggal", "Klik Unduh data / Export, pilih CSV atau Excel", "Untuk audiens: tab Penonton/Followers → unduh"],
+  instagram: ["Buka Meta Business Suite di browser", "Insight → Konten → pilih Instagram", "Klik Ekspor data (CSV)", "Untuk audiens: Insight → Audiens → ekspor"],
+  youtube: ["Buka YouTube Studio → Analitik", "Klik Mode lanjutan", "Tab Konten → Ekspor → CSV atau Excel", "Untuk audiens: tab Usia, Gender, Geografi → ekspor"],
+  facebook: ["Buka Meta Business Suite di browser", "Insight → Konten → pilih Halaman Facebook", "Klik Ekspor data (CSV)", "Untuk audiens: Insight → Audiens → ekspor"],
 };
 const CONTOH: Record<Platform, string> = {
-  tiktok: "Video title,Post time,Video views,Likes,Comments,Shares,Saves,Average watch time,Watched full video\nHair oil part 7,2026-11-25 19:00,18420,1602,140,212,388,14.2,0.41\nOOTD hujan,2026-11-23 12:00,4210,301,22,18,40,9.8,0.33\nRambut rontok setelah begadang,2026-11-21 20:00,22950,2010,180,330,610,16.1,0.45",
-  instagram: "Description,Publish time,Post type,Reach,Views,Likes,Comments,Shares,Saves,Profile visits,Follows\nOOTD hujan,2026-11-24 12:00,Reels,3820,5120,402,31,25,66,58,21\nSkincare malam (carousel),2026-11-22 20:00,Carousel,2410,3005,260,18,30,190,41,12",
-  youtube: "Content,Video publish time,Views,Watch time (hours),Subscribers,Impressions,Impressions click-through rate (%),Average view duration\nSkincare malam 5 menit,2026-11-20,2310,41.2,38,51200,4.5,0:01:04\nHair oil vs serum,2026-11-14,1840,22.0,21,30100,6.1,0:00:43",
+  tiktok: "Video title,Post time,Video views,Likes,Comments,Shares,Saves,Average watch time,Watched full video\nHair oil part 7,2026-11-25 19:00,18420,1602,140,212,388,14.2,41%\nOOTD hujan,2026-11-23 12:00,4210,301,22,18,40,9.8,33%",
+  instagram: "Description,Publish time,Post type,Reach,Views,Likes,Comments,Shares,Saves,Profile visits,Follows\nOOTD hujan,2026-11-24 12:00,IG reel,3820,5120,402,31,25,66,58,21\nSkincare malam,2026-11-22 20:00,IG carousel,2410,3005,260,18,30,190,41,12",
+  youtube: "Content,Video publish time,Views,Watch time (hours),Subscribers,Impressions,Impressions click-through rate (%),Average view duration\nTotal,,4150,63.2,59,81300,5.1,0:00:55\nSkincare malam 5 menit,Nov 20 2026,2310,41.2,38,51200,4.5,0:01:04\nHair oil vs serum,Nov 14 2026,1840,22.0,21,30100,6.1,0:00:43",
+  facebook: "Title,Publish time,Post type,Reach,Views,Reactions,Comments,Shares\nPromo hair oil,2026-11-24 19:00,Video,5100,6900,320,41,28\nTips keramas,2026-11-20 12:00,Photo,2200,0,140,12,9",
 };
-const KUNCI: [RegExp, string][] = [
-  [/title|description|content|judul/i, "Judul"],
-  [/time|date|tanggal/i, "Tanggal"],
-  [/type|format/i, "Format"],
-  [/views|tayangan|plays/i, "Views"],
-  [/reach|jangkauan/i, "Jangkauan"],
-  [/like|suka/i, "Suka"],
-  [/comment|komentar/i, "Komentar"],
-  [/share|bagikan/i, "Bagikan"],
-  [/save|simpan/i, "Simpan"],
-  [/profile/i, "Kunjungan profil"],
-  [/follow|subscriber/i, "Followers baru"],
-  [/watched full|completion/i, "Ditonton habis"],
-  [/watch time|view duration/i, "Waktu tonton"],
-  [/impression.*click|ctr/i, "CTR"],
-  [/impression/i, "Impresi"],
-];
 
-function parseCsv(text: string) {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = "";
-  let q = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (q) {
-      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-      else if (c === '"') q = false;
-      else cell += c;
-    } else if (c === '"') q = true;
-    else if (c === "," || c === ";" || c === "\t") { row.push(cell); cell = ""; }
-    else if (c === "\n" || c === "\r") {
-      if (c === "\r" && text[i + 1] === "\n") i++;
-      row.push(cell); rows.push(row); row = []; cell = "";
-    } else cell += c;
-  }
-  if (cell || row.length) { row.push(cell); rows.push(row); }
-  return rows.filter((r) => r.some((x) => x.trim()));
+interface Pratinjau {
+  platform: Platform;
+  file: string;
+  head: string[];
+  body: string[][];
+  kind: Kind;
 }
 
-interface Hasil { platform: Platform; file: string; head: string[]; rows: string[][]; map: (string | null)[] }
-interface Riwayat { id: string; platform: Platform; file: string; baris: number; tanggal: string }
-
 export function ImporView() {
-  const [hasil, setHasil] = useState<Hasil | null>(null);
+  const { demo } = useAuth();
+  const { posts, daily, aud, log, setPosts, setDaily, setAud, setLog } = useData();
+  const [prev, setPrev] = useState<Pratinjau | null>(null);
   const [drag, setDrag] = useState<Platform | null>(null);
-  const [riwayat, setRiwayat] = useLocal<Riwayat[]>("impor", [
-    { id: "h1", platform: "tiktok", file: "tiktok-studio-nov-w3.csv", baris: 12, tanggal: "19 Nov 2026" },
-    { id: "h2", platform: "instagram", file: "meta-insight-nov-w3.csv", baris: 9, tanggal: "19 Nov 2026" },
-  ]);
+  const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const flash = (t: string) => { setToast(t); setTimeout(() => setToast(null), 2600); };
+  const flash = (t: string) => {
+    setToast(t);
+    setTimeout(() => setToast(null), 3200);
+  };
 
-  const baca = (platform: Platform, file: string, text: string) => {
-    const rows = parseCsv(text);
-    if (rows.length < 2) return flash("File kosong atau bukan CSV");
-    const head = rows[0];
-    setHasil({ platform, file, head, rows: rows.slice(1), map: head.map((h) => KUNCI.find(([re]) => re.test(h))?.[1] ?? null) });
+  const buka = (platform: Platform, file: string, rows: string[][]) => {
+    const { head, body } = splitTable(rows);
+    if (!head.length || !body.length) return flash("File kosong atau formatnya tidak dikenali");
+    setPrev({ platform, file, head, body, kind: detectKind(head, body) });
   };
-  const ambil = (platform: Platform, f?: File | null) => {
+  const ambil = async (platform: Platform, f?: File | null) => {
     if (!f) return;
-    if (/\.xlsx?$/i.test(f.name)) return flash("File Excel: simpan sebagai CSV dulu (Excel → Save As → CSV)");
-    const rd = new FileReader();
-    rd.onload = () => baca(platform, f.name, String(rd.result));
-    rd.readAsText(f);
+    setBusy(true);
+    try {
+      buka(platform, f.name, await readFile(f));
+    } catch (e) {
+      flash(e instanceof Error ? e.message : "File tidak bisa dibaca");
+    } finally {
+      setBusy(false);
+    }
   };
+
+  const hasil = (() => {
+    if (!prev) return null;
+    if (prev.kind === "posts") return { n: toPosts(prev.platform, prev.head, prev.body).length, unit: "postingan" };
+    if (prev.kind === "daily") return { n: toDaily(prev.platform, prev.head, prev.body).length, unit: "hari" };
+    return { n: toShares(prev.kind, prev.head, prev.body).length, unit: "baris audiens" };
+  })();
+
+  const simpan = () => {
+    if (!prev || !hasil?.n) return;
+    const { platform, head, body, kind, file } = prev;
+    if (kind === "posts") setPosts((l) => mergePosts(l, toPosts(platform, head, body)));
+    else if (kind === "daily") setDaily((l) => mergeDaily(l, toDaily(platform, head, body)));
+    else setAud((a) => ({ ...a, [platform]: { ...a[platform], [kind]: toShares(kind, head, body) } }));
+    setLog((l) => [{ id: uid(), platform, file, kind: KIND_LABEL[kind], rows: hasil.n, at: new Date().toLocaleDateString("sv-SE") }, ...l].slice(0, 30));
+    setPrev(null);
+    flash(demo ? "Mode demo: data impor tidak dipakai grafik." : `Tersimpan: ${hasil.n} ${hasil.unit} ${PLATFORM_LABEL[platform]}. Grafik sudah diperbarui.`);
+  };
+
+  const hapus = (p: Platform) => {
+    if (!confirmDel(p)) return;
+    setPosts((l) => l.filter((x) => x.platform !== p));
+    setDaily((l) => l.filter((x) => x.platform !== p));
+    setAud((a) => {
+      const n = { ...a };
+      delete n[p];
+      return n;
+    });
+    flash(`Data ${PLATFORM_LABEL[p]} dihapus`);
+  };
+  const [konfirmasi, setKonfirmasi] = useState<Platform | null>(null);
+  const confirmDel = (p: Platform) => {
+    if (konfirmasi === p) {
+      setKonfirmasi(null);
+      return true;
+    }
+    setKonfirmasi(p);
+    setTimeout(() => setKonfirmasi(null), 4000);
+    return false;
+  };
+
+  const map = prev && (prev.kind === "posts" || prev.kind === "daily") ? mapColumns(prev.head) : null;
 
   return (
     <>
-      <PageHeader title="Impor data" sub="Upload file ekspor dari tiap platform. Tidak perlu menyambungkan akun, cukup file." />
-      <div className="grid gap-3 md:grid-cols-3">
+      <PageHeader title="Impor data" sub="Upload file ekspor insight (CSV atau Excel). Tidak perlu menyambungkan akun atau memberi kata sandi." />
+      {demo && <p className="mb-3 rounded-xl border border-line bg-card px-3 py-2 text-[13px] text-ink">Mode demo: file bisa dicoba, tapi grafik tetap memakai data contoh.</p>}
+
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {PLATFORMS.map((p) => (
           <Card key={p}>
             <h3 className="text-[15px] font-semibold">{PLATFORM_LABEL[p]}</h3>
-            <p className="mt-0.5 text-[12px] text-ink-2">{PANDUAN[p]}</p>
+            <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-[12px] text-ink-2">
+              {PANDUAN[p].map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ol>
             <motion.label
-              onDragOver={(e) => { e.preventDefault(); setDrag(p); }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDrag(p);
+              }}
               onDragLeave={() => setDrag(null)}
-              onDrop={(e) => { e.preventDefault(); setDrag(null); ambil(p, e.dataTransfer.files[0]); }}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDrag(null);
+                ambil(p, e.dataTransfer.files[0]);
+              }}
               animate={{ scale: drag === p ? 1.03 : 1 }}
-              className={`mt-3 grid cursor-pointer place-items-center rounded-2xl border-2 border-dashed p-6 text-center text-[13px] ${drag === p ? "border-accent bg-accent-soft" : "border-line"}`}
+              className={`mt-3 grid cursor-pointer place-items-center rounded-2xl border-2 border-dashed p-5 text-center text-[13px] ${drag === p ? "border-accent bg-accent-soft" : "border-line"}`}
             >
-              <span className="font-semibold text-accent">Pilih file</span>
-              <span className="text-ink-2">atau tarik ke sini (.csv)</span>
+              <span className="font-semibold text-accent">{busy ? "Membaca…" : "Pilih file"}</span>
+              <span className="text-ink-2">atau tarik ke sini · .csv / .xlsx</span>
               <input id={`impor-${p}`} type="file" accept=".csv,.xlsx,.xls,text/csv" className="hidden" onChange={(e) => ambil(p, e.target.files?.[0])} />
             </motion.label>
-            <button onClick={() => baca(p, `contoh-${p}.csv`, CONTOH[p])} className="mt-2 w-full text-[12.5px] font-semibold text-accent">Coba dengan file contoh</button>
+            {demo && (
+              <button onClick={() => buka(p, `contoh-${p}.csv`, parseCsv(CONTOH[p]))} className="mt-2 w-full text-[12.5px] font-semibold text-accent">
+                Coba dengan file contoh
+              </button>
+            )}
+            <p className="mt-2 text-[11.5px] text-ink-2">Nama menu bisa sedikit berbeda tergantung versi aplikasi.</p>
           </Card>
         ))}
       </div>
 
       <AnimatePresence>
-        {hasil && (
+        {prev && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} className="mt-3">
             <Card>
-              <CardHead title={`Pratinjau: ${hasil.file}`} sub={`${PLATFORM_LABEL[hasil.platform]} · ${hasil.rows.length} baris · kolom dikenali otomatis`} />
+              <CardHead
+                title={`Pratinjau: ${prev.file}`}
+                sub={`${PLATFORM_LABEL[prev.platform]} · ${prev.body.length} baris di file`}
+                right={
+                  <label className="flex items-center gap-2 text-[12.5px]">
+                    Jenis data
+                    <select id="impor-jenis" className="rounded-lg border border-line bg-card px-2 py-1.5 text-[13px]" value={prev.kind} onChange={(e) => setPrev({ ...prev, kind: e.target.value as Kind })}>
+                      {(Object.keys(KIND_LABEL) as Kind[]).map((k) => (
+                        <option key={k} value={k}>{KIND_LABEL[k]}</option>
+                      ))}
+                    </select>
+                  </label>
+                }
+              />
               <div className="scroll-x">
                 <table className="w-full min-w-[640px] text-[12.5px]">
                   <thead>
                     <tr className="border-b border-line">
-                      {hasil.head.map((h, i) => (
+                      {prev.head.map((h, i) => (
                         <th key={i} className="px-2 py-1.5 text-left align-bottom font-medium">
                           <span className="block text-[11px] text-ink-2">{h}</span>
-                          {hasil.map[i] ? <Pill>{hasil.map[i]}</Pill> : <Pill tone="line">dilewati</Pill>}
+                          {map ? map[i] ? <Pill>{FIELD_LABEL[map[i]!]}</Pill> : <Pill tone="line">dilewati</Pill> : null}
                         </th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {hasil.rows.slice(0, 8).map((r, ri) => (
-                      <motion.tr key={ri} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: ri * 0.04 }} className="border-b border-line/60">
-                        {hasil.head.map((_, i) => (
-                          <td key={i} className="tnum whitespace-nowrap px-2 py-1.5">{r[i] ?? ""}</td>
+                    {prev.body.slice(0, 8).map((r, ri) => (
+                      <tr key={ri} className="border-b border-line/60">
+                        {prev.head.map((_, i) => (
+                          <td key={i} className="tnum max-w-[220px] truncate whitespace-nowrap px-2 py-1.5">{r[i] ?? ""}</td>
                         ))}
-                      </motion.tr>
+                      </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  className={btnCls}
-                  onClick={() => {
-                    setRiwayat((l) => [{ id: uid(), platform: hasil.platform, file: hasil.file, baris: hasil.rows.length, tanggal: "26 Nov 2026" }, ...l]);
-                    setHasil(null);
-                    flash("Tersimpan. Mode demo: grafik masih memakai data contoh.");
-                  }}
-                >
-                  Simpan {hasil.rows.length} baris
+              {prev.kind !== "posts" && prev.kind !== "daily" && (
+                <ul className="mt-3 flex flex-wrap gap-1.5 text-[12.5px]">
+                  {toShares(prev.kind, prev.head, prev.body).slice(0, 12).map((s) => (
+                    <li key={s.label} className="rounded-full bg-accent-soft px-2.5 py-1">{s.label} <b>{Math.round(s.pct * 100)}%</b></li>
+                  ))}
+                </ul>
+              )}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button className={btnCls} onClick={simpan} disabled={!hasil?.n}>
+                  Simpan {hasil?.n ?? 0} {hasil?.unit}
                 </button>
-                <button className={btnGhost} onClick={() => setHasil(null)}>Batal</button>
+                <button className={btnGhost} onClick={() => setPrev(null)}>Batal</button>
               </div>
-              <Insight>{hasil.map.filter(Boolean).length} dari {hasil.head.length} kolom dikenali. Kolom yang dilewati tidak disimpan.</Insight>
+              <Insight>
+                {hasil?.n
+                  ? prev.kind === "posts"
+                    ? "Postingan yang sama (judul + tanggal, atau link) diperbarui, bukan digandakan. Kolom bertanda 'dilewati' tidak disimpan."
+                    : prev.kind === "daily"
+                      ? "Data harian dipakai untuk grafik views, jangkauan, dan followers per hari."
+                      : "Data audiens menggantikan data jenis yang sama untuk platform ini."
+                  : "Tidak ada baris yang bisa dibaca. Pastikan ada kolom tanggal dan views (untuk postingan), atau ganti Jenis data."}
+              </Insight>
             </Card>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <Card className="mt-3">
-        <CardHead title="Riwayat impor" />
-        <ul className="divide-y divide-line">
-          <AnimatePresence initial={false}>
-            {riwayat.map((h) => (
-              <motion.li layout key={h.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="flex flex-wrap items-center gap-3 py-2.5 text-[13px]">
-                <span className="font-medium">{h.file}</span>
-                <span className="text-ink-2">{PLATFORM_LABEL[h.platform]} · {h.baris} baris</span>
-                <span className="ml-auto text-ink-2">{h.tanggal}</span>
-              </motion.li>
+      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+        <Card>
+          <CardHead title="Data tersimpan" sub={demo ? "Mode demo" : "Tersimpan di akunmu"} />
+          <ul className="divide-y divide-line">
+            {PLATFORMS.map((p) => {
+              const ps = posts.filter((x) => x.platform === p);
+              const ds = daily.filter((x) => x.platform === p);
+              const au = Object.keys(aud[p] ?? {});
+              const dates = ps.map((x) => x.date).sort();
+              if (!ps.length && !ds.length && !au.length) return null;
+              return (
+                <li key={p} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-[13px]">
+                  <b className="w-20">{PLATFORM_LABEL[p]}</b>
+                  <span className="text-ink-2">
+                    {ps.length ? `${fmt(ps.length)} postingan (${tgl(dates[0])} – ${tgl(dates.at(-1)!)})` : ""}
+                    {ds.length ? ` · ${ds.length} hari` : ""}
+                    {au.length ? ` · audiens: ${au.length} jenis` : ""}
+                  </span>
+                  <button onClick={() => hapus(p)} className="ml-auto text-[12.5px] font-semibold text-accent">
+                    {konfirmasi === p ? "Klik lagi untuk hapus" : "Hapus"}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {!posts.length && !daily.length && !Object.keys(aud).length && <p className="text-[13px] text-ink-2">Belum ada data. Upload file pertamamu di atas.</p>}
+        </Card>
+        <Card>
+          <CardHead title="Riwayat impor" />
+          <ul className="divide-y divide-line">
+            {log.map((h) => (
+              <li key={h.id} className="flex flex-wrap items-center gap-x-3 py-2.5 text-[13px]">
+                <span className="max-w-[220px] truncate font-medium">{h.file}</span>
+                <span className="text-ink-2">{PLATFORM_LABEL[h.platform]} · {h.kind} · {h.rows} baris</span>
+                <span className="ml-auto text-ink-2">{tgl(h.at)}</span>
+              </li>
             ))}
-          </AnimatePresence>
-        </ul>
-      </Card>
+          </ul>
+          {!log.length && <p className="text-[13px] text-ink-2">Belum ada impor.</p>}
+        </Card>
+      </div>
       <Toast text={toast} />
     </>
   );

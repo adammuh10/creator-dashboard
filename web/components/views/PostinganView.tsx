@@ -13,9 +13,12 @@ import { CountUp } from "../ui/CountUp";
 import { Icon } from "../ui/Icon";
 import { Filters, PageHeader } from "./PageHeader";
 import { engagement, postsIn, sum } from "@/lib/data";
-import { LIVES, STORIES, YT_REVENUE, dateOf } from "@/lib/demo";
+import { dateOf, DS, hasData } from "@/lib/dataset";
+import { useData } from "@/lib/data-context";
+import { platformsOf } from "@/lib/data";
+import { EmptyData } from "./EmptyData";
 import { compact, duration, niceCeil, num, pct, rupiah, shortDate } from "@/lib/format";
-import { PLATFORMS, PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
+import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
 import type { Post } from "@/lib/types";
 
@@ -117,18 +120,22 @@ function PostDetail({ p, onClose }: { p: Post; onClose: () => void }) {
             />
           </section>
         )}
+        {(p.followersShare !== undefined || p.sources.length > 0) && (
         <section className="mt-5">
           <h3 className="mb-2 text-[14px] font-semibold">Dari mana penontonnya</h3>
-          <SplitBar
-            parts={[
-              { label: "Followers", pct: p.followersShare, color: "var(--d-blue)" },
-              { label: "Bukan followers", pct: 1 - p.followersShare, color: "var(--d-ink)" },
-            ]}
-          />
+          {p.followersShare !== undefined && (
+            <SplitBar
+              parts={[
+                { label: "Followers", pct: p.followersShare, color: "var(--d-blue)" },
+                { label: "Bukan followers", pct: 1 - p.followersShare, color: "var(--d-ink)" },
+              ]}
+            />
+          )}
           <div className="mt-4">
             <BarList items={p.sources.map((s) => ({ label: s.label, value: s.pct, display: pct(s.pct, 0) }))} />
           </div>
         </section>
+        )}
       </motion.aside>
     </div>
   );
@@ -137,7 +144,8 @@ function PostDetail({ p, onClose }: { p: Post; onClose: () => void }) {
 export function PostinganView() {
   const { period, platform } = usePrefs();
   const k = `${period}-${platform}`;
-  const posts = useMemo(() => postsIn(period, platform), [period, platform]);
+  const { ds } = useData();
+  const posts = useMemo(() => postsIn(period, platform), [period, platform, ds]);
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 }>({ key: "views", dir: -1 });
   const [open, setOpen] = useState<Post | null>(null);
   const cols = COLS.filter((c) => !c.only || platform === c.only);
@@ -180,6 +188,15 @@ export function PostinganView() {
           { label: "Bagikan", value: sum(posts, (p) => p.shares), format: compact },
         ];
 
+  if (!hasData(platformsOf(platform)))
+    return (
+      <>
+        <PageHeader title="Postingan" sub="Semua metrik insight per postingan dari data impormu." />
+        <Filters />
+        <EmptyData platformName={platform === "all" ? undefined : PLATFORM_LABEL[platform]} />
+      </>
+    );
+
   return (
     <>
       <PageHeader title="Postingan" sub="Semua metrik insight per postingan. Klik satu baris untuk detail, retensi, dan sumber penonton." />
@@ -194,7 +211,7 @@ export function PostinganView() {
       <Card className="mt-3">
         <CardHead title="Views vs engagement" sub="Tiap gelembung satu postingan, besar = simpan + bagikan" />
         <ul className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-2">
-          {PLATFORMS.filter((p) => platform === "all" || p === platform).map((p) => (
+          {ds.platforms.filter((p) => platform === "all" || p === platform).map((p) => (
             <li key={p} className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: PLATFORM_COLOR[p] }} />
               {PLATFORM_LABEL[p]}
@@ -250,7 +267,7 @@ export function PostinganView() {
           <Insight>Arahkan ke batang untuk melihat berapa persen yang ditonton sampai habis.</Insight>
         </ChartCard>
         <ChartCard title="Sumber penonton" sub="Ditimbang dari views" table={{ columns: ["Sumber", "Porsi"], rows: sources.map((s) => [s.label, s.display]) }}>
-          <BarList animKey={k} items={sources} />
+          {sources.length ? <BarList animKey={k} items={sources} /> : <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">File ekspor yang kamu impor belum berisi sumber penonton (For You, Explore, Pencarian). Data ini ada di detail per video di aplikasi masing-masing.</p>}
           {sources[0] && (
             <Insight>
               <b>{sources[0].label}</b> membawa {sources[0].display} penonton. {sources.find((s) => s.label.includes("Pencarian")) ? `Pencarian ${sources.find((s) => s.label.includes("Pencarian"))!.display}: pakai kata kunci di caption dan teks layar.` : ""}
@@ -302,7 +319,7 @@ export function PostinganView() {
         </div>
       </Card>
 
-      {platform === "instagram" && (
+      {platform === "instagram" && DS.stories.length > 0 && (
         <Card className="mt-3 !p-0">
           <div className="p-4 pb-2 sm:p-5 sm:pb-2">
             <CardHead title="Story" sub="30 hari terakhir" />
@@ -317,7 +334,7 @@ export function PostinganView() {
                 </tr>
               </thead>
               <tbody>
-                {[...STORIES].reverse().map((s) => (
+                {[...DS.stories].reverse().map((s) => (
                   <tr key={s.id} className="border-b border-line/70 odd:bg-hl-soft">
                     <td className="px-2 py-2 pl-4 sm:pl-5">
                       <span className="font-medium">{s.title}</span> <span className="text-[11px] text-ink-2">{shortDate(dateOf(s.day))}</span>
@@ -333,11 +350,11 @@ export function PostinganView() {
         </Card>
       )}
 
-      {platform === "tiktok" && (
+      {platform === "tiktok" && DS.lives.length > 0 && (
         <Card className="mt-3">
           <CardHead title="LIVE" sub="Sesi siaran langsung" />
           <div className="grid gap-3 md:grid-cols-3">
-            {LIVES.map((l) => (
+            {DS.lives.map((l) => (
               <div key={l.id} className="rounded-xl border border-line p-3">
                 <p className="text-[13.5px] font-semibold">{l.title}</p>
                 <p className="text-[11.5px] text-ink-2">{shortDate(dateOf(l.day))} · {l.durationMin} menit</p>
@@ -364,15 +381,15 @@ export function PostinganView() {
         </Card>
       )}
 
-      {platform === "youtube" && (
+      {platform === "youtube" && DS.revenue && (
         <Card className="mt-3">
           <CardHead title="Pendapatan YouTube (perkiraan)" sub="90 hari terakhir, dari YouTube Studio" />
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {([
-              ["Perkiraan pendapatan", YT_REVENUE.revenue],
-              ["RPM", YT_REVENUE.rpm],
-              ["CPM", YT_REVENUE.cpm],
-              ["YouTube Premium", YT_REVENUE.premium],
+              ["Perkiraan pendapatan", DS.revenue.revenue],
+              ["RPM", DS.revenue.rpm],
+              ["CPM", DS.revenue.cpm],
+              ["YouTube Premium", DS.revenue.premium],
             ] as [string, number][]).map(([l, v]) => (
               <div key={l} className="rounded-xl bg-hl-soft p-3">
                 <p className="text-[12px] text-ink-2">{l}</p>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Cat } from "../ui/Brand";
-import { Field, btnCls, btnGhost, inputCls } from "../ui/Modal";
+import { Field, PasswordInput, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { supabase, supabaseReady } from "@/lib/supabase";
 
 function Box({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
@@ -81,7 +81,7 @@ export function MasukForm() {
         }}
       >
         <Field label="Email"><input id="masuk-email" type="email" required autoComplete="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-        <Field label="Kata sandi"><input id="masuk-sandi" type="password" required autoComplete="current-password" className={inputCls} value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
+        <Field label="Kata sandi"><PasswordInput id="masuk-sandi" required autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
         <Link href="/lupa-sandi" className="block text-[13px] font-semibold text-accent">Lupa kata sandi?</Link>
         <button className={`${btnCls} w-full`} disabled={!supabaseReady || busy}>{busy ? "Memproses…" : "Masuk"}</button>
       </form>
@@ -119,7 +119,7 @@ export function DaftarForm() {
         }}
       >
         <Field label="Email"><input id="daftar-email" type="email" required autoComplete="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-        <Field label="Kata sandi (minimal 8 karakter)"><input id="daftar-sandi" type="password" required minLength={8} autoComplete="new-password" className={inputCls} value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
+        <Field label="Kata sandi (minimal 8 karakter)"><PasswordInput id="daftar-sandi" required minLength={8} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
         <label className="flex items-start gap-2 text-[13px]">
           <input id="daftar-setuju" type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--accent)]" checked={setuju} onChange={(e) => setSetuju(e.target.checked)} />
           <span>Saya berusia 18 tahun ke atas dan setuju dengan <Link href="/syarat" className="font-semibold text-accent">Syarat Layanan</Link> serta <Link href="/privasi" className="font-semibold text-accent">Kebijakan Privasi</Link>.</span>
@@ -173,8 +173,8 @@ export function SandiBaruForm() {
           else router.replace("/ringkasan");
         }}
       >
-        <Field label="Kata sandi baru"><input id="sandi-baru" type="password" required minLength={8} autoComplete="new-password" className={inputCls} value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
-        <Field label="Ulangi"><input id="sandi-ulang" type="password" required minLength={8} autoComplete="new-password" className={inputCls} value={pw2} onChange={(e) => setPw2(e.target.value)} /></Field>
+        <Field label="Kata sandi baru"><PasswordInput id="sandi-baru" required minLength={8} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
+        <Field label="Ulangi"><PasswordInput id="sandi-ulang" required minLength={8} autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></Field>
         <button className={`${btnCls} w-full`} disabled={!supabaseReady}>Simpan & masuk</button>
       </form>
       <Msg text={msg} />
