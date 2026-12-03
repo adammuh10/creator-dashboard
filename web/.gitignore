@@ -42,3 +42,4 @@ next-env.d.ts
 
 # pratinjau satu file (hasil build)
 /preview/dist/
+!.env.example

@@ -1,13 +1,17 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
+import { SITE } from "@/lib/site";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], axes: ["SOFT", "WONK", "opsz"] });
 
 export const metadata: Metadata = {
-  title: { default: "Creator Dashboard · gamagerplis", template: "%s · Creator Dashboard" },
-  description: "Performa TikTok, Instagram, dan YouTube, saran mingguan, dan urusan kerja sama di satu tempat.",
+  metadataBase: new URL(SITE.url),
+  title: { default: `${SITE.name} · ${SITE.brand}`, template: `%s · ${SITE.name}` },
+  description: SITE.description,
+  openGraph: { title: `${SITE.name} · ${SITE.brand}`, description: SITE.description, url: SITE.url, siteName: SITE.name, locale: "id_ID", type: "website" },
+  twitter: { card: "summary", title: SITE.name, description: SITE.description },
 };
 
 export const viewport: Viewport = {

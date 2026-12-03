@@ -1,0 +1,9 @@
+/** Data situs. Ganti lewat environment variable saat domain sudah dipilih. */
+export const SITE = {
+  name: "Creator Dashboard",
+  brand: "gamagerplis",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+  email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "halo@contoh.id",
+  privacyEmail: process.env.NEXT_PUBLIC_PRIVACY_EMAIL || "privasi@contoh.id",
+  description: "Dashboard untuk kreator: performa TikTok, Instagram, dan YouTube, saran mingguan, tugas konten, invoice, dan rate card di satu tempat.",
+};

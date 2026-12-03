@@ -33,7 +33,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
         <Cat className="h-5 w-6" />
       </span>
       <span className="leading-none">
-        <span className="font-display block text-[16px] font-bold">Creator Dashboard</span>
+        <span className="font-display block whitespace-nowrap text-[16px] font-bold">Creator Dashboard</span>
         {!compact && <span className="mt-0.5 block text-[11px] opacity-70">by gamagerplis</span>}
       </span>
     </span>

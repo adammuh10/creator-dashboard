@@ -12,3 +12,10 @@ export function usePathname() {
 export function redirect(to: string) {
   location.hash = to.replace(/^\//, "");
 }
+
+export function useRouter() {
+  const go = (to: string) => {
+    location.hash = to.replace(/^\//, "");
+  };
+  return { push: go, replace: go, back: () => history.back(), refresh: () => {}, prefetch: () => {} };
+}

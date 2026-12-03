@@ -2,9 +2,11 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AuthProvider, useAuth } from "@/lib/auth";
 import { PrefsProvider } from "@/lib/prefs";
+import { Cat } from "../ui/Brand";
 import { Logo } from "../ui/Brand";
 import { Icon } from "../ui/Icon";
 import { NAV } from "./nav";
@@ -18,6 +20,7 @@ const MOBILE_TABS = [
 ];
 
 function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
+  const { session, demo, signOut } = useAuth();
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-side px-3 py-5 text-on-side lg:flex">
       <Link href="/ringkasan" className="mb-6 px-2">
@@ -53,7 +56,8 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
         <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-[13px] font-bold text-on-accent">S</span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-semibold">Sarita</p>
-          <p className="text-[11px] text-ink-2">Mode demo</p>
+          <p className="truncate text-[11px] text-ink-2">{demo ? "Mode demo" : session?.user.email}</p>
+          {!demo && <button onClick={signOut} className="text-[11px] font-semibold text-accent">Keluar</button>}
         </div>
         <ThemeButton onClick={onTheme} />
       </div>
@@ -135,6 +139,33 @@ function MobileNav({ path, onMenu }: { path: string; onMenu: () => void }) {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <AuthProvider>
+      <Gate>
+        <Shell>{children}</Shell>
+      </Gate>
+    </AuthProvider>
+  );
+}
+
+/** Kalau Supabase aktif dan belum login, arahkan ke /masuk. */
+function Gate({ children }: { children: ReactNode }) {
+  const { ready, session, demo } = useAuth();
+  const router = useRouter();
+  useEffect(() => {
+    if (!demo && ready && !session) router.replace("/masuk");
+  }, [demo, ready, session, router]);
+  if (!demo && (!ready || !session))
+    return (
+      <div className="grid min-h-dvh place-items-center bg-page text-on-page">
+        <Cat alive className="h-14 w-16" />
+      </div>
+    );
+  return <>{children}</>;
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  const { demo } = useAuth();
   const path = usePathname() ?? "";
   const [themeOpen, setThemeOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -153,7 +184,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
             <ThemeButton onClick={() => setThemeOpen(true)} />
           </header>
-          <main className="mx-auto w-full max-w-[1240px] px-4 pb-28 pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">{children}</main>
+          <main className="mx-auto w-full max-w-[1240px] px-4 pb-28 pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">
+            {demo && (
+              <p className="mb-4 rounded-xl border border-line bg-card px-3 py-2 text-[12.5px] text-ink">
+                <b>Mode demo.</b> Angka analitik adalah data contoh; yang kamu isi tersimpan di browser ini.
+              </p>
+            )}
+            {children}
+          </main>
         </div>
       </div>
       <MobileNav path={path} onMenu={() => setMenuOpen(true)} />

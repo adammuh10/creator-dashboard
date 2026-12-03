@@ -19,5 +19,12 @@ export default defineConfig({
     ],
   },
   build: { minify: process.env.NOMIN ? false : "esbuild", outDir: path.join(__dirname, "dist"), emptyOutDir: true, chunkSizeWarningLimit: 4000 },
+  define: {
+    "process.env.NEXT_PUBLIC_SUPABASE_URL": "\"\"",
+    "process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY": "\"\"",
+    "process.env.NEXT_PUBLIC_SITE_URL": "\"\"",
+    "process.env.NEXT_PUBLIC_CONTACT_EMAIL": "\"\"",
+    "process.env.NEXT_PUBLIC_PRIVACY_EMAIL": "\"\"",
+  },
   logLevel: "warn",
 });

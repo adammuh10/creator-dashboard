@@ -1,12 +1,20 @@
 import type { NextConfig } from "next";
 
+const security = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+];
+
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
-  async redirects() {
-    return [{ source: "/", destination: "/ringkasan", permanent: false }];
-  },
   partialPrefetching: true,
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: security }];
+  },
   turbopack: {
     rules: {
       "*.css": {

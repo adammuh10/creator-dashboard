@@ -9,6 +9,7 @@ import { Field, Pill, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { PageHeader } from "./PageHeader";
 import { useLocal } from "@/lib/store";
+import { supabase } from "@/lib/supabase";
 
 type Tab = "profil" | "langganan" | "privasi" | "notif";
 
@@ -150,7 +151,15 @@ export function AkunView() {
                 <Field label="Ketik HAPUS untuk konfirmasi" className="mt-3">
                   <input id="akun-hapus" className={inputCls} value={hapus} onChange={(e) => setHapus(e.target.value)} />
                 </Field>
-                <button className={`${btnCls} mt-3 !bg-[#212121] !text-[#faf6ed]`} disabled={hapus !== "HAPUS"} onClick={() => setTerhapus(true)}>
+                <button className={`${btnCls} mt-3 !bg-[#212121] !text-[#faf6ed]`} disabled={hapus !== "HAPUS"} onClick={async () => {
+                    const sb = supabase();
+                    if (sb) {
+                      const { error } = await sb.rpc("delete_my_account");
+                      if (error) return flash("Gagal menghapus. Coba lagi atau hubungi kami.");
+                      await sb.auth.signOut();
+                    }
+                    setTerhapus(true);
+                  }}>
                   Hapus akun permanen
                 </button>
               </Card>
