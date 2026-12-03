@@ -23,6 +23,8 @@ Kode website ada di `web/`. Urutannya: database (Supabase) → hosting (Vercel)
 1. Daftar di vercel.com dengan akun GitHub.
 2. **Add New → Project** → pilih repo `creator-dashboard`.
 3. **Root Directory: `web`**. Framework terdeteksi otomatis (Next.js).
+   Versi Node dikunci ke 22.x lewat `engines` di `web/package.json`
+   (Node 26 bawaan Vercel gagal mendeteksi Next.js).
 4. **Environment Variables** (lihat `web/.env.example`):
 
    | Nama | Isi |

@@ -26,5 +26,8 @@
     "typescript": "^5",
     "vite": "^6.3.5",
     "vite-plugin-singlefile": "^2.2.0"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }
