@@ -30,6 +30,9 @@ function Demo() {
   );
 }
 
+/** Tombol Google hanya tampil kalau provider Google sudah diaktifkan di Supabase. */
+const GOOGLE_ON = process.env.NEXT_PUBLIC_AUTH_GOOGLE === "1";
+
 const origin = () => (typeof window !== "undefined" ? window.location.origin : "");
 
 function Google({ label }: { label: string }) {
@@ -58,8 +61,12 @@ export function MasukForm() {
   const [busy, setBusy] = useState(false);
   return (
     <Box title="Masuk" sub="Selamat datang kembali.">
-      <Google label="Masuk dengan Google" />
-      <div className="my-4 flex items-center gap-3 text-[12px] text-ink-2"><span className="h-px flex-1 bg-line" />atau<span className="h-px flex-1 bg-line" /></div>
+      {GOOGLE_ON && (
+        <>
+          <Google label="Masuk dengan Google" />
+          <div className="my-4 flex items-center gap-3 text-[12px] text-ink-2"><span className="h-px flex-1 bg-line" />atau<span className="h-px flex-1 bg-line" /></div>
+        </>
+      )}
       <form
         className="space-y-3"
         onSubmit={async (e) => {
@@ -93,8 +100,12 @@ export function DaftarForm() {
   const [busy, setBusy] = useState(false);
   return (
     <Box title="Buat akun" sub="Gratis. Data contoh langsung tersedia.">
-      <Google label="Daftar dengan Google" />
-      <div className="my-4 flex items-center gap-3 text-[12px] text-ink-2"><span className="h-px flex-1 bg-line" />atau<span className="h-px flex-1 bg-line" /></div>
+      {GOOGLE_ON && (
+        <>
+          <Google label="Daftar dengan Google" />
+          <div className="my-4 flex items-center gap-3 text-[12px] text-ink-2"><span className="h-px flex-1 bg-line" />atau<span className="h-px flex-1 bg-line" /></div>
+        </>
+      )}
       <form
         className="space-y-3"
         onSubmit={async (e) => {

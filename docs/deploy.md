@@ -9,7 +9,8 @@ Kode website ada di `web/`. Urutannya: database (Supabase) → hosting (Vercel)
 2. **SQL Editor → New query**, tempel isi `supabase/schema.sql`, lalu **Run**.
 3. **Authentication → Providers**:
    - Email: aktif (bawaan). Biarkan "Confirm email" menyala.
-   - Google (opsional): buat OAuth Client di Google Cloud Console, isi Client ID dan Secret.
+   - Google (opsional): buat OAuth Client di Google Cloud Console, isi Client ID dan Secret,
+     lalu isi `NEXT_PUBLIC_AUTH_GOOGLE=1` di Vercel supaya tombol Google muncul.
 4. **Authentication → URL Configuration**:
    - Site URL: `https://domainmu.id`
    - Redirect URLs: `https://domainmu.id/**` dan `http://localhost:3000/**`
