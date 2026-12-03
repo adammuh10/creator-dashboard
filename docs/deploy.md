@@ -13,9 +13,10 @@ Kode website ada di `web/`. Urutannya: database (Supabase) → hosting (Vercel)
 4. **Authentication → URL Configuration**:
    - Site URL: `https://domainmu.id`
    - Redirect URLs: `https://domainmu.id/**` dan `http://localhost:3000/**`
-5. **Project Settings → API**: salin **Project URL** dan **anon public key**.
-   Kunci anon memang boleh ada di browser; keamanan data dijaga aturan RLS
-   di skema. Jangan pernah memakai `service_role` key di website.
+5. Tombol **Connect** → App Frameworks → Next.js (atau **Project Settings → API Keys**):
+   salin **Project URL** dan **publishable key** (`sb_publishable_...`).
+   Kunci ini memang boleh ada di browser; keamanan data dijaga aturan RLS di
+   skema. Jangan pernah memakai secret / `service_role` key di website.
 
 ## 2. Hosting: Vercel (± 5 menit)
 
@@ -27,7 +28,7 @@ Kode website ada di `web/`. Urutannya: database (Supabase) → hosting (Vercel)
    | Nama | Isi |
    |---|---|
    | `NEXT_PUBLIC_SUPABASE_URL` | Project URL dari Supabase |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon public key |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable key (`sb_publishable_...`) |
    | `NEXT_PUBLIC_SITE_URL` | `https://domainmu.id` |
    | `NEXT_PUBLIC_CONTACT_EMAIL` | email kontak |
    | `NEXT_PUBLIC_PRIVACY_EMAIL` | email untuk urusan data pribadi |
