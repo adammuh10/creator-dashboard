@@ -3,18 +3,23 @@
 import type { Dataset } from "./dataset";
 import type { Audience, Daily, Format, Platform, Post, Share } from "./types";
 
-export type Kind = "posts" | "daily" | "age" | "gender" | "countries" | "cities";
+export type Kind = "posts" | "daily" | "followers" | "activity" | "viewers" | "age" | "gender" | "countries" | "cities" | "unknown";
 export const KIND_LABEL: Record<Kind, string> = {
-  posts: "Per postingan",
-  daily: "Harian (overview)",
-  age: "Audiens: umur",
-  gender: "Audiens: gender",
-  countries: "Audiens: negara",
-  cities: "Audiens: kota",
+  posts: "data per postingan",
+  daily: "data harian (overview)",
+  followers: "riwayat followers",
+  activity: "jam aktif followers",
+  viewers: "penonton baru vs kembali",
+  age: "umur audiens",
+  gender: "gender audiens",
+  countries: "negara audiens",
+  cities: "kota audiens",
+  unknown: "belum dikenali",
 };
 
 export interface ImpPost {
   k: string;
+  tags?: string[];
   platform: Platform;
   title: string;
   date: string; // YYYY-MM-DD
@@ -45,7 +50,15 @@ export interface ImpDaily {
   unfollows?: number;
   followers?: number;
 }
-export type ImpAud = Partial<Record<Platform, Partial<Record<"age" | "gender" | "countries" | "cities", Share[]>>>>;
+export interface AudPart {
+  age?: Share[];
+  gender?: Share[];
+  countries?: Share[];
+  cities?: Share[];
+  active?: number[][]; // 7 hari x 24 jam, 0..1
+  newViewers?: number;
+}
+export type ImpAud = Partial<Record<Platform, AudPart>>;
 
 type Field =
   | "link" | "profileVisits" | "ctr" | "impressions" | "avgWatch" | "completion" | "watchHours" | "reach" | "views"
@@ -53,7 +66,7 @@ type Field =
   | "duration" | "date" | "format" | "title";
 
 const RULES: [RegExp, Field][] = [
-  [/permalink|tautan|^link$|url|(post|video|content|konten) ?id$/i, "link"],
+  [/permalink|tautan|link|url|(post|video|content|konten) ?id$/i, "link"],
   [/profile (views|visits|activity)|kunjungan profil|tayangan profil/i, "profileVisits"],
   [/click.?through|\bctr\b|rasio klik/i, "ctr"],
   [/impression|impresi/i, "impressions"],
@@ -78,7 +91,10 @@ const RULES: [RegExp, Field][] = [
 
 export function mapColumns(head: string[]): (Field | null)[] {
   const used = new Set<Field>();
+  // "Time" di ekspor TikTok = tanggal ekspor, bukan tanggal posting, kalau ada kolom waktu posting
+  const hasPostTime = head.some((h) => /post|publish|diposting|dipublikasikan|created|dibuat/i.test(h) && /time|date|waktu|tanggal/i.test(h));
   return head.map((h) => {
+    if (hasPostTime && /^(time|waktu|export (time|date)|tanggal ekspor)$/i.test(h.trim())) return null;
     const r = RULES.find(([re, f]) => !used.has(f) && re.test(h.trim()));
     if (!r) return null;
     used.add(r[1]);
@@ -174,7 +190,14 @@ function dur(s: string) {
   return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1];
 }
 const BULAN: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, mei: 5, jun: 6, jul: 7, aug: 8, agu: 8, agt: 8, sep: 9, oct: 10, okt: 10, nov: 11, dec: 12, des: 12 };
-export function parseDate(v: string): { date: string; hour: number } | null {
+/** Tahun untuk tanggal tanpa tahun: tahun ini, kecuali tanggalnya masih di depan (berarti tahun lalu). */
+function inferYear(m: number, d: number, ref: Date) {
+  const y = ref.getFullYear();
+  return m > ref.getMonth() + 1 || (m === ref.getMonth() + 1 && d > ref.getDate()) ? y - 1 : y;
+}
+const iso = (y: number, m: number, d: number) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+
+export function parseDate(v: string, ref: Date = new Date()): { date: string; hour: number; noYear: boolean } | null {
   const s = v.trim();
   if (!s) return null;
   const hour = Number(s.match(/(\d{1,2})[:.](\d{2})(?!\d)/)?.[1] ?? 12);
@@ -185,23 +208,83 @@ export function parseDate(v: string): { date: string; hour: number } | null {
     const a = +r[1], b = +r[2];
     y = +r[3];
     [d, m] = a > 12 ? [a, b] : b > 12 ? [b, a] : [a, b]; // ambigu: anggap tanggal/bulan (format Indonesia)
-  } else if ((r = s.match(/(\d{1,2})\s+([a-z]{3})[a-z]*\.?\s+(\d{4})/i))) [d, m, y] = [+r[1], BULAN[r[2].toLowerCase()] ?? 0, +r[3]];
-  else if ((r = s.match(/([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/i))) [m, d, y] = [BULAN[r[1].toLowerCase()] ?? 0, +r[2], +r[3]];
-  if (!y || !m || !d || m > 12 || d > 31) return null;
-  return { date: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`, hour: Math.min(23, Math.max(0, hour)) };
+  } else if ((r = s.match(/(\d{1,2})\s+([a-z]{3})[a-z]*\.?(?:\s+(\d{4}))?/i))) [d, m, y] = [+r[1], BULAN[r[2].toLowerCase()] ?? 0, +(r[3] ?? 0)];
+  else if ((r = s.match(/([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?/i))) [m, d, y] = [BULAN[r[1].toLowerCase()] ?? 0, +r[2], +(r[3] ?? 0)];
+  if (!m || !d || m > 12 || d > 31) return null;
+  const noYear = !y;
+  if (noYear) y = inferYear(m, d, ref);
+  return { date: iso(y, m, d), hour: Math.min(23, Math.max(0, hour)), noYear };
+}
+
+/** Tanggal berurutan tanpa tahun (riwayat harian): tahun dihitung mundur dari baris terakhir. */
+function sequenceDates(values: string[], ref: Date = new Date()): (string | null)[] {
+  const parsed = values.map((v) => parseDate(v, ref));
+  const out: (string | null)[] = parsed.map((p) => p?.date ?? null);
+  if (!parsed.some((p) => p?.noYear)) return out;
+  let year: number | null = null;
+  let prevMD: number | null = null;
+  for (let i = parsed.length - 1; i >= 0; i--) {
+    const p = parsed[i];
+    if (!p) continue;
+    const m = +p.date.slice(5, 7), d = +p.date.slice(8, 10);
+    const md = m * 100 + d;
+    if (year === null) year = inferYear(m, d, ref);
+    else if (prevMD !== null && md > prevMD) year -= 1;
+    prevMD = md;
+    out[i] = iso(year, m, d);
+  }
+  return out;
+}
+
+/** Waktu unggah persis dari ID video TikTok (32 bit teratas = detik Unix). */
+function tiktokTime(link?: string): { date: string; hour: number } | null {
+  const id = link?.match(/\/video\/(\d{15,})/)?.[1];
+  if (!id) return null;
+  const t = new Date(Number(BigInt(id) >> BigInt(32)) * 1000);
+  if (t.getFullYear() < 2016 || t.getFullYear() > 2100) return null;
+  return { date: iso(t.getFullYear(), t.getMonth() + 1, t.getDate()), hour: t.getHours() };
 }
 
 /* ---------- Deteksi jenis file ---------- */
+/* ---------- Deteksi otomatis: platform dan jenis file ---------- */
+const norm = (h: string) => h.toLowerCase().replace(/[^a-z0-9%]+/g, " ").trim();
+
 export function detectKind(head: string[], body: string[][]): Kind {
+  const H = head.map(norm);
+  const has = (re: RegExp) => H.some((h) => re.test(h));
   const map = mapColumns(head);
-  if (map.includes("title")) return "posts";
-  if (map.includes("date") && (map.includes("views") || map.includes("followers") || map.includes("newFollowers") || map.includes("reach"))) return "daily";
+  if (has(/^hour$|^jam$/) && has(/active|aktif|online/)) return "activity";
+  if (has(/new viewers|penonton baru/) && has(/returning|kembali/)) return "viewers";
+  if (has(/^gender$|jenis kelamin/)) return "gender";
+  if (has(/territor|countr|negara|wilayah/)) return "countries";
+  if (has(/^cit|kota/)) return "cities";
+  if (has(/^age$|usia|umur|age range|kelompok usia/)) return "age";
+  if (map.includes("title") && (map.includes("views") || map.includes("likes") || map.includes("reach"))) return "posts";
+  if (map.includes("date") && has(/^followers$|total followers|jumlah (pengikut|followers)/) && !map.includes("views")) return "followers";
+  if (map.includes("date") && (map.includes("views") || map.includes("reach") || map.includes("profileVisits") || map.includes("newFollowers"))) return "daily";
+  // tabel 2 kolom (label + angka) tanpa judul yang jelas: tebak dari isinya
   const labels = body.map((r) => (r[0] ?? "").toLowerCase());
-  if (labels.some((l) => /\d{2}\s*[-–]\s*\d{2}|\d{2}\+/.test(l))) return "age";
-  if (labels.some((l) => /female|male|perempuan|laki|wanita|pria/.test(l))) return "gender";
-  return "countries";
+  if (head.length <= 3 && labels.some((l) => /\d{2}\s*[-–]\s*\d{2}|\d{2}\+/.test(l))) return "age";
+  if (head.length <= 3 && labels.some((l) => /^(female|male|perempuan|laki|wanita|pria)/.test(l))) return "gender";
+  return "unknown";
 }
 
+export function detectPlatform(file: string, head: string[], body: string[][]): Platform | null {
+  const sample = body.slice(0, 40).flat().join(" ").toLowerCase();
+  if (/tiktok\.com/.test(sample)) return "tiktok";
+  if (/instagram\.com/.test(sample)) return "instagram";
+  if (/youtube\.com|youtu\.be/.test(sample)) return "youtube";
+  if (/facebook\.com|fb\.com|fb\.watch/.test(sample)) return "facebook";
+  const H = head.map(norm).join("|");
+  const f = file.toLowerCase();
+  if (/^(follower|content|overview|viewers|live)/.test(f.replace(/^.*[\\/]/, "")) || /video title|video link|total play time|watched full video/.test(H)) return "tiktok";
+  if (/\big (reel|carousel|image|story)\b/.test(sample) || /instagram/.test(f)) return "instagram";
+  if (/youtube/.test(f) || /watch time hours|impressions click through|video publish time|subscribers gained/.test(H)) return "youtube";
+  if (/facebook|fb/.test(f) || /reactions|reaksi/.test(H)) return "facebook";
+  return null;
+}
+
+/* ---------- Postingan ---------- */
 function formatOf(platform: Platform, type: string, duration?: number): Format {
   const t = type.toLowerCase();
   if (platform === "tiktok") return "Video";
@@ -213,16 +296,30 @@ function formatOf(platform: Platform, type: string, duration?: number): Format {
   return platform === "instagram" ? "Reels" : "Video";
 }
 
+/** Judul rapi dari caption: buang hashtag/mention, ambil kalimat pertama. */
+export function cleanTitle(caption: string) {
+  const tags = [...caption.matchAll(/#([\p{L}\p{N}_]+)/gu)].map((m) => m[1].toLowerCase());
+  let t = caption.replace(/#[\p{L}\p{N}_]+/gu, "").replace(/@[\w.]+(\s+[A-Z][\w&]*)*/g, "").replace(/\s+/g, " ").trim();
+  const first = t.split(/(?<=[.!?✨💥🙌🏻])\s/u)[0] ?? t;
+  t = (first.length >= 12 ? first : t).trim();
+  if (t.length > 90) t = `${t.slice(0, 87).replace(/\s+\S*$/, "")}…`;
+  return { title: t, tags: tags.slice(0, 5) };
+}
+
 export function toPosts(platform: Platform, head: string[], body: string[][]): ImpPost[] {
   const map = mapColumns(head);
+  const H = head.map(norm);
+  const exportIdx = H.findIndex((h) => h === "time" || h === "export date");
   const col = (r: string[], f: Field) => {
     const i = map.indexOf(f);
     return i >= 0 ? r[i] : undefined;
   };
   const out: ImpPost[] = [];
   for (const r of body) {
-    const title = (col(r, "title") ?? "").replace(/\s+/g, " ").slice(0, 140);
-    const dt = parseDate(col(r, "date") ?? "");
+    const caption = col(r, "title") ?? "";
+    const link = col(r, "link");
+    const ref = exportIdx >= 0 && exportIdx !== map.indexOf("date") ? (parseDate(r[exportIdx] ?? "") ? new Date(`${parseDate(r[exportIdx])!.date}T12:00:00`) : new Date()) : new Date();
+    const dt = (platform === "tiktok" && tiktokTime(link)) || parseDate(col(r, "date") ?? "", ref);
     const views = num(col(r, "views")) ?? num(col(r, "reach")) ?? num(col(r, "impressions"));
     if (!dt || views === undefined) continue;
     const durationSec = num(col(r, "duration"));
@@ -232,11 +329,12 @@ export function toPosts(platform: Platform, head: string[], body: string[][]): I
     if (ctr !== undefined && ctr > 1) ctr /= 100;
     const watchH = num(col(r, "watchHours"));
     const avgWatch = num(col(r, "avgWatch")) ?? (watchH && views ? (watchH * 3600) / views : undefined);
-    const link = col(r, "link");
+    const { title, tags } = cleanTitle(caption);
     out.push({
-      k: `${platform}|${link || `${title}|${dt.date}`}`,
+      k: `${platform}|${link || `${caption.slice(0, 60)}|${dt.date}`}`,
+      tags,
       platform,
-      title: title || `Postingan ${dt.date}`,
+      title: title || (tags.length ? tags.map((t) => `#${t}`).join(" ") : `Postingan ${dt.date}`),
       date: dt.date,
       hour: dt.hour,
       format: formatOf(platform, col(r, "format") ?? "", durationSec),
@@ -258,20 +356,22 @@ export function toPosts(platform: Platform, head: string[], body: string[][]): I
   return out;
 }
 
+/* ---------- Harian ---------- */
 export function toDaily(platform: Platform, head: string[], body: string[][]): ImpDaily[] {
   const map = mapColumns(head);
   const col = (r: string[], f: Field) => {
     const i = map.indexOf(f);
     return i >= 0 ? r[i] : undefined;
   };
+  const dates = sequenceDates(body.map((r) => col(r, "date") ?? ""));
   const out: ImpDaily[] = [];
-  for (const r of body) {
-    const dt = parseDate(col(r, "date") ?? "");
-    if (!dt) continue;
+  body.forEach((r, i) => {
+    const date = dates[i];
+    if (!date) return;
     const likes = num(col(r, "likes")) ?? 0, comments = num(col(r, "comments")) ?? 0, shares = num(col(r, "shares")) ?? 0, saves = num(col(r, "saves")) ?? 0;
     out.push({
       platform,
-      date: dt.date,
+      date,
       views: num(col(r, "views")) ?? 0,
       reach: num(col(r, "reach")),
       interactions: num(col(r, "interactions")) ?? (likes + comments + shares + saves || undefined),
@@ -280,10 +380,70 @@ export function toDaily(platform: Platform, head: string[], body: string[][]): I
       unfollows: num(col(r, "unfollows")),
       followers: num(col(r, "followers")),
     });
-  }
+  });
   return out;
 }
 
+/** Riwayat followers (TikTok FollowerHistory: Date, Followers, Difference). */
+export function toFollowers(platform: Platform, head: string[], body: string[][]): ImpDaily[] {
+  const H = head.map(norm);
+  const di = H.findIndex((h) => /date|tanggal/.test(h));
+  const fi = H.findIndex((h) => /^followers$|total followers|jumlah/.test(h));
+  const ci = H.findIndex((h) => /difference|selisih|change|perubahan|net/.test(h));
+  if (di < 0 || fi < 0) return [];
+  const dates = sequenceDates(body.map((r) => r[di] ?? ""));
+  const out: ImpDaily[] = [];
+  body.forEach((r, i) => {
+    if (!dates[i]) return;
+    const diff = ci >= 0 ? num(r[ci]) ?? 0 : 0;
+    out.push({ platform, date: dates[i]!, views: 0, followers: num(r[fi]), follows: Math.max(0, diff), unfollows: Math.max(0, -diff) });
+  });
+  return out;
+}
+
+/** Jam aktif followers (TikTok FollowerActivity: Date, Hour, Active followers) → grid 7 hari x 24 jam. */
+export function toActivity(head: string[], body: string[][]): number[][] | null {
+  const H = head.map(norm);
+  const di = H.findIndex((h) => /date|tanggal|day|hari/.test(h));
+  const hi = H.findIndex((h) => /^hour$|^jam$/.test(h));
+  const vi = H.findIndex((h, i) => i !== di && i !== hi && /active|aktif|followers|online/.test(h));
+  if (hi < 0 || vi < 0) return null;
+  const dates = di >= 0 ? sequenceDates(body.map((r) => r[di] ?? "")) : body.map(() => null);
+  const sum = Array.from({ length: 7 }, () => new Array(24).fill(0));
+  const cnt = Array.from({ length: 7 }, () => new Array(24).fill(0));
+  body.forEach((r, i) => {
+    const h = num(r[hi]);
+    const v = num(r[vi]);
+    if (h === undefined || v === undefined || h < 0 || h > 23) return;
+    const wd = dates[i] ? (new Date(`${dates[i]}T12:00:00`).getDay() + 6) % 7 : Math.floor(i / 24) % 7;
+    sum[wd][h] += v;
+    cnt[wd][h] += 1;
+  });
+  const avg = sum.map((row, d) => row.map((v, h) => (cnt[d][h] ? v / cnt[d][h] : 0)));
+  const max = Math.max(...avg.flat());
+  return max > 0 ? avg.map((row) => row.map((v) => v / max)) : null;
+}
+
+/** Penonton baru vs kembali (TikTok Viewers). */
+export function toViewers(head: string[], body: string[][]): number | undefined {
+  const H = head.map(norm);
+  const ni = H.findIndex((h) => /new viewers|penonton baru/.test(h));
+  const ri = H.findIndex((h) => /returning|kembali/.test(h));
+  if (ni < 0 || ri < 0) return undefined;
+  let n = 0, r = 0;
+  for (const row of body) {
+    n += num(row[ni]) ?? 0;
+    r += num(row[ri]) ?? 0;
+  }
+  return n + r > 0 ? n / (n + r) : undefined;
+}
+
+const NEGARA: Record<string, string> = {
+  ID: "Indonesia", MY: "Malaysia", SG: "Singapura", VN: "Vietnam", TW: "Taiwan", US: "Amerika Serikat", PH: "Filipina", TH: "Thailand",
+  JP: "Jepang", KR: "Korea Selatan", SA: "Arab Saudi", AE: "Uni Emirat Arab", AU: "Australia", GB: "Inggris", HK: "Hong Kong", IN: "India",
+  BN: "Brunei", TL: "Timor Leste", NL: "Belanda", DE: "Jerman", CN: "Tiongkok", CA: "Kanada", FR: "Prancis", QA: "Qatar", EG: "Mesir",
+  TR: "Turki", PK: "Pakistan", BD: "Bangladesh", MM: "Myanmar", KH: "Kamboja", MO: "Makau", NZ: "Selandia Baru", OTHERS: "Lainnya",
+};
 const GENDER: [RegExp, string][] = [[/female|perempuan|wanita|^f$/i, "Perempuan"], [/male|laki|pria|^m$/i, "Laki-laki"]];
 export function toShares(kind: Kind, head: string[], body: string[][]): Share[] {
   const numIdx = head.findIndex((_, i) => i > 0 && body.some((r) => num(r[i]) !== undefined));
@@ -293,13 +453,67 @@ export function toShares(kind: Kind, head: string[], body: string[][]): Share[] 
       let label = (r[0] ?? "").trim();
       if (kind === "gender") label = GENDER.find(([re]) => re.test(label))?.[1] ?? "Lainnya";
       if (kind === "age") label = label.replace(/\s*-\s*/, "–").replace(/\s*(tahun|years?)\s*/i, "");
+      if (kind === "countries" || kind === "cities") label = NEGARA[label.toUpperCase()] ?? (/^others?$|^lainnya$/i.test(label) ? "Lainnya" : label);
       return { label, v: num(r[numIdx]) ?? 0 };
     })
     .filter((x) => x.label && x.v > 0);
   const merged = new Map<string, number>();
   for (const x of raw) merged.set(x.label, (merged.get(x.label) ?? 0) + x.v);
   const total = [...merged.values()].reduce((a, b) => a + b, 0) || 1;
-  return [...merged.entries()].map(([label, v]) => ({ label, pct: v / total })).sort((a, b) => b.pct - a.pct);
+  const arr = [...merged.entries()].map(([label, v]) => ({ label, pct: v / total }));
+  return [...arr.filter((x) => x.label !== "Lainnya").sort((a, b) => b.pct - a.pct), ...arr.filter((x) => x.label === "Lainnya")];
+}
+
+/* ---------- Satu file → hasil siap simpan ---------- */
+export interface Analisis {
+  file: string;
+  platform: Platform | null;
+  kind: Kind;
+  posts?: ImpPost[];
+  daily?: ImpDaily[];
+  aud?: AudPart;
+  n: number;
+  ringkas: string;
+}
+
+export function analyze(file: string, rows: string[][], fallback: Platform | null = null): Analisis {
+  const { head, body } = splitTable(rows);
+  const platform = detectPlatform(file, head, body) ?? fallback;
+  const kind = head.length ? detectKind(head, body) : "unknown";
+  const base = { file, platform, kind };
+  const pl = platform ?? "tiktok";
+  switch (kind) {
+    case "posts": {
+      const posts = toPosts(pl, head, body);
+      return { ...base, posts, n: posts.length, ringkas: `${posts.length} postingan` };
+    }
+    case "daily": {
+      const daily = toDaily(pl, head, body);
+      return { ...base, daily, n: daily.length, ringkas: `data harian ${daily.length} hari` };
+    }
+    case "followers": {
+      const daily = toFollowers(pl, head, body);
+      const lastF = daily.at(-1)?.followers;
+      return { ...base, daily, n: daily.length, ringkas: `riwayat followers ${daily.length} hari${lastF ? `, sekarang ${new Intl.NumberFormat("id-ID").format(lastF)}` : ""}` };
+    }
+    case "activity": {
+      const active = toActivity(head, body);
+      return { ...base, aud: active ? { active } : undefined, n: active ? body.length : 0, ringkas: "jam aktif followers per hari dan jam" };
+    }
+    case "viewers": {
+      const nv = toViewers(head, body);
+      return { ...base, aud: nv !== undefined ? { newViewers: nv } : undefined, n: nv !== undefined ? body.length : 0, ringkas: "penonton baru vs kembali" };
+    }
+    case "age":
+    case "gender":
+    case "countries":
+    case "cities": {
+      const sh = toShares(kind, head, body);
+      return { ...base, aud: sh.length ? { [kind]: sh } : undefined, n: sh.length, ringkas: `${KIND_LABEL[kind]}: ${sh.slice(0, 3).map((x) => `${x.label} ${Math.round(x.pct * 100)}%`).join(", ")}` };
+    }
+    default:
+      return { ...base, n: 0, ringkas: "kolomnya belum dikenali" };
+  }
 }
 
 /* ---------- Gabung ke penyimpanan ---------- */
@@ -310,19 +524,26 @@ export function mergePosts(prev: ImpPost[], add: ImpPost[]) {
 }
 export function mergeDaily(prev: ImpDaily[], add: ImpDaily[]) {
   const m = new Map(prev.map((d) => [`${d.platform}|${d.date}`, d]));
-  for (const d of add) m.set(`${d.platform}|${d.date}`, { ...m.get(`${d.platform}|${d.date}`), ...Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) } as ImpDaily);
+  for (const d of add) {
+    const old = m.get(`${d.platform}|${d.date}`);
+    const clean = Object.fromEntries(Object.entries(d).filter(([k, v]) => v !== undefined && !(k === "views" && v === 0 && old?.views)));
+    m.set(`${d.platform}|${d.date}`, { ...old, ...clean } as ImpDaily);
+  }
   return [...m.values()];
 }
 
 /* ---------- Susun dataset dari data impor ---------- */
-const DAYS = 90;
-const utc = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+const utc = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
 
 export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): Dataset {
   const dates = [...posts.map((p) => p.date), ...daily.map((d) => d.date)];
   const now = new Date();
-  const last = dates.length ? Math.max(...dates.map(utc)) : Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const dayOf = (iso: string) => DAYS - 1 - Math.round((last - utc(iso)) / 86400000);
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const last = dates.length ? Math.min(today, Math.max(...dates.map(utc))) : today;
+  // Jendela data: minimal 1 tahun, diperpanjang sampai postingan terlama (maks. 3 tahun) supaya tidak ada yang hilang
+  const first = dates.length ? Math.min(...dates.map(utc)) : last;
+  const DAYS = Math.min(1095, Math.max(365, Math.round((last - first) / 86400000) + 1));
+  const dayOf = (d: string) => DAYS - 1 - Math.round((last - utc(d)) / 86400000);
   const platforms = (["tiktok", "instagram", "youtube", "facebook"] as Platform[]).filter(
     (p) => posts.some((x) => x.platform === p) || daily.some((x) => x.platform === p) || aud[p],
   );
@@ -334,7 +555,7 @@ export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): 
       id: p.k,
       platform: p.platform,
       title: p.title,
-      topic: "Lainnya",
+      topic: p.tags?.[0] ? `#${p.tags[0]}` : "Tanpa hashtag",
       format: p.format,
       day: p.day,
       hour: p.hour,
@@ -352,31 +573,33 @@ export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): 
       sources: [],
       impressions: p.impressions,
       ctr: p.ctr,
-    }));
+    }))
+    .sort((a, b) => a.day - b.day || a.hour - b.hour);
 
   const D: Daily[] = [];
+  const derived: Platform[] = [];
   for (const pl of platforms) {
     const own = new Map(daily.filter((d) => d.platform === pl).map((d) => [dayOf(d.date), d]));
-    const fromPosts = !own.size;
+    const hasViews = [...own.values()].some((d) => d.views > 0);
+    const hasFollows = [...own.values()].some((d) => (d.follows ?? 0) > 0 || (d.followers ?? 0) > 0);
+    if (!hasViews) derived.push(pl);
     let followers = 0;
     for (let day = 0; day < DAYS; day++) {
       const ps = P.filter((p) => p.platform === pl && p.day === day);
       const o = own.get(day);
-      const views = fromPosts ? ps.reduce((a, p) => a + p.views, 0) : (o?.views ?? 0);
-      const inter = fromPosts ? ps.reduce((a, p) => a + p.likes + p.comments + p.shares + p.saves, 0) : (o?.interactions ?? 0);
-      const follows = fromPosts ? ps.reduce((a, p) => a + p.newFollowers, 0) : (o?.follows ?? 0);
       if (o?.followers) followers = o.followers;
+      const views = hasViews ? (o?.views ?? 0) : ps.reduce((a, p) => a + p.views, 0);
       D.push({
         day,
         platform: pl,
         views,
-        reach: fromPosts ? ps.reduce((a, p) => a + p.reach, 0) : (o?.reach ?? views),
-        profileVisits: fromPosts ? ps.reduce((a, p) => a + p.profileVisits, 0) : (o?.profileVisits ?? 0),
+        reach: hasViews ? (o?.reach ?? o?.views ?? 0) : ps.reduce((a, p) => a + p.reach, 0),
+        profileVisits: o?.profileVisits ?? ps.reduce((a, p) => a + p.profileVisits, 0),
         linkTaps: 0,
-        follows,
+        follows: hasFollows ? (o?.follows ?? 0) : ps.reduce((a, p) => a + p.newFollowers, 0),
         unfollows: o?.unfollows ?? 0,
         followers,
-        interactions: inter,
+        interactions: hasViews && o?.interactions !== undefined ? o.interactions : ps.reduce((a, p) => a + p.likes + p.comments + p.shares + p.saves, 0),
       });
     }
   }
@@ -386,9 +609,22 @@ export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): 
     const a = aud[pl];
     if (!a) continue;
     const lastF = D.filter((d) => d.platform === pl && d.followers > 0).at(-1)?.followers ?? 0;
-    const A: Audience = { platform: pl, followers: lastF, gender: a.gender ?? [], age: a.age ?? [], countries: a.countries ?? [], cities: a.cities ?? [], active: Array.from({ length: 7 }, () => new Array(24).fill(0)) };
-    audience[pl] = A;
+    audience[pl] = {
+      platform: pl,
+      followers: lastF,
+      gender: a.gender ?? [],
+      age: a.age ?? [],
+      countries: a.countries ?? [],
+      cities: a.cities ?? [],
+      active: a.active ?? Array.from({ length: 7 }, () => new Array(24).fill(0)),
+      newViewers: a.newViewers,
+    };
   }
 
-  return { posts: P, daily: D, audience, stories: [], lives: [], revenue: null, days: DAYS, last, platforms, demo: false };
+  // Metrik yang tidak ada di file mana pun: tampil "–", bukan 0
+  const missing: Dataset["missing"] = [];
+  if (!posts.some((p) => p.reach !== undefined) && !daily.some((d) => d.reach !== undefined)) missing.push("reach");
+  if (!posts.some((p) => p.profileVisits !== undefined) && !daily.some((d) => d.profileVisits !== undefined)) missing.push("profileVisits");
+  if (!posts.some((p) => p.saves > 0)) missing.push("saves");
+  return { posts: P, daily: D, audience, stories: [], lives: [], revenue: null, days: DAYS, last, platforms, demo: false, derived, missing };
 }

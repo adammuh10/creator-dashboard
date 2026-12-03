@@ -144,13 +144,15 @@ export function funnel(period: Period, f: PlatformFilter) {
     { label: "Interaksi", value: t.interactions, hint: "suka, komentar, bagikan, simpan" },
     { label: "Kunjungan profil", value: t.profileVisits, hint: "penasaran siapa kamu" },
     { label: "Follow", value: t.follows, hint: "jadi followers" },
-  ];
+  ].filter((s, i) => i === 0 || s.value > 0); // langkah tanpa data (mis. kunjungan profil tidak ada di file) tidak ditampilkan
 }
 
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 export function calendarDays(f: PlatformFilter) {
   const ps = platformsOf(f);
-  return Array.from({ length: DS.days }, (_, day) => {
+  const n = Math.min(DS.days, 365);
+  return Array.from({ length: n }, (_, i) => {
+    const day = DS.days - n + i;
     const posts = DS.posts.filter((p) => p.day === day && ps.includes(p.platform));
     const d = dateOf(day);
     return { label: shortDate(d), weekday: weekday(day), month: BULAN[d.getUTCMonth()], posts: posts.length, views: sum(posts, (p) => p.views) };
@@ -188,21 +190,65 @@ export function platformShare(period: Period) {
 }
 
 /** Bulan berjalan (1–26 Nov) dibanding target bulanan. */
+const sig2 = (v: number) => {
+  if (v <= 0) return 0;
+  const m = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1);
+  return Math.ceil(v / m) * m;
+};
+
+/** Target bulanan: isian pengguna, kalau kosong otomatis = rata-rata 3 bulan sebelumnya + 10%. */
+export function goalTargets(f: PlatformFilter, custom = true) {
+  const ps = platformsOf(f);
+  const share = f === "all" || DS.platforms.length === 1 ? 1 : 0;
+  const t = (custom && DS.target) || {};
+  if (DS.demo && !t.views && !t.followers && !t.posts) {
+    const s = f === "all" ? 1 : 1 / 2.2;
+    return { views: PROFILE.monthlyViews * s, followers: PROFILE.monthlyFollowers * s, posts: Math.round(PROFILE.monthlyPosts * s), auto: false };
+  }
+  const end = dateOf(DS.days - 1);
+  const dayAt = (ms: number) => DS.days - 1 - Math.round((DS.last - ms) / 86400000);
+  const months = [1, 2, 3]
+    .map((i) => [dayAt(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - i, 1)), dayAt(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - i + 1, 1)) - 1])
+    .filter(([s]) => s >= 0);
+  const avg = (fn: (s: number, e: number) => number) => (months.length ? months.reduce((a, [s, e]) => a + fn(s, e), 0) / months.length : 0);
+  const inR = (s: number, e: number) => DS.daily.filter((x) => x.day >= s && x.day <= e && ps.includes(x.platform));
+  const allPosts = DS.posts.filter((p) => ps.includes(p.platform));
+  const autoPosts = sig2(avg((s, e) => DS.posts.filter((p) => p.day >= s && p.day <= e && ps.includes(p.platform)).length) * 1.1) || 8;
+  const posts = (share && t.posts) || autoPosts;
+  const perPost = (k: (p: Post) => number) => sum(allPosts, k) / Math.max(1, allPosts.length);
+  const sorted = allPosts.map((p) => p.views).sort((a, b) => a - b);
+  const median = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
+  // Tanpa riwayat 3 bulan: median views per postingan × target postingan (median tidak terseret satu video viral)
+  const autoViews = sig2(avg((s, e) => sum(inR(s, e), (x) => x.views)) * 1.1) || sig2(median * posts);
+  const autoFollowers = sig2(avg((s, e) => sum(inR(s, e), (x) => x.follows - x.unfollows)) * 1.1) || sig2(perPost((p) => p.newFollowers) * posts) || 100;
+  return {
+    views: (share && t.views) || autoViews,
+    followers: (share && t.followers) || autoFollowers,
+    posts,
+    auto: !(share && (t.views || t.followers || t.posts)),
+  };
+}
+
 export function monthGoals(f: PlatformFilter) {
   const ps = platformsOf(f);
-  const dayOfMonth = dateOf(DS.days - 1).getUTCDate();
+  const end = dateOf(DS.days - 1);
+  const dayOfMonth = end.getUTCDate();
   const start = DS.days - dayOfMonth;
   const d = DS.daily.filter((x) => x.day >= start && ps.includes(x.platform));
-  const share = f === "all" ? 1 : 1 / 2.2;
-  const daysInMonth = 30;
+  const daysInMonth = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
+  const t = goalTargets(f);
   return {
     dayOfMonth,
     daysInMonth,
-    views: { value: sum(d, (x) => x.views), target: PROFILE.monthlyViews * share },
-    followers: { value: sum(d, (x) => x.follows - x.unfollows), target: PROFILE.monthlyFollowers * share },
-    posts: { value: DS.posts.filter((p) => p.day >= start && ps.includes(p.platform)).length, target: Math.round(PROFILE.monthlyPosts * share) },
+    auto: t.auto,
+    views: { value: sum(d, (x) => x.views), target: t.views },
+    followers: { value: sum(d, (x) => x.follows - x.unfollows), target: t.followers },
+    posts: { value: DS.posts.filter((p) => p.day >= start && ps.includes(p.platform)).length, target: t.posts },
   };
 }
+
+/** Target post per minggu (untuk konsistensi). */
+export const weeklyTarget = (f: PlatformFilter) => (DS.demo && !DS.target?.posts ? (f === "all" ? PROFILE.weeklyTarget : Math.ceil(PROFILE.weeklyTarget / 2)) : Math.max(1, Math.round(goalTargets(f).posts / 4.3)));
 
 /** Puncak views harian beserta postingan penyebabnya (untuk anotasi grafik). */
 export function peaks(period: Period, f: PlatformFilter, k = 2) {

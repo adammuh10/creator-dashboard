@@ -13,7 +13,7 @@ import { engagement, sum } from "@/lib/data";
 import { DS } from "@/lib/dataset";
 import { useAuth } from "@/lib/auth";
 import { useData } from "@/lib/data-context";
-import { compact, pct } from "@/lib/format";
+import { compact, num, pct } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
 import { uid, useLocal } from "@/lib/store";
 import { KONTEN, type Konten } from "@/lib/tugas";
@@ -48,7 +48,7 @@ export function IdeView() {
   const [ide, setIde] = useLocal<Ide[]>("ide", demo ? IDE_AWAL : []);
   const [, setKonten] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
   const [text, setText] = useState("");
-  const [platform, setPlatform] = useState<Platform>("tiktok");
+  const [platform, setPlatform] = useState<Platform>(DS.platforms[0] ?? "tiktok");
   const [prio, setPrio] = useState<Ide["prioritas"]>("Sedang");
   const [toast, setToast] = useState<string | null>(null);
   const flash = (t: string) => {
@@ -60,14 +60,16 @@ export function IdeView() {
     const m = new Map<string, typeof DS.posts>();
     for (const p of DS.posts) m.set(p.topic, [...(m.get(p.topic) ?? []), p]);
     return [...m.entries()]
-      .map(([t, ps]) => ({ t, tag: HASHTAG[t] ?? `#${t.toLowerCase().replace(/\s/g, "")}`, n: ps.length, v: sum(ps, (p) => p.views) / ps.length, er: sum(ps, engagement) / ps.length, sv: sum(ps, (p) => p.saves + p.shares) / Math.max(1, sum(ps, (p) => p.views)) }))
+      .map(([t, ps]) => ({ t, tag: HASHTAG[t] ?? (t.startsWith("#") ? t : `#${t.toLowerCase().replace(/\s/g, "")}`), n: ps.length, v: sum(ps, (p) => p.views) / ps.length, er: sum(ps, engagement) / ps.length, sv: sum(ps, (p) => p.saves + p.shares) / Math.max(1, sum(ps, (p) => p.views)) }))
       .sort((a, b) => b.v - a.v);
   }, [ds]);
-  const saranTopik = topics.length < 2 ? [] : [
-    { judul: `${topics[0].t} untuk pemula`, alasan: `${topics[0].tag} rata-rata ${compact(topics[0].v)} views, tertinggi di akunmu.` },
-    { judul: `${topics[0].t} vs ${topics[1].t.toLowerCase()}: mana dulu?`, alasan: `Gabungan dua topik terbaikmu (${topics[0].tag}, ${topics[1].tag}).` },
-    { judul: `3 langkah ${topics[1].t.toLowerCase()} yang sering salah`, alasan: `Format tutorial 3 langkah paling sering ditonton sampai habis.` },
-    { judul: `Tanya jawab ${topics[0].t.toLowerCase()} lewat LIVE`, alasan: "LIVE terakhir dapat 188 followers baru." },
+  const named = topics.filter((t) => t.t !== "Tanpa hashtag");
+  const lastLive = DS.lives.at(-1);
+  const saranTopik = named.length < 2 ? [] : [
+    { judul: `${named[0].t} untuk pemula`, alasan: `${named[0].tag} rata-rata ${compact(named[0].v)} views, tertinggi di akunmu.` },
+    { judul: `${named[0].t} vs ${named[1].t.toLowerCase()}: mana dulu?`, alasan: `Gabungan dua topik terbaikmu (${named[0].tag}, ${named[1].tag}).` },
+    { judul: `3 langkah ${named[1].t.toLowerCase()} yang sering salah`, alasan: `${named[1].tag} rata-rata ${compact(named[1].v)} views; format langkah demi langkah mudah disimpan.` },
+    ...(lastLive ? [{ judul: `Tanya jawab ${named[0].t.toLowerCase()} lewat LIVE`, alasan: `LIVE terakhir dapat ${num(lastLive.newFollowers)} followers baru.` }] : []),
   ];
   const add = (t: string, p: Platform, pr: Ide["prioritas"], s: string) => setIde((l) => [{ id: uid(), text: t, platform: p, prioritas: pr, sumber: s }, ...l]);
   const jadwalkan = (i: Ide) => {

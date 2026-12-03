@@ -17,7 +17,7 @@ import { Filters, PageHeader } from "./PageHeader";
 import { useData } from "@/lib/data-context";
 import { ageGender, audienceOf, followersNow, platformsOf, postsIn, seriesByDay, sum, totals } from "@/lib/data";
 import { DS, hasData } from "@/lib/dataset";
-import { HARI, compact, num, pct, pctSmart } from "@/lib/format";
+import { HARI, compact, num, pct, pctSmart, plus } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
 import type { Share } from "@/lib/types";
@@ -46,7 +46,7 @@ export function AudiensView() {
   const d = useMemo(() => {
     const a = audienceOf(platform);
     const t = totals(period, platform);
-    const prev = period < 90 ? totals(period, platform, 1) : null;
+    const prev = period * 2 <= ds.days ? totals(period, platform, 1) : null;
     const withShare = postsIn(period, platform).filter((p) => p.followersShare !== undefined);
     const fromFollowers = withShare.length ? sum(withShare, (p) => p.followersShare! * p.views) / Math.max(1, sum(withShare, (p) => p.views)) : null;
     return { a, t, prev, fromFollowers, growth: seriesByDay(period, platform, "follows"), followers: followersNow(platform) };
@@ -77,7 +77,7 @@ export function AudiensView() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Total followers" value={followers > 0 ? followers : null} format={compact} note={followers > 0 ? "angka terakhir di file" : "impor file harian berisi total followers"} />
-        <Kpi label="Followers baru" value={t.follows > 0 ? t.netFollowers : null} format={(n) => `+${compact(n)}`} d={prev && prev.netFollowers ? (t.netFollowers - prev.netFollowers) / Math.max(1, prev.netFollowers) : undefined} note={t.follows > 0 ? `${num(t.follows)} follow · ${num(t.unfollows)} unfollow` : "belum ada di file"} />
+        <Kpi label="Followers baru" value={t.follows > 0 ? t.netFollowers : null} format={plus} d={prev && prev.netFollowers ? (t.netFollowers - prev.netFollowers) / Math.max(1, prev.netFollowers) : undefined} note={t.follows > 0 ? `${num(t.follows)} follow · ${num(t.unfollows)} unfollow` : "belum ada di file"} />
         <Kpi label="Penonton baru" value={a?.newViewers ?? null} format={(n) => pct(n, 0)} note={a?.newViewers !== undefined ? "sisanya penonton yang kembali" : "belum ada di file"} />
         <Kpi label="Views dari non-followers" value={fromFollowers === null ? null : 1 - fromFollowers} format={(n) => pct(n, 0)} note={fromFollowers === null ? "belum ada di file" : "jangkauan ke orang baru"} />
       </div>
@@ -106,10 +106,14 @@ export function AudiensView() {
         <Card>
           <CardHead title="Gender" />
           {a?.gender.length ? <SplitBar animKey={k} parts={a.gender.map((g, i) => ({ label: g.label, pct: g.pct, color: GENDER_COLORS[i] ?? "var(--d-soft)" }))} /> : <p className="text-[13px] text-ink-2">Belum ada. Impor file audiens jenis gender.</p>}
-          <div className="mt-5">
-            <CardHead title="Umur × gender" sub={a?.gender.length ? "Perkiraan dari porsi umur dan gender" : "Porsi umur"} />
-            {a?.age.length ? <Pyramid animKey={k} rows={ageGender(a)} /> : <p className="text-[13px] text-ink-2">Belum ada. Impor file audiens jenis umur.</p>}
-          </div>
+          {a?.age.length ? (
+            <div className="mt-5">
+              <CardHead title="Umur × gender" sub={a.gender.length ? "Perkiraan dari porsi umur dan gender" : "Porsi umur"} />
+              <Pyramid animKey={k} rows={ageGender(a)} />
+            </div>
+          ) : (
+            <p className="mt-5 text-[12.5px] text-ink-2">Umur penonton belum ada di file yang diimpor. TikTok menyediakannya di tab Penonton (Viewers); Instagram dan YouTube di bagian Audiens.</p>
+          )}
           {topAge && (
             <Insight>
               Kelompok terbesar: <b>{topAge.label} tahun</b> ({pct(topAge.pct, 0)}). Pakai contoh dan harga yang dekat dengan mereka.
@@ -118,20 +122,20 @@ export function AudiensView() {
         </Card>
       </div>
 
-      <div className="mt-3 grid gap-3 md:grid-cols-2">
-        <ChartCard title="Kota teratas" table={{ columns: ["Kota", "Porsi"], rows: (a?.cities ?? []).map((c) => [c.label, pct(c.pct, 0)]) }}>
-          {a?.cities.length ? <BarList animKey={k} items={shareItems(a.cities.slice(0, 10))} /> : <p className="text-[13px] text-ink-2">Belum ada. Impor file audiens jenis kota.</p>}
+      {(a?.cities.length || a?.countries.length) ? <div className={`mt-3 grid gap-3 ${a.cities.length && a.countries.length ? "md:grid-cols-2" : ""}`}>
+        {a.cities.length > 0 && <ChartCard title="Kota teratas" table={{ columns: ["Kota", "Porsi"], rows: (a?.cities ?? []).map((c) => [c.label, pct(c.pct, 0)]) }}>
+          <BarList animKey={k} items={shareItems(a.cities.slice(0, 10))} />
           {a && a.cities.length >= 3 && (
             <Insight>
               {a.cities[0].label}, {a.cities[1].label}, dan {a.cities[2].label} = {pct(a.cities[0].pct + a.cities[1].pct + a.cities[2].pct, 0)} penonton.
             </Insight>
           )}
-        </ChartCard>
-        <ChartCard title="Negara teratas" table={{ columns: ["Negara", "Porsi"], rows: (a?.countries ?? []).map((c) => [c.label, pct(c.pct, 0)]) }}>
-          {a?.countries.length ? <BarList animKey={k} items={shareItems(a.countries.slice(0, 10))} /> : <p className="text-[13px] text-ink-2">Belum ada. Impor file audiens jenis negara.</p>}
-          {a && a.countries.length >= 1 && <Insight>{pct(a.countries[0].pct, 0)} penonton dari {a.countries[0].label}.</Insight>}
-        </ChartCard>
-      </div>
+        </ChartCard>}
+        {a.countries.length > 0 && <ChartCard title="Negara teratas" table={{ columns: ["Negara", "Porsi"], rows: (a?.countries ?? []).map((c) => [c.label, pct(c.pct, 0)]) }}>
+          <BarList animKey={k} items={shareItems(a.countries.slice(0, 10))} />
+          <Insight>{pct(a.countries[0].pct, 0)} penonton dari {a.countries[0].label}.</Insight>
+        </ChartCard>}
+      </div> : null}
 
       {peak !== null && a && (
         <ChartCard className="mt-3" title="Jam aktif followers" sub="Kapan followers paling banyak membuka aplikasi" table={{ columns: ["Hari", ...HOURS], rows: a.active.map((r, i) => [HARI[i], ...r.map((v) => pct(v, 0))]) }}>
@@ -187,7 +191,7 @@ export function AudiensView() {
       {!a && (
         <Card className="mt-3">
           <CardHead title="Data audiens belum ada" sub="Umur, gender, kota, dan negara diambil dari file audiens" />
-          <p className="text-[13.5px]">Ekspor bagian audiens/penonton dari TikTok Studio, Meta Business Suite, atau YouTube Studio, lalu upload di <Link href="/impor" className="font-semibold text-accent">Impor data</Link>. Pilih jenis file (umur, gender, kota, negara) saat pratinjau.</p>
+          <p className="text-[13.5px]">Ekspor bagian audiens/penonton dari TikTok Studio, Meta Business Suite, atau YouTube Studio, lalu upload di <Link href="/impor" className="font-semibold text-accent">Impor data</Link>. Jenis file dikenali otomatis.</p>
         </Card>
       )}
     </>

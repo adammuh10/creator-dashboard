@@ -14,6 +14,17 @@ export interface Dataset {
   last: number; // tanggal terakhir (UTC ms) = indeks hari days-1
   platforms: Platform[]; // platform yang punya data
   demo: boolean;
+  /** platform yang views hariannya dihitung dari postingan (menurut tanggal unggah), bukan dari file harian */
+  derived?: Platform[];
+  /** metrik yang tidak ada di file impor mana pun */
+  missing?: ("reach" | "profileVisits" | "saves")[];
+  /** target bulanan yang diisi pengguna (0/kosong = otomatis) */
+  target?: Target;
+}
+export interface Target {
+  views?: number;
+  followers?: number;
+  posts?: number;
 }
 
 export const DEMO: Dataset = {

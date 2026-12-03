@@ -22,6 +22,7 @@ import { CountUp } from "../ui/CountUp";
 import { Delta } from "../ui/Delta";
 import { Icon } from "../ui/Icon";
 import { Insight } from "../ui/Insight";
+import { Modal, Field, inputCls, btnCls, btnGhost } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { Filters, PageHeader } from "./PageHeader";
 import { SaranCard } from "./SaranCard";
@@ -32,6 +33,7 @@ import {
   calendarDays,
   consistency,
   engagement,
+  goalTargets,
   funnel,
   milestones,
   monthGoals,
@@ -45,6 +47,7 @@ import {
   sum,
   totals,
   vsAverage,
+  weeklyTarget,
 } from "@/lib/data";
 import { PROFILE } from "@/lib/demo";
 import { dateOf, hasData } from "@/lib/dataset";
@@ -53,29 +56,71 @@ import { useAuth } from "@/lib/auth";
 import { useLocal } from "@/lib/store";
 import { EmptyData } from "./EmptyData";
 import { BULAN_PANJANG as BULAN_ID } from "@/lib/cuan";
-import { HARI, HARI_PANJANG, compact, duration, num, pct, shortDate } from "@/lib/format";
+import { HARI, HARI_PANJANG, compact, duration, num, pct, shortDate, dateY, plus } from "@/lib/format";
 import { ringkasanMinggu, saranMingguIni } from "@/lib/insights";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
 import type { Daily } from "@/lib/types";
+import type { Target } from "@/lib/dataset";
 
 type Metric = "views" | "reach" | "interactions";
 const METRIC_LABEL: Record<Metric, string> = { views: "Views", reach: "Jangkauan", interactions: "Interaksi" };
+const COLS = ["", "lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3"];
 const x = (n: number) => `${n.toFixed(1).replace(".", ",")}×`;
 
-function Kpi({ label, value, format, d, spark, k, note }: { label: string; value: number; format: (n: number) => string; d?: number; spark: number[]; k: string; note: string }) {
+function Kpi({ label, value, format, d, spark, k, note }: { label: string; value: number | null; format: (n: number) => string; d?: number; spark: number[]; k: string; note: string }) {
   return (
     <Card className="!p-4">
       <p className="text-[12.5px] font-medium text-ink-2">{label}</p>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <CountUp value={value} format={format} className="whitespace-nowrap text-[22px] font-bold leading-none sm:text-[24px]" />
-        {d !== undefined && <Delta value={d} />}
+        {value === null ? <span className="text-[22px] font-bold leading-none sm:text-[24px]">–</span> : <CountUp value={value} format={format} className="whitespace-nowrap text-[22px] font-bold leading-none sm:text-[24px]" />}
+        {d !== undefined && value !== null && <Delta value={d} />}
       </div>
-      <div className="mt-2.5">
-        <Sparkline values={spark} animKey={k} />
-      </div>
+      <div className="mt-2.5">{value === null ? <div className="h-[28px]" /> : <Sparkline values={spark} animKey={k} />}</div>
       <p className="mt-1.5 text-[11.5px] leading-snug text-ink-2">{note}</p>
     </Card>
+  );
+}
+
+/** Ubah target bulanan. Kosong = otomatis (rata-rata 3 bulan sebelumnya + 10%). */
+function TargetEditor({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { target, setTarget } = useData();
+  const auto = goalTargets("all", false);
+  const [v, setV] = useState<Record<keyof Target, string>>({ views: "", followers: "", posts: "" });
+  const [seen, setSeen] = useState(false);
+  if (open && !seen) {
+    setSeen(true);
+    setV({ views: target.views ? String(target.views) : "", followers: target.followers ? String(target.followers) : "", posts: target.posts ? String(target.posts) : "" });
+  }
+  if (!open && seen) setSeen(false);
+  const n = (s: string) => Math.max(0, Math.round(Number(s.replace(/[^\d]/g, "")) || 0));
+  const rows: { k: keyof Target; label: string; ph: number }[] = [
+    { k: "views", label: "Views per bulan", ph: auto.views },
+    { k: "followers", label: "Followers baru per bulan", ph: auto.followers },
+    { k: "posts", label: "Postingan per bulan", ph: auto.posts },
+  ];
+  return (
+    <Modal open={open} onClose={onClose} title="Target bulanan">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          setTarget({ views: n(v.views) || undefined, followers: n(v.followers) || undefined, posts: n(v.posts) || undefined });
+          onClose();
+        }}
+        className="space-y-3"
+      >
+        <p className="text-[13px] text-ink-2">Kosongkan kolom untuk memakai target otomatis: rata-rata 3 bulan sebelumnya ditambah 10%.</p>
+        {rows.map((r) => (
+          <Field key={r.k} label={r.label}>
+            <input inputMode="numeric" className={inputCls} placeholder={`Otomatis: ${num(r.ph)}`} value={v[r.k]} onChange={(e) => setV({ ...v, [r.k]: e.target.value.replace(/[^\d.]/g, "") })} />
+          </Field>
+        ))}
+        <div className="flex justify-end gap-2 pt-1">
+          <button type="button" className={btnGhost} onClick={() => setV({ views: "", followers: "", posts: "" })}>Pakai otomatis</button>
+          <button className={btnCls}>Simpan</button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -86,20 +131,22 @@ export function RingkasanView() {
   const [profil] = useLocal("profil", { nama: demo ? PROFILE.name : "", email: "" });
   const nama = profil.nama || session?.user.email?.split("@")[0] || "kreator";
   const [metric, setMetric] = useState<Metric>("views");
+  const [editTarget, setEditTarget] = useState(false);
   const k = `${period}-${platform}`;
 
   const D = useMemo(() => {
     const cur = totals(period, platform);
-    const prev = period < 90 ? totals(period, platform, 1) : null;
+    const prev = period * 2 <= ds.days ? totals(period, platform, 1) : null;
     const posts = postsIn(period, platform);
     const posts90 = postsIn(90, platform);
-    const bt = bestTimes(posts90);
+    const postsBt = posts90.length >= 5 ? posts90 : postsIn(ds.days, platform);
+    const bt = bestTimes(postsBt);
     const avg90 = sum(posts90, (p) => p.views) / Math.max(1, posts90.length);
     const vids = posts90.filter((p) => p.durationSec && p.format !== "Video panjang");
     const shortV = vids.filter((p) => p.durationSec! <= 45);
     const longV = vids.filter((p) => p.durationSec! > 60);
     const comp = (ps: typeof vids) => sum(ps, (p) => p.completion ?? 0) / Math.max(1, ps.length);
-    const target = platform === "all" ? PROFILE.weeklyTarget : Math.ceil(PROFILE.weeklyTarget / 2);
+    const target = weeklyTarget(platform);
     const a = audienceOf(platform);
     const flat = a?.active.flat() ?? [];
     const peakHour = flat.length && Math.max(...flat) > 0 ? flat.indexOf(Math.max(...flat)) % 24 : null;
@@ -112,7 +159,9 @@ export function RingkasanView() {
       saves: sum(posts, (p) => p.saves + p.shares),
       prevSaves: prev ? sum(postsIn(period, platform, 1), (p) => p.saves + p.shares) : 0,
       bt,
-      btTimes: bt.best.v / Math.max(1, avg90),
+      btTimes: bt.best.v / Math.max(1, sum(postsBt, (p) => p.views) / Math.max(1, postsBt.length)),
+      btN: postsBt.length,
+      btAll: postsBt !== posts90,
       vids,
       shortComp: comp(shortV),
       longComp: comp(longV),
@@ -137,15 +186,23 @@ export function RingkasanView() {
 
   const line = useMemo(() => seriesByDay(period, platform, metric as keyof Daily), [period, platform, metric, ds]);
   const pk = useMemo(() => (metric === "views" ? peaks(period, platform) : []), [period, platform, metric, ds]);
-  const dd = (a: number, b?: number) => (D.prev && b ? (a - b) / b : undefined);
+  const dd = (a: number, b?: number) => (D.prev && b ? (a - b) / Math.abs(b) : undefined);
   const sp = (key: keyof Daily) => sparkline(period, platform, key);
   const { cur, prev, week, goals, fun } = D;
   const lineTotal = line.series.reduce((acc, s) => acc + sum(s.values, (v) => v), 0);
   const leader = [...line.series].sort((a, b) => sum(b.values, (v) => v) - sum(a.values, (v) => v))[0];
   const leaky = fun.slice(1).map((s, i) => ({ s, rate: s.value / Math.max(1, fun[i].value) })).sort((a, b) => a.rate - b.rate)[0];
+  const per1000 = (label: string) => num(((fun.find((s) => s.label === label)?.value ?? 0) / Math.max(1, fun[0].value)) * 1000);
   const daysLeft = goals.daysInMonth - goals.dayOfMonth;
   const viewsNeed = Math.max(0, goals.views.target - goals.views.value) / Math.max(1, daysLeft);
   const views = D.share[0].parts;
+  const miss = (m: "reach" | "profileVisits" | "saves") => !!ds.missing?.includes(m);
+  const showFunnel = fun[0].value > 0 && fun.length >= 3;
+  const showShare = ds.platforms.length > 1 && platform === "all";
+  const shareTop = [...views].sort((a, b) => b.pct - a.pct)[0];
+  const showBt = D.btN >= 3;
+  const showBubble = D.vids.filter((p) => p.completion !== undefined).length >= 3;
+  const showRet = D.ret.nShort + D.ret.nLong > 0;
   const fols = D.share[2].parts;
   const tt = (arr: typeof views, p: string) => arr.find((x) => x.platform === p)?.pct ?? 0;
 
@@ -185,8 +242,8 @@ export function RingkasanView() {
           </div>
           <div className="relative mt-4 grid grid-cols-3 gap-2 sm:gap-3">
             {[
-              { l: "Views", v: week.cur.views, f: compact, d: week.d },
-              { l: "Followers baru", v: week.cur.netFollowers, f: (n: number) => `+${compact(n)}` },
+              { l: "Views", v: week.cur.views, f: compact, d: week.prev.views ? week.d : undefined },
+              { l: "Followers baru", v: week.cur.netFollowers, f: plus },
               { l: "Engagement", v: week.er, f: (n: number) => pct(n) },
             ].map((s) => (
               <div key={s.l} className="rounded-2xl bg-card px-3 py-2.5 text-ink">
@@ -209,7 +266,12 @@ export function RingkasanView() {
         </motion.section>
 
         <Card className="lg:col-span-4">
-          <CardHead title={`Target ${BULAN_ID[dateOf(ds.days - 1).getUTCMonth()]}`} sub={`Hari ke-${goals.dayOfMonth} dari ${goals.daysInMonth}`} />
+          <CardHead
+            title={`Target ${BULAN_ID[dateOf(ds.days - 1).getUTCMonth()]}`}
+            sub={`Hari ke-${goals.dayOfMonth} dari ${goals.daysInMonth}${goals.auto ? " · otomatis" : ""}`}
+            right={<button onClick={() => setEditTarget(true)} className="rounded-lg border border-line px-2.5 py-1 text-[12px] font-semibold hover:bg-hl-soft">Ubah</button>}
+          />
+          <TargetEditor open={editTarget} onClose={() => setEditTarget(false)} />
           <GoalRings
             animKey={k}
             goals={[
@@ -220,7 +282,7 @@ export function RingkasanView() {
           />
           <Insight>
             {viewsNeed > 0 ? (
-              <>Butuh sekitar <b>{compact(viewsNeed)} views per hari</b> di {daysLeft} hari terakhir untuk mencapai target views.</>
+              <>Butuh sekitar <b>{compact(viewsNeed)} views per hari</b> selama {daysLeft} hari tersisa untuk mencapai target views.</>
             ) : (
               <>Target views bulan ini sudah tercapai. Pertahankan ritme posting.</>
             )}
@@ -231,11 +293,11 @@ export function RingkasanView() {
       {/* ---------- KPI ---------- */}
       <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Kpi k={k} label="Views" value={cur.views} format={compact} d={dd(cur.views, prev?.views)} spark={sp("views")} note={`± ${compact(cur.views / period)} per hari`} />
-        <Kpi k={k} label="Jangkauan" value={cur.reach} format={compact} d={dd(cur.reach, prev?.reach)} spark={sp("reach")} note="Akun unik yang melihat" />
+        <Kpi k={k} label="Jangkauan" value={miss("reach") ? null : cur.reach} format={compact} d={dd(cur.reach, prev?.reach)} spark={sp("reach")} note={miss("reach") ? "Tidak ada di file yang diimpor" : "Akun unik yang melihat"} />
         <Kpi k={k} label="Engagement" value={cur.er} format={(n) => pct(n)} d={dd(cur.er, prev?.er)} spark={sp("interactions")} note="Interaksi dibagi views" />
-        <Kpi k={k} label="Followers baru" value={cur.netFollowers} format={(n) => `+${compact(n)}`} d={dd(cur.netFollowers, prev?.netFollowers)} spark={sp("follows")} note={`${num(cur.follows)} follow, ${num(cur.unfollows)} unfollow`} />
-        <Kpi k={k} label="Simpan & bagikan" value={D.saves} format={compact} d={D.prev ? (D.saves - D.prevSaves) / Math.max(1, D.prevSaves) : undefined} spark={sp("interactions")} note="Tanda konten dianggap berguna" />
-        <Kpi k={k} label="Kunjungan profil" value={cur.profileVisits} format={compact} d={dd(cur.profileVisits, prev?.profileVisits)} spark={sp("profileVisits")} note={`${pct(cur.profileVisits / Math.max(1, cur.views), 1)} dari views`} />
+        <Kpi k={k} label="Followers baru" value={cur.netFollowers} format={plus} d={dd(cur.netFollowers, prev?.netFollowers)} spark={sp("follows")} note={`${num(cur.follows)} follow, ${num(cur.unfollows)} unfollow`} />
+        <Kpi k={k} label={miss("saves") ? "Dibagikan" : "Simpan & bagikan"} value={D.saves} format={compact} d={D.prev ? (D.saves - D.prevSaves) / Math.max(1, D.prevSaves) : undefined} spark={sp("interactions")} note="Tanda konten dianggap berguna" />
+        <Kpi k={k} label="Kunjungan profil" value={miss("profileVisits") ? null : cur.profileVisits} format={compact} d={dd(cur.profileVisits, prev?.profileVisits)} spark={sp("profileVisits")} note={miss("profileVisits") ? "Impor file Overview untuk angka ini" : `${pct(cur.profileVisits / Math.max(1, cur.views), 1)} dari views`} />
       </div>
 
       {/* ---------- Tren + saran ---------- */}
@@ -243,7 +305,7 @@ export function RingkasanView() {
         <ChartCard
           className="lg:col-span-8"
           title={`${METRIC_LABEL[metric]} per hari`}
-          sub="Tumpukan per platform, total di garis paling atas"
+          sub={platformsOf(platform).every((p) => ds.derived?.includes(p)) ? "Views postingan menurut tanggal unggah. Impor file Overview untuk views harian yang tepat." : "Tumpukan per platform, total di garis paling atas"}
           right={
             <Segmented<Metric>
               size="sm"
@@ -251,9 +313,9 @@ export function RingkasanView() {
               value={metric}
               onChange={setMetric}
               options={[
-                { value: "views", label: "Views" },
-                { value: "reach", label: "Jangkauan" },
-                { value: "interactions", label: "Interaksi" },
+                { value: "views" as Metric, label: "Views" },
+                ...(miss("reach") ? [] : [{ value: "reach" as Metric, label: "Jangkauan" }]),
+                { value: "interactions" as Metric, label: "Interaksi" },
               ]}
             />
           }
@@ -290,25 +352,29 @@ export function RingkasanView() {
               </Link>
             }
           />
-          <div className="space-y-2">
-            {D.saran.slice(0, 4).map((s, i) => (
-              <SaranCard key={s.id} s={s} i={i} compact />
-            ))}
-          </div>
+          {D.saran.length ? (
+            <div className="space-y-2">
+              {D.saran.slice(0, 4).map((s, i) => (
+                <SaranCard key={s.id} s={s} i={i} compact />
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">Saran muncul setelah ada minimal 3 postingan. Impor file Content terbaru dari TikTok Studio, Instagram, atau YouTube.</p>
+          )}
         </Card>
       </div>
 
       {/* ---------- Corong, kontribusi, jam ---------- */}
-      <div className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-        <Card>
+      <div className={`mt-3 grid gap-3 md:grid-cols-2 ${COLS[[showFunnel, showShare, showBt].filter(Boolean).length]}`}>
+        {showFunnel && <Card>
           <CardHead title="Dari views jadi followers" sub="Persen dari langkah sebelumnya" />
           <Funnel animKey={k} steps={fun} />
           <Insight>
-            Dari 1.000 penonton, <b>{num((fun[1].value / Math.max(1, fun[0].value)) * 1000)}</b> berinteraksi dan <b>{num((fun[3].value / Math.max(1, fun[0].value)) * 1000)}</b> jadi followers. Paling banyak hilang di langkah <b>{leaky.s.label.toLowerCase()}</b>.
+            Dari 1.000 penonton, <b>{per1000("Interaksi")}</b> berinteraksi dan <b>{per1000("Follow")}</b> jadi followers.{leaky && <> Paling banyak hilang di langkah <b>{leaky.s.label.toLowerCase()}</b>.</>}
           </Insight>
-        </Card>
+        </Card>}
 
-        <Card>
+        {showShare && <Card>
           <CardHead title="Kontribusi tiap platform" sub={`${period} hari terakhir`} />
           <div className="space-y-4">
             {D.share.map((row) => (
@@ -318,26 +384,28 @@ export function RingkasanView() {
               </div>
             ))}
           </div>
-          <Insight>
-            TikTok memberi {pct(tt(views, "tiktok"), 0)} views tapi {pct(tt(fols, "tiktok"), 0)} follow baru; Instagram {pct(tt(views, "instagram"), 0)} views dan {pct(tt(fols, "instagram"), 0)} follow.
-          </Insight>
-        </Card>
+          {shareTop && (
+            <Insight>
+              <b>{PLATFORM_LABEL[shareTop.platform]}</b> memberi {pct(shareTop.pct, 0)} views dan {pct(tt(fols, shareTop.platform), 0)} follow baru.
+            </Insight>
+          )}
+        </Card>}
 
-        <ChartCard
+        {showBt && <ChartCard
           title="Jam terbaik posting"
-          sub="Rata-rata views per hari dan jam unggah"
+          sub={D.btAll ? `Rata-rata views per jam unggah, dari ${D.btN} postingan` : "Rata-rata views per hari dan jam unggah"}
           table={{ columns: ["Hari", ...D.bt.blocks], rows: D.bt.grid.map((r, i) => [HARI[i], ...r.map((v) => (v ? compact(v) : "–"))]) }}
         >
           <Heatmap animKey={k} rows={HARI} cols={D.bt.blocks} values={D.bt.grid} format={(v) => (v ? `${compact(v)} views` : "belum ada post")} caption={(r, c, v) => `${r} ${c}: ${v}`} />
           <Insight>
             Postingan <b>{HARI_PANJANG[D.bt.best.d]} {D.bt.blocks[D.bt.best.b]}</b> rata-rata {x(D.btTimes)} views biasanya.
           </Insight>
-        </ChartCard>
+        </ChartCard>}
       </div>
 
       {/* ---------- Durasi vs retensi, vs rata-rata ---------- */}
       <div className="mt-3 grid gap-3 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
+        {showBubble && <Card className="lg:col-span-7">
           <CardHead title="Durasi vs ditonton sampai habis" sub="Tiap gelembung satu video, besar = views" />
           <ul className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-2">
             {platformsOf(platform).map((p) => (
@@ -370,14 +438,14 @@ export function RingkasanView() {
           <Insight>
             Video ≤ 45 detik ditonton habis <b>{pct(D.shortComp, 0)}</b>, video di atas 60 detik hanya <b>{pct(D.longComp, 0)}</b>. Gelembung besar di zona emas = pola yang perlu diulang.
           </Insight>
-        </Card>
+        </Card>}
 
-        <Card className="lg:col-span-5">
+        <Card className={showBubble ? "lg:col-span-5" : "lg:col-span-12"}>
           <CardHead title="10 postingan terakhir vs rata-rata" sub="Dibanding rata-rata views platformnya" />
           <Diverging
             animKey={k}
             format={(v) => `${v >= 0 ? "+" : "−"}${pct(Math.abs(v), 0)}`}
-            items={D.vs.map((v) => ({ label: v.post.title, sub: `${PLATFORM_LABEL[v.post.platform]} · ${shortDate(dateOf(v.post.day))}`, value: v.ratio }))}
+            items={D.vs.map((v) => ({ label: v.post.title, sub: `${PLATFORM_LABEL[v.post.platform]} · ${dateY(dateOf(v.post.day))}`, value: v.ratio }))}
           />
           <Insight>
             <b>{D.above} dari 10</b> postingan terakhir di atas rata-rata. Biru = lebih tinggi, hitam = lebih rendah.
@@ -387,15 +455,15 @@ export function RingkasanView() {
 
       {/* ---------- Kalender, konsistensi, retensi ---------- */}
       <div className="mt-3 grid gap-3 lg:grid-cols-12">
-        <Card className="lg:col-span-5">
-          <CardHead title="Kalender posting 90 hari" sub="Arahkan ke kotak untuk melihat detail" />
+        <Card className={showRet ? "lg:col-span-5" : "lg:col-span-8"}>
+          <CardHead title={`Kalender posting ${D.cal.length >= 365 ? "1 tahun" : `${D.cal.length} hari`}`} sub="Arahkan ke kotak untuk melihat detail" />
           <CalendarHeat animKey={k} days={D.cal} />
           <Insight>
-            Kamu posting di <b>{D.postDays} dari 90 hari</b>, rata-rata {(D.cal.reduce((a, c) => a + c.posts, 0) / 13).toFixed(1).replace(".", ",")} post per minggu.
+            Kamu posting di <b>{D.postDays} dari {D.cal.length} hari</b>, rata-rata {(D.cal.reduce((a, c) => a + c.posts, 0) / (D.cal.length / 7)).toFixed(1).replace(".", ",")} post per minggu.
           </Insight>
         </Card>
 
-        <Card className="lg:col-span-3">
+        <Card className={showRet ? "lg:col-span-3" : "lg:col-span-4"}>
           <CardHead title="Konsistensi" sub={`Target ${D.target} post/minggu`} />
           <div className="flex justify-center">
             <Ring value={D.cons.rate} label={pct(D.cons.rate, 0)} sub={`${D.cons.hit}/8 minggu`} size={120} />
@@ -419,7 +487,7 @@ export function RingkasanView() {
           <p className="mt-2 text-[11.5px] text-ink-2">Batang pekat = minggu yang mencapai target.</p>
         </Card>
 
-        <ChartCard
+        {showRet && <ChartCard
           className="lg:col-span-4"
           title="Retensi: pendek vs panjang"
           sub="Rata-rata penonton yang bertahan"
@@ -440,7 +508,7 @@ export function RingkasanView() {
           <Insight>
             Di tengah video, <b>{Math.round(D.ret.short[10])}%</b> penonton video pendek masih menonton, video panjang tinggal <b>{Math.round(D.ret.long[10])}%</b>.
           </Insight>
-        </ChartCard>
+        </ChartCard>}
       </div>
 
       {/* ---------- Audiens singkat, teratas, momen ---------- */}
@@ -448,16 +516,22 @@ export function RingkasanView() {
         <Card className="lg:col-span-4">
           <CardHead
             title="Siapa penontonmu"
-            sub="Umur × gender"
+            sub={D.a?.age.length ? "Umur × gender" : "Gender dan lokasi"}
             right={
               <Link href="/audiens" className="flex items-center gap-1 text-[12.5px] font-semibold text-accent">
                 Audiens <Icon name="arrow" className="h-3.5 w-3.5" />
               </Link>
             }
           />
-          {D.a && D.a.age.length ? <Pyramid animKey={k} rows={ageGender(D.a)} /> : <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">Impor file audiens (umur, gender, kota) di menu Impor untuk melihat bagian ini.</p>}
+          {D.a && D.a.age.length ? (
+            <Pyramid animKey={k} rows={ageGender(D.a)} />
+          ) : D.a?.gender.length ? (
+            <SplitBar animKey={k} parts={D.a.gender.map((g, i) => ({ label: g.label, pct: g.pct, color: ["var(--d-blue)", "var(--d-ink)", "var(--d-soft)"][i] ?? "var(--d-soft)" }))} />
+          ) : (
+            <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">Impor file audiens (umur, gender, negara) di menu Impor untuk melihat bagian ini.</p>
+          )}
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {(D.a?.cities ?? []).slice(0, 4).map((c) => (
+            {(D.a?.cities.length ? D.a.cities : (D.a?.countries ?? [])).slice(0, 4).map((c) => (
               <span key={c.label} className="rounded-full bg-hl-soft px-2.5 py-1 text-[11.5px] font-medium text-hl">
                 {c.label} {pct(c.pct, 0)}
               </span>
@@ -481,6 +555,7 @@ export function RingkasanView() {
               </Link>
             }
           />
+          {!D.top.length && <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">Belum ada postingan di periode ini.</p>}
           <ol className="space-y-2">
             {D.top.map((p, i) => {
               const mx = D.top[0].views;
@@ -506,12 +581,12 @@ export function RingkasanView() {
         </Card>
 
         <Card className="lg:col-span-3">
-          <CardHead title="Momen penting" sub="90 hari terakhir" />
+          <CardHead title="Momen penting" sub={ds.days > 365 ? "Dari semua data" : ds.days === 365 ? "Setahun terakhir" : "90 hari terakhir"} />
           <ol className="relative space-y-3 border-l-2 border-line pl-4">
             {D.miles.map((m, i) => (
               <motion.li key={`${m.title}${k}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }} className="relative">
                 <span className="absolute -left-[23px] top-1 h-3 w-3 rounded-full border-2 border-card bg-accent" />
-                <p className="text-[11px] text-ink-2">{shortDate(dateOf(m.day))}</p>
+                <p className="text-[11px] text-ink-2">{dateY(dateOf(m.day))}</p>
                 <p className="text-[13px] font-semibold leading-snug">{m.title}</p>
                 <p className="text-[11.5px] text-ink-2">{m.sub}</p>
               </motion.li>

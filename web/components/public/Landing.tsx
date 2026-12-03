@@ -8,7 +8,7 @@ import { Cat } from "../ui/Brand";
 import { CountUp } from "../ui/CountUp";
 import { peaks, seriesByDay, totals } from "@/lib/data";
 import { DEMO, withDataset } from "@/lib/dataset";
-import { compact, num, pct } from "@/lib/format";
+import { compact, num, pct, plus } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 
 const FITUR = [
@@ -54,7 +54,7 @@ export function Landing() {
             {[
               { l: "Views 30 hari", v: t.views, f: compact },
               { l: "Engagement", v: t.er, f: (n: number) => pct(n) },
-              { l: "Followers baru", v: t.netFollowers, f: (n: number) => `+${compact(n)}` },
+              { l: "Followers baru", v: t.netFollowers, f: plus },
             ].map((k) => (
               <div key={k.l} className="rounded-2xl bg-hl-soft p-3">
                 <p className="text-[11.5px] text-ink-2">{k.l}</p>

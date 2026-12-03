@@ -35,7 +35,7 @@ export function duration(sec: number) {
 
 export function delta(cur: number, prev: number) {
   if (!prev) return 0;
-  return (cur - prev) / prev;
+  return (cur - prev) / Math.abs(prev);
 }
 
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
@@ -43,3 +43,9 @@ export const HARI = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 export const HARI_PANJANG = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
 
 export const shortDate = (d: Date) => `${d.getUTCDate()} ${BULAN[d.getUTCMonth()]}`;
+/** Tanggal pendek, tambah tahun kalau bukan tahun ini. */
+export const dateY = (d: Date) => (d.getUTCFullYear() === new Date().getFullYear() ? shortDate(d) : `${shortDate(d)} ${d.getUTCFullYear()}`);
+
+/** Angka bertanda: +1,2 rb atau −39 (untuk followers bersih). */
+export const plus = (n: number) => (n < 0 ? `−${compact(-n)}` : `+${compact(n)}`);
+export const plusNum = (n: number) => (n < 0 ? `−${num(-n)}` : `+${num(n)}`);

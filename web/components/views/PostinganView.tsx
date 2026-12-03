@@ -17,7 +17,7 @@ import { dateOf, DS, hasData } from "@/lib/dataset";
 import { useData } from "@/lib/data-context";
 import { platformsOf } from "@/lib/data";
 import { EmptyData } from "./EmptyData";
-import { compact, duration, niceCeil, num, pct, rupiah, shortDate } from "@/lib/format";
+import { compact, duration, niceCeil, num, pct, rupiah, shortDate, dateY } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
 import type { Post } from "@/lib/types";
@@ -89,7 +89,7 @@ function PostDetail({ p, onClose }: { p: Post; onClose: () => void }) {
           <div>
             <p className="text-[12px] text-ink-2">
               {PLATFORM_LABEL[p.platform]} · {p.format}
-              {p.durationSec ? ` · ${duration(p.durationSec)}` : ""} · {shortDate(d)} {String(p.hour).padStart(2, "0")}.00
+              {p.durationSec ? ` · ${duration(p.durationSec)}` : ""} · {dateY(d)} {String(p.hour).padStart(2, "0")}.00
             </p>
             <h2 className="mt-0.5 text-[18px] font-bold leading-snug">{p.title}</h2>
           </div>
@@ -148,10 +148,13 @@ export function PostinganView() {
   const posts = useMemo(() => postsIn(period, platform), [period, platform, ds]);
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 }>({ key: "views", dir: -1 });
   const [open, setOpen] = useState<Post | null>(null);
-  const cols = COLS.filter((c) => !c.only || platform === c.only);
+  // Kolom yang tidak ada di file mana pun tidak ditampilkan (mis. TikTok Content.csv tanpa jangkauan/simpan/durasi)
+  const ALWAYS = new Set(["views", "likes", "comments", "shares", "er"]);
+  const cols = COLS.filter((c) => (!c.only || platform === c.only) && (ALWAYS.has(c.key) || (c.key === "reach" ? !ds.missing?.includes("reach") : posts.some((p) => c.get(p) > 0))));
   const col = cols.find((c) => c.key === sort.key) ?? cols[0];
   const sorted = [...posts].sort((a, b) => (col.get(a) - col.get(b)) * sort.dir);
   const videos = posts.filter((p) => p.durationSec && p.format !== "Video panjang");
+  const showDur = videos.length >= 3;
 
   // Kalau formatnya cuma satu (mis. TikTok), bandingkan per topik supaya tidak jadi grafik satu batang.
   const byFormat = new Set(posts.map((p) => p.format)).size > 1;
@@ -184,7 +187,11 @@ export function PostinganView() {
       : [
           { label: "Views", value: totalViews, format: compact },
           { label: "Rata-rata per post", value: avg(posts, (p) => p.views), format: compact },
-          { label: platform === "instagram" ? "Simpan" : "Ditonton habis", value: platform === "instagram" ? sum(posts, (p) => p.saves) : avg(videos, (p) => p.completion ?? 0), format: platform === "instagram" ? compact : (n) => pct(n, 0) },
+          platform === "instagram"
+            ? { label: "Simpan", value: sum(posts, (p) => p.saves), format: compact }
+            : videos.some((p) => p.completion !== undefined)
+              ? { label: "Ditonton habis", value: avg(videos, (p) => p.completion ?? 0), format: (n) => pct(n, 0) }
+              : { label: "Engagement", value: avg(posts, engagement), format: (n) => pct(n) },
           { label: "Bagikan", value: sum(posts, (p) => p.shares), format: compact },
         ];
 
@@ -199,7 +206,7 @@ export function PostinganView() {
 
   return (
     <>
-      <PageHeader title="Postingan" sub="Semua metrik insight per postingan. Klik satu baris untuk detail, retensi, dan sumber penonton." />
+      <PageHeader title="Postingan" sub="Semua metrik insight per postingan. Klik satu baris untuk melihat detailnya." />
       <Filters />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -253,7 +260,7 @@ export function PostinganView() {
         </Insight>
       </Card>
 
-      <div className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+      <div className={`mt-3 grid gap-3 md:grid-cols-2 ${["", "md:!grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3"][1 + (showDur ? 1 : 0) + (sources.length ? 1 : 0)]}`}>
         <ChartCard title={`Rata-rata views per ${byFormat ? "format" : "topik"}`} table={{ columns: [byFormat ? "Format" : "Topik", "Rata-rata views"], rows: formats.map((f) => [f.label, num(f.value)]) }}>
           <BarList animKey={k} items={formats} />
           {formats.length > 1 && (
@@ -262,18 +269,18 @@ export function PostinganView() {
             </Insight>
           )}
         </ChartCard>
-        <ChartCard title="Durasi video" sub="Rata-rata views per panjang video" table={{ columns: ["Durasi", "Rata-rata views"], rows: durs.map((f) => [f.label, f.display]) }}>
+        {showDur && <ChartCard title="Durasi video" sub="Rata-rata views per panjang video" table={{ columns: ["Durasi", "Rata-rata views"], rows: durs.map((f) => [f.label, f.display]) }}>
           <BarList animKey={k} items={durs} />
           <Insight>Arahkan ke batang untuk melihat berapa persen yang ditonton sampai habis.</Insight>
-        </ChartCard>
-        <ChartCard title="Sumber penonton" sub="Ditimbang dari views" table={{ columns: ["Sumber", "Porsi"], rows: sources.map((s) => [s.label, s.display]) }}>
+        </ChartCard>}
+        {sources.length > 0 && <ChartCard title="Sumber penonton" sub="Ditimbang dari views" table={{ columns: ["Sumber", "Porsi"], rows: sources.map((s) => [s.label, s.display]) }}>
           {sources.length ? <BarList animKey={k} items={sources} /> : <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">File ekspor yang kamu impor belum berisi sumber penonton (For You, Explore, Pencarian). Data ini ada di detail per video di aplikasi masing-masing.</p>}
           {sources[0] && (
             <Insight>
               <b>{sources[0].label}</b> membawa {sources[0].display} penonton. {sources.find((s) => s.label.includes("Pencarian")) ? `Pencarian ${sources.find((s) => s.label.includes("Pencarian"))!.display}: pakai kata kunci di caption dan teks layar.` : ""}
             </Insight>
           )}
-        </ChartCard>
+        </ChartCard>}
       </div>
 
       <Card className="mt-3 !p-0">
@@ -281,7 +288,7 @@ export function PostinganView() {
           <CardHead title={`${posts.length} postingan`} sub="Klik judul kolom untuk mengurutkan." />
         </div>
         <div className="scroll-x">
-          <table className="w-full min-w-[980px] text-[12.5px]">
+          <table className="w-full text-[12.5px]" style={{ minWidth: 260 + cols.length * 86 }}>
             <thead>
               <tr className="border-y border-line text-ink-2">
                 <th className="sticky left-0 bg-card px-4 py-2 text-left font-medium sm:px-5">Postingan</th>
@@ -304,7 +311,7 @@ export function PostinganView() {
                       <span className="truncate font-medium">{p.title}</span>
                     </div>
                     <p className="pl-[18px] text-[11px] text-ink-2">
-                      {PLATFORM_LABEL[p.platform]} · {p.format} · {shortDate(dateOf(p.day))}
+                      {PLATFORM_LABEL[p.platform]} · {p.format} · {dateY(dateOf(p.day))}
                     </p>
                   </td>
                   {cols.map((c) => (
@@ -337,7 +344,7 @@ export function PostinganView() {
                 {[...DS.stories].reverse().map((s) => (
                   <tr key={s.id} className="border-b border-line/70 odd:bg-hl-soft">
                     <td className="px-2 py-2 pl-4 sm:pl-5">
-                      <span className="font-medium">{s.title}</span> <span className="text-[11px] text-ink-2">{shortDate(dateOf(s.day))}</span>
+                      <span className="font-medium">{s.title}</span> <span className="text-[11px] text-ink-2">{dateY(dateOf(s.day))}</span>
                     </td>
                     {[s.views, s.reach, s.forward, s.back, s.exits, s.nextStory, s.replies, s.linkClicks, s.stickerTaps].map((v, i) => (
                       <td key={i} className="tnum px-2 py-2 text-right">{v ? num(v) : "–"}</td>
@@ -357,7 +364,7 @@ export function PostinganView() {
             {DS.lives.map((l) => (
               <div key={l.id} className="rounded-xl border border-line p-3">
                 <p className="text-[13.5px] font-semibold">{l.title}</p>
-                <p className="text-[11.5px] text-ink-2">{shortDate(dateOf(l.day))} · {l.durationMin} menit</p>
+                <p className="text-[11.5px] text-ink-2">{dateY(dateOf(l.day))} · {l.durationMin} menit</p>
                 <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[12px]">
                   {([
                     ["Views", num(l.views)],

@@ -10,7 +10,9 @@ import { Field, Modal, Pill, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { PageHeader } from "./PageHeader";
 import { addDays, BULAN_PANJANG, tgl, TODAY, ymAdd } from "@/lib/cuan";
-import { bestTimes, postsIn } from "@/lib/data";
+import { bestTimes } from "@/lib/data";
+import { useData } from "@/lib/data-context";
+import { saranBasis } from "@/lib/insights";
 import { HARI_PANJANG } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
 import { uid, useLocal } from "@/lib/store";
@@ -64,7 +66,8 @@ export function TugasView() {
   const { demo } = useAuth();
   const [list, setList] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
   const [open, setOpen] = useState(false);
-  const bt = useMemo(() => bestTimes(postsIn(90, "all")), []);
+  const { ds } = useData();
+  const bt = useMemo(() => bestTimes(saranBasis("all").posts), [ds]);
   const move = (id: string, dir: 1 | -1) => setList((l) => l.map((k) => (k.id === id ? { ...k, stage: Math.max(0, Math.min(4, k.stage + dir)) } : k)));
 
   const active = list.filter((k) => k.stage < 4);

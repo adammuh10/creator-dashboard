@@ -1,9 +1,8 @@
 // Mesin "Saran minggu ini": aturan yang membaca data impor dan
 // menghasilkan saran dengan bukti angka. Nanti kalimatnya bisa dipoles AI,
 // tapi angka dan logikanya tetap dari sini supaya bisa dicek.
-import { PROFILE } from "./demo";
 import { DS } from "./dataset";
-import { bestTimes, consistency, engagement, platformsOf, postsIn, sum, totals } from "./data";
+import { bestTimes, consistency, engagement, platformsOf, postsIn, sum, totals, weeklyTarget } from "./data";
 import { HARI_PANJANG, compact, delta, pct } from "./format";
 import { PLATFORM_LABEL } from "./platforms";
 import type { PlatformFilter, Post } from "./types";
@@ -23,9 +22,17 @@ export interface Saran {
 
 const avg = (arr: Post[], fn: (p: Post) => number) => (arr.length ? sum(arr, fn) / arr.length : 0);
 
+/** Dasar perhitungan saran: postingan 90 hari terakhir, atau 30 postingan terakhir kalau terlalu sedikit. */
+export function saranBasis(f: PlatformFilter) {
+  const p90 = postsIn(90, f);
+  if (p90.length >= 5) return { posts: p90, all: false };
+  return { posts: DS.posts.filter((p) => platformsOf(f).includes(p.platform)).slice(-30), all: true };
+}
+
 export function saranMingguIni(f: PlatformFilter): Saran[] {
-  const posts = postsIn(90, f);
-  const recent = postsIn(30, f);
+  const basis = saranBasis(f);
+  const posts = basis.posts;
+  const recent = basis.all ? posts.slice(-10) : postsIn(30, f);
   const out: Saran[] = [];
   if (posts.length < 3) return out; // butuh minimal beberapa postingan untuk menarik pola
   const baseViews = avg(posts, (p) => p.views);
@@ -198,7 +205,7 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
   });
 
   // 9. Konsistensi
-  const target = ps.length === 1 ? Math.ceil(PROFILE.weeklyTarget / 2) : PROFILE.weeklyTarget;
+  const target = weeklyTarget(f);
   const c = consistency(f, 4, target);
   if (c.rate < 1)
     out.push({
@@ -259,6 +266,14 @@ export function ringkasanMinggu(f: PlatformFilter) {
   const posts = postsIn(7, f);
   const best = [...posts].sort((a, b) => b.views - a.views)[0];
   const arah = d >= 0 ? "naik" : "turun";
+  const derived = platformsOf(f).every((p) => DS.derived?.includes(p));
+  if (derived) {
+    const total = sum(posts, (p) => p.views);
+    const kal = posts.length
+      ? `${posts.length} postingan baru minggu ini dengan total ${compact(total)} views. Terbanyak: "${best!.title}".`
+      : "Belum ada postingan baru dalam 7 hari terakhir. Impor file Overview untuk melihat views harian.";
+    return { cur, prev, d, best, kalimat: kal, er: posts.length ? avg(posts, engagement) : 0 };
+  }
   const kalimat = best
     ? `Views ${arah} ${pct(Math.abs(d), 0)} dari minggu lalu, paling banyak dari "${best.title}" (${PLATFORM_LABEL[best.platform]}).`
     : `Views ${arah} ${pct(Math.abs(d), 0)} dari minggu lalu.`;

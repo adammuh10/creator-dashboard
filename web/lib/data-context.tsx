@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo } from "react";
 import { useAuth } from "./auth";
-import { DEMO, setDataset, type Dataset } from "./dataset";
+import { DEMO, setDataset, type Dataset, type Target } from "./dataset";
 import { buildDataset, type ImpAud, type ImpDaily, type ImpPost } from "./importer";
 import { useLocal } from "./store";
 import type { Platform } from "./types";
@@ -28,6 +28,8 @@ interface DataCtx {
   setDaily: (f: (p: ImpDaily[]) => ImpDaily[]) => void;
   setAud: (f: (p: ImpAud) => ImpAud) => void;
   setLog: (f: (p: ImpLog[]) => ImpLog[]) => void;
+  target: Target;
+  setTarget: (t: Target) => void;
 }
 const Ctx = createContext<DataCtx | null>(null);
 
@@ -38,11 +40,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [daily, setDaily, r2] = useLocal<ImpDaily[]>("imp-daily", []);
   const [aud, setAud, r3] = useLocal<ImpAud>("imp-aud", {});
   const [log, setLog] = useLocal<ImpLog[]>("imp-log", []);
-  const ds = useMemo(() => (demo ? DEMO : buildDataset(posts, daily, aud)), [demo, posts, daily, aud]);
+  const [target, setTarget] = useLocal<Target>("target", {});
+  const ds = useMemo(() => (demo ? { ...DEMO, target } : { ...buildDataset(posts, daily, aud), target }), [demo, posts, daily, aud, target]);
   setDataset(ds); // dipakai fungsi di lib/data.ts selama render anak-anaknya
   const empty = !ds.posts.length && !ds.daily.some((d) => d.views || d.followers || d.follows);
   return (
-    <Ctx.Provider value={{ ds, ready: demo || (r1 && r2 && r3), empty, posts, daily, aud, log, setPosts, setDaily, setAud, setLog }}>{children}</Ctx.Provider>
+    <Ctx.Provider value={{ ds, ready: demo || (r1 && r2 && r3), empty, posts, daily, aud, log, setPosts, setDaily, setAud, setLog, target, setTarget }}>{children}</Ctx.Provider>
   );
 }
 

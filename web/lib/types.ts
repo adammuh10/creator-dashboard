@@ -1,6 +1,7 @@
 export type Platform = "tiktok" | "instagram" | "youtube" | "facebook";
 export type PlatformFilter = Platform | "all";
-export type Period = 7 | 30 | 90;
+/** Jumlah hari: 7, 30, 90, 365, atau seluruh data (ds.days). */
+export type Period = number;
 
 export type Format =
   | "Video"

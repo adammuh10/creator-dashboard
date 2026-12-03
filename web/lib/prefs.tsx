@@ -16,7 +16,11 @@ interface Prefs {
   theme: ThemeName;
   setTheme: (t: ThemeName) => void;
   period: Period;
+  /** dipanggil saat pengguna memilih periode sendiri */
   setPeriod: (p: Period) => void;
+  /** dipakai sistem (mis. pindah ke periode yang ada datanya) tanpa menandai pilihan pengguna */
+  autoPeriod: (p: Period) => void;
+  periodPicked: boolean;
   platform: PlatformFilter;
   setPlatform: (p: PlatformFilter) => void;
 }
@@ -25,7 +29,12 @@ const Ctx = createContext<Prefs | null>(null);
 
 export function PrefsProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeName>("krem");
-  const [period, setPeriod] = useState<Period>(30);
+  const [period, setPeriodState] = useState<Period>(30);
+  const [periodPicked, setPicked] = useState(false);
+  const setPeriod = useCallback((p: Period) => {
+    setPicked(true);
+    setPeriodState(p);
+  }, []);
   const [platform, setPlatform] = useState<PlatformFilter>("all");
 
   useEffect(() => {
@@ -42,7 +51,7 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <Ctx.Provider value={{ theme, setTheme, period, setPeriod, platform, setPlatform }}>
+    <Ctx.Provider value={{ theme, setTheme, period, setPeriod, autoPeriod: setPeriodState, periodPicked, platform, setPlatform }}>
       {children}
     </Ctx.Provider>
   );
