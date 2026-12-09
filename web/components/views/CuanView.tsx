@@ -7,6 +7,7 @@ import { CountUp } from "../ui/CountUp";
 import { Insight } from "../ui/Insight";
 import { Field, Modal, Pill, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
+import { GAYA, GayaPicker, type Gaya } from "../ui/Gaya";
 import { PageHeader } from "./PageHeader";
 import { Paper, PenagihTab, RateCardTab } from "./CuanParts";
 import {
@@ -48,6 +49,7 @@ function BayarPill({ s }: { s: string }) {
 /* ---------- Editor invoice ---------- */
 function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; onSave: (i: Invoice) => void; onClose: () => void }) {
   const [d, setD] = useState<Invoice>(inv);
+  const [gaya, setGaya] = useLocal<Gaya>("gaya-invoice", "minimalis");
   const h = hitung(d);
   const locked = d.status !== "Draft";
   const setItem = (i: number, patch: Partial<Item>) => setD((x) => ({ ...x, items: x.items.map((it, k) => (k === i ? { ...it, ...patch } : it)) }));
@@ -110,7 +112,13 @@ function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; 
           </div>
         </fieldset>
         <div>
-          <Paper inv={d} p={p} kwitansi={d.status === "Lunas"} />
+          <details className="mb-3 rounded-xl border border-line p-3">
+            <summary className="cursor-pointer text-[13px] font-semibold">Gaya invoice: {GAYA.find((g) => g.v === gaya)?.label}</summary>
+            <div className="mt-2">
+              <GayaPicker value={gaya} onChange={setGaya} label="Gaya invoice" />
+            </div>
+          </details>
+          <Paper inv={d} p={p} kwitansi={d.status === "Lunas"} gaya={gaya} />
           <div className="mt-3 flex flex-wrap gap-2">
             {d.status === "Draft" && (
               <>

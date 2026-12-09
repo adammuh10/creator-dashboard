@@ -1,105 +1,113 @@
 "use client";
 
-import { IlHarga } from "../ui/Ilustrasi";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Card, CardHead } from "../ui/Card";
 import { Insight } from "../ui/Insight";
 import { Field, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
-import { addDays, hitung, invPrefix, PAJAK, rateOtomatis, terbilangRupiah, tgl, TODAY, type Invoice, type Penagih } from "@/lib/cuan";
+import { Dok, GayaPicker, type Gaya } from "../ui/Gaya";
+import { addDays, BULAN_PANJANG, hitung, invPrefix, PAJAK, rateOtomatis, terbilangRupiah, tgl, TODAY, type Invoice, type Penagih } from "@/lib/cuan";
 import { useAuth } from "@/lib/auth";
 import { DS } from "@/lib/dataset";
 import { followersNow } from "@/lib/data";
 import { compact, num, pct, rupiah } from "@/lib/format";
 import { uid, useLocal } from "@/lib/store";
 
-/* ---------- Kertas invoice / kwitansi (selalu putih, tinta #212121, aksen #0549AC) ---------- */
-export function Paper({ inv, p, kwitansi = false }: { inv: Invoice; p: Penagih; kwitansi?: boolean }) {
+/* ---------- Kertas invoice / kwitansi, mengikuti gaya dokumen pilihan pengguna ---------- */
+export function Paper({ inv, p, kwitansi = false, gaya = "minimalis" }: { inv: Invoice; p: Penagih; kwitansi?: boolean; gaya?: Gaya }) {
   const h = hitung(inv);
   const rinci = inv.view === "rinci" && h.potongan > 0;
   const jumlah = rinci ? h.net : h.billed;
+  const tanggal = tgl(kwitansi && inv.paidDate ? inv.paidDate : inv.date);
   return (
-    <div className="print-area rounded-xl border border-[#212121]/15 bg-[#ffffff] p-5 text-[11.5px] leading-relaxed text-[#212121] shadow-sm sm:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="font-display text-[24px] font-bold tracking-wide text-[#0549ac]">{kwitansi ? "KWITANSI" : "INVOICE"}</p>
-          <p className="font-semibold">{kwitansi ? inv.no.replace("INV", "KW") : inv.no}</p>
-        </div>
-        <div className="text-right">
-          <p>Tanggal: {tgl(kwitansi && inv.paidDate ? inv.paidDate : inv.date)}</p>
-          {!kwitansi && <p>Jatuh tempo: {tgl(addDays(inv.date, inv.dueDays))}</p>}
-        </div>
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-4">
-        <div>
-          <p className="text-[10px] font-semibold uppercase text-[#212121]/60">Dari</p>
-          <p className="font-semibold">{p.nama}</p>
-          <p>NIK {p.nik}</p>
-          <p>NPWP {p.npwp}</p>
-          <p>HP {p.hp}</p>
-        </div>
-        <div className="text-right">
-          <p className="text-[10px] font-semibold uppercase text-[#212121]/60">{kwitansi ? "Diterima dari" : "Bill to"}</p>
-          <p className="font-semibold">{inv.billTo.name}</p>
-          <p>{inv.billTo.address}</p>
-          <p>u.p. {inv.billTo.pic}</p>
-        </div>
-      </div>
-      <table className="mt-4 w-full">
-        <thead>
-          <tr className="border-b-2 border-[#0549ac] text-left">
-            <th className="py-1">Deskripsi</th>
-            <th className="py-1 text-right">Qty</th>
-            <th className="py-1 text-right">Harga</th>
-            <th className="py-1 text-right">Jumlah</th>
-          </tr>
-        </thead>
-        <tbody>
-          {h.items.map((it, i) => (
-            <tr key={i} className="border-b border-[#212121]/10">
-              <td className="py-1">{it.desc}</td>
-              <td className="tnum py-1 text-right">{it.qty}</td>
-              <td className="tnum py-1 text-right">{num(it.price)}</td>
-              <td className="tnum py-1 text-right">{num(it.qty * it.price)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="ml-auto mt-2 w-full max-w-[260px] space-y-0.5">
-        <div className="flex justify-between"><span>Subtotal</span><span className="tnum">{rupiah(h.billed)}</span></div>
-        {rinci && (
-          <div className="flex justify-between"><span>{PAJAK[inv.pajak].label.split(" (")[0]} dipotong</span><span className="tnum">−{rupiah(h.potongan)}</span></div>
-        )}
-        <div className="flex justify-between border-t-2 border-[#212121] pt-1 text-[13px] font-bold">
-          <span>{rinci ? "Total net (ditransfer)" : "Total"}</span>
-          <span className="tnum">{rupiah(jumlah)}</span>
-        </div>
-      </div>
-      <p className="mt-2 italic">Terbilang: {terbilangRupiah(jumlah)}</p>
-      <div className="mt-4 flex items-end justify-between gap-4">
-        <div>
-          <p className="text-[10px] font-semibold uppercase text-[#212121]/60">{kwitansi ? "Status" : "Transfer ke"}</p>
-          {kwitansi ? (
-            <p className="font-semibold text-[#0549ac]">LUNAS</p>
-          ) : (
-            <>
-              <p className="font-semibold">{p.bank} {p.rek}</p>
-              <p>a.n. {p.atasNama}</p>
-            </>
-          )}
-          {h.billed > 5_000_000 && !kwitansi && <p className="mt-1 text-[10px]">Meterai Rp10.000</p>}
-        </div>
-        <div className="text-center">
-          <p>{p.kota}, {tgl(kwitansi && inv.paidDate ? inv.paidDate : inv.date)}</p>
-          <div className="mx-auto my-1 grid h-14 w-32 place-items-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {p.ttd ? <img src={p.ttd} alt="Tanda tangan" className="max-h-14" /> : <span className="text-[10px] text-[#212121]/50">(tanda tangan belum diisi)</span>}
+    <Dok gaya={gaya}>
+      <div className="dok-kop">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="dok-h text-[26px] tracking-wide sm:text-[30px]">{kwitansi ? "KWITANSI" : "INVOICE"}</p>
+            <p className="dok-tx text-[12px] font-semibold">{kwitansi ? inv.no.replace("INV", "KW") : inv.no}</p>
           </div>
-          <p className="font-semibold">{p.nama}</p>
+          <div className="text-right text-[11.5px]">
+            <p><span className="dok-mut">Tanggal</span> {tanggal}</p>
+            {!kwitansi && <p><span className="dok-mut">Jatuh tempo</span> {tgl(addDays(inv.date, inv.dueDays))}</p>}
+            {kwitansi && <span className="dok-pill mt-1">LUNAS</span>}
+          </div>
         </div>
       </div>
-    </div>
+      <div className="dok-isi space-y-3 text-[11.5px] leading-relaxed">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="dok-blok">
+            <p className="dok-lbl">Dari</p>
+            <p className="font-semibold">{p.nama}</p>
+            <p>NIK {p.nik}</p>
+            <p>NPWP {p.npwp}</p>
+            <p>HP {p.hp}</p>
+          </div>
+          <div className="dok-blok text-right">
+            <p className="dok-lbl">{kwitansi ? "Diterima dari" : "Ditagihkan ke"}</p>
+            <p className="font-semibold">{inv.billTo.name}</p>
+            <p>{inv.billTo.address}</p>
+            <p>u.p. {inv.billTo.pic}</p>
+          </div>
+        </div>
+        <table className="w-full">
+          <thead>
+            <tr className="dok-acc text-left">
+              <th className="px-2 py-1.5 font-semibold">Deskripsi</th>
+              <th className="px-2 py-1.5 text-right font-semibold">Qty</th>
+              <th className="px-2 py-1.5 text-right font-semibold">Harga</th>
+              <th className="px-2 py-1.5 text-right font-semibold">Jumlah</th>
+            </tr>
+          </thead>
+          <tbody>
+            {h.items.map((it, i) => (
+              <tr key={i} className="dok-garis border-b">
+                <td className="px-2 py-1.5">{it.desc}</td>
+                <td className="tnum px-2 py-1.5 text-right">{it.qty}</td>
+                <td className="tnum px-2 py-1.5 text-right">{num(it.price)}</td>
+                <td className="tnum px-2 py-1.5 text-right">{num(it.qty * it.price)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <p className="dok-mut max-w-[260px] pt-1 italic">Terbilang: {terbilangRupiah(jumlah)}</p>
+          <div className="dok-blok ml-auto w-full max-w-[250px] space-y-0.5">
+            <div className="flex justify-between"><span>Subtotal</span><span className="tnum">{rupiah(h.billed)}</span></div>
+            {rinci && (
+              <div className="flex justify-between"><span>{PAJAK[inv.pajak].label.split(" (")[0]} dipotong</span><span className="tnum">−{rupiah(h.potongan)}</span></div>
+            )}
+            <div className="dok-garis flex justify-between gap-2 border-t pt-1">
+              <span className="font-semibold">{rinci ? "Total net" : "Total"}</span>
+              <span className="dok-h dok-tx tnum text-[16px]">{rupiah(jumlah)}</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex items-end justify-between gap-4 pt-1">
+          <div className="dok-sel">
+            <p className="dok-lbl">{kwitansi ? "Status" : "Transfer ke"}</p>
+            {kwitansi ? (
+              <p className="dok-tx font-semibold">LUNAS {inv.paidDate ? `· ${tgl(inv.paidDate)}` : ""}</p>
+            ) : (
+              <>
+                <p className="font-semibold">{p.bank} {p.rek}</p>
+                <p>a.n. {p.atasNama}</p>
+              </>
+            )}
+            {h.billed > 5_000_000 && !kwitansi && <p className="mt-1 text-[10px]">Meterai Rp10.000</p>}
+          </div>
+          <div className="text-center">
+            <p>{p.kota}, {tanggal}</p>
+            <div className="mx-auto my-1 grid h-14 w-32 place-items-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {p.ttd ? <img src={p.ttd} alt="Tanda tangan" className="max-h-14" /> : <span className="dok-mut text-[10px]">(tanda tangan belum diisi)</span>}
+            </div>
+            <p className="font-semibold">{p.nama}</p>
+          </div>
+        </div>
+      </div>
+    </Dok>
   );
 }
 
@@ -199,6 +207,7 @@ function SignaturePad({ value, onChange }: { value: string | null; onChange: (v:
 
 export function PenagihTab({ p, setP }: { p: Penagih; setP: (fn: (x: Penagih) => Penagih) => void }) {
   const [toast, setToast] = useState<string | null>(null);
+  const [gayaInv, setGayaInv] = useLocal<Gaya>("gaya-invoice", "minimalis");
   const f = (k: keyof Penagih) => ({
     id: `penagih-${k}`,
     className: inputCls,
@@ -236,8 +245,13 @@ export function PenagihTab({ p, setP }: { p: Penagih; setP: (fn: (x: Penagih) =>
         <Insight>NIK, NPWP, dan rekening hanya tercetak di PDF invoice yang kamu unduh sendiri. Saat tersambung ke server, data ini disimpan terenkripsi.</Insight>
       </Card>
       <div className="lg:col-span-5">
-        <p className="mb-2 text-[12.5px] font-semibold text-on-page-2">Pratinjau di invoice</p>
+        <div className="mb-3 rounded-2xl bg-card p-3">
+          <p className="mb-2 text-[12.5px] font-semibold">Gaya invoice</p>
+          <GayaPicker value={gayaInv} onChange={setGayaInv} label="Gaya invoice" />
+          <p className="mt-2 text-[11.5px] text-ink-2">Dipakai untuk semua invoice dan kwitansi.</p>
+        </div>
         <Paper
+          gaya={gayaInv}
           p={p}
           inv={{ id: "x", no: `${invPrefix()}001`, dealId: "", date: TODAY, dueDays: 14, items: [{ desc: "Reels IG", qty: 1, price: 1_200_000 }], billTo: { name: "PT Contoh Brand", address: "Jakarta", pic: "Rina", email: "" }, pajak: "pph21", grossUp: true, view: "rinci", status: "Draft" }}
         />
@@ -283,6 +297,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
   const { demo } = useAuth();
   const [profil] = useLocal("profil", { nama: demo ? "Sarita" : "", email: "" });
   const { cara, setCara, manual, setManual, addon, setAddon, tarif, setTarif, override, setOverride, paket, setPaket, syarat, setSyarat, auto, rows, paketHarga } = useRateCard();
+  const [gayaRc, setGayaRc] = useLocal<Gaya>("gaya-ratecard", "tema");
   const editRow = (set: typeof setManual, id: string, patch: Partial<Row>) => set((l) => l.map((r) => (r.id === id ? { ...r, ...patch } : r)));
 
   return (
@@ -397,32 +412,38 @@ export function RateCardTab({ p }: { p: Penagih }) {
 
       <div className="lg:col-span-5">
         <div className="lg:sticky lg:top-6">
-          <p className="mb-2 text-[12.5px] font-semibold text-on-page-2">Pratinjau rate card</p>
-          <div className="print-area overflow-hidden rounded-2xl bg-[#0549ac] text-[#faf6ed]">
-            <div className="flex items-center justify-between p-5">
-              <div>
-                <p className="font-display text-[26px] font-bold leading-none">Rate card</p>
-                <p className="mt-1 text-[13px] opacity-80">{profil.nama || p.nama || "Nama kamu"}</p>
-              </div>
-              <IlHarga className="h-14 w-16" />
-            </div>
-            <div className="grid grid-cols-3 gap-2 px-5 pb-4 text-center">
-              {[
-                ["Followers", compact(followersNow("all"))],
-                ["Median views", compact(auto[0]?.median ?? 0)],
-                ["Engagement", pct(auto[0]?.er ?? 0)],
-              ].map(([a, b]) => (
-                <div key={a} className="rounded-xl bg-[#faf6ed]/12 py-2">
-                  <p className="text-[16px] font-bold">{b}</p>
-                  <p className="text-[10.5px] opacity-80">{a}</p>
+          <div className="mb-3 rounded-2xl bg-card p-3">
+            <p className="mb-2 text-[12.5px] font-semibold">Gaya rate card</p>
+            <GayaPicker value={gayaRc} onChange={setGayaRc} label="Gaya rate card" />
+          </div>
+          <Dok gaya={gayaRc}>
+            <div className="dok-kop">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="dok-lbl">Rate card · {BULAN_PANJANG[Number(TODAY.slice(5, 7)) - 1]} {TODAY.slice(0, 4)}</p>
+                  <p className="dok-h mt-1 text-[28px]">{profil.nama || p.nama || "Nama kamu"}</p>
+                  <p className="dok-tx text-[12.5px] font-semibold">Harga kerja sama konten</p>
                 </div>
-              ))}
+                <span className="dok-pill shrink-0">{rows.length} format</span>
+              </div>
             </div>
-            <div className="space-y-3 bg-[#faf6ed] p-5 text-[13px] text-[#212121]">
+            <div className="dok-isi space-y-3">
+              <div className="grid grid-cols-3 gap-2 text-center">
+                {[
+                  [compact(followersNow("all")), "Followers"],
+                  [compact(auto[0]?.median ?? 0), "Median views"],
+                  [pct(auto[0]?.er ?? 0), "Engagement"],
+                ].map(([b, a]) => (
+                  <div key={a} className="dok-blok !px-2 !py-3">
+                    <p className="dok-h text-[18px]">{b}</p>
+                    <p className="dok-lbl mt-0.5 !text-[9.5px]">{a}</p>
+                  </div>
+                ))}
+              </div>
               <ul>
                 <AnimatePresence initial={false}>
                   {rows.map((r) => (
-                    <motion.li layout key={r.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex justify-between border-b border-[#212121]/10 py-1.5">
+                    <motion.li layout key={r.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="dok-garis flex justify-between gap-2 border-b py-2">
                       <span>{r.label}</span>
                       <span className="tnum font-semibold">{rupiah(r.harga)}</span>
                     </motion.li>
@@ -430,25 +451,27 @@ export function RateCardTab({ p }: { p: Penagih }) {
                 </AnimatePresence>
               </ul>
               {addon.length > 0 && (
-                <div>
-                  <p className="mb-1 text-[11px] font-semibold uppercase text-[#212121]/60">Add-on</p>
+                <div className="dok-blok">
+                  <p className="dok-lbl mb-1">Add-on</p>
                   {addon.map((r) => (
-                    <p key={r.id} className="flex justify-between py-0.5"><span>{r.label}</span><span className="tnum">+{rupiah(r.harga)}</span></p>
+                    <p key={r.id} className="flex justify-between gap-2 py-0.5"><span>{r.label}</span><span className="tnum">+{rupiah(r.harga)}</span></p>
                   ))}
                 </div>
               )}
-              {paket.map((pk) => (
-                <div key={pk.id} className="rounded-xl bg-[#0549ac] p-3 text-[#faf6ed]">
-                  <p className="flex justify-between font-semibold"><span>{pk.nama}</span><span className="tnum">{rupiah(paketHarga(pk).harga)}</span></p>
-                  <p className="text-[11.5px] opacity-85">{pk.isi.map((i) => `${i.qty}× ${i.label}`).join(" + ") || "Pilih isi paket"}</p>
-                </div>
-              ))}
-              <p className="text-[11.5px] text-[#212121]/70">{syarat}</p>
-              <p className="text-[11.5px] text-[#212121]/70">Kontak: {p.hp}</p>
+              {paket.map((pk) => {
+                const ph = paketHarga(pk);
+                return (
+                  <div key={pk.id} className="dok-acc rounded-[calc(var(--d-r)+4px)] p-3">
+                    <p className="flex justify-between gap-2 font-semibold"><span>{pk.nama}</span><span className="tnum">{rupiah(ph.harga)}</span></p>
+                    <p className="text-[11.5px] opacity-85">{pk.isi.map((i) => `${i.qty}× ${i.label}`).join(" + ") || "Pilih isi paket"}{ph.full > ph.harga ? ` · hemat ${rupiah(ph.full - ph.harga)}` : ""}</p>
+                  </div>
+                );
+              })}
+              <p className="dok-mut text-[11.5px]">{syarat}</p>
+              <p className="dok-garis border-t pt-2 text-[12px]"><span className="dok-lbl mr-1">Kontak</span> <b>{p.hp || "isi di tab Data penagih"}</b></p>
             </div>
-          </div>
+          </Dok>
           <button onClick={() => window.print()} className={`${btnCls} mt-3 w-full`}>Unduh PDF</button>
-          <p className="mt-1 text-center text-[11.5px] text-on-page-2">Di halaman pratinjau claude.ai, unduh dimatikan; di website asli tombol ini membuka simpan PDF.</p>
         </div>
       </div>
     </div>
