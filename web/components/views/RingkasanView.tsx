@@ -1,4 +1,5 @@
 "use client";
+import { KelengkapanBanner } from "./Kelengkapan";
 
 import { motion } from "motion/react";
 import Link from "next/link";
@@ -196,7 +197,7 @@ export function RingkasanView() {
   const daysLeft = goals.daysInMonth - goals.dayOfMonth;
   const viewsNeed = Math.max(0, goals.views.target - goals.views.value) / Math.max(1, daysLeft);
   const views = D.share[0].parts;
-  const miss = (m: "reach" | "profileVisits" | "saves") => !!ds.missing?.includes(m);
+  const miss = (m: "reach" | "profileVisits" | "saves" | "follows") => !!ds.missing?.includes(m);
   const showFunnel = fun[0].value > 0 && fun.length >= 3;
   const showShare = ds.platforms.length > 1 && platform === "all";
   const shareTop = [...views].sort((a, b) => b.pct - a.pct)[0];
@@ -219,6 +220,7 @@ export function RingkasanView() {
     <>
       <PageHeader title={`Halo, ${nama}`} sub="Ringkasan performa semua akunmu. Arahkan atau ketuk grafik untuk melihat angkanya." />
       <Filters />
+      <KelengkapanBanner />
 
       {/* ---------- Hero + target ---------- */}
       <div className="grid gap-3 lg:grid-cols-12">
@@ -243,7 +245,7 @@ export function RingkasanView() {
           <div className="relative mt-4 grid grid-cols-3 gap-2 sm:gap-3">
             {[
               { l: "Views", v: week.cur.views, f: compact, d: week.prev.views ? week.d : undefined },
-              { l: "Followers baru", v: week.cur.netFollowers, f: plus },
+              miss("follows") ? { l: "Postingan", v: week.cur.posts, f: (n: number) => num(n) } : { l: "Followers baru", v: week.cur.netFollowers, f: plus },
               { l: "Engagement", v: week.er, f: (n: number) => pct(n) },
             ].map((s) => (
               <div key={s.l} className="rounded-2xl bg-card px-3 py-2.5 text-ink">
@@ -295,7 +297,7 @@ export function RingkasanView() {
         <Kpi k={k} label="Views" value={cur.views} format={compact} d={dd(cur.views, prev?.views)} spark={sp("views")} note={`± ${compact(cur.views / period)} per hari`} />
         <Kpi k={k} label="Jangkauan" value={miss("reach") ? null : cur.reach} format={compact} d={dd(cur.reach, prev?.reach)} spark={sp("reach")} note={miss("reach") ? "Tidak dibagikan lewat koneksi akun; butuh file ekspor" : "Akun unik yang melihat"} />
         <Kpi k={k} label="Engagement" value={cur.er} format={(n) => pct(n)} d={dd(cur.er, prev?.er)} spark={sp("interactions")} note="Interaksi dibagi views" />
-        <Kpi k={k} label="Followers baru" value={cur.netFollowers} format={plus} d={dd(cur.netFollowers, prev?.netFollowers)} spark={sp("follows")} note={`${num(cur.follows)} follow, ${num(cur.unfollows)} unfollow`} />
+        <Kpi k={k} label="Followers baru" value={miss("follows") ? null : cur.netFollowers} format={plus} d={dd(cur.netFollowers, prev?.netFollowers)} spark={sp("follows")} note={miss("follows") ? "Mulai tercatat sejak akun terhubung, atau upload file Pengikut" : `${num(cur.follows)} follow, ${num(cur.unfollows)} unfollow`} />
         <Kpi k={k} label={miss("saves") ? "Dibagikan" : "Simpan & bagikan"} value={D.saves} format={compact} d={D.prev ? (D.saves - D.prevSaves) / Math.max(1, D.prevSaves) : undefined} spark={sp("interactions")} note="Tanda konten dianggap berguna" />
         <Kpi k={k} label="Kunjungan profil" value={miss("profileVisits") ? null : cur.profileVisits} format={compact} d={dd(cur.profileVisits, prev?.profileVisits)} spark={sp("profileVisits")} note={miss("profileVisits") ? "Butuh file ekspor Overview untuk angka ini" : `${pct(cur.profileVisits / Math.max(1, cur.views), 1)} dari views`} />
       </div>

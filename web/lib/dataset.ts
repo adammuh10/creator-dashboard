@@ -17,7 +17,7 @@ export interface Dataset {
   /** platform yang views hariannya dihitung dari postingan (menurut tanggal unggah), bukan dari file harian */
   derived?: Platform[];
   /** metrik yang tidak ada di file impor mana pun */
-  missing?: ("reach" | "profileVisits" | "saves")[];
+  missing?: ("reach" | "profileVisits" | "saves" | "follows")[];
   /** target bulanan yang diisi pengguna (0/kosong = otomatis) */
   target?: Target;
 }

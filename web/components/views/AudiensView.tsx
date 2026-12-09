@@ -1,4 +1,5 @@
 "use client";
+import { KelengkapanBanner } from "./Kelengkapan";
 
 import Link from "next/link";
 import { useMemo } from "react";
@@ -74,12 +75,13 @@ export function AudiensView() {
     <>
       <PageHeader title="Audiens" sub="Siapa yang menonton: umur, gender, lokasi, jam aktif, dan pertumbuhan followers." />
       <Filters />
+      <KelengkapanBanner />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-3 ${fromFollowers === null ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>
         <Kpi label="Total followers" value={followers > 0 ? followers : null} format={compact} note={followers > 0 ? "angka terbaru" : "impor file harian berisi total followers"} />
         <Kpi label="Followers baru" value={t.follows > 0 ? t.netFollowers : null} format={plus} d={prev && prev.netFollowers ? (t.netFollowers - prev.netFollowers) / Math.max(1, prev.netFollowers) : undefined} note={t.follows > 0 ? `${num(t.follows)} follow · ${num(t.unfollows)} unfollow` : "butuh file ekspor"} />
         <Kpi label="Penonton baru" value={a?.newViewers ?? null} format={(n) => pct(n, 0)} note={a?.newViewers !== undefined ? "sisanya penonton yang kembali" : "butuh file ekspor"} />
-        <Kpi label="Views dari non-followers" value={fromFollowers === null ? null : 1 - fromFollowers} format={(n) => pct(n, 0)} note={fromFollowers === null ? "butuh file ekspor" : "jangkauan ke orang baru"} />
+        {fromFollowers !== null && <Kpi label="Views dari non-followers" value={fromFollowers === null ? null : 1 - fromFollowers} format={(n) => pct(n, 0)} note={fromFollowers === null ? "butuh file ekspor" : "jangkauan ke orang baru"} />}
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-3">

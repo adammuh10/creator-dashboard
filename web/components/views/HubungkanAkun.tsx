@@ -8,6 +8,7 @@ import { connStatus, mulaiHubung, putuskan, tarikData, type ConnStatus, type Pro
 import { useData } from "@/lib/data-context";
 import { PLATFORM_COLOR } from "@/lib/platforms";
 import { uid } from "@/lib/store";
+import { KelengkapanRingkas } from "./Kelengkapan";
 
 const PROV: { p: Prov; label: string; note: string }[] = [
   { p: "tiktok", label: "TikTok", note: "Followers, likes, serta views, suka, komentar, dan bagikan tiap video." },
@@ -103,6 +104,7 @@ export function HubungkanAkun({ onInfo }: { onInfo: (t: string) => void }) {
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-semibold">{c ? `@${c.username}` : label}</p>
                   <p className="text-[12px] text-ink-2">{c ? `${label} · sinkron ${lalu(c.syncedAt)}` : note}</p>
+                  {c && p === "tiktok" && <KelengkapanRingkas />}
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">

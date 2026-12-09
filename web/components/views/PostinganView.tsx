@@ -1,4 +1,5 @@
 "use client";
+import { KelengkapanBanner } from "./Kelengkapan";
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
@@ -208,6 +209,7 @@ export function PostinganView() {
     <>
       <PageHeader title="Postingan" sub="Semua metrik insight per postingan. Klik satu baris untuk melihat detailnya." />
       <Filters />
+      <KelengkapanBanner />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kpis.map((x) => (

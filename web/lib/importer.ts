@@ -643,5 +643,6 @@ export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): 
   if (!posts.some((p) => p.reach !== undefined) && !daily.some((d) => d.reach !== undefined)) missing.push("reach");
   if (!posts.some((p) => p.profileVisits !== undefined) && !daily.some((d) => d.profileVisits !== undefined)) missing.push("profileVisits");
   if (!posts.some((p) => p.saves > 0)) missing.push("saves");
+  if (!daily.some((d) => d.follows !== undefined) && daily.filter((d) => d.followers).length < 2 && !posts.some((p) => p.newFollowers)) missing.push("follows");
   return { posts: P, daily: D, audience, stories: [], lives: [], revenue: null, days: DAYS, last, platforms, demo: false, derived, missing };
 }
