@@ -30,6 +30,7 @@ import {
 } from "@/lib/cuan";
 import { compact, num, rupiah } from "@/lib/format";
 import { uid, useLocal } from "@/lib/store";
+import { cetak } from "@/lib/cetak";
 import { useAuth } from "@/lib/auth";
 
 const EMPTY_PENAGIH: Penagih = { nama: "", hp: "", nik: "", npwp: "", bank: "", rek: "", atasNama: "", kota: "", ttd: null };
@@ -129,7 +130,7 @@ function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; 
             {(d.status === "Terkirim" || d.status === "Telat") && (
               <button className={btnCls} onClick={() => onSave({ ...d, status: "Lunas", paidDate: TODAY })}>Tandai lunas + buat kwitansi</button>
             )}
-            <button className={btnGhost} onClick={() => window.print()}>Unduh PDF</button>
+            <button className={btnGhost} onClick={() => cetak(`${d.status === "Lunas" ? "Kwitansi" : "Invoice"} ${d.no} ${d.billTo.name}`)}>Unduh PDF</button>
           </div>
           {!p.ttd && <p className="mt-2 text-[12px] text-ink-2">Tanda tangan belum ada. Isi di tab Data penagih.</p>}
         </div>
@@ -161,10 +162,11 @@ function DealBaru({ open, onClose, onSave }: { open: boolean; onClose: () => voi
         <div>
           <p className="mb-1 text-[12px] font-medium text-ink-2">SOW</p>
           {d.items.map((it, i) => (
-            <div key={i} className="mb-1.5 grid grid-cols-[1fr_52px_112px] gap-1.5">
+            <div key={i} className="mb-1.5 grid grid-cols-[1fr_52px_112px_auto] gap-1.5">
               <input aria-label="Deskripsi" className={inputCls} value={it.desc} onChange={(e) => setD({ ...d, items: d.items.map((x, k) => (k === i ? { ...x, desc: e.target.value } : x)) })} />
               <input aria-label="Qty" className={`${inputCls} text-right`} inputMode="numeric" value={it.qty} onChange={(e) => setD({ ...d, items: d.items.map((x, k) => (k === i ? { ...x, qty: Number(e.target.value.replace(/\D/g, "")) || 0 } : x)) })} />
               <input aria-label="Harga" className={`${inputCls} tnum text-right`} inputMode="numeric" value={num(it.price)} onChange={(e) => setD({ ...d, items: d.items.map((x, k) => (k === i ? { ...x, price: Number(e.target.value.replace(/\D/g, "")) || 0 } : x)) })} />
+              <button type="button" disabled={d.items.length === 1} onClick={() => setD((x) => ({ ...x, items: x.items.filter((_, k) => k !== i) }))} className="rounded-lg px-1.5 text-ink-2 hover:bg-hl-soft disabled:opacity-30" aria-label={`Hapus baris SOW ${it.desc}`} title="Hapus baris">✕</button>
             </div>
           ))}
           <button type="button" onClick={() => setD({ ...d, items: [...d.items, { desc: "IG Story", qty: 1, price: 150_000 }] })} className="text-[13px] font-semibold text-link">+ Baris SOW</button>

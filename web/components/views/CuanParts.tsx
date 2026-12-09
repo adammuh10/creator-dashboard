@@ -13,6 +13,7 @@ import { DS } from "@/lib/dataset";
 import { followersNow } from "@/lib/data";
 import { compact, num, pct, rupiah } from "@/lib/format";
 import { uid, useLocal } from "@/lib/store";
+import { cetak } from "@/lib/cetak";
 
 /* ---------- Kertas invoice / kwitansi, mengikuti gaya dokumen pilihan pengguna ---------- */
 export function Paper({ inv, p, kwitansi = false, gaya = "minimalis" }: { inv: Invoice; p: Penagih; kwitansi?: boolean; gaya?: Gaya }) {
@@ -471,7 +472,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
               <p className="dok-garis border-t pt-2 text-[12px]"><span className="dok-lbl mr-1">Kontak</span> <b>{p.hp || "isi di tab Data penagih"}</b></p>
             </div>
           </Dok>
-          <button onClick={() => window.print()} className={`${btnCls} mt-3 w-full`}>Unduh PDF</button>
+          <button onClick={() => cetak(`Rate card ${p.nama || ""}`.trim())} className={`${btnCls} mt-3 w-full`}>Unduh PDF</button>
         </div>
       </div>
     </div>

@@ -165,26 +165,59 @@ export function SaranView() {
                 <span key={j} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: WARNA_JENIS[j] }} />{j}</span>
               ))}
             </div>
-            <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+            <ol className="relative">
               {Array.from({ length: 7 }, (_, i) => tglNanti(i + 1)).map((date, i) => {
                 const s = S.plan.find((x) => x.date === date);
                 const d = new Date(date + "T00:00:00Z");
-                const hari = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"][d.getUTCDay()];
+                const hari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][d.getUTCDay()];
+                const bulan = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][d.getUTCMonth()];
+                const ada = s ? diTugas(s.judul) : false;
                 return (
-                  <motion.li key={date} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} className={`flex min-h-[150px] flex-col rounded-2xl p-3 ${s ? "border-t-4 bg-hl-soft" : "border border-dashed border-line"}`} style={s ? { borderTopColor: WARNA_JENIS[s.jenis] } : undefined}>
-                    <p className="text-[11.5px] font-semibold text-ink-2">{hari}, {d.getUTCDate()}</p>
+                  <motion.li
+                    key={date}
+                    initial={{ opacity: 0, x: -8 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: i * 0.05 }}
+                    className="grid grid-cols-[56px_1fr] gap-3 sm:grid-cols-[72px_1fr] sm:gap-4"
+                  >
+                    {/* kolom tanggal + garis waktu */}
+                    <div className="relative flex flex-col items-center pt-3">
+                      <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-2">{hari.slice(0, 3)}</span>
+                      <span className="tnum text-[26px] font-bold leading-none">{d.getUTCDate()}</span>
+                      <span className="text-[11px] text-ink-2">{bulan}</span>
+                      {i < 6 && <span aria-hidden className="mt-2 w-px flex-1 bg-line" />}
+                    </div>
                     {s ? (
-                      <>
-                        <p className="tnum mt-1 text-[20px] font-bold leading-none">{s.jam.replace(":", ".")}</p>
-                        <p className="mt-1.5 text-[11px] font-semibold text-ink-2">{s.jenis} · {PLATFORM_LABEL[s.platform]} {s.format}</p>
-                        <p className="mt-0.5 line-clamp-3 text-[13px] font-semibold leading-snug">{s.judul}</p>
-                        <p className="mt-1 line-clamp-3 text-[11.5px] leading-snug text-ink-2">{s.alasan}</p>
-                        <button onClick={() => keTugas([slotKe(s)])} disabled={diTugas(s.judul)} className="mt-auto pt-2 text-left text-[12px] font-semibold text-link disabled:text-ink-2">
-                          {diTugas(s.judul) ? "✓ Ada di Tugas" : "+ Tugas"}
+                      <div className="mb-2.5 flex flex-col gap-3 rounded-2xl border border-line bg-card p-3.5 transition-shadow hover:shadow-[0_6px_20px_-10px_rgba(0,0,0,.25)] sm:flex-row sm:items-center sm:p-4" style={{ boxShadow: `inset 4px 0 0 ${WARNA_JENIS[s.jenis]}` }}>
+                        <div className="flex shrink-0 items-baseline gap-2 sm:w-[92px] sm:flex-col sm:gap-0.5">
+                          <span className="tnum text-[22px] font-bold leading-none">{s.jam.replace(":", ".")}</span>
+                          <span className="text-[11.5px] text-ink-2">{hari}</span>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[11.5px] font-semibold">
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-0.5">
+                              <span className="h-2 w-2 rounded-full ring-1 ring-line" style={{ background: WARNA_JENIS[s.jenis] }} />
+                              {s.jenis}
+                            </span>
+                            <span className="rounded-full bg-hl-soft px-2 py-0.5">{PLATFORM_LABEL[s.platform]} · {s.format}</span>
+                            {s.pilar && <span className="rounded-full bg-hl-soft px-2 py-0.5 text-ink-2">{s.pilar}</span>}
+                          </div>
+                          <p className="text-[15px] font-semibold leading-snug">{s.judul}</p>
+                          <p className="mt-1 text-[12.5px] leading-relaxed text-ink-2">{s.alasan}</p>
+                        </div>
+                        <button
+                          onClick={() => keTugas([slotKe(s)])}
+                          disabled={ada}
+                          className={`shrink-0 self-start rounded-full px-3.5 py-2 text-[12.5px] font-semibold transition active:scale-95 sm:self-center ${ada ? "bg-hl-soft text-ink-2" : "bg-[var(--btn)] text-[var(--on-btn)] hover:opacity-90"}`}
+                        >
+                          {ada ? "✓ Ada di Tugas" : "+ Ke Tugas"}
                         </button>
-                      </>
+                      </div>
                     ) : (
-                      <p className="mt-2 text-[12px] text-ink-2">Hari tanpa unggahan. Pakai untuk rekam beberapa konten sekaligus atau balas komentar.</p>
+                      <div className="mb-2.5 flex items-center gap-3 rounded-2xl border border-dashed border-line px-4 py-3 text-[12.5px] text-ink-2">
+                        <span aria-hidden className="text-[18px]">☕</span>
+                        <span><b className="text-ink">Hari tanpa unggahan.</b> Rekam beberapa konten sekaligus, atau balas komentar di video terakhir.</span>
+                      </div>
                     )}
                   </motion.li>
                 );

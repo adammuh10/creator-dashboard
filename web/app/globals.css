@@ -146,6 +146,7 @@ table { color: inherit; font-size: inherit; }
     --d-r: 6px; --d-head: var(--font-sans); --d-hw: 700;
     background: var(--d-bg); color: var(--d-ink); font-size: 13px; line-height: 1.45;
     print-color-adjust: exact; -webkit-print-color-adjust: exact;
+    overflow-wrap: break-word;
   }
   .dok-h { font-family: var(--d-head); font-weight: var(--d-hw); letter-spacing: -0.015em; line-height: 1.1; }
   .dok-lbl { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--d-mut); }
@@ -230,10 +231,23 @@ table { color: inherit; font-size: inherit; }
   .dok[data-gaya="klasik"] .dok-pill { border-radius: 0; }
 }
 
+.print-root { display: none; }
+
 @media print {
-  body * { visibility: hidden !important; }
-  .print-area, .print-area * { visibility: visible !important; }
-  .print-area { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; }
-  .print-area * { opacity: 1 !important; transform: none !important; }
-  @page { size: A4; margin: 14mm; }
+  /* Jalur utama: cetak() menyalin dokumen ke .print-root di akar body. */
+  body.mencetak { background: #fff !important; }
+  body.mencetak > *:not(.print-root) { display: none !important; }
+  body.mencetak .print-root {
+    display: block; padding: 12mm 13mm;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  .print-root .print-area { box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
+  .print-root *, .print-area * { opacity: 1 !important; transform: none !important; animation: none !important; transition: none !important; }
+  .print-root .dok-blok, .print-root tr, .print-root figure { break-inside: avoid; }
+  /* Cadangan kalau orang menekan Ctrl+P sendiri. */
+  body:not(.mencetak) * { visibility: hidden !important; }
+  body:not(.mencetak) .print-area, body:not(.mencetak) .print-area * { visibility: visible !important; }
+  body:not(.mencetak) .print-area { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; }
+  /* Margin 0 menghilangkan kepala/kaki halaman bawaan browser (tanggal, URL). */
+  @page { size: A4; margin: 0; }
 }

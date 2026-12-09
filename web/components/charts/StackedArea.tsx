@@ -62,6 +62,38 @@ export function StackedArea({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [series, width, height, max]);
 
+  /* Label anotasi: dipotong bila panjang, lalu ditata supaya tidak saling menimpa.
+     Tiap label mencoba naik satu baris bila bertabrakan; kalau tetap tabrakan, yang
+     tersisa hanya titiknya (teks lengkap tetap ada di tooltip). */
+  const anot = useMemo(() => {
+    const maxLabel = width < 520 ? 1 : Math.max(1, Math.floor(iw / 150));
+    const pilih = annotations.slice(0, maxLabel);
+    const kotak: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    return pilih
+      .map((a) => {
+        const full = a.text;
+        const text = full.length > 24 ? `${full.slice(0, 22).trimEnd()}…` : full;
+        const w = text.length * 6.1 + 6;
+        const px = x(a.i);
+        const anchor: "start" | "end" | "middle" = px < m.l + w / 2 ? "start" : px > m.l + iw - w / 2 ? "end" : "middle";
+        const lx = anchor === "start" ? px - 8 : anchor === "end" ? px + 8 : px;
+        const x0 = anchor === "start" ? lx : anchor === "end" ? lx - w : lx - w / 2;
+        const dotY = y(totals[a.i]);
+        for (let lvl = 0; lvl < 3; lvl++) {
+          const ly = dotY - 21 - lvl * 15;
+          if (ly < 11) break;
+          const b = { x0: x0 - 4, x1: x0 + w + 4, y0: ly - 11, y1: ly + 3 };
+          const tabrak = kotak.some((k) => b.x0 < k.x1 && b.x1 > k.x0 && b.y0 < k.y1 && b.y1 > k.y0);
+          if (!tabrak) {
+            kotak.push(b);
+            return { ...a, full, text, lx, ly, anchor, dotY };
+          }
+        }
+        return { ...a, full, text: "", lx, ly: dotY - 21, anchor, dotY };
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [annotations, width, height, max]);
+
   const tickEvery = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / 70))));
   const move = (e: React.PointerEvent<SVGRectElement>) => {
     const b = e.currentTarget.getBoundingClientRect();
@@ -124,24 +156,21 @@ export function StackedArea({
                 </g>
               ))}
             </g>
-            {annotations.slice(0, width < 520 ? 1 : annotations.length).map((a, k) => (
+            {anot.map((a, k) => (
               <motion.g
                 key={`${a.i}${animKey}`}
                 initial={reduce ? false : { opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 1.3 + k * 0.2 }}
               >
-                <line x1={x(a.i)} x2={x(a.i)} y1={y(totals[a.i]) - 4} y2={y(totals[a.i]) - 16} stroke="var(--ink)" strokeWidth={1} />
-                <circle cx={x(a.i)} cy={y(totals[a.i])} r={3.5} fill="var(--ink)" stroke="var(--card)" strokeWidth={2} />
-                <text
-                  x={x(a.i) < m.l + 110 ? x(a.i) - 8 : x(a.i) > m.l + iw - 110 ? x(a.i) + 8 : x(a.i)}
-                  y={y(totals[a.i]) - 21}
-                  textAnchor={x(a.i) < m.l + 110 ? "start" : x(a.i) > m.l + iw - 110 ? "end" : "middle"}
-                  className="fill-ink text-[11px] font-semibold"
-                  style={{ paintOrder: "stroke", stroke: "var(--card)", strokeWidth: 4 }}
-                >
-                  {a.text}
-                </text>
+                <title>{a.full}</title>
+                {a.text && <line x1={x(a.i)} x2={x(a.i)} y1={a.dotY - 4} y2={a.ly + 4} stroke="var(--ink)" strokeWidth={1} />}
+                <circle cx={x(a.i)} cy={a.dotY} r={3.5} fill="var(--ink)" stroke="var(--card)" strokeWidth={2} />
+                {a.text && (
+                  <text x={a.lx} y={a.ly} textAnchor={a.anchor} className="fill-ink text-[11px] font-semibold" style={{ paintOrder: "stroke", stroke: "var(--card)", strokeWidth: 4 }}>
+                    {a.text}
+                  </text>
+                )}
               </motion.g>
             ))}
             <AnimatePresence>

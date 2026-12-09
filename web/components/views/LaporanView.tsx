@@ -23,6 +23,7 @@ import { dateOf, hasData } from "@/lib/dataset";
 import { useData } from "@/lib/data-context";
 import { useAuth } from "@/lib/auth";
 import { useLocal } from "@/lib/store";
+import { cetak } from "@/lib/cetak";
 import { compact, num, pct, plusNum, rupiah, shortDate } from "@/lib/format";
 import { ATRIBUT, basisPola, cuanPeriode, medianPlatform, nilaiRapor, polaKonten, rasio, terbaikPer, type Nilai, type Temuan } from "@/lib/rapor";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
@@ -43,7 +44,7 @@ export function LaporanView() {
   return (
     <>
       <PageHeader title="Laporan" sub="Rapor untuk dirimu sendiri, media kit untuk calon brand, dan laporan hasil untuk brand yang sudah bayar.">
-        <button className={btnCls} onClick={() => window.print()}>Unduh PDF</button>
+        <button className={btnCls} onClick={() => cetak({ rapor: "Rapor performa", mediakit: "Media kit", kampanye: "Laporan kampanye" }[jenis])}>Unduh PDF</button>
       </PageHeader>
       <div className="scroll-x -mx-1 mb-4 px-1 pb-1">
         <Segmented<Jenis>
