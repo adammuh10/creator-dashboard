@@ -248,12 +248,12 @@ export function PenagihTab({ p, setP }: { p: Penagih; setP: (fn: (x: Penagih) =>
 }
 
 /* ---------- Rate card ---------- */
-interface Row { id: string; label: string; harga: number }
-interface Paket { id: string; nama: string; isi: { label: string; qty: number }[]; diskon: number }
+export interface Row { id: string; label: string; harga: number }
+export interface Paket { id: string; nama: string; isi: { label: string; qty: number }[]; diskon: number }
 
-export function RateCardTab({ p }: { p: Penagih }) {
+/** State rate card (dipakai juga oleh media kit di menu Laporan). */
+export function useRateCard() {
   const { demo } = useAuth();
-  const [profil] = useLocal("profil", { nama: demo ? "Sarita" : "", email: "" });
   const [cara, setCara] = useLocal<"manual" | "otomatis">("rc-cara", "manual");
   const [manual, setManual] = useLocal<Row[]>("rc-manual", [
     { id: "r1", label: "Reels IG", harga: demo ? 1_200_000 : 0 },
@@ -276,6 +276,13 @@ export function RateCardTab({ p }: { p: Penagih }) {
     const full = pk.isi.reduce((a, i) => a + hargaOf(i.label) * i.qty, 0);
     return { full, harga: Math.round((full * (1 - pk.diskon / 100)) / 50_000) * 50_000 };
   };
+  return { cara, setCara, manual, setManual, addon, setAddon, tarif, setTarif, override, setOverride, paket, setPaket, syarat, setSyarat, auto, rows, paketHarga };
+}
+
+export function RateCardTab({ p }: { p: Penagih }) {
+  const { demo } = useAuth();
+  const [profil] = useLocal("profil", { nama: demo ? "Sarita" : "", email: "" });
+  const { cara, setCara, manual, setManual, addon, setAddon, tarif, setTarif, override, setOverride, paket, setPaket, syarat, setSyarat, auto, rows, paketHarga } = useRateCard();
   const editRow = (set: typeof setManual, id: string, patch: Partial<Row>) => set((l) => l.map((r) => (r.id === id ? { ...r, ...patch } : r)));
 
   return (

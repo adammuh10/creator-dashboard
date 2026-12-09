@@ -159,7 +159,38 @@ function makePosts(): Post[] {
       posts.push(post);
     }
   }
+  tandaiSponsor(posts);
   return posts.sort((a, b) => a.day - b.day || a.hour - b.hour);
+}
+
+/** Postingan berbayar di data contoh, cocok dengan kerja sama di menu Cuan (nama brand ada di judul). */
+const SPONSOR: [string, Platform, string, string, number][] = [
+  ["2026-11-20", "tiktok", "Sunscreen Sunny Co, worth it?", "Skincare", 1.7],
+  ["2026-11-12", "tiktok", "Kopi Pagi sebelum skincare-an", "Day in my life", 1.25],
+  ["2026-11-03", "instagram", "Rutinitas malam bareng Lumi Skin", "Skincare", 2.1],
+  ["2026-11-06", "instagram", "Serum Lumi Skin: 2 minggu pemakaian", "Review", 1.5],
+  ["2026-10-18", "tiktok", "Teh Senja buat begadang ngonten", "Day in my life", 1.35],
+  ["2026-10-21", "tiktok", "Teh Senja part 2: rasa baru", "Day in my life", 1.1],
+  ["2026-09-22", "instagram", "GlowLab hair mist, review jujur", "Hair oil", 2.4],
+  ["2026-09-08", "tiktok", "3 gaya Hijab Hana untuk kampus", "OOTD", 1.6],
+];
+function tandaiSponsor(posts: Post[]) {
+  const dipakai = new Set<string>();
+  for (const [iso, pf, title, topic, k] of SPONSOR) {
+    const [y, m, d] = iso.split("-").map(Number);
+    const day = DAYS - 1 - Math.round((LAST_DATE_UTC - Date.UTC(y, m - 1, d)) / 86400000);
+    const pool = posts.filter((p) => p.platform === pf && (pf !== "instagram" || p.format === "Reels"));
+    const sorted = pool.map((p) => p.views).sort((a, b) => a - b);
+    const med = sorted[Math.floor(sorted.length / 2)] ?? 1;
+    const c = pool.filter((p) => !dipakai.has(p.id)).sort((a, b) => Math.abs(a.day - day) - Math.abs(b.day - day))[0];
+    if (!c) continue;
+    dipakai.add(c.id);
+    const f = (med * k) / Math.max(1, c.views);
+    for (const key of ["views", "reach", "likes", "comments", "shares", "saves", "profileVisits", "newFollowers"] as const) c[key] = Math.round(c[key] * f);
+    c.title = title;
+    c.topic = topic;
+    c.day = day;
+  }
 }
 
 const START_FOLLOWERS: Record<string, number> = { tiktok: 29400, instagram: 16900, youtube: 3900 };
