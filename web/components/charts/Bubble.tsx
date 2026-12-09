@@ -25,6 +25,9 @@ export function Bubble({
   refX,
   refY,
   zone,
+  quadrants,
+  xLog,
+  xMin = 1,
   height = 300,
   animKey = "",
 }: {
@@ -38,16 +41,26 @@ export function Bubble({
   refX?: { v: number; label: string };
   refY?: { v: number; label: string };
   zone?: { x0: number; x1: number; y0: number; y1: number; label: string };
+  /** label empat kuadran yang dibatasi refX dan refY: kiri atas, kanan atas, kiri bawah, kanan bawah */
+  quadrants?: [string, string, string, string];
+  /** sumbu x logaritmik (untuk views yang rentangnya jauh) */
+  xLog?: boolean;
+  xMin?: number;
   height?: number;
   animKey?: string;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const reduce = useReducedMotion();
   const [hover, setHover] = useState<BubblePoint | null>(null);
-  const m = { l: 44, r: 14, t: 26, b: 40 };
+  const m = { l: 44, r: refY ? 58 : 14, t: 30, b: 40 };
   const iw = Math.max(10, width - m.l - m.r);
   const ih = height - m.t - m.b;
-  const X = (v: number) => m.l + (v / xMax) * iw;
+  const l0 = Math.log10(Math.max(xMin, 1e-9));
+  const l1 = Math.log10(Math.max(xMax, xMin * 10));
+  const X = (v: number) => m.l + (xLog ? (Math.log10(Math.max(v, xMin)) - l0) / (l1 - l0) : v / xMax) * iw;
+  const xTicks = xLog
+    ? Array.from({ length: Math.round(l1 - l0) + 1 }, (_, i) => 10 ** (Math.round(l0) + i)).filter((t) => t >= xMin && t <= xMax)
+    : [0, 0.25, 0.5, 0.75, 1].map((t) => xMax * t);
   const Y = (v: number) => m.t + ih * (1 - v / yMax);
   const smax = Math.max(...points.map((p) => p.size), 1);
   const R = (s: number) => 4 + Math.sqrt(s / smax) * 14;
@@ -71,11 +84,27 @@ export function Bubble({
               <text x={m.l - 8} y={Y(yMax * t)} dy="0.32em" textAnchor="end" className="fill-ink-2 text-[10.5px] tnum">
                 {yFormat(yMax * t)}
               </text>
-              <text x={X(xMax * t)} y={m.t + ih + 16} textAnchor={t === 0 ? "start" : t === 1 ? "end" : "middle"} className="fill-ink-2 text-[10.5px] tnum">
-                {xFormat(xMax * t)}
+            </g>
+          ))}
+          {xTicks.map((v, i) => (
+            <g key={v}>
+              {xLog && <line x1={X(v)} x2={X(v)} y1={m.t} y2={m.t + ih} stroke="var(--grid)" strokeDasharray="3 4" />}
+              <text x={X(v)} y={m.t + ih + 16} textAnchor={i === 0 && X(v) - m.l < 20 ? "start" : i === xTicks.length - 1 && m.l + iw - X(v) < 20 ? "end" : "middle"} className="fill-ink-2 text-[10.5px] tnum">
+                {xFormat(v)}
               </text>
             </g>
           ))}
+          {quadrants && refX && refY && (
+            <rect x={m.l} y={m.t} width={Math.max(0, X(refX.v) - m.l)} height={Math.max(0, Y(refY.v) - m.t)} fill="var(--accent-soft)" opacity={0.7} />
+          )}
+          {quadrants && refX && refY && (
+            <g className="text-[11px] font-semibold" style={{ paintOrder: "stroke", stroke: "var(--card)", strokeWidth: 4 }}>
+              <text x={m.l + 6} y={m.t + 12} className="fill-ink-2">{quadrants[0]}</text>
+              <text x={m.l + iw - 6} y={m.t + 12} textAnchor="end" className="fill-ink-2">{quadrants[1]}</text>
+              <text x={m.l + 6} y={m.t + ih - 8} className="fill-ink-2">{quadrants[2]}</text>
+              <text x={m.l + iw - 6} y={m.t + ih - 8} textAnchor="end" className="fill-ink-2">{quadrants[3]}</text>
+            </g>
+          )}
           <text x={m.l + iw / 2} y={height - 4} textAnchor="middle" className="fill-ink-2 text-[11px]">
             {xLabel} →
           </text>
@@ -84,14 +113,14 @@ export function Bubble({
           </text>
           {refX && (
             <g>
-              <line x1={X(refX.v)} x2={X(refX.v)} y1={m.t} y2={m.t + ih} stroke="var(--ink-2)" strokeWidth={1} />
-              <text x={X(refX.v) + 4} y={m.t + ih - 6} className="fill-ink-2 text-[10.5px]">{refX.label}</text>
+              <line x1={X(refX.v)} x2={X(refX.v)} y1={m.t - 6} y2={m.t + ih} stroke="var(--ink-2)" strokeWidth={1} strokeDasharray={quadrants ? "4 3" : undefined} />
+              <text x={X(refX.v)} y={m.t - 10} textAnchor="middle" className="fill-ink text-[10.5px] font-semibold">{refX.label}</text>
             </g>
           )}
           {refY && (
             <g>
-              <line x1={m.l} x2={m.l + iw} y1={Y(refY.v)} y2={Y(refY.v)} stroke="var(--ink-2)" strokeWidth={1} />
-              <text x={m.l + 6} y={Y(refY.v) - 5} className="fill-ink-2 text-[10.5px]" style={{ paintOrder: "stroke", stroke: "var(--card)", strokeWidth: 3 }}>{refY.label}</text>
+              <line x1={m.l} x2={m.l + iw} y1={Y(refY.v)} y2={Y(refY.v)} stroke="var(--ink-2)" strokeWidth={1} strokeDasharray={quadrants ? "4 3" : undefined} />
+              <text x={m.l + iw + 4} y={Y(refY.v)} dy="0.32em" className="fill-ink text-[10.5px] font-semibold">{refY.label}</text>
             </g>
           )}
           {sorted.map((p, i) => (

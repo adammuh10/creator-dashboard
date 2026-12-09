@@ -9,15 +9,15 @@ import { useMemo, useState } from "react";
 import { Bubble } from "../charts/Bubble";
 import { CalendarHeat } from "../charts/CalendarHeat";
 import { ChartCard } from "../charts/ChartCard";
-import { Diverging } from "../charts/Diverging";
+import { Lollipop, kali } from "../charts/Lollipop";
+import { Ribbon } from "../charts/Ribbon";
 import { Funnel } from "../charts/Funnel";
 import { GoalRings } from "../charts/GoalRings";
 import { Heatmap } from "../charts/Heatmap";
 import { LineChart } from "../charts/LineChart";
 import { Pyramid } from "../charts/Pyramid";
-import { Ring } from "../charts/Ring";
 import { Sparkline } from "../charts/Sparkline";
-import { SplitBar } from "../charts/SplitBar";
+import { Waffle } from "../charts/Waffle";
 import { StackedArea } from "../charts/StackedArea";
 import { Card, CardHead } from "../ui/Card";
 import { CountUp } from "../ui/CountUp";
@@ -48,7 +48,7 @@ import {
   sparkline,
   sum,
   totals,
-  vsAverage,
+  vsMedian,
   weeklyTarget,
 } from "@/lib/data";
 import { PROFILE } from "@/lib/demo";
@@ -153,7 +153,7 @@ export function RingkasanView() {
     const flat = a?.active.flat() ?? [];
     const peakHour = flat.length && Math.max(...flat) > 0 ? flat.indexOf(Math.max(...flat)) % 24 : null;
     const cal = calendarDays(platform);
-    const vs = vsAverage(platform, 10);
+    const vs = vsMedian(platform, 10);
     return {
       cur,
       prev,
@@ -180,7 +180,7 @@ export function RingkasanView() {
       cal,
       postDays: cal.filter((c) => c.posts > 0).length,
       vs,
-      above: vs.filter((v) => v.ratio >= 0).length,
+      above: vs.filter((v) => v.ratio >= 1).length,
       miles: milestones(platform),
       top: [...posts].sort((a, b) => b.views - a.views).slice(0, 6),
     };
@@ -381,18 +381,20 @@ export function RingkasanView() {
         </Card>}
 
         {showShare && <Card>
-          <CardHead title="Kontribusi tiap platform" sub={`${period} hari terakhir`} />
-          <div className="space-y-4">
-            {D.share.map((row) => (
-              <div key={row.label}>
-                <p className="mb-1.5 text-[12.5px] font-medium">{row.label}</p>
-                <SplitBar animKey={k} parts={row.parts.map((p) => ({ label: PLATFORM_LABEL[p.platform], pct: p.pct, color: PLATFORM_COLOR[p.platform] }))} />
-              </div>
-            ))}
-          </div>
+          <CardHead title="Platform mana yang menghasilkan?" sub={`Porsi tiap platform dari views sampai follow, ${period} hari`} />
+          <Ribbon
+            animKey={k}
+            cols={D.share.map((row) => ({ label: row.label === "Follow baru" ? "Follow" : row.label, parts: row.parts.map((p) => ({ key: p.platform, pct: p.pct })) }))}
+            names={PLATFORM_LABEL}
+            colors={PLATFORM_COLOR}
+          />
           {shareTop && (
             <Insight>
-              <b>{PLATFORM_LABEL[shareTop.platform]}</b> memberi {pct(shareTop.pct, 0)} views dan {pct(tt(fols, shareTop.platform), 0)} follow baru.
+              <b>{PLATFORM_LABEL[shareTop.platform]}</b> memberi {pct(shareTop.pct, 0)} views dan {pct(tt(fols, shareTop.platform), 0)} follow baru.{" "}
+              {(() => {
+                const conv = views.map((v) => ({ p: v.platform, r: tt(fols, v.platform) / Math.max(0.001, v.pct) })).filter((x) => tt(views, x.p) > 0.05).sort((a, b) => b.r - a.r)[0];
+                return conv && conv.r > 1.15 ? <>Paling efektif mengubah penonton jadi followers: <b>{PLATFORM_LABEL[conv.p]}</b> (pita melebar ke kanan).</> : null;
+              })()}
             </Insight>
           )}
         </Card>}
@@ -447,15 +449,36 @@ export function RingkasanView() {
         </Card>}
 
         <Card className={showBubble ? "lg:col-span-5" : "lg:col-span-12"}>
-          <CardHead title="10 postingan terakhir vs rata-rata" sub="Dibanding rata-rata views platformnya" />
-          <Diverging
-            animKey={k}
-            format={(v) => `${v >= 0 ? "+" : "−"}${pct(Math.abs(v), 0)}`}
-            items={D.vs.map((v) => ({ label: v.post.title, sub: `${PLATFORM_LABEL[v.post.platform]} · ${dateY(dateOf(v.post.day))}`, value: v.ratio }))}
-          />
-          <Insight>
-            <b>{D.above} dari 10</b> postingan terakhir di atas rata-rata. Biru = lebih tinggi, hitam = lebih rendah.
-          </Insight>
+          <CardHead title={`${D.vs.length} postingan terakhir`} sub="Dibanding median views platformnya. Tengah = biasanya." />
+          {D.vs.length ? (
+            <Lollipop
+              animKey={k}
+              items={D.vs.map((v) => {
+                const t = dateOf(v.post.day);
+                return { id: v.post.id, label: v.post.title, sub: `${PLATFORM_LABEL[v.post.platform]} · ${dateY(t)}`, ratio: v.ratio, tag: `${t.getUTCDate()}/${t.getUTCMonth() + 1}` };
+              })}
+            />
+          ) : (
+            <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">Belum ada postingan.</p>
+          )}
+          {D.vs.length >= 3 && (
+            <Insight>
+              {(() => {
+                const akhir = D.vs.slice(-3);
+                const top = [...D.vs].sort((a, b) => b.ratio - a.ratio)[0];
+                return (
+                  <>
+                    <b>{D.above} dari {D.vs.length}</b> di atas median.{" "}
+                    {akhir.every((v) => v.ratio >= 1)
+                      ? <>Tiga terakhir semuanya di atas median: momentum sedang bagus, jangan putus jadwal.</>
+                      : akhir.every((v) => v.ratio < 1)
+                        ? <>Tiga terakhir di bawah median. Ulangi pola postingan tertinggi, “{top.post.title.slice(0, 50)}” ({kali(top.ratio)}).</>
+                        : <>Tertinggi: “{top.post.title.slice(0, 50)}” ({kali(top.ratio)} median).</>}
+                  </>
+                );
+              })()}
+            </Insight>
+          )}
         </Card>
       </div>
 
@@ -470,27 +493,49 @@ export function RingkasanView() {
         </Card>
 
         <Card className={showRet ? "lg:col-span-3" : "lg:col-span-4"}>
-          <CardHead title="Konsistensi" sub={`Target ${D.target} post/minggu`} />
-          <div className="flex justify-center">
-            <Ring value={D.cons.rate} label={pct(D.cons.rate, 0)} sub={`${D.cons.hit}/8 minggu`} size={120} />
-          </div>
-          <div className="mt-3 flex h-16 items-end gap-1" role="img" aria-label="Post per minggu">
-            {D.cons.weeks.map((w, i) => {
-              const mx = Math.max(D.target, ...D.cons.weeks.map((q) => q.posts));
-              return (
-                <motion.span
-                  key={`${w.week}${k}`}
-                  title={`Minggu ${w.week}: ${w.posts} post`}
-                  className="flex-1 rounded-t-[4px]"
-                  style={{ background: w.posts >= D.target ? "var(--accent)" : "color-mix(in oklab, var(--seq) 30%, var(--card))" }}
-                  initial={{ height: 0 }}
-                  animate={{ height: `${(w.posts / mx) * 100}%` }}
-                  transition={{ type: "spring", stiffness: 140, damping: 18, delay: i * 0.05 }}
-                />
-              );
-            })}
-          </div>
-          <p className="mt-2 text-[11.5px] text-ink-2">Batang pekat = minggu yang mencapai target.</p>
+          <CardHead title="Streak konsistensi" sub={`Target ${D.target} post per minggu, 8 minggu terakhir`} />
+          {(() => {
+            const w = D.cons.weeks;
+            let streak = 0;
+            for (let i = w.length - 1; i >= 0 && w[i].posts >= D.target; i--) streak++;
+            // minggu berjalan belum selesai: kalau belum tercapai, hitung streak dari minggu sebelumnya
+            if (!streak && w.length > 1) for (let i = w.length - 2; i >= 0 && w[i].posts >= D.target; i--) streak++;
+            return (
+              <>
+                <div className="flex items-end gap-3">
+                  <p className="font-display text-[44px] font-bold leading-none">{streak}</p>
+                  <p className="pb-1 text-[13px] leading-tight">
+                    minggu berturut-turut
+                    <br />
+                    <span className="text-ink-2">{D.cons.hit} dari 8 minggu tercapai</span>
+                  </p>
+                </div>
+                <ol className="mt-4 grid grid-cols-8 gap-1.5" aria-label="Post per minggu">
+                  {w.map((x, i) => {
+                    const ok = x.posts >= D.target;
+                    return (
+                      <motion.li
+                        key={`${x.week}${k}`}
+                        title={`${i === w.length - 1 ? "Minggu ini" : `${w.length - 1 - i} minggu lalu`}: ${x.posts} post`}
+                        initial={{ scale: 0.6, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={{ type: "spring", stiffness: 260, damping: 18, delay: i * 0.05 }}
+                        className={`grid aspect-square place-items-center rounded-xl text-[13px] font-bold ${ok ? "bg-[var(--c1)] text-[var(--on-c1)]" : x.posts ? "border-2 border-dashed border-[var(--c3)] text-ink" : "border-2 border-dashed border-line text-ink-2"}`}
+                      >
+                        {x.posts}
+                      </motion.li>
+                    );
+                  })}
+                </ol>
+                <div className="mt-1 flex justify-between text-[10.5px] text-ink-2"><span>8 mgg lalu</span><span>minggu ini</span></div>
+                <p className="mt-3 text-[12px] text-ink-2">
+                  {w[w.length - 1].posts >= D.target
+                    ? "Target minggu ini sudah tercapai."
+                    : `Kurang ${D.target - w[w.length - 1].posts} post lagi minggu ini untuk menjaga streak.`}
+                </p>
+              </>
+            );
+          })()}
         </Card>
 
         {showRet && <ChartCard
@@ -532,7 +577,7 @@ export function RingkasanView() {
           {D.a && D.a.age.length ? (
             <Pyramid animKey={k} rows={ageGender(D.a)} />
           ) : D.a?.gender.length ? (
-            <SplitBar animKey={k} parts={D.a.gender.map((g, i) => ({ label: g.label, pct: g.pct, color: ["var(--d-blue)", "var(--d-ink)", "var(--d-soft)"][i] ?? "var(--d-soft)" }))} />
+            <Waffle animKey={k} parts={D.a.gender.map((g, i) => ({ label: g.label, pct: g.pct, color: ["var(--c1)", "var(--c2)", "var(--c3)"][i] ?? "var(--c4)" }))} />
           ) : (
             <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">Impor file audiens (umur, gender, negara) di menu Impor untuk melihat bagian ini.</p>
           )}

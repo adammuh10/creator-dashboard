@@ -15,7 +15,7 @@ import { Card, CardHead } from "../ui/Card";
 import { CountUp } from "../ui/CountUp";
 import { Icon } from "../ui/Icon";
 import { Filters, PageHeader } from "./PageHeader";
-import { engagement, postsIn, sum } from "@/lib/data";
+import { engagement, median, postsIn, sum } from "@/lib/data";
 import { dateOf, DS, hasData } from "@/lib/dataset";
 import { useData } from "@/lib/data-context";
 import { platformsOf } from "@/lib/data";
@@ -177,8 +177,7 @@ export function PostinganView() {
     lines: [`${g.n} postingan`, `${compact(g.tot)} views total`, `rata-rata ${compact(g.avg)} per postingan`],
   }));
   // Tiap postingan dibanding median platformnya sendiri.
-  const medOf = (xs: number[]) => { const a = [...xs].sort((x, y) => x - y); return a.length ? (a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : 0; };
-  const medPf = new Map(Array.from(new Set(posts.map((p) => p.platform))).map((pf) => [pf, medOf(posts.filter((p) => p.platform === pf).map((p) => p.views))]));
+  const medPf = new Map(Array.from(new Set(posts.map((p) => p.platform))).map((pf) => [pf, median(posts.filter((p) => p.platform === pf).map((p) => p.views))]));
   const swarm = posts.map((p) => {
     const ratio = p.views / Math.max(1, medPf.get(p.platform) ?? 1);
     return { id: p.id, ratio, color: PLATFORM_COLOR[p.platform], title: p.title, sub: `${compact(p.views)} views · ${ratio.toFixed(1).replace(".", ",")}× median · ${shortDate(dateOf(p.day))}` };
@@ -237,7 +236,7 @@ export function PostinganView() {
       </div>
 
       <Card className="mt-3">
-        <CardHead title="Views vs engagement" sub="Tiap gelembung satu postingan, besar = simpan + bagikan" />
+        <CardHead title="Peta kualitas konten" sub="Views (skala log) vs engagement. Garis putus = median-mu. Besar = simpan + bagikan." />
         <ul className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-2">
           {ds.platforms.filter((p) => platform === "all" || p === platform).map((p) => (
             <li key={p} className="flex items-center gap-1.5">
@@ -246,39 +245,66 @@ export function PostinganView() {
             </li>
           ))}
         </ul>
-        <Bubble
-          animKey={k}
-          height={280}
-          xMax={niceCeil(Math.max(...posts.map((p) => p.views), 1) * 1.05)}
-          yMax={niceCeil(Math.max(0.16, ...posts.map(engagement)) * 1.05)}
-          xLabel="Views"
-          yLabel="Engagement rate"
-          xFormat={compact}
-          yFormat={(v) => pct(v, 0)}
-          refY={{ v: avg(posts, engagement), label: `rata-rata ER ${pct(avg(posts, engagement))}` }}
-          points={posts.map((p) => ({
-            id: p.id,
-            x: p.views,
-            y: engagement(p),
-            size: p.saves + p.shares,
-            color: PLATFORM_COLOR[p.platform],
-            title: p.title,
-            lines: [`${PLATFORM_LABEL[p.platform]} · ${p.format}`, `${compact(p.views)} views · ER ${pct(engagement(p))}`, `${compact(p.saves)} simpan · ${compact(p.shares)} bagikan`],
-          }))}
-        />
-        <Insight>
-          {(() => {
-            const avgV = avg(posts, (p) => p.views);
-            const gems = posts.filter((p) => engagement(p) > avg(posts, engagement) * 1.15 && p.views < avgV).sort((a, b) => engagement(b) - engagement(a));
-            return gems.length ? (
-              <>
-                <b>{gems.length} postingan</b> ER-nya tinggi tapi views masih di bawah rata-rata, misalnya “{gems[0].title}”. Topik seperti ini layak diunggah ulang di jam terbaik.
-              </>
-            ) : (
-              <>Postingan dengan views tinggi juga punya engagement tinggi. Pertahankan formatnya.</>
-            );
-          })()}
-        </Insight>
+        {(() => {
+          const vs = posts.map((p) => p.views).filter((v) => v > 0);
+          const ers = posts.map(engagement).sort((a, b) => a - b);
+          const mV = median(vs);
+          const mE = median(ers);
+          const yMax = niceCeil(Math.max(0.05, ers[Math.floor(ers.length * 0.97)] ?? 0.1) * 1.1);
+          const kw = (p: Post) => (engagement(p) >= mE ? (p.views >= mV ? 1 : 0) : p.views >= mV ? 3 : 2);
+          const n = [0, 1, 2, 3].map((q) => posts.filter((p) => kw(p) === q).length);
+          const gems = posts.filter((p) => kw(p) === 0).sort((a, b) => engagement(b) - engagement(a));
+          return (
+            <>
+              <Bubble
+                animKey={k}
+                height={320}
+                xLog
+                xMin={10 ** Math.floor(Math.log10(Math.max(1, Math.min(...vs))))}
+                xMax={10 ** Math.ceil(Math.log10(Math.max(10, ...vs)))}
+                yMax={yMax}
+                xLabel="Views"
+                yLabel="Engagement"
+                xFormat={compact}
+                yFormat={(v) => pct(v, 0)}
+                refX={{ v: mV, label: `median ${compact(mV)}` }}
+                refY={{ v: mE, label: `ER ${pct(mE)}` }}
+                quadrants={[`Permata (${n[0]})`, `Bintang (${n[1]})`, `Evaluasi (${n[2]})`, `Ramai (${n[3]})`]}
+                points={posts.map((p) => ({
+                  id: p.id,
+                  x: Math.max(p.views, 1),
+                  y: Math.min(engagement(p), yMax),
+                  size: p.saves + p.shares,
+                  color: PLATFORM_COLOR[p.platform],
+                  title: p.title,
+                  lines: [`${PLATFORM_LABEL[p.platform]} · ${p.format}`, `${compact(p.views)} views · ER ${pct(engagement(p))}`, `${compact(p.saves)} simpan · ${compact(p.shares)} bagikan`],
+                }))}
+              />
+              <div className="mt-3 grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-4">
+                {[
+                  ["Permata", "ER di atas median, views di bawah. Penonton suka, tapi belum banyak yang lihat: unggah ulang di jam emas."],
+                  ["Bintang", "Views dan ER di atas median. Pola yang perlu diulang."],
+                  ["Ramai", "Views tinggi tapi jarang direspons. Perkuat ajakan komentar atau simpan."],
+                  ["Evaluasi", "Keduanya di bawah median. Cek hook 3 detik pertama dan topiknya."],
+                ].map(([t, d]) => (
+                  <div key={t} className="rounded-xl border border-line p-2.5">
+                    <p className="font-semibold">{t}</p>
+                    <p className="text-ink-2">{d}</p>
+                  </div>
+                ))}
+              </div>
+              <Insight>
+                {gems.length ? (
+                  <>
+                    <b>{gems.length} permata</b> siap diunggah ulang, misalnya “{gems[0].title.slice(0, 60)}” (ER {pct(engagement(gems[0]))}, {compact(gems[0].views)} views).
+                  </>
+                ) : (
+                  <>Belum ada permata tersembunyi: postingan yang disukai juga sudah banyak ditonton.</>
+                )}
+              </Insight>
+            </>
+          );
+        })()}
       </Card>
 
       <Card className="mt-3">

@@ -168,11 +168,21 @@ export function avgViewsByPlatform() {
   return m;
 }
 
-/** n postingan terakhir dibanding rata-rata platformnya sendiri. */
-export function vsAverage(f: PlatformFilter, n = 10) {
-  const avg = avgViewsByPlatform();
-  const ps = DS.posts.filter((p) => platformsOf(f).includes(p.platform)).slice(-n).reverse();
-  return ps.map((p) => ({ post: p, ratio: p.views / avg[p.platform] - 1 }));
+export function median(a: number[]) {
+  const s = [...a].sort((x, y) => x - y);
+  const n = s.length;
+  return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0;
+}
+
+/** n postingan terakhir (lama → baru) dibanding median views platformnya sendiri. Median tidak terseret satu video viral. */
+export function vsMedian(f: PlatformFilter, n = 10) {
+  const med = {} as Record<Platform, number>;
+  for (const p of DS.platforms) med[p] = median(DS.posts.filter((x) => x.platform === p).map((x) => x.views));
+  const ps = DS.posts
+    .filter((p) => platformsOf(f).includes(p.platform))
+    .sort((a, b) => a.day - b.day || a.hour - b.hour)
+    .slice(-n);
+  return ps.map((p) => ({ post: p, ratio: p.views / Math.max(1, med[p.platform]) }));
 }
 
 export function platformShare(period: Period) {

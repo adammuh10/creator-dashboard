@@ -31,8 +31,8 @@ export function RadialClock({ values, posted, animKey = "" }: { values: number[]
   const maxP = Math.max(...(posted ?? [0]), 1);
 
   return (
-    <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:gap-6">
-      <svg viewBox="0 0 300 300" className="w-full max-w-[300px] shrink-0 touch-manipulation" role="img" aria-label={`Followers paling aktif ${jam(best)} sampai ${jam(best + 3)}`} onMouseLeave={() => setHov(null)}>
+    <div className="flex flex-col items-center gap-2">
+      <svg viewBox="0 0 300 300" className="w-full max-w-[280px] shrink-0 touch-manipulation" role="img" aria-label={`Followers paling aktif ${jam(best)} sampai ${jam(best + 3)}`} onMouseLeave={() => setHov(null)}>
         {[0.5, 1].map((f) => (
           <circle key={f} cx={C} cy={C} r={R0 + (R1 - R0) * f} fill="none" stroke="var(--grid)" strokeDasharray={f < 1 ? "3 4" : undefined} />
         ))}
@@ -72,11 +72,10 @@ export function RadialClock({ values, posted, animKey = "" }: { values: number[]
           {hov === null ? `${jam(best).slice(0, 2)}–${jam(best + 3).slice(0, 2)}` : `${Math.round((values[hov] / max) * 100)}%`}
         </text>
       </svg>
-      <ul className="w-full space-y-2 text-[12.5px] sm:max-w-[220px]">
-        <li className="flex items-center gap-2"><span className="h-3 w-3 rounded-[3px] bg-[var(--c1)]" />3 jam teramai</li>
-        <li className="flex items-center gap-2"><span className="h-3 w-3 rounded-[3px] bg-[var(--c3)]" />Jam lain (panjang = seberapa aktif)</li>
-        {posted?.some(Boolean) && <li className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-[var(--c2)]" />Jam kamu posting (besar = sering)</li>}
-        <li className="text-ink-2">Arahkan atau ketuk irisan untuk melihat jamnya.</li>
+      <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11.5px] text-ink-2">
+        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-[var(--c1)]" />3 jam teramai</li>
+        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-[var(--c3)]" />Jam lain</li>
+        {posted?.some(Boolean) && <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[var(--c2)]" />Kamu posting</li>}
       </ul>
     </div>
   );

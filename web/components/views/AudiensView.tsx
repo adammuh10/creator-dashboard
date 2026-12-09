@@ -10,7 +10,7 @@ import { Heatmap } from "../charts/Heatmap";
 import { RadialClock, jamEmas } from "../charts/RadialClock";
 import { Waffle } from "../charts/Waffle";
 import { Segmented } from "../ui/Segmented";
-import { LineChart } from "../charts/LineChart";
+import { MirrorBars, type MirrorBucket } from "../charts/MirrorBars";
 import { Pyramid } from "../charts/Pyramid";
 import { SplitBar } from "../charts/SplitBar";
 import { WorldMap } from "../charts/WorldMap";
@@ -45,7 +45,41 @@ function Kpi({ label, value, format, note, d }: { label: string; value: number |
   );
 }
 
-/** Jam aktif followers: jam radial (rata-rata semua hari) atau peta panas hari × jam. */
+const jj = (h: number) => `${String(((h % 24) + 24) % 24).padStart(2, "0")}.00`;
+
+/** Per hari: strip 24 jam + jam unggah yang disarankan (1 jam sebelum jendela teramai hari itu). */
+function JadwalHarian({ active }: { active: number[][] }) {
+  const max = Math.max(...active.flat(), 0.0001);
+  const rows = HARI.map((h, d) => {
+    const v = active[d] ?? [];
+    const s = jamEmas(v);
+    return { h, v, s, skor: (v[s] ?? 0) + (v[(s + 1) % 24] ?? 0) + (v[(s + 2) % 24] ?? 0) };
+  });
+  const top = [...rows].sort((a, b) => b.skor - a.skor)[0];
+  return (
+    <div>
+      <p className="text-[13px] font-semibold">Jam unggah terbaik per hari</p>
+      <p className="mb-2 text-[11.5px] text-ink-2">Satu jam sebelum followers paling ramai hari itu</p>
+      <ul className="space-y-1.5">
+        {rows.map((r) => (
+          <li key={r.h} className="grid grid-cols-[34px_1fr_auto] items-center gap-2">
+            <span className={`text-[12px] ${r === top ? "font-bold" : "text-ink-2"}`}>{r.h}</span>
+            <span className="flex h-4 gap-px overflow-hidden rounded-[4px]" aria-hidden>
+              {Array.from({ length: 24 }, (_, j) => {
+                const di = (j - r.s + 24) % 24 < 3;
+                return <span key={j} className="flex-1" style={{ background: di ? "var(--c1)" : `color-mix(in oklab, var(--c3) ${Math.round(15 + ((r.v[j] ?? 0) / max) * 70)}%, var(--card))` }} />;
+              })}
+            </span>
+            <span className={`tnum rounded-md px-1.5 py-0.5 text-[11.5px] font-semibold ${r === top ? "bg-[var(--c1)] text-[var(--on-c1)]" : "bg-hl-soft"}`}>{jj(r.s - 1)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="ml-[42px] mr-12 mt-1 flex justify-between text-[10px] text-ink-2"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+    </div>
+  );
+}
+
+/** Jam aktif followers: jam radial + jadwal per hari + ringkasan postinganmu, atau peta panas hari × jam. */
 function JamAktif({ active, posted, animKey }: { active: number[][]; posted: number[]; animKey: string }) {
   const [v, setV] = useState<"jam" | "hari">("jam");
   const perJam = HOURS.map((_, h) => active.reduce((s, r) => s + (r[h] ?? 0), 0) / Math.max(1, active.length));
@@ -53,7 +87,10 @@ function JamAktif({ active, posted, animKey }: { active: number[][]; posted: num
   const jendela = (h: number) => (h - mulai + 24) % 24 < 3;
   const total = posted.reduce((x, y) => x + y, 0);
   const pas = posted.reduce((x, n, h) => x + (jendela(h) || jendela(h + 1) || jendela(h + 2) ? n : 0), 0);
-  const jj = (h: number) => `${String(h % 24).padStart(2, "0")}.00`;
+  const seringJam = total ? posted.indexOf(Math.max(...posted)) : null;
+  const maxJ = Math.max(...perJam, 0.0001);
+  const top3 = perJam.map((x, h) => ({ h, x })).sort((a, b) => b.x - a.x).slice(0, 3);
+  const sepi = perJam.map((x, h) => ({ h, x })).sort((a, b) => a.x - b.x)[0];
   return (
     <Card className="mt-3">
       <CardHead
@@ -62,17 +99,51 @@ function JamAktif({ active, posted, animKey }: { active: number[][]; posted: num
         right={<Segmented size="sm" label="Tampilan jam aktif" value={v} onChange={setV} options={[{ value: "jam", label: "24 jam" }, { value: "hari", label: "Hari × jam" }]} />}
       />
       {v === "jam" ? (
-        <RadialClock values={perJam} posted={total ? posted : undefined} animKey={animKey} />
+        <div className="grid items-start gap-6 md:grid-cols-2 xl:grid-cols-[minmax(240px,280px)_1fr_minmax(220px,0.85fr)]">
+          <RadialClock values={perJam} posted={total ? posted : undefined} animKey={animKey} />
+          <JadwalHarian active={active} />
+          <div className="space-y-4 md:col-span-2 xl:col-span-1">
+            <div className="rounded-2xl bg-[var(--c1)] p-4 text-[var(--on-c1)]">
+              <p className="text-[11.5px] font-semibold uppercase tracking-wide opacity-80">Jam emas followers</p>
+              <p className="font-display text-[30px] font-bold leading-tight">{jj(mulai)}–{jj(mulai + 3)}</p>
+              <p className="text-[12.5px] opacity-90">Unggah sekitar <b>{jj(mulai - 1)}</b> supaya sudah tersebar saat mereka online.</p>
+            </div>
+            {total > 0 && (
+              <div>
+                <div className="flex items-baseline justify-between text-[12.5px]">
+                  <span className="font-semibold">Postinganmu yang pas waktunya</span>
+                  <span className="tnum font-bold">{pas}/{total}</span>
+                </div>
+                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[var(--grid)]">
+                  <div className="h-full rounded-full bg-[var(--c2)]" style={{ width: `${(pas / total) * 100}%` }} />
+                </div>
+                {seringJam !== null && <p className="mt-1 text-[11.5px] text-ink-2">Paling sering kamu posting jam {jj(seringJam)}.</p>}
+              </div>
+            )}
+            <div>
+              <p className="mb-1.5 text-[12.5px] font-semibold">Jam teramai</p>
+              <ul className="space-y-1">
+                {top3.map((t, i) => (
+                  <li key={t.h} className="grid grid-cols-[18px_44px_1fr] items-center gap-2 text-[12px]">
+                    <span className="font-bold text-ink-2">{i + 1}</span>
+                    <span className="tnum font-semibold">{jj(t.h)}</span>
+                    <span className="h-2 rounded-full bg-[var(--c3)]" style={{ width: `${(t.x / maxJ) * 100}%` }} />
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1.5 text-[11.5px] text-ink-2">Paling sepi sekitar {jj(sepi.h)}: hindari unggah di jam ini.</p>
+            </div>
+          </div>
+        </div>
       ) : (
         <Heatmap animKey={animKey} rows={HARI} cols={HOURS} values={active} colLabelEvery={3} format={(x) => `${pct(x, 0)} dari puncak`} caption={(r, c, x) => `${r} jam ${c}.00: ${x}`} />
       )}
       <Insight>
-        Jam emas followers: <b>{jj(mulai)}–{jj(mulai + 3)}</b>.{" "}
         {total > 0
           ? pas / total >= 0.5
-            ? <>{pas} dari {total} postinganmu sudah naik di jam itu atau 1–2 jam sebelumnya. Pertahankan.</>
-            : <>Baru {pas} dari {total} postinganmu naik di jam itu atau 1–2 jam sebelumnya. Coba jadwalkan sekitar <b>{jj(mulai + 22)}</b>.</>
-          : <>Unggah 1–2 jam sebelumnya supaya sudah terdistribusi saat mereka online.</>}
+            ? <>{pas} dari {total} postinganmu sudah naik di jam emas atau 1–2 jam sebelumnya. Pertahankan.</>
+            : <>Baru {pas} dari {total} postinganmu naik di jam emas atau 1–2 jam sebelumnya. Coba jadwalkan sekitar <b>{jj(mulai - 1)}</b>, atau pakai jam per hari di atas.</>
+          : <>Unggah 1–2 jam sebelum jam emas supaya sudah terdistribusi saat mereka online.</>}
       </Insight>
     </Card>
   );
@@ -90,9 +161,24 @@ export function AudiensView() {
     const fromFollowers = withShare.length ? sum(withShare, (p) => p.followersShare! * p.views) / Math.max(1, sum(withShare, (p) => p.views)) : null;
     const posted = Array.from({ length: 24 }, () => 0);
     for (const p of postsIn(period, platform)) posted[p.hour] = (posted[p.hour] ?? 0) + 1;
-    return { a, t, prev, fromFollowers, posted, growth: seriesByDay(period, platform, "follows"), followers: followersNow(platform) };
+    const growth = seriesByDay(period, platform, "follows");
+    const unf = seriesByDay(period, platform, "unfollows");
+    const n = growth.labels.length;
+    const size = n <= 14 ? 1 : n <= 31 ? 3 : 7;
+    const tot = (sr: typeof growth.series, a: number, b: number) => sr.reduce((x, q) => x + q.values.slice(a, b).reduce((y, z) => y + z, 0), 0);
+    const buckets: MirrorBucket[] = [];
+    for (let end = n; end > 0; end -= size) {
+      const st = Math.max(0, end - size);
+      buckets.unshift({ label: growth.labels[st].split(" ")[0], full: size === 1 ? growth.labels[st] : `${growth.labels[st]} – ${growth.labels[end - 1]}`, up: tot(growth.series, st, end), down: tot(unf.series, st, end) });
+    }
+    // tampilkan nama bulan di batang pertama dan saat bulan berganti
+    buckets.forEach((b, i) => {
+      const bln = b.full.split(" ")[1];
+      if (i === 0 || bln !== buckets[i - 1].full.split(" ")[1]) b.label = `${b.label} ${bln}`;
+    });
+    return { a, t, prev, fromFollowers, posted, growth, buckets, satuan: size === 1 ? "hari" : size === 3 ? "3 hari" : "minggu", followers: followersNow(platform) };
   }, [period, platform, ds]);
-  const { a, t, prev, fromFollowers, posted, growth, followers } = d;
+  const { a, t, prev, fromFollowers, posted, growth, buckets, satuan, followers } = d;
   const ps = platformsOf(platform);
 
   if (!hasData(ps) && !a)
@@ -127,20 +213,35 @@ export function AudiensView() {
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
         <ChartCard
           className="lg:col-span-2"
-          title="Follow baru per hari"
-          sub="Jumlah akun yang mulai follow"
+          title={`Follow vs unfollow per ${satuan}`}
+          sub="Atas = akun yang mulai follow, bawah = yang berhenti. Titik = pertambahan bersih."
           table={{ columns: ["Tanggal", ...growth.series.map((s) => PLATFORM_LABEL[s.platform])], rows: growth.labels.map((l, i) => [l, ...growth.series.map((s) => num(s.values[i]))]) }}
         >
           {hasFollows ? (
-            <LineChart
-              animKey={k}
-              ariaLabel="Grafik follow baru per hari"
-              labels={growth.labels}
-              format={num}
-              yFormat={compact}
-              area={growth.series.length === 1}
-              series={growth.series.map((s) => ({ key: s.platform, label: PLATFORM_LABEL[s.platform], color: PLATFORM_COLOR[s.platform], values: s.values }))}
-            />
+            <>
+              <div className="mb-3 grid grid-cols-3 gap-2">
+                {[
+                  { l: "Follow", v: `+${compact(t.follows)}`, c: "var(--c1)" },
+                  { l: "Unfollow", v: t.unfollows ? `−${compact(t.unfollows)}` : "–", c: "var(--c2)" },
+                  { l: "Bertahan", v: t.follows ? pct(1 - t.unfollows / t.follows, 0) : "–", c: "var(--ink)" },
+                ].map((x) => (
+                  <div key={x.l} className="rounded-xl border border-line px-3 py-2">
+                    <p className="flex items-center gap-1.5 text-[11.5px] text-ink-2"><span className="h-2 w-2 rounded-full" style={{ background: x.c }} />{x.l}</p>
+                    <p className="tnum text-[18px] font-bold">{x.v}</p>
+                  </div>
+                ))}
+              </div>
+              <MirrorBars animKey={k} buckets={buckets} format={compact} />
+              {t.follows > 0 && (
+                <Insight>
+                  {t.unfollows > 0 ? (
+                    <>Setiap 100 follow baru, <b>{Math.round((t.unfollows / t.follows) * 100)}</b> akun lain berhenti follow. {t.unfollows / t.follows > 0.3 ? "Cukup tinggi: cek konten yang naik sebelum minggu dengan unfollow terbanyak." : "Masih sehat."}</>
+                  ) : (
+                    <>Rata-rata <b>{compact(t.follows / Math.max(1, buckets.length))}</b> follow baru per {satuan}.</>
+                  )}
+                </Insight>
+              )}
+            </>
           ) : (
             <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">Belum ada follow per hari. Koneksi TikTok hanya memberi total followers; dashboard mencatatnya tiap sinkron, jadi grafik ini terisi seiring waktu. Untuk riwayat lama, upload file FollowerHistory dari TikTok Studio.</p>
           )}
