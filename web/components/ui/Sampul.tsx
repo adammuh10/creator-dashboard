@@ -34,7 +34,7 @@ function Motif({ format, fg }: { format: Post["format"]; fg: string }) {
  * Sampul postingan: gambar asli dari koneksi akun kalau ada, kalau tidak sampul buatan
  * bergaya cover TikTok (judul besar di atas warna topik).
  */
-export function Sampul({ p, className = "", children, teks = true }: { p: Pick<Post, "title" | "topic" | "format" | "platform" | "cover">; className?: string; children?: ReactNode; teks?: boolean }) {
+export function Sampul({ p, className = "", children, teks = true, fs = 12.5 }: { p: Pick<Post, "title" | "topic" | "format" | "platform" | "cover">; className?: string; children?: ReactNode; teks?: boolean; /** ukuran judul, persen lebar sampul */ fs?: number }) {
   const [rusak, setRusak] = useState(false);
   const [bg, fg] = nadaTopik(p.topic || p.title);
   const pakaiGambar = !!p.cover && !rusak;
@@ -49,7 +49,7 @@ export function Sampul({ p, className = "", children, teks = true }: { p: Pick<P
             <span className="absolute -right-[18%] -top-[12%] aspect-square w-[70%] rounded-full" style={{ background: fg, opacity: 0.12 }} aria-hidden />
             <span className="absolute -bottom-[20%] -left-[10%] aspect-square w-[45%] rounded-full" style={{ background: fg, opacity: 0.08 }} aria-hidden />
             {teks && (
-              <span className="font-display absolute inset-x-[9%] top-[22%] line-clamp-4 font-bold leading-[1.08]" style={{ fontSize: "clamp(9px, 12.5cqw, 26px)" }}>
+              <span className={`font-display absolute inset-x-[9%] font-bold leading-[1.08] ${fs < 11 ? "top-[30%] line-clamp-2" : "top-[22%] line-clamp-4"}`} style={{ fontSize: `clamp(9px, ${fs}cqw, 26px)` }}>
                 {hook}
               </span>
             )}
