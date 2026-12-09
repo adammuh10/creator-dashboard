@@ -274,6 +274,8 @@ export function ringkasanMinggu(f: PlatformFilter) {
       : "Belum ada postingan baru dalam 7 hari terakhir. Impor file Overview untuk melihat views harian.";
     return { cur, prev, d, best, kalimat: kal, er: posts.length ? avg(posts, engagement) : 0 };
   }
+  if (cur.views === 0)
+    return { cur, prev, d: 0, best, kalimat: "Belum ada views tercatat 7 hari terakhir. Impor data terbaru supaya ringkasan minggu ini terisi.", er: 0 };
   const kalimat = best
     ? `Views ${arah} ${pct(Math.abs(d), 0)} dari minggu lalu, paling banyak dari "${best.title}" (${PLATFORM_LABEL[best.platform]}).`
     : `Views ${arah} ${pct(Math.abs(d), 0)} dari minggu lalu.`;
