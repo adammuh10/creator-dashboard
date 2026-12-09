@@ -519,7 +519,18 @@ export function analyze(file: string, rows: string[][], fallback: Platform | nul
 /* ---------- Gabung ke penyimpanan ---------- */
 export function mergePosts(prev: ImpPost[], add: ImpPost[]) {
   const m = new Map(prev.map((p) => [p.k, p]));
-  for (const p of add) m.set(p.k, p);
+  for (const p of add) {
+    const old = m.get(p.k);
+    if (!old) { m.set(p.k, p); continue; }
+    // A newer source can lack fields an earlier one had (API sync has no saves or
+    // watch time; a file export may). Keep the old value instead of blanking it.
+    const merged: ImpPost = { ...old };
+    for (const [f, v] of Object.entries(p) as [keyof ImpPost, unknown][]) {
+      if (v === undefined || v === "" || (v === 0 && typeof old[f] === "number" && (old[f] as number) > 0)) continue;
+      (merged as unknown as Record<string, unknown>)[f] = v;
+    }
+    m.set(p.k, merged);
+  }
   return [...m.values()];
 }
 export function mergeDaily(prev: ImpDaily[], add: ImpDaily[]) {

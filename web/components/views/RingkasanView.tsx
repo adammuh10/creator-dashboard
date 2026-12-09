@@ -293,11 +293,11 @@ export function RingkasanView() {
       {/* ---------- KPI ---------- */}
       <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Kpi k={k} label="Views" value={cur.views} format={compact} d={dd(cur.views, prev?.views)} spark={sp("views")} note={`± ${compact(cur.views / period)} per hari`} />
-        <Kpi k={k} label="Jangkauan" value={miss("reach") ? null : cur.reach} format={compact} d={dd(cur.reach, prev?.reach)} spark={sp("reach")} note={miss("reach") ? "Tidak ada di file yang diimpor" : "Akun unik yang melihat"} />
+        <Kpi k={k} label="Jangkauan" value={miss("reach") ? null : cur.reach} format={compact} d={dd(cur.reach, prev?.reach)} spark={sp("reach")} note={miss("reach") ? "Tidak dibagikan lewat koneksi akun; butuh file ekspor" : "Akun unik yang melihat"} />
         <Kpi k={k} label="Engagement" value={cur.er} format={(n) => pct(n)} d={dd(cur.er, prev?.er)} spark={sp("interactions")} note="Interaksi dibagi views" />
         <Kpi k={k} label="Followers baru" value={cur.netFollowers} format={plus} d={dd(cur.netFollowers, prev?.netFollowers)} spark={sp("follows")} note={`${num(cur.follows)} follow, ${num(cur.unfollows)} unfollow`} />
         <Kpi k={k} label={miss("saves") ? "Dibagikan" : "Simpan & bagikan"} value={D.saves} format={compact} d={D.prev ? (D.saves - D.prevSaves) / Math.max(1, D.prevSaves) : undefined} spark={sp("interactions")} note="Tanda konten dianggap berguna" />
-        <Kpi k={k} label="Kunjungan profil" value={miss("profileVisits") ? null : cur.profileVisits} format={compact} d={dd(cur.profileVisits, prev?.profileVisits)} spark={sp("profileVisits")} note={miss("profileVisits") ? "Impor file Overview untuk angka ini" : `${pct(cur.profileVisits / Math.max(1, cur.views), 1)} dari views`} />
+        <Kpi k={k} label="Kunjungan profil" value={miss("profileVisits") ? null : cur.profileVisits} format={compact} d={dd(cur.profileVisits, prev?.profileVisits)} spark={sp("profileVisits")} note={miss("profileVisits") ? "Butuh file ekspor Overview untuk angka ini" : `${pct(cur.profileVisits / Math.max(1, cur.views), 1)} dari views`} />
       </div>
 
       {/* ---------- Tren + saran ---------- */}

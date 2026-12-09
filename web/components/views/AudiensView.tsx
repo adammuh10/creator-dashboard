@@ -76,10 +76,10 @@ export function AudiensView() {
       <Filters />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label="Total followers" value={followers > 0 ? followers : null} format={compact} note={followers > 0 ? "angka terakhir di file" : "impor file harian berisi total followers"} />
-        <Kpi label="Followers baru" value={t.follows > 0 ? t.netFollowers : null} format={plus} d={prev && prev.netFollowers ? (t.netFollowers - prev.netFollowers) / Math.max(1, prev.netFollowers) : undefined} note={t.follows > 0 ? `${num(t.follows)} follow · ${num(t.unfollows)} unfollow` : "belum ada di file"} />
-        <Kpi label="Penonton baru" value={a?.newViewers ?? null} format={(n) => pct(n, 0)} note={a?.newViewers !== undefined ? "sisanya penonton yang kembali" : "belum ada di file"} />
-        <Kpi label="Views dari non-followers" value={fromFollowers === null ? null : 1 - fromFollowers} format={(n) => pct(n, 0)} note={fromFollowers === null ? "belum ada di file" : "jangkauan ke orang baru"} />
+        <Kpi label="Total followers" value={followers > 0 ? followers : null} format={compact} note={followers > 0 ? "angka terbaru" : "impor file harian berisi total followers"} />
+        <Kpi label="Followers baru" value={t.follows > 0 ? t.netFollowers : null} format={plus} d={prev && prev.netFollowers ? (t.netFollowers - prev.netFollowers) / Math.max(1, prev.netFollowers) : undefined} note={t.follows > 0 ? `${num(t.follows)} follow · ${num(t.unfollows)} unfollow` : "butuh file ekspor"} />
+        <Kpi label="Penonton baru" value={a?.newViewers ?? null} format={(n) => pct(n, 0)} note={a?.newViewers !== undefined ? "sisanya penonton yang kembali" : "butuh file ekspor"} />
+        <Kpi label="Views dari non-followers" value={fromFollowers === null ? null : 1 - fromFollowers} format={(n) => pct(n, 0)} note={fromFollowers === null ? "butuh file ekspor" : "jangkauan ke orang baru"} />
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
@@ -100,7 +100,7 @@ export function AudiensView() {
               series={growth.series.map((s) => ({ key: s.platform, label: PLATFORM_LABEL[s.platform], color: PLATFORM_COLOR[s.platform], values: s.values }))}
             />
           ) : (
-            <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">File yang diimpor belum berisi jumlah follow per hari atau per postingan.</p>
+            <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">Belum ada follow per hari. Koneksi TikTok hanya memberi total followers; dashboard mencatatnya tiap sinkron, jadi grafik ini terisi seiring waktu. Untuk riwayat lama, upload file FollowerHistory dari TikTok Studio.</p>
           )}
         </ChartCard>
         <Card>
@@ -190,7 +190,7 @@ export function AudiensView() {
 
       {!a && (
         <Card className="mt-3">
-          <CardHead title="Data audiens belum ada" sub="Umur, gender, kota, dan negara diambil dari file audiens" />
+          <CardHead title="Data audiens belum ada" sub="Koneksi TikTok tidak membagikan umur, gender, dan lokasi. Ambil dari file audiens, atau hubungkan Instagram." />
           <p className="text-[13.5px]">Ekspor bagian audiens/penonton dari TikTok Studio, Meta Business Suite, atau YouTube Studio, lalu upload di <Link href="/impor" className="font-semibold text-accent">Impor data</Link>. Jenis file dikenali otomatis.</p>
         </Card>
       )}
