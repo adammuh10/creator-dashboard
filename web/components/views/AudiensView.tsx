@@ -2,13 +2,18 @@
 import { KelengkapanBanner } from "./Kelengkapan";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { BarList } from "../charts/BarList";
 import { ChartCard } from "../charts/ChartCard";
+import { Gauge } from "../charts/Gauge";
 import { Heatmap } from "../charts/Heatmap";
+import { RadialClock, jamEmas } from "../charts/RadialClock";
+import { Waffle } from "../charts/Waffle";
+import { Segmented } from "../ui/Segmented";
 import { LineChart } from "../charts/LineChart";
 import { Pyramid } from "../charts/Pyramid";
 import { SplitBar } from "../charts/SplitBar";
+import { WorldMap } from "../charts/WorldMap";
 import { Card, CardHead } from "../ui/Card";
 import { CountUp } from "../ui/CountUp";
 import { Delta } from "../ui/Delta";
@@ -25,7 +30,7 @@ import type { Share } from "@/lib/types";
 
 const shareItems = (s: Share[]) => s.map((x) => ({ label: x.label, value: x.pct, display: pctSmart(x.pct) }));
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0"));
-const GENDER_COLORS = ["var(--d-blue)", "var(--d-ink)", "var(--d-soft)"];
+const GENDER_COLORS = ["var(--c1)", "var(--c2)", "var(--c3)"];
 
 function Kpi({ label, value, format, note, d }: { label: string; value: number | null; format: (n: number) => string; note: string; d?: number }) {
   return (
@@ -40,6 +45,39 @@ function Kpi({ label, value, format, note, d }: { label: string; value: number |
   );
 }
 
+/** Jam aktif followers: jam radial (rata-rata semua hari) atau peta panas hari × jam. */
+function JamAktif({ active, posted, animKey }: { active: number[][]; posted: number[]; animKey: string }) {
+  const [v, setV] = useState<"jam" | "hari">("jam");
+  const perJam = HOURS.map((_, h) => active.reduce((s, r) => s + (r[h] ?? 0), 0) / Math.max(1, active.length));
+  const mulai = jamEmas(perJam);
+  const jendela = (h: number) => (h - mulai + 24) % 24 < 3;
+  const total = posted.reduce((x, y) => x + y, 0);
+  const pas = posted.reduce((x, n, h) => x + (jendela(h) || jendela(h + 1) || jendela(h + 2) ? n : 0), 0);
+  const jj = (h: number) => `${String(h % 24).padStart(2, "0")}.00`;
+  return (
+    <Card className="mt-3">
+      <CardHead
+        title="Jam aktif followers vs jam kamu posting"
+        sub="Kapan followers membuka aplikasi, dan apakah postinganmu sudah naik di jam itu"
+        right={<Segmented size="sm" label="Tampilan jam aktif" value={v} onChange={setV} options={[{ value: "jam", label: "24 jam" }, { value: "hari", label: "Hari × jam" }]} />}
+      />
+      {v === "jam" ? (
+        <RadialClock values={perJam} posted={total ? posted : undefined} animKey={animKey} />
+      ) : (
+        <Heatmap animKey={animKey} rows={HARI} cols={HOURS} values={active} colLabelEvery={3} format={(x) => `${pct(x, 0)} dari puncak`} caption={(r, c, x) => `${r} jam ${c}.00: ${x}`} />
+      )}
+      <Insight>
+        Jam emas followers: <b>{jj(mulai)}–{jj(mulai + 3)}</b>.{" "}
+        {total > 0
+          ? pas / total >= 0.5
+            ? <>{pas} dari {total} postinganmu sudah naik di jam itu atau 1–2 jam sebelumnya. Pertahankan.</>
+            : <>Baru {pas} dari {total} postinganmu naik di jam itu atau 1–2 jam sebelumnya. Coba jadwalkan sekitar <b>{jj(mulai + 22)}</b>.</>
+          : <>Unggah 1–2 jam sebelumnya supaya sudah terdistribusi saat mereka online.</>}
+      </Insight>
+    </Card>
+  );
+}
+
 export function AudiensView() {
   const { period, platform } = usePrefs();
   const { ds } = useData();
@@ -50,9 +88,11 @@ export function AudiensView() {
     const prev = period * 2 <= ds.days ? totals(period, platform, 1) : null;
     const withShare = postsIn(period, platform).filter((p) => p.followersShare !== undefined);
     const fromFollowers = withShare.length ? sum(withShare, (p) => p.followersShare! * p.views) / Math.max(1, sum(withShare, (p) => p.views)) : null;
-    return { a, t, prev, fromFollowers, growth: seriesByDay(period, platform, "follows"), followers: followersNow(platform) };
+    const posted = Array.from({ length: 24 }, () => 0);
+    for (const p of postsIn(period, platform)) posted[p.hour] = (posted[p.hour] ?? 0) + 1;
+    return { a, t, prev, fromFollowers, posted, growth: seriesByDay(period, platform, "follows"), followers: followersNow(platform) };
   }, [period, platform, ds]);
-  const { a, t, prev, fromFollowers, growth, followers } = d;
+  const { a, t, prev, fromFollowers, posted, growth, followers } = d;
   const ps = platformsOf(platform);
 
   if (!hasData(ps) && !a)
@@ -107,7 +147,7 @@ export function AudiensView() {
         </ChartCard>
         <Card>
           <CardHead title="Gender" />
-          {a?.gender.length ? <SplitBar animKey={k} parts={a.gender.map((g, i) => ({ label: g.label, pct: g.pct, color: GENDER_COLORS[i] ?? "var(--d-soft)" }))} /> : <p className="text-[13px] text-ink-2">Belum ada. Impor file audiens jenis gender.</p>}
+          {a?.gender.length ? <Waffle animKey={k} parts={a.gender.map((g, i) => ({ label: g.label, pct: g.pct, color: GENDER_COLORS[i] ?? "var(--c4)" }))} /> : <p className="text-[13px] text-ink-2">Belum ada. Impor file audiens jenis gender.</p>}
           {a?.age.length ? (
             <div className="mt-5">
               <CardHead title="Umur × gender" sub={a.gender.length ? "Perkiraan dari porsi umur dan gender" : "Porsi umur"} />
@@ -124,29 +164,20 @@ export function AudiensView() {
         </Card>
       </div>
 
-      {(a?.cities.length || a?.countries.length) ? <div className={`mt-3 grid gap-3 ${a.cities.length && a.countries.length ? "md:grid-cols-2" : ""}`}>
-        {a.cities.length > 0 && <ChartCard title="Kota teratas" table={{ columns: ["Kota", "Porsi"], rows: (a?.cities ?? []).map((c) => [c.label, pct(c.pct, 0)]) }}>
-          <BarList animKey={k} items={shareItems(a.cities.slice(0, 10))} />
-          {a && a.cities.length >= 3 && (
+      {a && (a.cities.length > 0 || a.countries.length > 0) && (
+        <Card className="mt-3">
+          <CardHead title="Peta penonton" sub="Dari mana saja penontonmu. Arahkan atau ketuk negara, kota, atau ranking." />
+          <WorldMap key={k} countries={a.countries} cities={a.cities} />
+          {(a.countries.length > 0 || a.cities.length >= 3) && (
             <Insight>
-              {a.cities[0].label}, {a.cities[1].label}, dan {a.cities[2].label} = {pct(a.cities[0].pct + a.cities[1].pct + a.cities[2].pct, 0)} penonton.
+              {a.countries.length > 0 && <>{pct(a.countries[0].pct, 0)} penonton dari {a.countries[0].label}. </>}
+              {a.cities.length >= 3 && <>{a.cities[0].label}, {a.cities[1].label}, dan {a.cities[2].label} = {pct(a.cities[0].pct + a.cities[1].pct + a.cities[2].pct, 0)} penonton.</>}
             </Insight>
           )}
-        </ChartCard>}
-        {a.countries.length > 0 && <ChartCard title="Negara teratas" table={{ columns: ["Negara", "Porsi"], rows: (a?.countries ?? []).map((c) => [c.label, pct(c.pct, 0)]) }}>
-          <BarList animKey={k} items={shareItems(a.countries.slice(0, 10))} />
-          <Insight>{pct(a.countries[0].pct, 0)} penonton dari {a.countries[0].label}.</Insight>
-        </ChartCard>}
-      </div> : null}
-
-      {peak !== null && a && (
-        <ChartCard className="mt-3" title="Jam aktif followers" sub="Kapan followers paling banyak membuka aplikasi" table={{ columns: ["Hari", ...HOURS], rows: a.active.map((r, i) => [HARI[i], ...r.map((v) => pct(v, 0))]) }}>
-          <Heatmap animKey={k} rows={HARI} cols={HOURS} values={a.active} colLabelEvery={3} format={(v) => `${pct(v, 0)} dari puncak`} caption={(r, c, v) => `${r} jam ${c}.00: ${v}`} />
-          <Insight>
-            Followers paling ramai sekitar <b>jam {String(peak).padStart(2, "0")}.00</b>. Unggah 1–2 jam sebelumnya.
-          </Insight>
-        </ChartCard>
+        </Card>
       )}
+
+      {peak !== null && a && <JamAktif active={a.active} posted={posted} animKey={k} />}
 
       {(fromFollowers !== null || a?.newViewers !== undefined || tiktokInterests || yt?.languages) && (
         <div className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -154,14 +185,14 @@ export function AudiensView() {
             <Card>
               {fromFollowers !== null && (
                 <>
-                  <CardHead title="Followers vs bukan" sub="Porsi views dari followers" />
-                  <SplitBar animKey={k} parts={[{ label: "Followers", pct: fromFollowers, color: "var(--d-blue)" }, { label: "Bukan followers", pct: 1 - fromFollowers, color: "var(--d-ink)" }]} />
+                  <CardHead title="Jangkauan ke luar followers" sub="Porsi views dari orang yang belum follow" />
+                  <Gauge animKey={k} value={1 - fromFollowers} label="Bukan followers" sub={`${pct(fromFollowers, 0)} dari followers`} color="var(--c1)" />
                 </>
               )}
               {a?.newViewers !== undefined && (
                 <div className={fromFollowers !== null ? "mt-5" : ""}>
-                  <CardHead title="Penonton baru vs kembali" />
-                  <SplitBar animKey={k} parts={[{ label: "Baru", pct: a.newViewers, color: "var(--d-blue)" }, { label: "Kembali", pct: 1 - a.newViewers, color: "var(--d-ink)" }]} />
+                  <CardHead title="Penonton baru" sub="Yang baru pertama kali menonton kontenmu" />
+                  <Gauge animKey={k} value={a.newViewers} label="Penonton baru" sub={`${pct(1 - a.newViewers, 0)} penonton kembali`} color="var(--c2)" />
                 </div>
               )}
             </Card>

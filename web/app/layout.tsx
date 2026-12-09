@@ -22,7 +22,7 @@ export const viewport: Viewport = {
 };
 
 // Pasang tema sebelum halaman tampil, supaya tidak berkedip.
-const themeScript = `(function(){try{var d=document.documentElement;var t=null;try{t=localStorage.getItem("cd-palette")}catch(e){}if(["krem","putih","biru","hitam"].indexOf(t)<0){var h=d.getAttribute("data-theme");t=h==="dark"||(!h&&matchMedia("(prefers-color-scheme: dark)").matches)?"hitam":"krem"}d.setAttribute("data-palette",t)}catch(e){}})()`;
+const themeScript = `(function(){try{var d=document.documentElement;var t=null;try{t=localStorage.getItem("cd-palette")}catch(e){}if(["krem","putih","biru","hitam","feby"].indexOf(t)<0){var h=d.getAttribute("data-theme");t=h==="dark"||(!h&&matchMedia("(prefers-color-scheme: dark)").matches)?"hitam":"krem"}d.setAttribute("data-palette",t)}catch(e){}})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

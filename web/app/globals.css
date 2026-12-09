@@ -26,8 +26,9 @@
   --font-display: var(--font-fraunces), Georgia, serif;
 }
 
-/* ---------- Warna gamagerplis: HANYA #0549AC, #FAF6ED, #212121, #FFFFFF ----------
-   Variasi cuma boleh berupa transparansi dari kode yang sama. */
+/* ---------- Tema gamagerplis (krem/putih/biru/hitam): HANYA #0549AC, #FAF6ED, #212121, #FFFFFF.
+   Tema feby: pink #FF5C9E, kuning #FFD23F, #212121, #FAF6ED.
+   Variasi cuma boleh berupa transparansi dari kode yang sama. ---------- */
 :root,
 [data-palette="krem"] {
   color-scheme: light;
@@ -62,13 +63,40 @@
   --s-instagram: var(--d-blue);
   --s-youtube: var(--d-soft);
   --s-facebook: rgba(33, 33, 33, 0.42);
+  /* kategori untuk grafik multi-seri, peta, ilustrasi */
+  --c1: #0549ac;
+  --c2: #212121;
+  --c3: rgba(5, 73, 172, 0.42);
+  --c4: rgba(33, 33, 33, 0.28);
+  --map-0: rgba(5, 73, 172, 0.06);
+  --bubble: #faf6ed;
+  --on-c1: #faf6ed;
+  --il-a: #0549ac;
+  --il-b: #faf6ed;
+  --il-c: #212121;
+  --il-paper: #ffffff;
 }
-[data-palette="putih"] { --page: #ffffff; --side: #ffffff; --card: #faf6ed; }
+[data-palette="putih"] { --page: #ffffff; --side: #ffffff; --card: #faf6ed; --il-b: #ffffff; --il-paper: #faf6ed; }
 [data-palette="biru"] {
-  --page: #0549ac; --on-page: #faf6ed; --on-page-2: rgba(250, 246, 237, 0.78);
-  --side: #0549ac; --on-side: #faf6ed; --side-on: rgba(250, 246, 237, 0.16);
-  --card: #faf6ed; --hero: #212121; --on-hero: #faf6ed;
-  --btn: #212121; --on-btn: #faf6ed;
+  --side: #0549ac; --on-side: #faf6ed; --side-on: rgba(250, 246, 237, 0.18);
+  --hero: #212121; --on-hero: #faf6ed;
+}
+[data-palette="feby"] {
+  --page: #faf6ed; --on-page: #212121; --on-page-2: rgba(33, 33, 33, 0.7);
+  --side: #ff5c9e; --on-side: #212121; --side-on: #ffd23f;
+  --card: #ffffff; --ink: #212121; --ink-2: rgba(33, 33, 33, 0.66);
+  --accent: #212121; --on-accent: #ffd23f; --accent-soft: rgba(255, 92, 158, 0.14);
+  --hero: #ff5c9e; --on-hero: #212121;
+  --hl: #212121; --hl-soft: rgba(255, 210, 63, 0.3);
+  --good: #212121; --bad: #ff5c9e; --seq: #ff5c9e;
+  --d-blue: #ff5c9e; --d-ink: #212121; --d-soft: #ffd23f;
+  --btn: #212121; --on-btn: #ffd23f;
+  --s-tiktok: #212121; --s-instagram: #ff5c9e; --s-youtube: #ffd23f; --s-facebook: rgba(33, 33, 33, 0.4);
+  --c1: #ff5c9e; --c2: #212121; --c3: #ffd23f; --c4: rgba(255, 92, 158, 0.4);
+  --map-0: rgba(33, 33, 33, 0.06);
+  --bubble: #ffd23f;
+  --on-c1: #212121;
+  --il-a: #ff5c9e; --il-b: #ffd23f; --il-c: #212121; --il-paper: #ffffff;
 }
 [data-palette="hitam"] {
   color-scheme: dark;
@@ -82,6 +110,11 @@
   --good: #faf6ed; --bad: #faf6ed; --seq: #faf6ed;
   --d-ink: #faf6ed; --d-soft: rgba(250, 246, 237, 0.4);
   --s-facebook: rgba(5, 73, 172, 0.55);
+  --c1: #faf6ed; --c2: #0549ac; --c3: rgba(250, 246, 237, 0.45); --c4: rgba(5, 73, 172, 0.5);
+  --map-0: rgba(250, 246, 237, 0.07);
+  --bubble: #0549ac;
+  --on-c1: #212121;
+  --il-a: #0549ac; --il-b: #faf6ed; --il-c: #faf6ed; --il-paper: #212121;
 }
 
 @layer base {

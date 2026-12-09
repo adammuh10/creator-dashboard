@@ -4,7 +4,9 @@ import { KelengkapanBanner } from "./Kelengkapan";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { BarList } from "../charts/BarList";
+import { Beeswarm } from "../charts/Beeswarm";
 import { Bubble } from "../charts/Bubble";
+import { Treemap } from "../charts/Treemap";
 import { Insight } from "../ui/Insight";
 import { ChartCard } from "../charts/ChartCard";
 import { LineChart } from "../charts/LineChart";
@@ -160,12 +162,29 @@ export function PostinganView() {
   // Kalau formatnya cuma satu (mis. TikTok), bandingkan per topik supaya tidak jadi grafik satu batang.
   const byFormat = new Set(posts.map((p) => p.format)).size > 1;
   const groupKey = (p: Post) => (byFormat ? p.format : p.topic);
-  const formats = Array.from(new Set(posts.map(groupKey)))
-    .map((f) => {
-      const ps = posts.filter((p) => groupKey(p) === f);
-      return { label: `${f} (${ps.length})`, value: avg(ps, (p) => p.views), display: compact(avg(ps, (p) => p.views)) };
-    })
-    .sort((a, b) => b.value - a.value);
+  const totalV = sum(posts, (p) => p.views) || 1;
+  const groups = Array.from(new Set(posts.map(groupKey))).map((f) => {
+    const ps = posts.filter((p) => groupKey(p) === f);
+    const tot = sum(ps, (p) => p.views);
+    return { label: f, n: ps.length, tot, avg: tot / ps.length, viewShare: tot / totalV, postShare: ps.length / posts.length };
+  });
+  const maxAvg = Math.max(1, ...groups.map((g) => g.avg));
+  const tree = groups.map((g) => ({
+    ...g,
+    value: g.tot,
+    heat: g.avg / maxAvg,
+    lift: g.viewShare / g.postShare,
+    lines: [`${g.n} postingan`, `${compact(g.tot)} views total`, `rata-rata ${compact(g.avg)} per postingan`],
+  }));
+  // Tiap postingan dibanding median platformnya sendiri.
+  const medOf = (xs: number[]) => { const a = [...xs].sort((x, y) => x - y); return a.length ? (a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : 0; };
+  const medPf = new Map(Array.from(new Set(posts.map((p) => p.platform))).map((pf) => [pf, medOf(posts.filter((p) => p.platform === pf).map((p) => p.views))]));
+  const swarm = posts.map((p) => {
+    const ratio = p.views / Math.max(1, medPf.get(p.platform) ?? 1);
+    return { id: p.id, ratio, color: PLATFORM_COLOR[p.platform], title: p.title, sub: `${compact(p.views)} views · ${ratio.toFixed(1).replace(".", ",")}× median · ${shortDate(dateOf(p.day))}` };
+  });
+  const hits = swarm.filter((x) => x.ratio >= 2);
+  const flops = swarm.filter((x) => x.ratio <= 0.5);
   const buckets: [string, number, number][] = [["≤ 15 dtk", 0, 15], ["16–30 dtk", 16, 30], ["31–60 dtk", 31, 60], ["> 60 dtk", 61, 1e9]];
   const durs = buckets
     .map(([label, lo, hi]) => {
@@ -262,15 +281,45 @@ export function PostinganView() {
         </Insight>
       </Card>
 
+      <Card className="mt-3">
+        <CardHead title="Seberapa sering kontenmu tembus?" sub="Tiap titik satu postingan, dibanding median views-mu sendiri. Kanan = di atas biasanya." />
+        <ul className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-2">
+          {ds.platforms.filter((p) => platform === "all" || p === platform).map((p) => (
+            <li key={p} className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full" style={{ background: PLATFORM_COLOR[p] }} />
+              {PLATFORM_LABEL[p]}
+            </li>
+          ))}
+        </ul>
+        <Beeswarm animKey={k} points={swarm} />
+        <Insight>
+          <b>{pct(hits.length / Math.max(1, swarm.length), 0)}</b> postinganmu tembus 2× median ({hits.length} dari {swarm.length}), {pct(flops.length / Math.max(1, swarm.length), 0)} di bawah setengahnya.{" "}
+          {hits.length >= 2 ? (() => {
+            const c = new Map<string, number>();
+            for (const h of hits) { const pp = posts.find((p) => p.id === h.id); if (pp) c.set(groupKey(pp), (c.get(groupKey(pp)) ?? 0) + 1); }
+            const [g, n] = [...c.entries()].sort((x, y) => y[1] - x[1])[0] ?? ["", 0];
+            return n >= 2 ? <>Yang tembus paling banyak dari {byFormat ? "format" : "topik"} <b>{g}</b> ({n}).</> : null;
+          })() : <>Makin banyak titik di zona kanan, makin konsisten kontenmu.</>}
+        </Insight>
+      </Card>
+
       <div className={`mt-3 grid gap-3 md:grid-cols-2 ${["", "md:!grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3"][1 + (showDur ? 1 : 0) + (sources.length ? 1 : 0)]}`}>
-        <ChartCard title={`Rata-rata views per ${byFormat ? "format" : "topik"}`} table={{ columns: [byFormat ? "Format" : "Topik", "Rata-rata views"], rows: formats.map((f) => [f.label, num(f.value)]) }}>
-          <BarList animKey={k} items={formats} />
-          {formats.length > 1 && (
+        <Card>
+          <CardHead title={`Peta ${byFormat ? "format" : "topik"}`} sub="Luas = total views, warna pekat = rata-rata views per postingan" />
+          <Treemap animKey={k} height={260} items={tree} />
+          {tree.length > 1 && tree[0] && (
             <Insight>
-              <b>{formats[0].label.replace(/ \(\d+\)/, "")}</b> rata-rata {(formats[0].value / Math.max(1, formats.at(-1)!.value)).toFixed(1).replace(".", ",")}× {formats.at(-1)!.label.replace(/ \(\d+\)/, "")}.
+              {(() => {
+                const t = [...tree].sort((x, y) => y.lift - x.lift)[0];
+                return t.lift > 1.15 ? (
+                  <><b>{t.label}</b>: {pct(t.postShare, 0)} postingan, tapi menyumbang {pct(t.viewShare, 0)} views. Perbanyak yang ini.</>
+                ) : (
+                  <>Views tersebar rata antar {byFormat ? "format" : "topik"}; belum ada yang jauh lebih kuat.</>
+                );
+              })()}
             </Insight>
           )}
-        </ChartCard>
+        </Card>
         {showDur && <ChartCard title="Durasi video" sub="Rata-rata views per panjang video" table={{ columns: ["Durasi", "Rata-rata views"], rows: durs.map((f) => [f.label, f.display]) }}>
           <BarList animKey={k} items={durs} />
           <Insight>Arahkan ke batang untuk melihat berapa persen yang ditonton sampai habis.</Insight>

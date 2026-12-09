@@ -1,8 +1,8 @@
 "use client";
 
+import { IlHarga } from "../ui/Ilustrasi";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { Cat } from "../ui/Brand";
 import { Card, CardHead } from "../ui/Card";
 import { Insight } from "../ui/Insight";
 import { Field, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
@@ -397,7 +397,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
                 <p className="font-display text-[26px] font-bold leading-none">Rate card</p>
                 <p className="mt-1 text-[13px] opacity-80">{profil.nama || p.nama || "Nama kamu"}</p>
               </div>
-              <Cat alive className="h-12 w-14" />
+              <IlHarga className="h-14 w-16" />
             </div>
             <div className="grid grid-cols-3 gap-2 px-5 pb-4 text-center">
               {[

@@ -1,10 +1,10 @@
 "use client";
 
+import { IlLaporan } from "../ui/Ilustrasi";
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { ChartCard } from "../charts/ChartCard";
 import { StackedArea } from "../charts/StackedArea";
-import { Cat } from "../ui/Brand";
 import { Card, CardHead } from "../ui/Card";
 import { CountUp } from "../ui/CountUp";
 import { Delta } from "../ui/Delta";
@@ -92,7 +92,7 @@ export function LaporanView() {
               </h2>
               <p className="mt-2 text-[14px] opacity-85">{D.top[0] ? `Konten terbaik: “${D.top[0].title}” (${compact(D.top[0].views)} views). ` : ""}Engagement rata-rata {pct(D.er)}.</p>
             </div>
-            <Cat alive className="hidden h-16 w-20 shrink-0 sm:block" />
+            <IlLaporan className="hidden h-20 w-20 shrink-0 sm:block" />
           </div>
         </motion.section>
 

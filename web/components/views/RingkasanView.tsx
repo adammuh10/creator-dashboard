@@ -1,4 +1,6 @@
 "use client";
+import { IlTren } from "../ui/Ilustrasi";
+import { Temuan } from "./Temuan";
 import { KelengkapanBanner } from "./Kelengkapan";
 
 import { motion } from "motion/react";
@@ -17,7 +19,6 @@ import { Ring } from "../charts/Ring";
 import { Sparkline } from "../charts/Sparkline";
 import { SplitBar } from "../charts/SplitBar";
 import { StackedArea } from "../charts/StackedArea";
-import { Cat } from "../ui/Brand";
 import { Card, CardHead } from "../ui/Card";
 import { CountUp } from "../ui/CountUp";
 import { Delta } from "../ui/Delta";
@@ -240,7 +241,7 @@ export function RingkasanView() {
               <p className="text-[12.5px] font-semibold uppercase tracking-wide opacity-80">Minggu ini · {shortDate(dateOf(ds.days - 7))} – {shortDate(dateOf(ds.days - 1))}</p>
               <h2 className="font-display mt-1 max-w-xl text-[22px] font-bold leading-snug sm:text-[26px]">{week.kalimat}</h2>
             </div>
-            <Cat alive className="hidden h-16 w-20 shrink-0 text-on-hero sm:block" />
+            <IlTren className="hidden h-20 w-24 shrink-0 text-on-hero sm:block" />
           </div>
           <div className="relative mt-4 grid grid-cols-3 gap-2 sm:gap-3">
             {[
@@ -291,6 +292,9 @@ export function RingkasanView() {
           </Insight>
         </Card>
       </div>
+
+      {/* ---------- Temuan: pola yang tidak ada di insight bawaan ---------- */}
+      <Temuan f={platform} />
 
       {/* ---------- KPI ---------- */}
       <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">

@@ -12,15 +12,17 @@ import { compact, num, pct, plus } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 
 const FITUR = [
-  { t: "Semua platform, satu layar", d: "Views, jangkauan, engagement, dan followers TikTok, Instagram, YouTube digabung dan dibandingkan." },
+  { t: "Temuan yang tidak ada di TikTok Studio", d: "Jam unggah dan durasi yang terbukti menaikkan views, seberapa sering kontenmu tembus 2× median, topik penyumbang views terbesar, dan prediksi followers." },
+  { t: "Semua platform, satu layar", d: "TikTok, Instagram, YouTube digabung dan dibandingkan per postingan. Peta penonton dunia sampai level kota." },
   { t: "Saran mingguan dari datamu", d: "Jam posting terbaik, durasi yang ditonton habis, topik yang paling disimpan, lengkap dengan angka buktinya." },
   { t: "Audiens yang jelas", d: "Umur, gender, kota, jam aktif, penonton baru vs kembali, followers vs bukan." },
   { t: "Tugas dan kalender konten", d: "Rencana → rekam → edit → terbit, tugas otomatis mundur dari tanggal terbit." },
   { t: "Invoice dan rate card", d: "PPh 21/23, gross-up, terbilang, tanda tangan, kwitansi, arsip. Rate card manual atau dihitung otomatis." },
-  { t: "Tanpa sambung akun", d: "Cukup upload file ekspor dari TikTok Studio, Meta Business Suite, atau YouTube Studio." },
+  { t: "Hubungkan akun atau upload file", d: "Login resmi TikTok untuk sinkron otomatis, atau upload file ekspor dari TikTok Studio, Meta Business Suite, YouTube Studio." },
 ];
 const TANYA = [
-  ["Apakah perlu login akun TikTok atau Instagram?", "Tidak. Kamu cukup mengunggah file ekspor insight yang sudah disediakan tiap platform. Kata sandi akun sosial mediamu tidak pernah diminta."],
+  ["Apa bedanya dengan TikTok Studio atau Instagram Insights?", "Insight bawaan menampilkan angka per platform dan per video. Di sini angka itu diolah jadi pola: jam unggah dan durasi yang benar-benar menaikkan views, topik yang paling menyumbang views, seberapa sering kontenmu tembus, perbandingan lintas platform, dan prediksi followers. Riwayatnya tersimpan di akunmu, dan angka yang sama langsung dipakai untuk rate card dan invoice."],
+  ["Apakah perlu login akun TikTok atau Instagram?", "Tidak wajib. Kamu bisa menghubungkan akun lewat login resmi platform (kata sandimu tidak pernah kami lihat), atau cukup upload file ekspor insight."],
   ["Apakah brand bisa melihat dashboard saya?", "Tidak. Website ini khusus kreator. Invoice, laporan, dan rate card kamu unduh lalu kirim sendiri."],
   ["Data saya disimpan di mana?", "Di database yang hanya bisa diakses akunmu. Data penagih seperti NIK dan rekening hanya dipakai untuk invoice. Kamu bisa mengunduh atau menghapus semua data kapan saja."],
   ["Apakah pajaknya pasti benar?", "Hitungan PPh di invoice adalah perkiraan berdasarkan tarif umum. Untuk kasus khusus, cek ke konsultan pajak."],

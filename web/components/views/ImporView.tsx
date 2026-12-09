@@ -1,9 +1,9 @@
 "use client";
 
+import { IlUnggah } from "../ui/Ilustrasi";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { Cat } from "../ui/Brand";
 import { Card, CardHead } from "../ui/Card";
 import { Toast, btnCls, btnGhost } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
@@ -187,7 +187,7 @@ export function ImporView() {
         animate={{ scale: drag ? 1.01 : 1 }}
         className={`flex cursor-pointer flex-col items-center gap-2 rounded-3xl border-2 border-dashed bg-card px-5 py-10 text-center text-ink ${drag ? "border-accent bg-accent-soft" : "border-line hover:border-accent"}`}
       >
-        <Cat alive={busy || drag} className="h-12 w-14 text-accent" />
+        <IlUnggah drag={drag} busy={busy} className="h-24 w-32 sm:h-28 sm:w-36" />
         <span className="font-display text-[22px] font-bold">{busy ? progres ?? "Membaca file…" : ssOn ? "Tarik file ekspor atau screenshot ke sini" : "Tarik semua file ekspor ke sini"}</span>
         <span className="max-w-lg text-[14px] text-ink-2">
           {ssOn

@@ -11,18 +11,23 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
     "@supabase/supabase-js": "^2.118.0",
+    "d3-geo": "^3.1.2",
     "motion": "^12.43.0",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "read-excel-file": "^9.3.16"
+    "read-excel-file": "^9.3.16",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@tailwindcss/vite": "^4.3.3",
+    "@types/d3-geo": "^3.1.1",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/topojson-client": "^3.1.5",
     "@vitejs/plugin-react": "^4.5.2",
     "tailwindcss": "4.3.3",
     "typescript": "^5",

@@ -1,9 +1,9 @@
 "use client";
 
+import { IlKardus } from "../ui/Ilustrasi";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { ThemePicker } from "../shell/ThemePicker";
-import { Cat } from "../ui/Brand";
 import { Card, CardHead } from "../ui/Card";
 import { Field, PasswordInput, Pill, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
@@ -45,7 +45,7 @@ export function AkunView() {
   if (terhapus)
     return (
       <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="mx-auto mt-10 max-w-md text-center">
-        <Cat alive className="mx-auto h-20 w-24 text-on-page" />
+        <IlKardus className="mx-auto h-24 w-28" />
         <h1 className="font-display mt-4 text-[28px] font-bold">Akunmu sudah dihapus</h1>
         <p className="mt-2 text-[14px] text-on-page-2">Data hilang dari sistem sekarang, dan dari cadangan paling lambat 30 hari. Email konfirmasi dikirim ke {email}.</p>
         <button className={`${btnGhost} mt-5`} onClick={() => { setTerhapus(false); setHapus(""); }}>Kembali (mode demo)</button>

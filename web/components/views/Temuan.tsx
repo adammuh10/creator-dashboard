@@ -1,0 +1,230 @@
+"use client";
+// "Temuan dari datamu": pola yang tidak ditampilkan TikTok Studio / Instagram Insights.
+// Semua dibandingkan dengan median kreator itu sendiri (bukan rata-rata, supaya satu video viral tidak menipu).
+import { motion, useReducedMotion } from "motion/react";
+import type { ReactNode } from "react";
+import { DS, dateOf } from "@/lib/dataset";
+import { engagement, followersNow, platformsOf, postsIn } from "@/lib/data";
+import { HARI, compact, num, pct, shortDate } from "@/lib/format";
+import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
+import type { PlatformFilter, Post } from "@/lib/types";
+import { Card } from "../ui/Card";
+
+const med = (xs: number[]) => {
+  const a = [...xs].sort((x, y) => x - y);
+  return a.length ? (a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : 0;
+};
+const kali = (x: number) => `${x.toFixed(1).replace(".", ",")}×`;
+const MIN = 3; // minimal postingan per kelompok supaya tidak menyimpulkan dari 1 video
+
+type Bar = { label: string; v: number; n: number };
+type Temu = { key: string; kicker: string; judul: ReactNode; detail: string; viz: ReactNode };
+
+/** Batang kecil dengan garis 1× (= median kamu). */
+function MiniBars({ bars, best, semua }: { bars: Bar[]; best: number; semua?: boolean }) {
+  const reduce = useReducedMotion();
+  const max = Math.max(1.2, ...bars.map((b) => b.v)) * 1.18;
+  return (
+    <div className="mt-3">
+      <div className="relative flex h-20 items-end gap-1.5 border-b border-line">
+        <span className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-[var(--axis)]" style={{ bottom: `${(1 / max) * 100}%` }}>
+          <span className="absolute -top-[9px] left-0 rounded bg-card px-1 text-[10px] leading-none text-ink-2">median</span>
+        </span>
+        {bars.map((b, i) => (
+          <div key={b.label} className="relative flex h-full min-w-0 flex-1 items-end" title={`${b.label}: ${kali(b.v)} median, ${b.n} postingan`}>
+            <motion.span
+              className="w-full rounded-t-[5px]"
+              style={{ background: b.n < MIN ? "var(--hl-soft)" : i === best ? "var(--c1)" : "var(--c3)" }}
+              initial={reduce ? false : { height: 0 }}
+              animate={{ height: `${Math.max(2, (b.v / max) * 100)}%` }}
+              transition={{ duration: 0.6, delay: i * 0.05 }}
+            />
+            {(i === best || semua) && (
+              <span className="absolute inset-x-0 text-center text-[10.5px] font-bold" style={{ bottom: `calc(${(b.v / max) * 100}% + 2px)` }}>
+                {kali(b.v)}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex gap-1.5">
+        {bars.map((b, i) => (
+          <span key={b.label} className={`min-w-0 flex-1 truncate text-center text-[10px] ${i === best ? "font-bold text-ink" : "text-ink-2"}`}>{b.label}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function kelompok(posts: (Post & { r: number })[], keyOf: (p: Post) => number, labels: string[]): { bars: Bar[]; best: number } {
+  const bars = labels.map((label, i) => {
+    const ps = posts.filter((p) => keyOf(p) === i);
+    return { label, v: ps.length ? med(ps.map((p) => p.r)) : 0, n: ps.length };
+  });
+  let best = -1;
+  bars.forEach((b, i) => { if (b.n >= MIN && (best < 0 || b.v > bars[best].v)) best = i; });
+  return { bars, best };
+}
+
+export function hitungTemuan(f: PlatformFilter): { temuan: Temu[]; n: number; sejak: string } {
+  const all = postsIn(DS.days, f);
+  const medPf = new Map(platformsOf(f).map((p) => [p, med(all.filter((x) => x.platform === p).map((x) => x.views))]));
+  const posts = all.map((p) => ({ ...p, r: p.views / Math.max(1, medPf.get(p.platform) ?? 1) }));
+  const out: Temu[] = [];
+  if (posts.length < 6) return { temuan: out, n: posts.length, sejak: "" };
+
+  // 1. Jam posting yang terbukti, bukan jam followers online.
+  const jamL = ["0–3", "3–6", "6–9", "9–12", "12–15", "15–18", "18–21", "21–24"];
+  const jam = kelompok(posts, (p) => Math.floor(p.hour / 3), jamL);
+  if (jam.best >= 0 && jam.bars[jam.best].v >= 1.15)
+    out.push({
+      key: "jam",
+      kicker: "Jam posting yang terbukti",
+      judul: <>Naik jam <b>{String(jam.best * 3).padStart(2, "0")}.00–{String(jam.best * 3 + 3).padStart(2, "0")}.00</b>: {kali(jam.bars[jam.best].v)} views biasanya</>,
+      detail: `Dari ${jam.bars[jam.best].n} postingan di jam itu. TikTok Studio hanya menunjukkan kapan followers online, bukan jam unggah mana yang benar-benar menghasilkan.`,
+      viz: <MiniBars {...jam} />,
+    });
+
+  // 2. Durasi efektif.
+  const vid = posts.filter((p) => p.durationSec);
+  if (vid.length >= 6) {
+    const durL = ["≤15 dtk", "16–30", "31–60", "61–180", ">3 mnt"];
+    const ix = (p: Post) => { const d = p.durationSec!; return d <= 15 ? 0 : d <= 30 ? 1 : d <= 60 ? 2 : d <= 180 ? 3 : 4; };
+    const dur = kelompok(vid, ix, durL);
+    if (dur.best >= 0 && dur.bars.filter((b) => b.n >= MIN).length >= 2)
+      out.push({
+        key: "durasi",
+        kicker: "Durasi paling efektif",
+        judul: <>Video <b>{durL[dur.best]}{dur.best > 0 && dur.best < 4 ? " dtk" : ""}</b> dapat {kali(dur.bars[dur.best].v)} views biasanya</>,
+        detail: `Dibanding median semua videomu. Kelompok dengan kurang dari ${MIN} video diberi warna pudar.`,
+        viz: <MiniBars {...dur} />,
+      });
+  }
+
+  // 3. Hari unggah.
+  const hari = kelompok(posts, (p) => (dateOf(p.day).getUTCDay() + 6) % 7, HARI);
+  if (hari.best >= 0 && hari.bars[hari.best].v >= 1.15)
+    out.push({
+      key: "hari",
+      kicker: "Hari terbaik untuk unggah",
+      judul: <>Postingan hari <b>{HARI[hari.best]}</b> dapat {kali(hari.bars[hari.best].v)} views biasanya</>,
+      detail: `Dari ${hari.bars[hari.best].n} postingan. Simpan ide terkuatmu untuk hari ini.`,
+      viz: <MiniBars {...hari} />,
+    });
+
+  // 4. Momentum per postingan (tidak terpengaruh seberapa sering kamu posting).
+  const last = DS.days - 1;
+  const baru = posts.filter((p) => p.day > last - 30);
+  const lama = posts.filter((p) => p.day <= last - 30 && p.day > last - 60);
+  if (baru.length >= MIN && lama.length >= MIN) {
+    const a = med(lama.map((p) => p.r));
+    const b = med(baru.map((p) => p.r));
+    const d = b / Math.max(0.001, a) - 1;
+    out.push({
+      key: "momentum",
+      kicker: "Momentum per postingan",
+      judul: Math.abs(d) < 0.08 ? <>Views per postingan <b>stabil</b> dibanding bulan lalu</> : <>Views per postingan <b>{d > 0 ? "naik" : "turun"} {pct(Math.abs(d), 0)}</b> dibanding bulan lalu</>,
+      detail: `Median ${baru.length} postingan 30 hari terakhir vs ${lama.length} postingan 30 hari sebelumnya. Ini mengukur kualitas, bukan jumlah unggahan.`,
+      viz: (
+        <MiniBars
+          bars={[
+            { label: "30 hari sebelumnya", v: a, n: lama.length },
+            { label: "30 hari terakhir", v: b, n: baru.length },
+          ]}
+          best={1}
+          semua
+        />
+      ),
+    });
+  }
+
+  // 5. Lintas platform: hanya bisa dilihat di sini.
+  const pf = platformsOf(f).filter((p) => all.filter((x) => x.platform === p).length >= MIN);
+  if (pf.length >= 2) {
+    const rows = pf.map((p) => {
+      const ps = all.filter((x) => x.platform === p);
+      return { p, v: med(ps.map((x) => x.views)), er: med(ps.map(engagement)) };
+    }).sort((x, y) => y.v - x.v);
+    const erTop = [...rows].sort((x, y) => y.er - x.er)[0];
+    out.push({
+      key: "platform",
+      kicker: "Lintas platform",
+      judul: <>Per postingan, <b>{PLATFORM_LABEL[rows[0].p]}</b> dapat {kali(rows[0].v / Math.max(1, rows.at(-1)!.v))} views {PLATFORM_LABEL[rows.at(-1)!.p]}</>,
+      detail: erTop.p === rows[0].p ? `${PLATFORM_LABEL[erTop.p]} juga paling tinggi engagement-nya (${pct(erTop.er)}).` : `Tapi engagement tertinggi di ${PLATFORM_LABEL[erTop.p]} (${pct(erTop.er)}): penontonnya lebih terlibat.`,
+      viz: (
+        <ul className="mt-3 space-y-2">
+          {rows.map((r, i) => (
+            <li key={r.p} className="text-[12px]">
+              <span className="flex justify-between"><span className="font-medium">{PLATFORM_LABEL[r.p]}</span><span className="tnum text-ink-2">{compact(r.v)} views · ER {pct(r.er)}</span></span>
+              <span className="mt-1 block h-2 overflow-hidden rounded-full bg-hl-soft">
+                <motion.span className="block h-full rounded-full" style={{ background: PLATFORM_COLOR[r.p] }} initial={{ width: 0 }} animate={{ width: `${(r.v / rows[0].v) * 100}%` }} transition={{ duration: 0.6, delay: i * 0.08 }} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      ),
+    });
+  }
+
+  // 6. Prediksi followers dari laju 30 hari terakhir.
+  let laju = 0;
+  let ada = false;
+  for (const p of platformsOf(f)) {
+    const s = DS.daily.filter((d) => d.platform === p && d.followers > 0 && d.day > last - 30);
+    if (s.length >= 2 && s.at(-1)!.day - s[0].day >= 7) {
+      laju += (s.at(-1)!.followers - s[0].followers) / (s.at(-1)!.day - s[0].day);
+      ada = true;
+    }
+  }
+  const now = followersNow(f);
+  if (ada && now > 0) {
+    const step = now < 1e3 ? 100 : now < 1e4 ? 1e3 : now < 1e5 ? 5e3 : now < 1e6 ? 5e4 : 5e5;
+    const target = Math.ceil((now + 1) / step) * step;
+    const hariLagi = laju > 0 ? Math.ceil((target - now) / laju) : null;
+    const tgl = hariLagi !== null ? new Date(DS.last + hariLagi * 864e5) : null;
+    out.push({
+      key: "prediksi",
+      kicker: "Prediksi followers",
+      judul: tgl && hariLagi! <= 730 ? <><b>{compact(target)} followers</b> sekitar {shortDate(tgl)} {tgl.getUTCFullYear()}</> : <>Followers {laju > 0 ? "tumbuh pelan" : "belum bertambah"} bulan ini</>,
+      detail: `Laju 30 hari terakhir: ${laju >= 0 ? "+" : ""}${num(Math.round(laju))} per hari. ${hariLagi ? `${num(target - now)} lagi menuju ${compact(target)}.` : "Coba ulangi format yang tembus 2× median."}`,
+      viz: (
+        <div className="mt-3">
+          <div className="relative h-3 overflow-hidden rounded-full bg-hl-soft">
+            <motion.span className="absolute inset-y-0 left-0 rounded-full bg-[var(--c1)]" initial={{ width: 0 }} animate={{ width: `${Math.min(100, ((now - (target - step)) / step) * 100)}%` }} transition={{ duration: 0.8 }} />
+          </div>
+          <p className="mt-1 flex justify-between text-[11px] text-ink-2"><span>{compact(target - step)}</span><span className="font-semibold text-ink">sekarang {compact(now)}</span><span>{compact(target)}</span></p>
+        </div>
+      ),
+    });
+  }
+
+  const d0 = Math.min(...all.map((p) => p.day));
+  return { temuan: out, n: all.length, sejak: `${shortDate(dateOf(d0))} ${dateOf(d0).getUTCFullYear()}` };
+}
+
+const NADA = ["bg-[var(--c1)] text-[var(--on-c1)]", "bg-[var(--c2)] text-[var(--card)]", "bg-[var(--bubble)] text-ink"];
+
+export function Temuan({ f }: { f: PlatformFilter }) {
+  const { temuan, n, sejak } = hitungTemuan(f);
+  if (!temuan.length) return null;
+  return (
+    <section className="mt-3" aria-labelledby="temuan-judul">
+      <div className="mb-2 flex flex-wrap items-end justify-between gap-2 px-1">
+        <div>
+          <h2 id="temuan-judul" className="font-display text-[22px] font-bold leading-tight text-on-page">Temuan dari datamu</h2>
+          <p className="text-[12.5px] text-on-page-2">Pola dari {n} postingan sejak {sejak}, lintas platform. Ini tidak ada di TikTok Studio maupun Instagram Insights.</p>
+        </div>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {temuan.map((t, i) => (
+          <Card key={t.key} className="flex flex-col">
+            <span className={`self-start rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${NADA[i % NADA.length]}`}>{t.kicker}</span>
+            <h3 className="mt-2 text-[16px] leading-snug">{t.judul}</h3>
+            <p className="mt-1 text-[12.5px] text-ink-2">{t.detail}</p>
+            <div className="mt-auto">{t.viz}</div>
+          </Card>
+        ))}
+      </div>
+    </section>
+  );
+}

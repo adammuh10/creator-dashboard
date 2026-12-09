@@ -7,8 +7,8 @@ export function ThemePicker() {
   const { theme, setTheme } = usePrefs();
   return (
     <div>
-      <p className="mb-2 text-[12px] font-semibold text-ink-2">Warna dashboard (hanya warna gamagerplis)</p>
-      <div className="grid grid-cols-4 gap-2">
+      <p className="mb-2 text-[12px] font-semibold text-ink-2">Warna dashboard</p>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {THEMES.map((t) => (
           <motion.button
             key={t.id}
