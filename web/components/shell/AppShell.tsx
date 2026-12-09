@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AuthProvider, useAuth } from "@/lib/auth";
+import { AuthProvider, resetDemo, useAuth } from "@/lib/auth";
 import { DataProvider, useData } from "@/lib/data-context";
 import { useLocal } from "@/lib/store";
 import { PrefsProvider } from "@/lib/prefs";
@@ -23,7 +23,7 @@ const MOBILE_TABS = [
 ];
 
 function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
-  const { session, demo, signOut } = useAuth();
+  const { session, demo, signOut, keluarDemo } = useAuth();
   const [profil] = useLocal("profil", { nama: demo ? "Sarita" : "", email: "" });
   const nama = profil.nama || session?.user.email?.split("@")[0] || "Kreator";
   return (
@@ -61,8 +61,8 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
         <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-[13px] font-bold text-on-accent">{nama.charAt(0).toUpperCase()}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-semibold">{nama}</p>
-          <p className="truncate text-[11px] text-ink-2">{demo ? "Mode demo" : session?.user.email}</p>
-          {!demo && <button onClick={signOut} className="text-[11px] font-semibold text-link">Keluar</button>}
+          <p className="truncate text-[11px] text-ink-2">{demo ? "Akun demo" : session?.user.email}</p>
+          <button onClick={demo ? keluarDemo : signOut} className="text-[11px] font-semibold text-link">{demo ? "Keluar demo" : "Keluar"}</button>
         </div>
         <ThemeButton onClick={onTheme} />
       </div>
@@ -172,7 +172,7 @@ function Gate({ children }: { children: ReactNode }) {
 }
 
 function Shell({ children }: { children: ReactNode }) {
-  const { demo } = useAuth();
+  const { demo, akunAsli, keluarDemo } = useAuth();
   const { ready } = useData();
   const path = usePathname() ?? "";
   const [themeOpen, setThemeOpen] = useState(false);
@@ -195,9 +195,22 @@ function Shell({ children }: { children: ReactNode }) {
           </header>
           <main className="mx-auto w-full max-w-[1240px] px-4 pb-28 pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">
             {demo && (
-              <p className="mb-4 rounded-xl border border-line bg-card px-3 py-2 text-[12.5px] text-ink">
-                <b>Mode demo.</b> Angka analitik adalah data contoh; yang kamu isi tersimpan di browser ini.
-              </p>
+              <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-card px-3 py-2 text-[12.5px] text-ink">
+                <p className="min-w-[200px] flex-1"><b>Akun demo.</b> Semua angka adalah data contoh. Isianmu (tugas, invoice, ide) hanya tersimpan di browser ini.</p>
+                <button
+                  className="rounded-lg px-2 py-1 font-semibold text-link hover:bg-accent-soft"
+                  onClick={() => {
+                    if (!confirm("Kembalikan semua isian demo ke data contoh awal?")) return;
+                    resetDemo();
+                    window.location.reload();
+                  }}
+                >
+                  Reset data contoh
+                </button>
+                <button className="rounded-lg bg-[var(--btn)] px-2.5 py-1 font-semibold text-[var(--on-btn)]" onClick={keluarDemo}>
+                  {akunAsli ? "Kembali ke akunku" : "Keluar demo"}
+                </button>
+              </div>
             )}
             {ready ? children : (
               <div className="grid min-h-[50vh] place-items-center">

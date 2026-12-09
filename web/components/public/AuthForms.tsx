@@ -3,7 +3,8 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { masukDemo } from "@/lib/auth";
 import { Cat } from "../ui/Brand";
 import { Field, PasswordInput, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { supabase, supabaseReady } from "@/lib/supabase";
@@ -21,12 +22,28 @@ function Box({ title, sub, children }: { title: string; sub?: string; children: 
   );
 }
 
+/** Akun demo: satu klik, semua menu terisi data contoh. */
 function Demo() {
   return (
-    <div className="mt-4 rounded-xl bg-hl-soft p-3 text-[13px]">
-      Login belum diaktifkan (kunci Supabase belum diisi).{" "}
-      <Link href="/ringkasan" className="font-semibold text-link">Masuk ke mode demo →</Link>
+    <div className="mt-4 rounded-2xl border border-dashed border-line p-3">
+      <p className="text-[13px] font-semibold">Mau lihat dulu semua menunya?</p>
+      <p className="mt-0.5 text-[12.5px] text-ink-2">Akun demo berisi data contoh lengkap. Tidak perlu daftar, dan tidak mengubah akunmu.</p>
+      <button type="button" className={`${btnGhost} mt-2 w-full`} onClick={() => { masukDemo(); window.location.href = "/ringkasan"; }}>
+        Masuk akun demo
+      </button>
     </div>
+  );
+}
+
+export function MasukDemo() {
+  useEffect(() => {
+    masukDemo();
+    window.location.replace("/ringkasan");
+  }, []);
+  return (
+    <Box title="Akun demo" sub="Menyiapkan data contoh…">
+      <p className="text-[13px] text-ink-2">Kalau tidak berpindah otomatis, <a href="/ringkasan" className="font-semibold text-link">buka dashboard</a>.</p>
+    </Box>
   );
 }
 
@@ -86,7 +103,7 @@ export function MasukForm() {
         <button className={`${btnCls} w-full`} disabled={!supabaseReady || busy}>{busy ? "Memproses…" : "Masuk"}</button>
       </form>
       <Msg text={msg} />
-      {!supabaseReady && <Demo />}
+      <Demo />
       <p className="mt-4 text-center text-[13px] text-ink-2">Belum punya akun? <Link href="/daftar" className="font-semibold text-link">Daftar gratis</Link></p>
     </Box>
   );
@@ -127,7 +144,7 @@ export function DaftarForm() {
         <button className={`${btnCls} w-full`} disabled={!supabaseReady || !setuju || busy}>{busy ? "Memproses…" : "Daftar"}</button>
       </form>
       {msg && <Msg text={msg.t} ok={msg.ok} />}
-      {!supabaseReady && <Demo />}
+      <Demo />
       <p className="mt-4 text-center text-[13px] text-ink-2">Sudah punya akun? <Link href="/masuk" className="font-semibold text-link">Masuk</Link></p>
     </Box>
   );

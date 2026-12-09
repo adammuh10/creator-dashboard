@@ -73,7 +73,7 @@ export function AkunView() {
                     onClick={async () => {
                       if (sandi) {
                         if (sandi.length < 8) return flash("Kata sandi minimal 8 karakter");
-                        const sb = supabase();
+                        const sb = demo ? null : supabase(); // akun demo tidak boleh menyentuh akun asli
                         if (sb) {
                           const { error } = await sb.auth.updateUser({ password: sandi });
                           if (error) return flash("Gagal mengganti kata sandi. Coba masuk ulang.");
@@ -96,7 +96,7 @@ export function AkunView() {
                     {b !== "sekarang" && <button className="text-[12.5px] font-semibold text-link" onClick={() => flash(`${a} dikeluarkan`)}>Keluar</button>}
                   </div>
                 ))}
-                <button className={`${btnGhost} mt-3`} onClick={async () => { await supabase()?.auth.signOut({ scope: "others" }); flash("Keluar dari semua perangkat lain"); }}>Keluar dari perangkat lain</button>
+                <button className={`${btnGhost} mt-3`} onClick={async () => { if (!demo) await supabase()?.auth.signOut({ scope: "others" }); flash("Keluar dari semua perangkat lain"); }}>Keluar dari perangkat lain</button>
               </Card>
             </div>
           )}
@@ -175,7 +175,7 @@ export function AkunView() {
                   <input id="akun-hapus" className={inputCls} value={hapus} onChange={(e) => setHapus(e.target.value)} />
                 </Field>
                 <button className={`${btnCls} mt-3 !bg-[#212121] !text-[#faf6ed]`} disabled={hapus !== "HAPUS"} onClick={async () => {
-                    const sb = supabase();
+                    const sb = demo ? null : supabase(); // akun demo tidak boleh menyentuh akun asli
                     if (sb) {
                       const { error } = await sb.rpc("delete_my_account");
                       if (error) return flash("Gagal menghapus. Coba lagi atau hubungi kami.");
