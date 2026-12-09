@@ -83,7 +83,10 @@ export async function loadConn(u: { id: string; sb: SupabaseClient }, p: Prov) {
 }
 export async function saveConn(u: { id: string; sb: SupabaseClient }, p: Prov, value: ConnValue) {
   const { error } = await u.sb.from("user_state").upsert({ user_id: u.id, key: connKey(p), value, updated_at: new Date().toISOString() });
-  if (error) throw new ConnErr("Sambungan tidak bisa disimpan. Coba lagi.", 500);
+  if (error) {
+    console.error("saveConn", p, error.code, error.message, error.details, error.hint);
+    throw new ConnErr(`Sambungan tidak bisa disimpan (kode ${error.code || "?"}). Coba lagi.`, 500);
+  }
 }
 export async function dropConn(u: { id: string; sb: SupabaseClient }, p: Prov) {
   await u.sb.from("user_state").delete().eq("key", connKey(p));
