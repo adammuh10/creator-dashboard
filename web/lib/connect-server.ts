@@ -12,13 +12,15 @@ export const isProv = (p: string): p is Prov => (PROVS as string[]).includes(p);
 const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const SB_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 const IG_V = process.env.INSTAGRAM_GRAPH_VERSION || "v24.0";
+// Trim spaces, newlines and quotes that sneak in when keys are pasted into the dashboard.
+const env = (k: string) => (process.env[k] ?? "").trim().replace(/^["']|["']$/g, "").trim();
 
 /** Platform aktif kalau kunci aplikasinya sudah diisi di environment. */
 export function enabled(p: Prov) {
   if (!process.env.CONNECT_SECRET || !SB_URL) return false;
   return p === "tiktok"
-    ? Boolean(process.env.TIKTOK_CLIENT_KEY && process.env.TIKTOK_CLIENT_SECRET)
-    : Boolean(process.env.INSTAGRAM_APP_ID && process.env.INSTAGRAM_APP_SECRET);
+    ? Boolean(env("TIKTOK_CLIENT_KEY") && env("TIKTOK_CLIENT_SECRET"))
+    : Boolean(env("INSTAGRAM_APP_ID") && env("INSTAGRAM_APP_SECRET"));
 }
 
 export class ConnErr extends Error {
@@ -95,7 +97,7 @@ export function authUrl(p: Prov, req: Request, state: string) {
   if (p === "tiktok") {
     const u = new URL("https://www.tiktok.com/v2/auth/authorize/");
     u.search = new URLSearchParams({
-      client_key: process.env.TIKTOK_CLIENT_KEY!,
+      client_key: env("TIKTOK_CLIENT_KEY"),
       scope: "user.info.basic,user.info.profile,user.info.stats,video.list",
       response_type: "code",
       redirect_uri: redirectUri(req, p),
@@ -105,7 +107,7 @@ export function authUrl(p: Prov, req: Request, state: string) {
   }
   const u = new URL("https://www.instagram.com/oauth/authorize");
   u.search = new URLSearchParams({
-    client_id: process.env.INSTAGRAM_APP_ID!,
+    client_id: env("INSTAGRAM_APP_ID"),
     redirect_uri: redirectUri(req, p),
     response_type: "code",
     scope: "instagram_business_basic,instagram_business_manage_insights",
@@ -130,7 +132,7 @@ async function ttToken(body: Record<string, string>): Promise<Secret> {
   const r = await fetch(`${TT}/oauth/token/`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded", "Cache-Control": "no-cache" },
-    body: new URLSearchParams({ client_key: process.env.TIKTOK_CLIENT_KEY!, client_secret: process.env.TIKTOK_CLIENT_SECRET!, ...body }),
+    body: new URLSearchParams({ client_key: env("TIKTOK_CLIENT_KEY"), client_secret: env("TIKTOK_CLIENT_SECRET"), ...body }),
     cache: "no-store",
   });
   const j = await json(r);
@@ -227,8 +229,8 @@ async function igToken(code: string, req: Request): Promise<Secret> {
   const r = await fetch("https://api.instagram.com/oauth/access_token", {
     method: "POST",
     body: new URLSearchParams({
-      client_id: process.env.INSTAGRAM_APP_ID!,
-      client_secret: process.env.INSTAGRAM_APP_SECRET!,
+      client_id: env("INSTAGRAM_APP_ID"),
+      client_secret: env("INSTAGRAM_APP_SECRET"),
       grant_type: "authorization_code",
       redirect_uri: redirectUri(req, "instagram"),
       code,
@@ -240,7 +242,7 @@ async function igToken(code: string, req: Request): Promise<Secret> {
   if (!d.access_token) throw new ConnErr(`Instagram menolak login (${j.error_message || j.error?.message || r.status}).`, 401);
   // tukar ke token jangka panjang (sekitar 60 hari)
   const u = new URL("https://graph.instagram.com/access_token");
-  u.search = new URLSearchParams({ grant_type: "ig_exchange_token", client_secret: process.env.INSTAGRAM_APP_SECRET!, access_token: d.access_token }).toString();
+  u.search = new URLSearchParams({ grant_type: "ig_exchange_token", client_secret: env("INSTAGRAM_APP_SECRET"), access_token: d.access_token }).toString();
   const r2 = await fetch(u, { cache: "no-store" });
   const j2 = await json(r2);
   const now = Date.now();
@@ -400,7 +402,7 @@ export async function revoke(p: Prov, s: Secret) {
   await fetch(`${TT}/oauth/revoke/`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_key: process.env.TIKTOK_CLIENT_KEY!, client_secret: process.env.TIKTOK_CLIENT_SECRET!, token: s.token }),
+    body: new URLSearchParams({ client_key: env("TIKTOK_CLIENT_KEY"), client_secret: env("TIKTOK_CLIENT_SECRET"), token: s.token }),
     cache: "no-store",
   }).catch(() => {});
 }
