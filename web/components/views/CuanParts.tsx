@@ -6,23 +6,22 @@ import { Card, CardHead } from "../ui/Card";
 import { Insight } from "../ui/Insight";
 import { Field, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
-import { Dok, GayaPicker, type Gaya } from "../ui/Gaya";
+import { Dok, GayaWarnaPicker, useGayaDok, type Gaya, type Warna } from "../ui/Gaya";
 import { addDays, BULAN_PANJANG, hitung, invPrefix, PAJAK, rateOtomatis, terbilangRupiah, tgl, TODAY, type Invoice, type Penagih } from "@/lib/cuan";
 import { useAuth } from "@/lib/auth";
 import { DS } from "@/lib/dataset";
-import { followersNow } from "@/lib/data";
-import { compact, num, pct, rupiah } from "@/lib/format";
+import { compact, num, rupiah } from "@/lib/format";
 import { uid, useLocal } from "@/lib/store";
 import { cetak } from "@/lib/cetak";
 
 /* ---------- Kertas invoice / kwitansi, mengikuti gaya dokumen pilihan pengguna ---------- */
-export function Paper({ inv, p, kwitansi = false, gaya = "minimalis" }: { inv: Invoice; p: Penagih; kwitansi?: boolean; gaya?: Gaya }) {
+export function Paper({ inv, p, kwitansi = false, gaya = "minimalis", warna = "monokrom" }: { inv: Invoice; p: Penagih; kwitansi?: boolean; gaya?: Gaya; warna?: Warna }) {
   const h = hitung(inv);
   const rinci = inv.view === "rinci" && h.potongan > 0;
   const jumlah = rinci ? h.net : h.billed;
   const tanggal = tgl(kwitansi && inv.paidDate ? inv.paidDate : inv.date);
   return (
-    <Dok gaya={gaya}>
+    <Dok gaya={gaya} warna={warna}>
       <div className="dok-kop">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -208,7 +207,7 @@ function SignaturePad({ value, onChange }: { value: string | null; onChange: (v:
 
 export function PenagihTab({ p, setP }: { p: Penagih; setP: (fn: (x: Penagih) => Penagih) => void }) {
   const [toast, setToast] = useState<string | null>(null);
-  const [gayaInv, setGayaInv] = useLocal<Gaya>("gaya-invoice", "minimalis");
+  const tInv = useGayaDok("invoice", "minimalis");
   const f = (k: keyof Penagih) => ({
     id: `penagih-${k}`,
     className: inputCls,
@@ -247,12 +246,12 @@ export function PenagihTab({ p, setP }: { p: Penagih; setP: (fn: (x: Penagih) =>
       </Card>
       <div className="lg:col-span-5">
         <div className="mb-3 rounded-2xl bg-card p-3">
-          <p className="mb-2 text-[12.5px] font-semibold">Gaya invoice</p>
-          <GayaPicker value={gayaInv} onChange={setGayaInv} label="Gaya invoice" />
+          <GayaWarnaPicker t={tInv} label="invoice" />
           <p className="mt-2 text-[11.5px] text-ink-2">Dipakai untuk semua invoice dan kwitansi.</p>
         </div>
         <Paper
-          gaya={gayaInv}
+          gaya={tInv.gaya}
+          warna={tInv.warna}
           p={p}
           inv={{ id: "x", no: `${invPrefix()}001`, dealId: "", date: TODAY, dueDays: 14, items: [{ desc: "Reels IG", qty: 1, price: 1_200_000 }], billTo: { name: "PT Contoh Brand", address: "Jakarta", pic: "Rina", email: "" }, pajak: "pph21", grossUp: true, view: "rinci", status: "Draft" }}
         />
@@ -267,6 +266,23 @@ export interface Row { id: string; label: string; harga: number }
 export interface Paket { id: string; nama: string; isi: { label: string; qty: number }[]; diskon: number }
 
 /** State rate card (dipakai juga oleh media kit di menu Laporan). */
+const SYARAT_AWAL = [
+  "DP 50% setelah brief disetujui, pelunasan maksimal 7 hari setelah tayang",
+  "Revisi maksimal 2×",
+  "Pengerjaan 7 hari kerja sejak brief dan produk diterima",
+  "Hak pakai konten untuk iklan dihitung terpisah",
+];
+const SYARAT_DEMO = [
+  "DP 50% setelah brief disetujui, pelunasan maksimal 7 hari setelah tayang",
+  "Revisi konsep maksimal 2×, revisi video 1× (minor)",
+  "Pengerjaan 7–10 hari kerja sejak brief dan produk diterima",
+  "Draft dikirim untuk disetujui sebelum diunggah",
+  "Konten tayang minimal 60 hari dan tidak diarsipkan",
+  "Hak pakai konten untuk iklan (ads) dihitung terpisah",
+  "Eksklusivitas kategori dikenakan biaya tambahan",
+  "Produk dan ongkos kirim ditanggung brand",
+];
+
 export function useRateCard() {
   const { demo } = useAuth();
   const [cara, setCara] = useLocal<"manual" | "otomatis">("rc-cara", "manual");
@@ -283,7 +299,7 @@ export function useRateCard() {
   const [tarif, setTarif] = useLocal<number>("rc-tarif", 25_000);
   const [override, setOverride] = useLocal<Record<string, number>>("rc-override", {});
   const [paket, setPaket] = useLocal<Paket[]>("rc-paket", !demo ? [] : [{ id: "p1", nama: "Bundle Launch", isi: [{ label: "Reels IG", qty: 1 }, { label: "Video TikTok", qty: 1 }, { label: "IG Story (1 frame)", qty: 3 }], diskon: 10 }]);
-  const [syarat, setSyarat] = useLocal<string>("rc-syarat", "DP 50% · revisi 2× · pengerjaan 7 hari · hak pakai di luar akun dihitung terpisah");
+  const [syarat, setSyarat] = useLocal<string[]>("rc-syarat-list", demo ? SYARAT_DEMO : SYARAT_AWAL);
   const auto = rateOtomatis(tarif);
   const rows: Row[] = cara === "manual" ? manual : auto.map((a) => ({ id: a.label, label: a.label, harga: override[a.label] ?? a.harga }));
   const hargaOf = (label: string) => rows.find((r) => r.label === label)?.harga ?? 0;
@@ -298,7 +314,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
   const { demo } = useAuth();
   const [profil] = useLocal("profil", { nama: demo ? "Sarita" : "", email: "" });
   const { cara, setCara, manual, setManual, addon, setAddon, tarif, setTarif, override, setOverride, paket, setPaket, syarat, setSyarat, auto, rows, paketHarga } = useRateCard();
-  const [gayaRc, setGayaRc] = useLocal<Gaya>("gaya-ratecard", "tema");
+  const tRc = useGayaDok("ratecard", "tema");
   const editRow = (set: typeof setManual, id: string, patch: Partial<Row>) => set((l) => l.map((r) => (r.id === id ? { ...r, ...patch } : r)));
 
   return (
@@ -371,17 +387,19 @@ export function RateCardTab({ p }: { p: Penagih }) {
         </ul>
         <button onClick={() => setAddon((l) => [...l, { id: uid(), label: "Add-on baru", harga: 200_000 }])} className="mt-2 text-[13px] font-semibold text-link">+ Tambah add-on</button>
 
-        <h3 className="mb-2 mt-5 text-[13px] font-semibold">Paket custom</h3>
+        <h3 className="mb-1 mt-5 text-[13px] font-semibold">Paket bundling</h3>
+        <p className="mb-2 text-[12px] text-ink-2">Gabungan beberapa format dengan harga lebih hemat. Bisa lebih dari satu.</p>
         {paket.map((pk) => {
           const ph = paketHarga(pk);
           return (
             <div key={pk.id} className="mb-2 rounded-xl border border-line p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <input aria-label="Nama paket" className={`${inputCls} flex-1`} value={pk.nama} onChange={(e) => setPaket((l) => l.map((x) => (x.id === pk.id ? { ...x, nama: e.target.value } : x)))} />
+                <input aria-label="Nama paket" className={`${inputCls} min-w-0 flex-1`} value={pk.nama} onChange={(e) => setPaket((l) => l.map((x) => (x.id === pk.id ? { ...x, nama: e.target.value } : x)))} />
                 <label className="flex items-center gap-1 text-[12.5px] text-ink-2">
                   Diskon
                   <input aria-label="Diskon paket" className={`${inputCls} w-16 py-1.5 text-right`} inputMode="numeric" value={pk.diskon} onChange={(e) => setPaket((l) => l.map((x) => (x.id === pk.id ? { ...x, diskon: Math.min(90, Number(e.target.value.replace(/\D/g, "")) || 0) } : x)))} />%
                 </label>
+                <button onClick={() => setPaket((l) => l.filter((x) => x.id !== pk.id))} className="rounded-lg px-2 py-1.5 text-ink-2 hover:bg-hl-soft" aria-label={`Hapus paket ${pk.nama}`} title="Hapus paket">✕</button>
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {rows.map((r) => {
@@ -404,20 +422,53 @@ export function RateCardTab({ p }: { p: Penagih }) {
             </div>
           );
         })}
-        <button onClick={() => setPaket((l) => [...l, { id: uid(), nama: "Paket bulanan", isi: [], diskon: 15 }])} className="text-[13px] font-semibold text-link">+ Paket baru</button>
+        <button
+          onClick={() => setPaket((l) => [...l, { id: uid(), nama: `Paket ${l.length + 1}`, isi: rows.slice(0, 2).map((r) => ({ label: r.label, qty: 1 })), diskon: 10 }])}
+          className="w-full rounded-xl border border-dashed border-line py-2.5 text-[13px] font-semibold text-link transition hover:bg-hl-soft"
+        >
+          + Tambah paket bundling
+        </button>
 
-        <Field label="Syarat" className="mt-4">
-          <textarea id="rc-syarat" className={`${inputCls} min-h-20`} value={syarat} onChange={(e) => setSyarat(e.target.value)} />
-        </Field>
+        <h3 className="mb-1 mt-5 text-[13px] font-semibold">Syarat & ketentuan</h3>
+        <p className="mb-2 text-[12px] text-ink-2">Satu poin per baris. Tekan Enter untuk menambah poin berikutnya.</p>
+        <ol className="space-y-1.5">
+          {syarat.map((t, i) => (
+            <li key={i} className="grid grid-cols-[22px_1fr_auto] items-center gap-1.5">
+              <span className="tnum text-right text-[12px] font-semibold text-ink-2">{i + 1}.</span>
+              <input
+                id={`rc-syarat-${i}`}
+                aria-label={`Syarat ${i + 1}`}
+                className={inputCls}
+                value={t}
+                onChange={(e) => setSyarat((l) => l.map((x, k) => (k === i ? e.target.value : x)))}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return;
+                  e.preventDefault();
+                  setSyarat((l) => [...l.slice(0, i + 1), "", ...l.slice(i + 1)]);
+                  requestAnimationFrame(() => document.getElementById(`rc-syarat-${i + 1}`)?.focus());
+                }}
+              />
+              <button onClick={() => setSyarat((l) => l.filter((_, k) => k !== i))} className="rounded-lg px-2 py-1.5 text-ink-2 hover:bg-hl-soft" aria-label={`Hapus syarat ${i + 1}`}>✕</button>
+            </li>
+          ))}
+        </ol>
+        <button
+          onClick={() => {
+            setSyarat((l) => [...l, ""]);
+            requestAnimationFrame(() => document.getElementById(`rc-syarat-${syarat.length}`)?.focus());
+          }}
+          className="mt-2 text-[13px] font-semibold text-link"
+        >
+          + Tambah syarat
+        </button>
       </Card>
 
       <div className="lg:col-span-5">
         <div className="lg:sticky lg:top-6">
           <div className="mb-3 rounded-2xl bg-card p-3">
-            <p className="mb-2 text-[12.5px] font-semibold">Gaya rate card</p>
-            <GayaPicker value={gayaRc} onChange={setGayaRc} label="Gaya rate card" />
+            <GayaWarnaPicker t={tRc} label="rate card" />
           </div>
-          <Dok gaya={gayaRc}>
+          <Dok gaya={tRc.gaya} warna={tRc.warna}>
             <div className="dok-kop">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -429,18 +480,6 @@ export function RateCardTab({ p }: { p: Penagih }) {
               </div>
             </div>
             <div className="dok-isi space-y-3">
-              <div className="grid grid-cols-3 gap-2 text-center">
-                {[
-                  [compact(followersNow("all")), "Followers"],
-                  [compact(auto[0]?.median ?? 0), "Median views"],
-                  [pct(auto[0]?.er ?? 0), "Engagement"],
-                ].map(([b, a]) => (
-                  <div key={a} className="dok-blok !px-2 !py-3">
-                    <p className="dok-h text-[18px]">{b}</p>
-                    <p className="dok-lbl mt-0.5 !text-[9.5px]">{a}</p>
-                  </div>
-                ))}
-              </div>
               <ul>
                 <AnimatePresence initial={false}>
                   {rows.map((r) => (
@@ -459,6 +498,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
                   ))}
                 </div>
               )}
+              {paket.length > 0 && <p className="dok-lbl !mb-[-4px]">Paket bundling</p>}
               {paket.map((pk) => {
                 const ph = paketHarga(pk);
                 return (
@@ -468,7 +508,14 @@ export function RateCardTab({ p }: { p: Penagih }) {
                   </div>
                 );
               })}
-              <p className="dok-mut text-[11.5px]">{syarat}</p>
+              {syarat.some((x) => x.trim()) && (
+                <div className="dok-blok">
+                  <p className="dok-lbl mb-1">Syarat & ketentuan</p>
+                  <ol className="list-decimal space-y-0.5 pl-4 text-[11.5px] leading-snug">
+                    {syarat.filter((x) => x.trim()).map((x, i) => <li key={i}>{x}</li>)}
+                  </ol>
+                </div>
+              )}
               <p className="dok-garis border-t pt-2 text-[12px]"><span className="dok-lbl mr-1">Kontak</span> <b>{p.hp || "isi di tab Data penagih"}</b></p>
             </div>
           </Dok>

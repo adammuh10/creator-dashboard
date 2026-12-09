@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { Card } from "../ui/Card";
-import { Dok, GayaPicker, type Gaya } from "../ui/Gaya";
+import { Dok, GayaWarnaPicker, useGayaDok } from "../ui/Gaya";
 import { Field, inputCls } from "../ui/Modal";
 import { Sampul } from "../ui/Sampul";
 import { kali } from "../charts/Lollipop";
@@ -28,7 +28,7 @@ export function LaporanKampanye() {
   const [deals] = useLocal<Deal[]>("deals", demo ? DEALS : []);
   const [profil] = useLocal("profil", { nama: demo ? PROFILE.name : "", email: "" });
   const [mk] = useLocal("mediakit", { nama: demo ? "Sarita Dewi" : "", user: demo ? "@sarita" : "", kontak: demo ? "sarita@email.com · 0812 0000 7788" : "" } as { nama: string; user: string; kontak: string });
-  const [gaya, setGaya] = useLocal<Gaya>("gaya-kampanye", "minimalis");
+  const tg = useGayaDok("kampanye", "minimalis");
   const [kp, setKp] = useLocal<KP>("kampanye", { deal: "", pilih: {}, catatan: {} });
 
   const urut = useMemo(() => [...deals].sort((a, b) => b.postDate.localeCompare(a.postDate)), [deals]);
@@ -86,8 +86,7 @@ export function LaporanKampanye() {
             </select>
           </Field>
           <div>
-            <h3 className="mb-2 text-[13px] font-semibold">Gaya</h3>
-            <GayaPicker value={gaya} onChange={setGaya} label="Gaya laporan kampanye" />
+            <GayaWarnaPicker t={tg} label="laporan kampanye" />
           </div>
           <div>
             <h3 className="text-[13px] font-semibold">Postingan kampanye</h3>
@@ -119,7 +118,7 @@ export function LaporanKampanye() {
       </Card>
 
       <div className="lg:col-span-8">
-        <Dok gaya={gaya}>
+        <Dok gaya={tg.gaya} warna={tg.warna}>
           <div className="dok-kop">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">

@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { Card } from "../ui/Card";
-import { Dok, GayaPicker, type Gaya } from "../ui/Gaya";
+import { Dok, GayaWarnaPicker, useGayaDok } from "../ui/Gaya";
 import { Field, inputCls } from "../ui/Modal";
 import { Sampul } from "../ui/Sampul";
 import { kali } from "../charts/Lollipop";
@@ -40,7 +40,7 @@ export function MediaKit() {
   const [profil] = useLocal("profil", { nama: demo ? PROFILE.name : "", email: "" });
   const [penagih] = useLocal<Partial<Penagih>>("penagih", demo ? DEFAULT_PENAGIH : {});
   const [deals] = useLocal<Deal[]>("deals", demo ? DEALS : []);
-  const [gaya, setGaya] = useLocal<Gaya>("gaya-mediakit", "tema");
+  const t = useGayaDok("mediakit", "tema");
   const [mk, setMk] = useLocal<MK>("mediakit", {
     nama: demo ? "Sarita Dewi" : "",
     user: demo ? "@sarita" : "",
@@ -87,8 +87,7 @@ export function MediaKit() {
       <Card className="lg:col-span-4 lg:self-start">
         <div className="space-y-4">
           <div>
-            <h3 className="mb-2 text-[13px] font-semibold">Gaya</h3>
-            <GayaPicker value={gaya} onChange={setGaya} label="Gaya media kit" />
+            <GayaWarnaPicker t={t} label="media kit" />
           </div>
           <Field label="Nama tampilan">
             <input className={inputCls} value={mk.nama} placeholder={profil.nama || "Nama kamu"} onChange={(e) => set({ nama: e.target.value })} />
@@ -123,7 +122,7 @@ export function MediaKit() {
       </Card>
 
       <div className="lg:col-span-8">
-        <Dok gaya={gaya}>
+        <Dok gaya={t.gaya} warna={t.warna}>
           <div className="dok-kop">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
