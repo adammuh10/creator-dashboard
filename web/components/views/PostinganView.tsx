@@ -20,12 +20,13 @@ import { dateOf, DS, hasData } from "@/lib/dataset";
 import { useData } from "@/lib/data-context";
 import { platformsOf } from "@/lib/data";
 import { EmptyData } from "./EmptyData";
+import { PostGaleri, type Col } from "./PostGaleri";
+import { Sampul } from "../ui/Sampul";
 import { compact, duration, niceCeil, num, pct, rupiah, shortDate, dateY } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
 import type { Post } from "@/lib/types";
 
-type Col = { key: string; label: string; get: (p: Post) => number; fmt: (n: number) => string; only?: Post["platform"] };
 
 const COLS: Col[] = [
   { key: "views", label: "Views", get: (p) => p.views, fmt: num },
@@ -89,12 +90,18 @@ function PostDetail({ p, onClose }: { p: Post; onClose: () => void }) {
         transition={{ type: "spring", stiffness: 380, damping: 40 }}
       >
         <div className="mb-3 flex items-start justify-between gap-3">
-          <div>
+          <Sampul p={p} className="aspect-[4/5] w-20 shrink-0 rounded-xl" />
+          <div className="min-w-0 flex-1">
             <p className="text-[12px] text-ink-2">
               {PLATFORM_LABEL[p.platform]} · {p.format}
               {p.durationSec ? ` · ${duration(p.durationSec)}` : ""} · {dateY(d)} {String(p.hour).padStart(2, "0")}.00
             </p>
             <h2 className="mt-0.5 text-[18px] font-bold leading-snug">{p.title}</h2>
+            {p.link && (
+              <a href={p.link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-[12.5px] font-semibold text-link">
+                Buka di {PLATFORM_LABEL[p.platform]} <Icon name="arrow" className="h-3.5 w-3.5 -rotate-45" />
+              </a>
+            )}
           </div>
           <button onClick={onClose} aria-label="Tutup" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg hover:bg-line/50">
             <Icon name="x" />
@@ -149,13 +156,10 @@ export function PostinganView() {
   const k = `${period}-${platform}`;
   const { ds } = useData();
   const posts = useMemo(() => postsIn(period, platform), [period, platform, ds]);
-  const [sort, setSort] = useState<{ key: string; dir: 1 | -1 }>({ key: "views", dir: -1 });
   const [open, setOpen] = useState<Post | null>(null);
   // Kolom yang tidak ada di file mana pun tidak ditampilkan (mis. TikTok Content.csv tanpa jangkauan/simpan/durasi)
   const ALWAYS = new Set(["views", "likes", "comments", "shares", "er"]);
   const cols = COLS.filter((c) => (!c.only || platform === c.only) && (ALWAYS.has(c.key) || (c.key === "reach" ? !ds.missing?.includes("reach") : posts.some((p) => c.get(p) > 0))));
-  const col = cols.find((c) => c.key === sort.key) ?? cols[0];
-  const sorted = [...posts].sort((a, b) => (col.get(a) - col.get(b)) * sort.dir);
   const videos = posts.filter((p) => p.durationSec && p.format !== "Video panjang");
   const showDur = videos.length >= 3;
 
@@ -225,7 +229,7 @@ export function PostinganView() {
 
   return (
     <>
-      <PageHeader title="Postingan" sub="Semua metrik insight per postingan. Klik satu baris untuk melihat detailnya." />
+      <PageHeader title="Postingan" sub="Semua postinganmu dengan sampul, kalender, dan tabel. Ketuk satu postingan untuk melihat detailnya." />
       <Filters />
       <KelengkapanBanner />
 
@@ -234,6 +238,8 @@ export function PostinganView() {
           <Stat key={x.label} {...x} />
         ))}
       </div>
+
+      <PostGaleri key={k} posts={posts} cols={cols} med={medPf} onOpen={setOpen} />
 
       <Card className="mt-3">
         <CardHead title="Peta kualitas konten" sub="Views (skala log) vs engagement. Garis putus = median-mu. Besar = simpan + bagikan." />
@@ -359,49 +365,6 @@ export function PostinganView() {
           )}
         </ChartCard>}
       </div>
-
-      <Card className="mt-3 !p-0">
-        <div className="p-4 pb-2 sm:p-5 sm:pb-2">
-          <CardHead title={`${posts.length} postingan`} sub="Klik judul kolom untuk mengurutkan." />
-        </div>
-        <div className="scroll-x">
-          <table className="w-full text-[12.5px]" style={{ minWidth: 260 + cols.length * 86 }}>
-            <thead>
-              <tr className="border-y border-line text-ink-2">
-                <th className="sticky left-0 bg-card px-4 py-2 text-left font-medium sm:px-5">Postingan</th>
-                {cols.map((c) => (
-                  <th key={c.key} className="px-2 py-2 text-right font-medium">
-                    <button onClick={() => setSort((s) => ({ key: c.key, dir: s.key === c.key ? (s.dir === 1 ? -1 : 1) : -1 }))} className={`whitespace-nowrap ${sort.key === c.key ? "font-semibold text-ink" : "hover:text-ink"}`}>
-                      {c.label}
-                      {sort.key === c.key ? (sort.dir === -1 ? " ↓" : " ↑") : ""}
-                    </button>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((p) => (
-                <tr key={p.id} onClick={() => setOpen(p)} className="cursor-pointer border-b border-line/70 bg-card odd:bg-[linear-gradient(var(--hl-soft),var(--hl-soft))] hover:bg-accent-soft">
-                  <td className="sticky left-0 max-w-[260px] bg-inherit px-4 py-2 sm:px-5">
-                    <div className="flex items-center gap-2">
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: PLATFORM_COLOR[p.platform] }} title={PLATFORM_LABEL[p.platform]} />
-                      <span className="truncate font-medium">{p.title}</span>
-                    </div>
-                    <p className="pl-[18px] text-[11px] text-ink-2">
-                      {PLATFORM_LABEL[p.platform]} · {p.format} · {dateY(dateOf(p.day))}
-                    </p>
-                  </td>
-                  {cols.map((c) => (
-                    <td key={c.key} className="tnum whitespace-nowrap px-2 py-2 text-right">
-                      {c.fmt(c.get(p))}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
 
       {platform === "instagram" && DS.stories.length > 0 && (
         <Card className="mt-3 !p-0">

@@ -78,6 +78,7 @@ export function dariTikTok(d: TikTokData): Hasil {
         comments: v.comments,
         shares: v.shares,
         saves: 0,
+        cover: v.cover,
       };
     });
   const daily: ImpDaily[] = d.profile.followers ? [{ platform: "tiktok", date: hariIni(), views: 0, followers: d.profile.followers }] : [];
@@ -127,6 +128,7 @@ export function dariInstagram(d: InstagramData): Hasil {
         profileVisits: m.profile_visits,
         newFollowers: m.follows,
         avgWatchSec: m.ig_reels_avg_watch_time ? m.ig_reels_avg_watch_time / 1000 : undefined,
+        cover: x.cover,
       };
     });
 

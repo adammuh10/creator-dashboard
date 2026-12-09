@@ -35,6 +35,8 @@ export interface Post {
   sources: { label: string; pct: number }[];
   impressions?: number; // YouTube
   ctr?: number; // YouTube
+  cover?: string; // gambar sampul dari koneksi akun (bisa kedaluwarsa)
+  link?: string; // tautan ke postingan aslinya
 }
 
 export interface Daily {

@@ -38,6 +38,7 @@ export interface ImpPost {
   completion?: number;
   impressions?: number;
   ctr?: number;
+  cover?: string;
 }
 export interface ImpDaily {
   platform: Platform;
@@ -584,6 +585,8 @@ export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): 
       sources: [],
       impressions: p.impressions,
       ctr: p.ctr,
+      cover: p.cover,
+      link: /^https?:\/\//.test(p.k.split("|")[1] ?? "") ? p.k.split("|")[1] : undefined,
     }))
     .sort((a, b) => a.day - b.day || a.hour - b.hour);
 

@@ -173,7 +173,7 @@ export interface TikTokData {
   platform: "tiktok";
   at: string;
   profile: { username: string; followers?: number; likes?: number; videos?: number };
-  videos: { id: string; caption: string; createTime: number; duration?: number; views: number; likes: number; comments: number; shares: number; url?: string }[];
+  videos: { id: string; caption: string; createTime: number; duration?: number; views: number; likes: number; comments: number; shares: number; url?: string; cover?: string }[];
 }
 async function ttFetch(s: Secret, first: boolean): Promise<TikTokData> {
   const p = await ttProfile(s);
@@ -192,6 +192,7 @@ async function ttFetch(s: Secret, first: boolean): Promise<TikTokData> {
         comments: Number(v.comment_count) || 0,
         shares: Number(v.share_count) || 0,
         url: v.share_url,
+        cover: v.cover_image_url,
       });
     if (!d.has_more || !d.cursor) break;
     cursor = d.cursor;
@@ -276,7 +277,7 @@ export interface InstagramData {
   platform: "instagram";
   at: string;
   profile: { username: string; followers?: number; posts?: number };
-  media: { id: string; caption: string; permalink: string; timestamp: string; mediaType: string; productType?: string; likes: number; comments: number; m: Num }[];
+  media: { id: string; caption: string; permalink: string; timestamp: string; mediaType: string; productType?: string; likes: number; comments: number; cover?: string; m: Num }[];
   series: Record<"reach" | "follower_count", { end: string; value: number }[]>;
   demographics: Partial<Record<"age" | "gender" | "country" | "city", { label: string; value: number }[]>>;
   online: { end: string; hours: Num }[];
@@ -318,7 +319,7 @@ async function igFetch(s: Secret, first: boolean): Promise<InstagramData> {
   const p = await igProfile(s);
   // postingan terbaru (pertama kali: sampai 150, berikutnya: 50)
   const raw: any[] = [];
-  let page = await ig("me/media", s, { fields: "id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count", limit: "50" });
+  let page = await ig("me/media", s, { fields: "id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url", limit: "50" });
   for (let n = 0; ; n++) {
     raw.push(...(page.data ?? []));
     if (n + 1 >= (first ? 3 : 1) || !page.paging?.next) break;
@@ -333,6 +334,7 @@ async function igFetch(s: Secret, first: boolean): Promise<InstagramData> {
     productType: x.media_product_type,
     likes: Number(x.like_count) || 0,
     comments: Number(x.comments_count) || 0,
+    cover: x.thumbnail_url || (x.media_type === "VIDEO" ? undefined : x.media_url) || undefined,
     m: await igMediaInsights(String(x.id), x.media_product_type, s),
   }));
 
