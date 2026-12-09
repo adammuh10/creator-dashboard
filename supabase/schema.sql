@@ -47,6 +47,10 @@ create policy "pemilik" on public.posts for all using (auth.uid() = user_id) wit
 drop policy if exists "pemilik" on public.imports;
 create policy "pemilik" on public.imports for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
+-- Izin tabel untuk pengguna yang login. Proyek Supabase baru tidak lagi
+-- memberi izin ini otomatis; tanpa ini simpan data gagal dengan kode 42501.
+grant select, insert, update, delete on public.user_state, public.posts, public.imports to authenticated;
+
 -- 4. Hapus akun sendiri (dipanggil dari Akun dan /hapus-akun). Semua tabel
 --    di atas ikut terhapus karena "on delete cascade".
 create or replace function public.delete_my_account()
