@@ -54,8 +54,10 @@ export const nonce = () => randomBytes(16).toString("base64url");
 export const bearer = (req: Request) => req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || null;
 export async function userFrom(jwt: string | null): Promise<{ id: string; sb: SupabaseClient } | null> {
   if (!jwt || !SB_URL) return null;
-  const sb = createClient(SB_URL, SB_KEY, { global: { headers: { Authorization: `Bearer ${jwt}` } }, auth: { persistSession: false, autoRefreshToken: false } });
-  const { data, error } = await sb.auth.getUser(jwt);
+  const authc = createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await authc.auth.getUser(jwt);
+  // accessToken makes every database request carry the user's JWT, so RLS sees auth.uid().
+  const sb = createClient(SB_URL, SB_KEY, { accessToken: async () => jwt });
   if (error || !data.user) return null;
   return { id: data.user.id, sb };
 }
