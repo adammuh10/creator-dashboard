@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Modal, btnCls, btnGhost } from "../ui/Modal";
 import { SUMBER, tiktokCoverage, type Item, type Status } from "@/lib/coverage";
 import { useData } from "@/lib/data-context";
 import { usePrefs } from "@/lib/prefs";
+import { ssEnabled } from "@/lib/screenshot";
 import { useLocal } from "@/lib/store";
 
 function useCoverage() {
@@ -29,6 +30,11 @@ function Rincian({ open, onClose }: { open: boolean; onClose: () => void }) {
   const c = useCoverage();
   const groups = ["Per video", "Akun", "Audiens"] as const;
   const tabs = [...new Set(c.kurang.map((i) => SUMBER[i.key]).filter(Boolean))];
+  const shots = shotsFor(c.kurang.map((i) => i.key));
+  const [ss, setSs] = useState(false);
+  useEffect(() => {
+    if (open) ssEnabled().then(setSs);
+  }, [open]);
   return (
     <Modal open={open} onClose={onClose} title="Kelengkapan data TikTok" wide>
       <p className="text-[13.5px] text-ink-2">
@@ -55,20 +61,27 @@ function Rincian({ open, onClose }: { open: boolean; onClose: () => void }) {
           </div>
         ))}
       </div>
+      {c.kurang.length > 0 && ss && shots.length > 0 && (
+        <div className="mt-5">
+          <p className="text-[13.5px] font-semibold">Cara tercepat: screenshot dari HP</p>
+          <p className="mb-2 text-[12.5px] text-ink-2">Ambil screenshot ini di aplikasi TikTok, lalu upload semuanya sekaligus di Impor data. Angkanya dibaca otomatis.</p>
+          <PanduanScreenshot keys={shots.map((x) => x.key)} />
+        </div>
+      )}
       {c.kurang.length > 0 && (
-        <div className="mt-5 rounded-2xl bg-hl-soft p-4 text-[13px]">
-          <p className="font-semibold">Cara melengkapi</p>
+        <div className="mt-4 rounded-2xl bg-hl-soft p-4 text-[13px]">
+          <p className="font-semibold">{ss ? "Atau file ekspor dari laptop" : "Cara melengkapi"}</p>
           <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-ink-2">
             <li>Buka TikTok Studio di laptop (tiktok.com/tiktokstudio) → Analitik.</li>
             <li>Di tab {tabs.join(", ")}, klik <b>Unduh data</b> dengan rentang terpanjang.</li>
             <li>Upload semua file sekaligus di Impor data. Sinkron berikutnya tidak menghapusnya.</li>
           </ol>
-          <p className="mt-2 text-[12px] text-ink-2">Segera: hubungkan Akun Bisnis TikTok supaya data ini ikut masuk otomatis tanpa file.</p>
+          <p className="mt-2 text-[12px] text-ink-2">{ss ? "File ekspor juga mengisi views dan followers per hari, yang tidak ada di screenshot." : "Segera: upload screenshot dari HP, atau hubungkan Akun Bisnis TikTok supaya data ini masuk otomatis."}</p>
         </div>
       )}
       <div className="mt-4 flex flex-wrap justify-end gap-2">
         <button className={btnGhost} onClick={onClose}>Tutup</button>
-        {c.kurang.length > 0 && <Link href="/impor" className={btnCls} onClick={onClose}>Upload file ekspor</Link>}
+        {c.kurang.length > 0 && <Link href="/impor" className={btnCls} onClick={onClose}>{ss ? "Upload screenshot atau file" : "Upload file ekspor"}</Link>}
       </div>
     </Modal>
   );
@@ -118,5 +131,63 @@ export function KelengkapanRingkas() {
       </button>
       <Rincian open={open} onClose={() => setOpen(false)} />
     </>
+  );
+}
+
+/* ---------- Panduan screenshot dari HP ---------- */
+export const SHOTS = [
+  {
+    key: "video",
+    judul: "Analitik tiap video",
+    dapat: "simpan, jangkauan, followers baru, durasi tonton, ditonton habis",
+    langkah: [
+      "Buka TikTok → Profil → ☰ (kanan atas) → TikTok Studio → Analitik → Konten.",
+      "Ketuk satu video. Screenshot bagian atas yang memuat views, suka, komentar, bagikan, simpan, rata-rata durasi tonton, dan ditonton sampai habis.",
+      "Ulangi untuk 5–10 video terbaru. Satu screenshot untuk tiap video.",
+    ],
+  },
+  {
+    key: "followers",
+    judul: "Tab Pengikut",
+    dapat: "gender, umur, negara, kota, jam aktif",
+    langkah: [
+      "TikTok Studio → Analitik → Pengikut.",
+      "Screenshot bagian Gender dan Usia.",
+      "Scroll ke Wilayah teratas: screenshot Negara, ketuk Kota, screenshot lagi.",
+      "Scroll ke Aktivitas pengikut (grafik per jam), screenshot.",
+    ],
+  },
+  {
+    key: "viewers",
+    judul: "Tab Penonton",
+    dapat: "penonton baru vs kembali",
+    langkah: ["TikTok Studio → Analitik → Penonton.", "Screenshot bagian Penonton baru dan penonton yang kembali."],
+  },
+] as const;
+const SHOT_OF: Record<string, (typeof SHOTS)[number]["key"]> = {
+  saves: "video", reach: "video", profile: "video", newf: "video", watch: "video", done: "video",
+  age: "followers", gender: "followers", country: "followers", city: "followers", active: "followers", newv: "viewers",
+};
+export const shotsFor = (missing: string[]) => SHOTS.filter((s) => missing.some((k) => SHOT_OF[k] === s.key));
+
+export function PanduanScreenshot({ keys }: { keys?: string[] }) {
+  const list = keys ? SHOTS.filter((s) => (keys as string[]).includes(s.key)) : SHOTS;
+  return (
+    <ol className="grid gap-3 md:grid-cols-3">
+      {list.map((s, i) => (
+        <li key={s.key} className="rounded-2xl border border-line p-3">
+          <p className="flex items-center gap-2 text-[13.5px] font-semibold">
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-bold text-on-accent">{i + 1}</span>
+            {s.judul}
+          </p>
+          <p className="mt-0.5 text-[12px] text-ink-2">Mengisi: {s.dapat}</p>
+          <ul className="mt-2 space-y-1 text-[12.5px] text-ink">
+            {s.langkah.map((l) => (
+              <li key={l} className="flex gap-1.5"><span aria-hidden className="text-ink-2">•</span><span>{l}</span></li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ol>
   );
 }

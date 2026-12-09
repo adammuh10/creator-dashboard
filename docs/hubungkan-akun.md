@@ -59,3 +59,13 @@ Setelah disimpan, klik **Redeploy** pada deployment terakhir. Tombol di halaman 
 
 - **TikTok (Display API):** followers, total likes, dan per video: views, suka, komentar, bagikan, durasi, tanggal. Tidak ada demografi, jam aktif, simpan, atau durasi tonton (pakai file ekspor untuk itu).
 - **Instagram:** per postingan: views, jangkauan, suka, komentar, bagikan, simpan, kunjungan profil, follow, rata-rata tonton Reels. Akun: jangkauan dan followers baru per hari (30 hari), demografi followers (butuh minimal 100 followers), jam online followers.
+
+## Baca screenshot (opsional)
+
+Untuk data yang tidak ikut lewat koneksi (simpan, jangkauan, durasi tonton, demografi, jam aktif), pengguna bisa upload screenshot TikTok Studio dari HP. Gambar dibaca AI, angkanya disimpan, gambarnya tidak.
+
+1. Buat API key di console.anthropic.com → API Keys.
+2. Vercel → Settings → Environment Variables → `ANTHROPIC_API_KEY` (Production, Sensitive), lalu redeploy.
+3. Tanpa kunci ini, opsi screenshot tersembunyi dan aplikasi tetap jalan dengan file ekspor.
+
+Batas: 40 screenshot per pengguna per hari. Biaya kira-kira $0,02 per screenshot.

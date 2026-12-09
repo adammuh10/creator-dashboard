@@ -11,6 +11,7 @@ export default function Page() {
       <ul>
         <li>Akun: nama, email, dan kata sandi (disimpan dalam bentuk hash), atau data dasar dari login Google.</li>
         <li>Data insight yang kamu unggah dari TikTok, Instagram, YouTube, dan Facebook (angka per postingan, demografi audiens).</li>
+        <li>Screenshot halaman analitik yang kamu unggah. Gambarnya hanya dipakai untuk membaca angka dan tidak kami simpan; yang disimpan hanya angka hasil bacaan.</li>
         <li>Kalau kamu menghubungkan akun TikTok atau Instagram: nama pengguna, foto profil, jumlah followers, daftar postingan beserta angkanya (views, suka, komentar, bagikan, simpan, jangkauan), dan untuk Instagram juga demografi followers (umur, gender, kota, negara) serta jam online. Kami hanya membaca; kami tidak pernah memposting, mengirim pesan, atau mengubah apa pun di akunmu.</li>
         <li>Isi yang kamu buat: konten, tugas, ide, kerja sama, invoice, rate card.</li>
         <li>Data penagih untuk invoice: nama sesuai rekening, NIK, NPWP, nomor HP, rekening, dan tanda tangan.</li>
@@ -27,6 +28,7 @@ export default function Page() {
       <ul>
         <li>Hosting website dan database (server di Singapura atau region terdekat).</li>
         <li>TikTok dan Meta (Instagram), hanya jika kamu menghubungkan akun, sebagai sumber data insight-mu.</li>
+        <li>Anthropic (penyedia AI Claude), hanya jika kamu mengunggah screenshot, untuk membaca angka di gambar itu.</li>
         <li>Penyedia email transaksional dan pembayaran langganan.</li>
         <li>Penyedia AI, hanya jika izin Analisis AI menyala, untuk membaca screenshot insight dan menyusun saran.</li>
       </ul>

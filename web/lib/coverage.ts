@@ -14,6 +14,12 @@ export function tiktokCoverage(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud)
   const has = ps.length > 0;
   const s = (ok: boolean): Status => (ok ? "ada" : "tidak");
   const snaps = ds.filter((d) => d.followers).length;
+  // Per video: sebagian kalau baru sedikit video yang punya angka ini (mis. dari beberapa screenshot).
+  const pv = (f: (p: ImpPost) => number | undefined): { status: Status; note?: string } => {
+    const c = ps.filter((p) => (f(p) ?? 0) > 0).length;
+    if (!c) return { status: "tidak" };
+    return c >= ps.length / 2 ? { status: "ada" } : { status: "kira", note: `baru ${c} dari ${ps.length} video` };
+  };
   return [
     { key: "title", label: "Judul dan tagar", group: "Per video", status: s(has) },
     { key: "date", label: "Waktu unggah", group: "Per video", status: s(has) },
@@ -22,12 +28,12 @@ export function tiktokCoverage(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud)
     { key: "likes", label: "Suka", group: "Per video", status: s(any(ps, (p) => p.likes)) },
     { key: "comments", label: "Komentar", group: "Per video", status: s(any(ps, (p) => p.comments)) },
     { key: "shares", label: "Dibagikan", group: "Per video", status: s(any(ps, (p) => p.shares)) },
-    { key: "saves", label: "Disimpan", group: "Per video", status: s(any(ps, (p) => p.saves)) },
-    { key: "reach", label: "Jangkauan (penonton unik)", group: "Per video", status: s(any(ps, (p) => p.reach)) },
-    { key: "profile", label: "Kunjungan profil", group: "Per video", status: s(any(ps, (p) => p.profileVisits) || ds.some((d) => d.profileVisits)) },
-    { key: "newf", label: "Followers baru dari video", group: "Per video", status: s(any(ps, (p) => p.newFollowers)) },
-    { key: "watch", label: "Rata-rata durasi tonton", group: "Per video", status: s(any(ps, (p) => p.avgWatchSec)) },
-    { key: "done", label: "Ditonton sampai habis", group: "Per video", status: s(any(ps, (p) => p.completion)) },
+    { key: "saves", label: "Disimpan", group: "Per video", ...pv((p) => p.saves) },
+    { key: "reach", label: "Jangkauan (penonton unik)", group: "Per video", ...pv((p) => p.reach) },
+    { key: "profile", label: "Kunjungan profil", group: "Per video", ...(ds.some((d) => d.profileVisits) ? { status: "ada" as Status } : pv((p) => p.profileVisits)) },
+    { key: "newf", label: "Followers baru dari video", group: "Per video", ...pv((p) => p.newFollowers) },
+    { key: "watch", label: "Rata-rata durasi tonton", group: "Per video", ...pv((p) => p.avgWatchSec) },
+    { key: "done", label: "Ditonton sampai habis", group: "Per video", ...pv((p) => p.completion) },
     { key: "followers", label: "Total followers", group: "Akun", status: s(snaps > 0) },
     {
       key: "dviews", label: "Views per hari", group: "Akun",

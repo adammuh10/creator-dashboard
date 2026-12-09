@@ -2,18 +2,20 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { Suspense, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Cat } from "../ui/Brand";
 import { Card, CardHead } from "../ui/Card";
 import { Toast, btnCls, btnGhost } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { HubungkanAkun } from "./HubungkanAkun";
+import { PanduanScreenshot } from "./Kelengkapan";
 import { PageHeader } from "./PageHeader";
 import { useAuth } from "@/lib/auth";
 import { tgl } from "@/lib/cuan";
 import { useData } from "@/lib/data-context";
 import { analyze, mergeDaily, mergePosts, readFile, type Analisis } from "@/lib/importer";
 import { PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
+import { bacaSS, isImage, ssEnabled, terapkan, type Ekstrak } from "@/lib/screenshot";
 import { uid } from "@/lib/store";
 import type { Platform } from "@/lib/types";
 
@@ -51,7 +53,12 @@ export function ImporView() {
   const [cara, setCara] = useState<Platform>("tiktok");
   const [konfirmasi, setKonfirmasi] = useState<Platform | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [ssOn, setSsOn] = useState(false);
+  const [progres, setProgres] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    ssEnabled().then(setSsOn);
+  }, []);
   const flash = (t: string) => {
     setToast(t);
     setTimeout(() => setToast(null), 3000);
@@ -64,9 +71,51 @@ export function ImporView() {
     setLog((l) => [{ id: uid(), platform, file: a.file, kind: a.ringkas, rows: a.n, at: new Date().toLocaleDateString("sv-SE") }, ...l].slice(0, 40));
   };
 
+  const gagal = (file: string, pesan: string): Hasil => ({ file, platform: null, kind: "unknown", n: 0, ringkas: "", id: uid(), status: "gagal", pesan });
+
+  /** Screenshot dibaca paralel (3 sekaligus), lalu diterapkan berurutan supaya pencocokan video memakai data terbaru. */
+  const prosesGambar = async (img: File[]): Promise<Hasil[]> => {
+    if (demo) return img.map((f) => gagal(f.name, "Mode demo: screenshot tidak dibaca. Masuk dengan akunmu untuk memakai fitur ini."));
+    if (!ssOn) return img.map((f) => gagal(f.name, "Membaca screenshot belum aktif. Pakai file ekspor dulu."));
+    const baca: (Ekstrak | Error)[] = new Array(img.length);
+    let selesai = 0;
+    setProgres(`Membaca screenshot 0 dari ${img.length}…`);
+    let i = 0;
+    await Promise.all(
+      Array.from({ length: Math.min(3, img.length) }, async () => {
+        while (i < img.length) {
+          const k = i++;
+          baca[k] = await bacaSS(img[k]).catch((e) => (e instanceof Error ? e : new Error("Screenshot belum bisa dibaca.")));
+          setProgres(`Membaca screenshot ${++selesai} dari ${img.length}…`);
+        }
+      }),
+    );
+    setProgres(null);
+    let cur = posts;
+    return img.map((f, k) => {
+      const e = baca[k];
+      if (e instanceof Error) return gagal(f.name, e.message);
+      const t = terapkan(e, cur);
+      if ("gagal" in t) return gagal(f.name, t.gagal);
+      if (t.post) {
+        const post = t.post;
+        cur = mergePosts(cur, [post]);
+        setPosts((l) => mergePosts(l, [post]));
+      }
+      if (t.aud) {
+        const a = t.aud;
+        setAud((x) => ({ ...x, [t.platform]: { ...x[t.platform], ...a } }));
+      }
+      setLog((l) => [{ id: uid(), platform: t.platform, file: f.name, kind: `screenshot: ${t.ringkas}`, rows: 1, at: new Date().toLocaleDateString("sv-SE") }, ...l].slice(0, 40));
+      return { file: f.name, platform: t.platform, kind: "unknown", n: 1, ringkas: t.ringkas, id: uid(), status: "tersimpan" } as Hasil;
+    });
+  };
+
   const proses = async (files: FileList | File[]) => {
-    const list = [...files];
-    if (!list.length) return;
+    const all = [...files];
+    if (!all.length) return;
+    const img = all.filter(isImage);
+    const list = all.filter((f) => !isImage(f));
     setBusy(true);
     const out: Hasil[] = [];
     for (const f of list) {
@@ -81,13 +130,14 @@ export function ImporView() {
           out.push({ ...a, id: uid(), status: "tersimpan" });
         }
       } catch (e) {
-        out.push({ file: f.name, platform: null, kind: "unknown", n: 0, ringkas: "", id: uid(), status: "gagal", pesan: e instanceof Error ? e.message : "File tidak bisa dibaca" });
+        out.push(gagal(f.name, e instanceof Error ? e.message : "File tidak bisa dibaca"));
       }
     }
+    if (img.length) out.push(...(await prosesGambar(img)));
     setHasil((h) => [...out, ...h]);
     setBusy(false);
     const ok = out.filter((x) => x.status === "tersimpan").length;
-    if (ok) flash(demo ? "Mode demo: file terbaca, tapi grafik tetap memakai data contoh." : `${ok} file tersimpan. Dashboard sudah diperbarui.`);
+    if (ok) flash(demo ? "Mode demo: file terbaca, tapi grafik tetap memakai data contoh." : `${ok} ${img.length && !list.length ? "screenshot" : "file"} tersimpan. Dashboard sudah diperbarui.`);
   };
 
   const pilihPlatform = (h: Hasil, p: Platform) => {
@@ -138,10 +188,14 @@ export function ImporView() {
         className={`flex cursor-pointer flex-col items-center gap-2 rounded-3xl border-2 border-dashed bg-card px-5 py-10 text-center text-ink ${drag ? "border-accent bg-accent-soft" : "border-line hover:border-accent"}`}
       >
         <Cat alive={busy || drag} className="h-12 w-14 text-accent" />
-        <span className="font-display text-[22px] font-bold">{busy ? "Membaca file…" : "Tarik semua file ekspor ke sini"}</span>
-        <span className="max-w-lg text-[14px] text-ink-2">TikTok, Instagram, YouTube, atau Facebook. Boleh banyak file sekaligus, format .xlsx atau .csv.</span>
+        <span className="font-display text-[22px] font-bold">{busy ? progres ?? "Membaca file…" : ssOn ? "Tarik file ekspor atau screenshot ke sini" : "Tarik semua file ekspor ke sini"}</span>
+        <span className="max-w-lg text-[14px] text-ink-2">
+          {ssOn
+            ? "File .xlsx/.csv dari laptop, atau screenshot analitik dari HP. Boleh dicampur dan banyak sekaligus; jenisnya dikenali sendiri."
+            : "TikTok, Instagram, YouTube, atau Facebook. Boleh banyak file sekaligus, format .xlsx atau .csv."}
+        </span>
         <span className={`${btnCls} mt-2`}>Pilih file</span>
-        <input ref={input} id="impor-file" type="file" multiple accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={(e) => { if (e.target.files) proses(e.target.files); e.target.value = ""; }} />
+        <input ref={input} id="impor-file" type="file" multiple accept={`.csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet${ssOn ? ",image/png,image/jpeg,image/webp,image/heic" : ""}`} className="hidden" onChange={(e) => { if (e.target.files) proses(e.target.files); e.target.value = ""; }} />
       </motion.label>
 
       <AnimatePresence>
@@ -188,6 +242,13 @@ export function ImporView() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {ssOn && !demo && (
+        <Card className="mt-3">
+          <CardHead title="Cara screenshot dari HP" sub="Untuk data yang tidak ikut lewat login TikTok. Upload semua screenshot sekaligus di kotak atas." />
+          <PanduanScreenshot />
+        </Card>
+      )}
 
       <div className="mt-3 grid gap-3 lg:grid-cols-12">
         <Card className="lg:col-span-7">
