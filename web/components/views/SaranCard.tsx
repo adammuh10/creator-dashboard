@@ -15,7 +15,7 @@ export function SaranCard({ s, i, compact = false, done, onDone }: { s: Saran; i
     >
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="w-full text-left">
         <div className="mb-1 flex items-center gap-1.5">
-          <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-accent">{s.kategori}</span>
+          <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-link">{s.kategori}</span>
           {s.dampak === "Tinggi" && <span className="rounded-md bg-hl-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-hl">Dampak tinggi</span>}
           <span className="ml-auto text-[11px] text-ink-2">{open ? "Tutup" : "Detail"}</span>
         </div>

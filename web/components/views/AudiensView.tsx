@@ -202,7 +202,7 @@ export function AudiensView() {
               <CardHead title="Minat followers TikTok" sub="Topik yang juga mereka tonton" />
               <ul className="flex flex-wrap gap-2">
                 {tiktokInterests.map((x) => (
-                  <li key={x} className="rounded-full bg-accent-soft px-3 py-1 text-[12.5px] font-medium text-accent">{x}</li>
+                  <li key={x} className="rounded-full bg-accent-soft px-3 py-1 text-[12.5px] font-medium text-link">{x}</li>
                 ))}
               </ul>
             </Card>
@@ -224,7 +224,7 @@ export function AudiensView() {
       {!a && (
         <Card className="mt-3">
           <CardHead title="Data audiens belum ada" sub="Koneksi TikTok tidak membagikan umur, gender, dan lokasi. Ambil dari file audiens, atau hubungkan Instagram." />
-          <p className="text-[13.5px]">Ekspor bagian audiens/penonton dari TikTok Studio, Meta Business Suite, atau YouTube Studio, lalu upload di <Link href="/impor" className="font-semibold text-accent">Impor data</Link>. Jenis file dikenali otomatis.</p>
+          <p className="text-[13.5px]">Ekspor bagian audiens/penonton dari TikTok Studio, Meta Business Suite, atau YouTube Studio, lalu upload di <Link href="/impor" className="font-semibold text-link">Impor data</Link>. Jenis file dikenali otomatis.</p>
         </Card>
       )}
     </>

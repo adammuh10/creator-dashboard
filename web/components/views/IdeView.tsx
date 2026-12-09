@@ -120,7 +120,7 @@ export function IdeView() {
                       <p className="text-[12px] text-ink-2">{PLATFORM_LABEL[i.platform]} · {i.sumber}</p>
                     </div>
                     <Pill tone={i.prioritas === "Tinggi" ? "solid" : i.prioritas === "Sedang" ? "soft" : "line"}>{i.prioritas}</Pill>
-                    <button onClick={() => jadwalkan(i)} className="rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold text-accent hover:bg-accent-soft">Jadwalkan</button>
+                    <button onClick={() => jadwalkan(i)} className="rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold text-link hover:bg-accent-soft">Jadwalkan</button>
                     <button onClick={() => setIde((l) => l.filter((x) => x.id !== i.id))} className="rounded-lg px-2 py-1.5 text-[12.5px] text-ink-2 hover:bg-hl-soft" aria-label={`Hapus ide ${i.text}`}>Hapus</button>
                   </motion.li>
                 ))}
@@ -141,7 +141,7 @@ export function IdeView() {
                       add(s.judul, "tiktok", "Tinggi", "Saran AI");
                       flash("Ditambahkan ke Bank ide");
                     }}
-                    className="mt-1.5 text-[12.5px] font-semibold text-accent"
+                    className="mt-1.5 text-[12.5px] font-semibold text-link"
                   >
                     + Bank ide
                   </button>
@@ -199,7 +199,7 @@ export function IdeView() {
                     <span className="block text-[14px] font-semibold">{x.t}</span>
                     <span className="block text-[12px] text-ink-2">{x.d}</span>
                   </span>
-                  <span className="text-accent">↗</span>
+                  <span className="text-link">↗</span>
                 </a>
               ))}
             </div>

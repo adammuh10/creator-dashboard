@@ -74,7 +74,7 @@ export function Landing() {
             series={line.series.map((s) => ({ key: s.platform, label: PLATFORM_LABEL[s.platform], color: PLATFORM_COLOR[s.platform], values: s.values }))}
           />
           <p className="mt-2 text-[11.5px] text-ink-2">Contoh dengan data fiktif.</p>
-          <Cat alive className="absolute -right-3 -top-6 h-12 w-14 text-accent" />
+          <Cat alive className="absolute -right-3 -top-6 h-12 w-14 text-link" />
         </motion.div>
       </section>
 
@@ -106,7 +106,7 @@ export function Landing() {
               <p className="mt-1 text-[22px] font-bold">{p.h}</p>
               <ul className="mt-4 space-y-2 text-[15px]">
                 {p.f.map((x) => (
-                  <li key={x} className="flex gap-2"><span className="text-accent">✓</span>{x}</li>
+                  <li key={x} className="flex gap-2"><span className="text-link">✓</span>{x}</li>
                 ))}
               </ul>
               <Link href="/daftar" className="mt-5 inline-block rounded-xl bg-[var(--btn)] px-5 py-2.5 text-[14px] font-semibold text-[var(--on-btn)]">{p.cta}</Link>
@@ -123,7 +123,7 @@ export function Landing() {
             <li key={q}>
               <button onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-[15.5px] font-semibold">
                 {q}
-                <motion.span animate={{ rotate: open === i ? 45 : 0 }} className="text-[20px] text-accent">+</motion.span>
+                <motion.span animate={{ rotate: open === i ? 45 : 0 }} className="text-[20px] text-link">+</motion.span>
               </button>
               <motion.div initial={false} animate={{ height: open === i ? "auto" : 0, opacity: open === i ? 1 : 0 }} className="overflow-hidden">
                 <p className="px-5 pb-4 text-[15px] text-ink-2">{a}</p>

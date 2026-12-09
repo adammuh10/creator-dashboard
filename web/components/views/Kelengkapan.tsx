@@ -22,7 +22,7 @@ function useCoverage() {
 
 const MARK: Record<Status, { t: string; cls: string; sr: string }> = {
   ada: { t: "✓", cls: "bg-accent text-on-accent", sr: "terbaca" },
-  kira: { t: "≈", cls: "bg-accent-soft text-accent", sr: "sebagian" },
+  kira: { t: "≈", cls: "bg-accent-soft text-link", sr: "sebagian" },
   tidak: { t: "–", cls: "border border-line text-ink-2", sr: "belum ada" },
 };
 

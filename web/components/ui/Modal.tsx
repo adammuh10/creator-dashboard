@@ -55,7 +55,7 @@ export const btnCls = "inline-flex items-center justify-center gap-1.5 rounded-x
 export const btnGhost = "inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-4 py-2.5 text-[13.5px] font-semibold text-ink transition hover:bg-hl-soft active:scale-[0.97]";
 
 export function Pill({ children, tone = "soft" }: { children: ReactNode; tone?: "soft" | "solid" | "line" }) {
-  const c = tone === "solid" ? "bg-accent text-on-accent" : tone === "line" ? "border border-line text-ink-2" : "bg-accent-soft text-accent";
+  const c = tone === "solid" ? "bg-accent text-on-accent" : tone === "line" ? "border border-line text-ink-2" : "bg-accent-soft text-link";
   return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${c}`}>{children}</span>;
 }
 
@@ -88,7 +88,7 @@ export function PasswordInput(props: React.InputHTMLAttributes<HTMLInputElement>
         onClick={() => setShow((s) => !s)}
         aria-label={show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
         aria-pressed={show}
-        className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold text-accent hover:bg-accent-soft"
+        className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold text-link hover:bg-accent-soft"
       >
         {show ? "Sembunyi" : "Lihat"}
       </button>

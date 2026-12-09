@@ -221,7 +221,7 @@ export function ImporView() {
                         {h.status === "tersimpan" ? "✓" : h.status === "gagal" ? "!" : "?"}
                       </span>
                       <span className="min-w-0 max-w-[260px] truncate font-semibold" title={h.file}>{h.file}</span>
-                      {h.platform && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11.5px] font-semibold text-accent">{PLATFORM_LABEL[h.platform]}</span>}
+                      {h.platform && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11.5px] font-semibold text-link">{PLATFORM_LABEL[h.platform]}</span>}
                       <span className="min-w-0 flex-1 text-ink-2">
                         {h.status === "gagal" ? h.pesan : h.status === "perlu-platform" ? `${h.ringkas}. File ini dari platform mana?` : h.ringkas}
                       </span>
@@ -293,7 +293,7 @@ export function ImporView() {
                 <li key={p} className="py-2.5 text-[13px]">
                   <div className="flex items-center gap-2">
                     <b>{PLATFORM_LABEL[p]}</b>
-                    <button onClick={() => hapus(p)} className="ml-auto text-[12.5px] font-semibold text-accent">{konfirmasi === p ? "Yakin? Klik lagi" : "Hapus"}</button>
+                    <button onClick={() => hapus(p)} className="ml-auto text-[12.5px] font-semibold text-link">{konfirmasi === p ? "Yakin? Klik lagi" : "Hapus"}</button>
                   </div>
                   <p className="text-ink-2">{bagian.join(" · ")}</p>
                 </li>
@@ -303,7 +303,7 @@ export function ImporView() {
           {!posts.length && !daily.length && !Object.keys(aud).length && <p className="text-[13px] text-ink-2">Belum ada data.</p>}
           {log.length > 0 && (
             <details className="mt-3 text-[13px]">
-              <summary className="cursor-pointer font-semibold text-accent">Riwayat impor ({log.length})</summary>
+              <summary className="cursor-pointer font-semibold text-link">Riwayat impor ({log.length})</summary>
               <ul className="mt-2 space-y-1 text-ink-2">
                 {log.map((h) => (
                   <li key={h.id} className="flex gap-2">

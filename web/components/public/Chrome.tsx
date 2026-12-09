@@ -11,9 +11,9 @@ export function PublicHeader() {
           <span className="hidden sm:block"><Logo /></span>
         </Link>
         <nav className="hidden items-center gap-6 text-[14px] md:flex" aria-label="Menu situs">
-          <a href="/#fitur" className="hover:text-accent">Fitur</a>
-          <a href="/#harga" className="hover:text-accent">Harga</a>
-          <a href="/#tanya" className="hover:text-accent">Tanya jawab</a>
+          <a href="/#fitur" className="hover:text-link">Fitur</a>
+          <a href="/#harga" className="hover:text-link">Harga</a>
+          <a href="/#tanya" className="hover:text-link">Tanya jawab</a>
         </nav>
         <div className="flex items-center gap-2">
           <Link href="/masuk" className="whitespace-nowrap rounded-xl px-2.5 py-2 text-[14px] font-semibold hover:bg-hl-soft">Masuk</Link>
@@ -33,9 +33,9 @@ export function PublicFooter() {
           <p className="mt-3 max-w-xs text-on-page-2">{SITE.description}</p>
         </div>
         <ul className="space-y-1.5">
-          <li><Link href="/privasi" className="hover:text-accent">Kebijakan Privasi</Link></li>
-          <li><Link href="/syarat" className="hover:text-accent">Syarat Layanan</Link></li>
-          <li><Link href="/hapus-akun" className="hover:text-accent">Hapus akun</Link></li>
+          <li><Link href="/privasi" className="hover:text-link">Kebijakan Privasi</Link></li>
+          <li><Link href="/syarat" className="hover:text-link">Syarat Layanan</Link></li>
+          <li><Link href="/hapus-akun" className="hover:text-link">Hapus akun</Link></li>
         </ul>
         <div className="text-on-page-2">
           <p>Kontak: {SITE.email}</p>

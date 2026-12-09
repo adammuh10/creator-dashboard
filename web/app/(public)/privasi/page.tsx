@@ -41,7 +41,7 @@ export default function Page() {
         <li>Memperbaiki data kapan saja.</li>
         <li>Menarik persetujuan (izin AI, email promo) kapan saja.</li>
         <li>Memutuskan akun TikTok atau Instagram kapan saja di halaman Impor data (tombol Putuskan). Token langsung dihapus. Kamu juga bisa mencabut izin dari pengaturan TikTok (Keamanan → Izin aplikasi) atau Instagram (Situs web dan aplikasi).</li>
-        <li>Menghapus akun dan semua datamu, dari aplikasi atau lewat halaman <a href="/hapus-akun" className="text-accent underline">/hapus-akun</a>.</li>
+        <li>Menghapus akun dan semua datamu, dari aplikasi atau lewat halaman <a href="/hapus-akun" className="text-link underline">/hapus-akun</a>.</li>
       </ul>
       <h2>Lama penyimpanan</h2>
       <p>Data disimpan selama akun aktif. Setelah akun dihapus, data hilang dari sistem seketika dan dari cadangan paling lambat 30 hari. Catatan pembayaran langganan disimpan terpisah sesuai kewajiban pajak.</p>

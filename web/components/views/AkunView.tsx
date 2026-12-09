@@ -93,7 +93,7 @@ export function AkunView() {
                 {(demo ? [["Chrome · Mac", "sekarang"], ["Safari · iPhone", "2 hari lalu"]] : [["Perangkat ini", "sekarang"]]).map(([a, b]) => (
                   <div key={a} className="flex items-center justify-between border-b border-line py-3 text-[14px]">
                     <span>{a} <span className="text-[12px] text-ink-2">· {b}</span></span>
-                    {b !== "sekarang" && <button className="text-[12.5px] font-semibold text-accent" onClick={() => flash(`${a} dikeluarkan`)}>Keluar</button>}
+                    {b !== "sekarang" && <button className="text-[12.5px] font-semibold text-link" onClick={() => flash(`${a} dikeluarkan`)}>Keluar</button>}
                   </div>
                 ))}
                 <button className={`${btnGhost} mt-3`} onClick={async () => { await supabase()?.auth.signOut({ scope: "others" }); flash("Keluar dari semua perangkat lain"); }}>Keluar dari perangkat lain</button>
@@ -115,7 +115,7 @@ export function AkunView() {
                   <p className="mt-1 text-[20px] font-bold">{p.h}</p>
                   <ul className="mt-3 space-y-1.5 text-[13.5px]">
                     {p.f.map((x) => (
-                      <li key={x} className="flex gap-2"><span className="text-accent">✓</span>{x}</li>
+                      <li key={x} className="flex gap-2"><span className="text-link">✓</span>{x}</li>
                     ))}
                   </ul>
                   {p.n === "Pro" && !demo && (

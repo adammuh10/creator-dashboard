@@ -62,7 +62,7 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-semibold">{nama}</p>
           <p className="truncate text-[11px] text-ink-2">{demo ? "Mode demo" : session?.user.email}</p>
-          {!demo && <button onClick={signOut} className="text-[11px] font-semibold text-accent">Keluar</button>}
+          {!demo && <button onClick={signOut} className="text-[11px] font-semibold text-link">Keluar</button>}
         </div>
         <ThemeButton onClick={onTheme} />
       </div>
@@ -119,7 +119,7 @@ function MobileNav({ path, onMenu }: { path: string; onMenu: () => void }) {
           const on = path.startsWith(t.href);
           return (
             <li key={t.href} className="flex justify-center">
-              <Link href={t.href} aria-current={on ? "page" : undefined} className={`flex flex-col items-center gap-0.5 py-2 text-[10.5px] ${on ? "font-semibold text-accent" : "text-ink-2"}`}>
+              <Link href={t.href} aria-current={on ? "page" : undefined} className={`flex flex-col items-center gap-0.5 py-2 text-[10.5px] ${on ? "font-semibold text-link" : "text-ink-2"}`}>
                 {t.center ? (
                   <span className={`-mt-5 grid h-12 w-12 place-items-center rounded-full shadow-lg ${on ? "bg-accent text-on-accent" : "bg-hero text-on-hero"}`}>
                     <Icon name={t.icon} className="h-5 w-5" />
@@ -219,7 +219,7 @@ function Shell({ children }: { children: ReactNode }) {
               <ul className="grid grid-cols-2 gap-2">
                 {g.items.map((it) => (
                   <li key={it.href}>
-                    <Link href={it.href} className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-[13px] ${path.startsWith(it.href) ? "border-accent bg-accent-soft font-semibold text-accent" : "border-line"}`}>
+                    <Link href={it.href} className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-[13px] ${path.startsWith(it.href) ? "border-accent bg-accent-soft font-semibold text-link" : "border-line"}`}>
                       <Icon name={it.icon} />
                       <span className="flex-1">{it.label}</span>
                       {!it.ready && <span className="text-[10px] text-ink-2">segera</span>}

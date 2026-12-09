@@ -3,14 +3,15 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { Period, PlatformFilter } from "./types";
 
-export type ThemeName = "krem" | "putih" | "biru" | "hitam" | "feby";
+export type ThemeName = "persik" | "gamagerplis" | "mawar" | "neon" | "navy";
 
-export const THEMES: { id: ThemeName; label: string; swatch: [string, string, string] }[] = [
-  { id: "krem", label: "Krem", swatch: ["#faf6ed", "#0549ac", "#212121"] },
-  { id: "putih", label: "Putih", swatch: ["#ffffff", "#0549ac", "#212121"] },
-  { id: "biru", label: "Biru", swatch: ["#faf6ed", "#0549ac", "#212121"] },
-  { id: "hitam", label: "Hitam", swatch: ["#212121", "#faf6ed", "#0549ac"] },
-  { id: "feby", label: "Feby", swatch: ["#faf6ed", "#ff5c9e", "#ffd23f"] },
+/** Urutan sesuai pemilik: tema 1–5. Swatch = primary, secondary, tertiary, quaternary. */
+export const THEMES: { id: ThemeName; label: string; swatch: string[] }[] = [
+  { id: "persik", label: "Persik", swatch: ["#ffefd2", "#6ab0af", "#f5a89a", "#fff2a5"] },
+  { id: "gamagerplis", label: "gamagerplis", swatch: ["#faf6ed", "#0549ac", "#ffffff", "#212121"] },
+  { id: "mawar", label: "Mawar", swatch: ["#d77fa1", "#e6b2c6", "#fef6fb", "#d6e5fa"] },
+  { id: "neon", label: "Neon", swatch: ["#08d9d6", "#252a34", "#ff2e63", "#eaeaea"] },
+  { id: "navy", label: "Navy", swatch: ["#0a2947", "#f3e4c9", "#d3d4c0", "#8b5e3c"] },
 ];
 
 interface Prefs {
@@ -29,7 +30,7 @@ interface Prefs {
 const Ctx = createContext<Prefs | null>(null);
 
 export function PrefsProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeName>("krem");
+  const [theme, setThemeState] = useState<ThemeName>("gamagerplis");
   const [period, setPeriodState] = useState<Period>(30);
   const [periodPicked, setPicked] = useState(false);
   const setPeriod = useCallback((p: Period) => {

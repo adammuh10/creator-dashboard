@@ -39,7 +39,7 @@ export function HapusAkun() {
         </>
       ) : (
         <p className="text-[15px]">
-          {supabaseReady ? <><a href="/masuk" className="font-semibold text-accent underline">Masuk</a> dulu untuk menghapus akun langsung, atau </> : null}
+          {supabaseReady ? <><a href="/masuk" className="font-semibold text-link underline">Masuk</a> dulu untuk menghapus akun langsung, atau </> : null}
           kirim email dari alamat akunmu ke <b>{SITE.privacyEmail}</b> dengan judul “Hapus akun”. Kami proses paling lambat 3 × 24 jam.
         </p>
       )}

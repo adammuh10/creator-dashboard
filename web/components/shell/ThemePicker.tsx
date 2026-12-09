@@ -19,7 +19,7 @@ export function ThemePicker() {
           >
             <span className="flex h-9 w-full overflow-hidden rounded-xl border border-line">
               {t.swatch.map((c, i) => (
-                <span key={c} className={i ? "w-1/4" : "flex-1"} style={{ background: c }} />
+                <span key={c + i} className={i ? "w-1/5" : "flex-1"} style={{ background: c }} />
               ))}
             </span>
             {t.label}

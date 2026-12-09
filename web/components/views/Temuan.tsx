@@ -202,7 +202,7 @@ export function hitungTemuan(f: PlatformFilter): { temuan: Temu[]; n: number; se
   return { temuan: out, n: all.length, sejak: `${shortDate(dateOf(d0))} ${dateOf(d0).getUTCFullYear()}` };
 }
 
-const NADA = ["bg-[var(--c1)] text-[var(--on-c1)]", "bg-[var(--c2)] text-[var(--card)]", "bg-[var(--bubble)] text-ink"];
+const NADA = ["bg-[var(--c1)] text-[var(--on-c1)]", "bg-ink text-card", "bg-[var(--bubble)] text-ink"];
 
 export function Temuan({ f }: { f: PlatformFilter }) {
   const { temuan, n, sejak } = hitungTemuan(f);

@@ -102,7 +102,7 @@ export function TugasView() {
                       exit={{ opacity: 0, x: 40 }}
                       className="flex items-center gap-3 rounded-xl border border-line p-3"
                     >
-                      <motion.button whileTap={{ scale: 0.8 }} onClick={() => move(k.id, 1)} aria-label={`Selesaikan ${STAGES[k.stage]} ${k.title}`} className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-accent text-accent hover:bg-accent hover:text-on-accent">
+                      <motion.button whileTap={{ scale: 0.8 }} onClick={() => move(k.id, 1)} aria-label={`Selesaikan ${STAGES[k.stage]} ${k.title}`} className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-accent text-link hover:bg-accent hover:text-on-accent">
                         <Icon name="check" className="h-3.5 w-3.5" />
                       </motion.button>
                       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: PLATFORM_COLOR[k.platform] }} />
@@ -171,7 +171,7 @@ export function TugasView() {
                           </p>
                           <div className="mt-2 flex justify-between pl-4">
                             <button onClick={() => move(k.id, -1)} disabled={k.stage === 0} className="rounded-lg px-2 py-1 text-[12px] text-ink-2 hover:bg-hl-soft disabled:opacity-30" aria-label="Mundur satu tahap">‹ Mundur</button>
-                            <button onClick={() => move(k.id, 1)} disabled={k.stage === 4} className="rounded-lg px-2 py-1 text-[12px] font-semibold text-accent hover:bg-accent-soft disabled:opacity-30" aria-label="Maju satu tahap">{k.stage === 3 ? "Tandai terbit ✓" : "Maju ›"}</button>
+                            <button onClick={() => move(k.id, 1)} disabled={k.stage === 4} className="rounded-lg px-2 py-1 text-[12px] font-semibold text-link hover:bg-accent-soft disabled:opacity-30" aria-label="Maju satu tahap">{k.stage === 3 ? "Tandai terbit ✓" : "Maju ›"}</button>
                           </div>
                         </motion.li>
                       ))}

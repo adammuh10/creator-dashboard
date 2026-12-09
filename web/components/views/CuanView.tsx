@@ -81,7 +81,7 @@ function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; 
                 <button type="button" onClick={() => setD((x) => ({ ...x, items: x.items.filter((_, k) => k !== i) }))} className="rounded-lg px-1.5 text-ink-2 hover:bg-hl-soft" aria-label="Hapus item">✕</button>
               </div>
             ))}
-            <button type="button" onClick={() => setD((x) => ({ ...x, items: [...x.items, { desc: "Item baru", qty: 1, price: 0 }] }))} className="text-[13px] font-semibold text-accent">+ Item</button>
+            <button type="button" onClick={() => setD((x) => ({ ...x, items: [...x.items, { desc: "Item baru", qty: 1, price: 0 }] }))} className="text-[13px] font-semibold text-link">+ Item</button>
           </div>
           <div>
             <p className="mb-1 text-[12px] font-medium text-ink-2">Brand memotong pajak?</p>
@@ -106,7 +106,7 @@ function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; 
           <div className="rounded-xl bg-accent-soft p-3 text-[13px]">
             <div className="flex justify-between"><span>Ditagih</span><b className="tnum">{rupiah(h.billed)}</b></div>
             {h.potongan > 0 && <div className="flex justify-between text-ink-2"><span>Dipotong {PAJAK[d.pajak].label.split(" (")[0]}</span><span className="tnum">−{rupiah(h.potongan)}</span></div>}
-            <div className="flex justify-between"><span>Kamu terima</span><b className="tnum text-accent">{rupiah(h.net)}</b></div>
+            <div className="flex justify-between"><span>Kamu terima</span><b className="tnum text-link">{rupiah(h.net)}</b></div>
           </div>
         </fieldset>
         <div>
@@ -159,7 +159,7 @@ function DealBaru({ open, onClose, onSave }: { open: boolean; onClose: () => voi
               <input aria-label="Harga" className={`${inputCls} tnum text-right`} inputMode="numeric" value={num(it.price)} onChange={(e) => setD({ ...d, items: d.items.map((x, k) => (k === i ? { ...x, price: Number(e.target.value.replace(/\D/g, "")) || 0 } : x)) })} />
             </div>
           ))}
-          <button type="button" onClick={() => setD({ ...d, items: [...d.items, { desc: "IG Story", qty: 1, price: 150_000 }] })} className="text-[13px] font-semibold text-accent">+ Baris SOW</button>
+          <button type="button" onClick={() => setD({ ...d, items: [...d.items, { desc: "IG Story", qty: 1, price: 150_000 }] })} className="text-[13px] font-semibold text-link">+ Baris SOW</button>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Field label="Nama perusahaan (bill to)"><input id="deal-pt" className={inputCls} value={d.billTo.name} onChange={(e) => setD({ ...d, billTo: { ...d.billTo, name: e.target.value } })} /></Field>
@@ -277,7 +277,7 @@ export function CuanView() {
                               <td className="tnum whitespace-nowrap px-3 py-2 text-right font-semibold">{rupiah(subtotal(d.items))}</td>
                               <td className="px-3 py-2"><BayarPill s={d.bayar} /></td>
                               <td className="px-3 py-2 text-right">
-                                <button onClick={() => buatInvoice(d)} className="whitespace-nowrap rounded-lg px-2 py-1 text-[12px] font-semibold text-accent hover:bg-accent-soft">
+                                <button onClick={() => buatInvoice(d)} className="whitespace-nowrap rounded-lg px-2 py-1 text-[12px] font-semibold text-link hover:bg-accent-soft">
                                   {invs.some((v) => v.dealId === d.id) ? "Lihat invoice" : "Buat invoice"}
                                 </button>
                               </td>
@@ -319,7 +319,7 @@ export function CuanView() {
                           <td className="tnum px-3 py-2 text-right font-semibold">{rupiah(hitung(v).net)}</td>
                           <td className="px-3 py-2"><BayarPill s={v.status} /></td>
                           <td className="px-3 py-2 text-right">
-                            <button onClick={() => setEdit(v)} className="rounded-lg px-2 py-1 text-[12px] font-semibold text-accent hover:bg-accent-soft">{v.status === "Lunas" ? "Kwitansi" : "Buka"}</button>
+                            <button onClick={() => setEdit(v)} className="rounded-lg px-2 py-1 text-[12px] font-semibold text-link hover:bg-accent-soft">{v.status === "Lunas" ? "Kwitansi" : "Buka"}</button>
                           </td>
                         </motion.tr>
                       ))}

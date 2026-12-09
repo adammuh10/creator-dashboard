@@ -1,7 +1,5 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where([data-palette=hitam], [data-palette=hitam] *));
-
 @theme inline {
   --color-page: var(--page);
   --color-side: var(--side);
@@ -11,6 +9,7 @@
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-link: var(--link);
   --color-on-accent: var(--on-accent);
   --color-hl: var(--hl);
   --color-hl-soft: var(--hl-soft);
@@ -26,95 +25,100 @@
   --font-display: var(--font-fraunces), Georgia, serif;
 }
 
-/* ---------- Tema gamagerplis (krem/putih/biru/hitam): HANYA #0549AC, #FAF6ED, #212121, #FFFFFF.
-   Tema feby: pink #FF5C9E, kuning #FFD23F, #212121, #FAF6ED.
-   Variasi cuma boleh berupa transparansi dari kode yang sama. ---------- */
+/* ---------- 5 tema. Urutan warna dari pemilik: primary, secondary, tertiary, quaternary.
+   Semua warna dipakai: yang terang jadi permukaan, yang kuat jadi sidebar/tombol/grafik.
+   Teks memakai warna tergelap di palet (#212121 kalau palet tidak punya warna gelap).
+   Variasi lain hanya campuran/transparansi dari warna palet.
+   --accent = isian (tombol aktif, titik); --link = teks berwarna (harus terbaca di kartu). ---------- */
+
+/* Tema 2 — gamagerplis: krem, biru, putih, hitam */
 :root,
-[data-palette="krem"] {
+[data-palette="gamagerplis"] {
   color-scheme: light;
-  --page: #faf6ed;
-  --on-page: #212121;
-  --on-page-2: rgba(33, 33, 33, 0.68);
-  --side: #faf6ed;
-  --on-side: #212121;
-  --side-on: rgba(5, 73, 172, 0.1);
-  --card: #ffffff;
-  --ink: #212121;
-  --ink-2: rgba(33, 33, 33, 0.66);
-  --line: rgba(33, 33, 33, 0.12);
-  --grid: rgba(33, 33, 33, 0.08);
-  --axis: rgba(33, 33, 33, 0.32);
-  --accent: #0549ac;
-  --on-accent: #faf6ed;
-  --accent-soft: rgba(5, 73, 172, 0.08);
-  --hero: #0549ac;
-  --on-hero: #faf6ed;
-  --hl: #212121;
-  --hl-soft: rgba(33, 33, 33, 0.06);
-  --good: #0549ac;
-  --bad: #212121;
-  --seq: #0549ac;
-  --d-blue: #0549ac;
-  --d-ink: #212121;
-  --d-soft: rgba(5, 73, 172, 0.38);
-  --btn: var(--accent);
-  --on-btn: var(--on-accent);
-  --s-tiktok: var(--d-ink);
-  --s-instagram: var(--d-blue);
-  --s-youtube: var(--d-soft);
-  --s-facebook: rgba(33, 33, 33, 0.42);
-  /* kategori untuk grafik multi-seri, peta, ilustrasi */
-  --c1: #0549ac;
-  --c2: #212121;
-  --c3: rgba(5, 73, 172, 0.42);
-  --c4: rgba(33, 33, 33, 0.28);
-  --map-0: rgba(5, 73, 172, 0.06);
-  --bubble: #faf6ed;
-  --on-c1: #faf6ed;
-  --il-a: #0549ac;
-  --il-b: #faf6ed;
-  --il-c: #212121;
-  --il-paper: #ffffff;
-}
-[data-palette="putih"] { --page: #ffffff; --side: #ffffff; --card: #faf6ed; --il-b: #ffffff; --il-paper: #faf6ed; }
-[data-palette="biru"] {
+  --page: #faf6ed; --on-page: #212121; --on-page-2: rgba(33, 33, 33, 0.68);
   --side: #0549ac; --on-side: #faf6ed; --side-on: rgba(250, 246, 237, 0.18);
-  --hero: #212121; --on-hero: #faf6ed;
-}
-[data-palette="feby"] {
-  --page: #faf6ed; --on-page: #212121; --on-page-2: rgba(33, 33, 33, 0.7);
-  --side: #ff5c9e; --on-side: #212121; --side-on: #ffd23f;
   --card: #ffffff; --ink: #212121; --ink-2: rgba(33, 33, 33, 0.66);
-  --accent: #212121; --on-accent: #ffd23f; --accent-soft: rgba(255, 92, 158, 0.14);
-  --hero: #ff5c9e; --on-hero: #212121;
-  --hl: #212121; --hl-soft: rgba(255, 210, 63, 0.3);
-  --good: #212121; --bad: #ff5c9e; --seq: #ff5c9e;
-  --d-blue: #ff5c9e; --d-ink: #212121; --d-soft: #ffd23f;
-  --btn: #212121; --on-btn: #ffd23f;
-  --s-tiktok: #212121; --s-instagram: #ff5c9e; --s-youtube: #ffd23f; --s-facebook: rgba(33, 33, 33, 0.4);
-  --c1: #ff5c9e; --c2: #212121; --c3: #ffd23f; --c4: rgba(255, 92, 158, 0.4);
-  --map-0: rgba(33, 33, 33, 0.06);
-  --bubble: #ffd23f;
-  --on-c1: #212121;
-  --il-a: #ff5c9e; --il-b: #ffd23f; --il-c: #212121; --il-paper: #ffffff;
-}
-[data-palette="hitam"] {
-  color-scheme: dark;
-  --page: #212121; --on-page: #faf6ed; --on-page-2: rgba(250, 246, 237, 0.7);
-  --side: #212121; --on-side: #faf6ed; --side-on: rgba(250, 246, 237, 0.1);
-  --card: #212121; --ink: #faf6ed; --ink-2: rgba(250, 246, 237, 0.68);
-  --line: rgba(250, 246, 237, 0.16); --grid: rgba(250, 246, 237, 0.1); --axis: rgba(250, 246, 237, 0.36);
-  --accent: #faf6ed; --on-accent: #212121; --accent-soft: rgba(250, 246, 237, 0.08);
+  --line: rgba(33, 33, 33, 0.12); --grid: rgba(33, 33, 33, 0.08); --axis: rgba(33, 33, 33, 0.32);
+  --accent: #0549ac; --on-accent: #faf6ed; --accent-soft: rgba(5, 73, 172, 0.08); --link: #0549ac;
   --hero: #0549ac; --on-hero: #faf6ed;
-  --hl: #faf6ed; --hl-soft: rgba(250, 246, 237, 0.08);
-  --good: #faf6ed; --bad: #faf6ed; --seq: #faf6ed;
-  --d-ink: #faf6ed; --d-soft: rgba(250, 246, 237, 0.4);
-  --s-facebook: rgba(5, 73, 172, 0.55);
-  --c1: #faf6ed; --c2: #0549ac; --c3: rgba(250, 246, 237, 0.45); --c4: rgba(5, 73, 172, 0.5);
-  --map-0: rgba(250, 246, 237, 0.07);
-  --bubble: #0549ac;
-  --on-c1: #212121;
-  --il-a: #0549ac; --il-b: #faf6ed; --il-c: #faf6ed; --il-paper: #212121;
+  --hl: #212121; --hl-soft: rgba(33, 33, 33, 0.06);
+  --good: #0549ac; --bad: #212121; --seq: #0549ac;
+  --d-blue: #0549ac; --d-ink: #212121; --d-soft: rgba(5, 73, 172, 0.38);
+  --btn: #0549ac; --on-btn: #faf6ed;
+  --s-tiktok: #212121; --s-instagram: #0549ac; --s-youtube: rgba(5, 73, 172, 0.38); --s-facebook: rgba(33, 33, 33, 0.42);
+  --c1: #0549ac; --c2: #212121; --c3: rgba(5, 73, 172, 0.42); --c4: rgba(33, 33, 33, 0.28); --on-c1: #faf6ed;
+  --map-0: rgba(5, 73, 172, 0.06); --bubble: #faf6ed;
+  --il-a: #0549ac; --il-b: #faf6ed; --il-c: #212121; --il-paper: #ffffff; --il-hero: #faf6ed;
+}
+
+/* Tema 1 — Persik: #FFEFD2, #6AB0AF, #F5A89A, #FFF2A5 */
+[data-palette="persik"] {
+  --page: #ffefd2; --on-page: #212121; --on-page-2: rgba(33, 33, 33, 0.7);
+  --side: #6ab0af; --on-side: #212121; --side-on: #fff2a5;
+  --card: #ffffff; --ink: #212121; --ink-2: rgba(33, 33, 33, 0.68);
+  --accent: #6ab0af; --on-accent: #212121; --accent-soft: rgba(106, 176, 175, 0.16); --link: color-mix(in oklab, #6ab0af 42%, #212121);
+  --hero: #f5a89a; --on-hero: #212121;
+  --hl: #212121; --hl-soft: #fff2a5;
+  --good: color-mix(in oklab, #6ab0af 42%, #212121); --bad: color-mix(in oklab, #f5a89a 45%, #212121); --seq: #6ab0af;
+  --d-blue: #6ab0af; --d-ink: #212121; --d-soft: #f5a89a;
+  --btn: #6ab0af; --on-btn: #212121;
+  --s-tiktok: #212121; --s-instagram: #f5a89a; --s-youtube: #6ab0af; --s-facebook: rgba(33, 33, 33, 0.35);
+  --c1: #6ab0af; --c2: #f5a89a; --c3: rgba(106, 176, 175, 0.45); --c4: #fff2a5; --on-c1: #212121;
+  --map-0: rgba(33, 33, 33, 0.06); --bubble: #fff2a5;
+  --il-a: #6ab0af; --il-b: #fff2a5; --il-c: #212121; --il-paper: #ffffff; --il-hero: #6ab0af;
+}
+
+/* Tema 3 — Mawar: #D77FA1, #E6B2C6, #FEF6FB, #D6E5FA */
+[data-palette="mawar"] {
+  --page: color-mix(in oklab, #e6b2c6 38%, #fef6fb); --on-page: #212121; --on-page-2: rgba(33, 33, 33, 0.7);
+  --side: #d77fa1; --on-side: #212121; --side-on: #fef6fb;
+  --card: #fef6fb; --ink: #212121; --ink-2: rgba(33, 33, 33, 0.68);
+  --accent: #d77fa1; --on-accent: #212121; --accent-soft: rgba(215, 127, 161, 0.14); --link: color-mix(in oklab, #d77fa1 50%, #212121);
+  --hero: #d6e5fa; --on-hero: #212121;
+  --hl: #212121; --hl-soft: #d6e5fa;
+  --good: color-mix(in oklab, #d77fa1 50%, #212121); --bad: #212121; --seq: #d77fa1;
+  --d-blue: #d77fa1; --d-ink: color-mix(in oklab, #d77fa1 50%, #212121); --d-soft: #d6e5fa;
+  --btn: #d77fa1; --on-btn: #212121;
+  --s-tiktok: color-mix(in oklab, #d77fa1 50%, #212121); --s-instagram: #d77fa1; --s-youtube: color-mix(in oklab, #d6e5fa 55%, #212121); --s-facebook: #e6b2c6;
+  --c1: #d77fa1; --c2: color-mix(in oklab, #d77fa1 50%, #212121); --c3: #e6b2c6; --c4: #d6e5fa; --on-c1: #212121;
+  --map-0: rgba(215, 127, 161, 0.08); --bubble: #d6e5fa;
+  --il-a: #d77fa1; --il-b: #d6e5fa; --il-c: #212121; --il-paper: #fef6fb; --il-hero: #d77fa1;
+}
+
+/* Tema 4 — Neon: #08D9D6, #252A34, #FF2E63, #EAEAEA */
+[data-palette="neon"] {
+  --page: #eaeaea; --on-page: #252a34; --on-page-2: rgba(37, 42, 52, 0.7);
+  --side: #252a34; --on-side: #eaeaea; --side-on: rgba(8, 217, 214, 0.22);
+  --card: #ffffff; --ink: #252a34; --ink-2: rgba(37, 42, 52, 0.68);
+  --line: rgba(37, 42, 52, 0.12); --grid: rgba(37, 42, 52, 0.08); --axis: rgba(37, 42, 52, 0.32);
+  --accent: #08d9d6; --on-accent: #252a34; --accent-soft: rgba(8, 217, 214, 0.14); --link: color-mix(in oklab, #08d9d6 42%, #252a34);
+  --hero: #252a34; --on-hero: #eaeaea;
+  --hl: #252a34; --hl-soft: rgba(37, 42, 52, 0.06);
+  --good: color-mix(in oklab, #08d9d6 42%, #252a34); --bad: color-mix(in oklab, #ff2e63 70%, #252a34); --seq: #08d9d6;
+  --d-blue: #08d9d6; --d-ink: #252a34; --d-soft: #ff2e63;
+  --btn: #252a34; --on-btn: #08d9d6;
+  --s-tiktok: #252a34; --s-instagram: #ff2e63; --s-youtube: #08d9d6; --s-facebook: rgba(37, 42, 52, 0.35);
+  --c1: #08d9d6; --c2: #ff2e63; --c3: rgba(8, 217, 214, 0.4); --c4: #252a34; --on-c1: #252a34;
+  --map-0: rgba(37, 42, 52, 0.07); --bubble: #ff2e63;
+  --il-a: #08d9d6; --il-b: #ff2e63; --il-c: #252a34; --il-paper: #ffffff; --il-hero: #ff2e63;
+}
+
+/* Tema 5 — Navy: #0A2947, #F3E4C9, #D3D4C0, #8B5E3C */
+[data-palette="navy"] {
+  --page: #f3e4c9; --on-page: #0a2947; --on-page-2: rgba(10, 41, 71, 0.72);
+  --side: #0a2947; --on-side: #f3e4c9; --side-on: rgba(243, 228, 201, 0.16);
+  --card: color-mix(in oklab, #f3e4c9 28%, #ffffff); --ink: #0a2947; --ink-2: rgba(10, 41, 71, 0.7);
+  --line: rgba(10, 41, 71, 0.14); --grid: rgba(10, 41, 71, 0.09); --axis: rgba(10, 41, 71, 0.34);
+  --accent: #0a2947; --on-accent: #f3e4c9; --accent-soft: rgba(10, 41, 71, 0.08); --link: color-mix(in oklab, #8b5e3c 80%, #0a2947);
+  --hero: #d3d4c0; --on-hero: #0a2947;
+  --hl: #0a2947; --hl-soft: rgba(211, 212, 192, 0.55);
+  --good: #0a2947; --bad: #8b5e3c; --seq: #0a2947;
+  --d-blue: #0a2947; --d-ink: #8b5e3c; --d-soft: #d3d4c0;
+  --btn: #0a2947; --on-btn: #f3e4c9;
+  --s-tiktok: #0a2947; --s-instagram: #8b5e3c; --s-youtube: color-mix(in oklab, #d3d4c0 50%, #0a2947); --s-facebook: rgba(10, 41, 71, 0.3);
+  --c1: #0a2947; --c2: #8b5e3c; --c3: rgba(10, 41, 71, 0.35); --c4: #d3d4c0; --on-c1: #f3e4c9;
+  --map-0: rgba(10, 41, 71, 0.07); --bubble: #f3e4c9;
+  --il-a: #0a2947; --il-b: #8b5e3c; --il-c: #0a2947; --il-paper: #ffffff; --il-hero: #8b5e3c;
 }
 
 @layer base {

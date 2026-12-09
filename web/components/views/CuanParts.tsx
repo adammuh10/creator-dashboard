@@ -299,7 +299,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
                   </li>
                 ))}
               </ul>
-              <button onClick={() => setManual((l) => [...l, { id: uid(), label: "Format baru", harga: 500_000 }])} className="mt-2 text-[13px] font-semibold text-accent">+ Tambah format</button>
+              <button onClick={() => setManual((l) => [...l, { id: uid(), label: "Format baru", harga: 500_000 }])} className="mt-2 text-[13px] font-semibold text-link">+ Tambah format</button>
             </motion.div>
           ) : (
             <motion.div key="o" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }}>
@@ -346,7 +346,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
             </li>
           ))}
         </ul>
-        <button onClick={() => setAddon((l) => [...l, { id: uid(), label: "Add-on baru", harga: 200_000 }])} className="mt-2 text-[13px] font-semibold text-accent">+ Tambah add-on</button>
+        <button onClick={() => setAddon((l) => [...l, { id: uid(), label: "Add-on baru", harga: 200_000 }])} className="mt-2 text-[13px] font-semibold text-link">+ Tambah add-on</button>
 
         <h3 className="mb-2 mt-5 text-[13px] font-semibold">Paket custom</h3>
         {paket.map((pk) => {
@@ -381,7 +381,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
             </div>
           );
         })}
-        <button onClick={() => setPaket((l) => [...l, { id: uid(), nama: "Paket bulanan", isi: [], diskon: 15 }])} className="text-[13px] font-semibold text-accent">+ Paket baru</button>
+        <button onClick={() => setPaket((l) => [...l, { id: uid(), nama: "Paket bulanan", isi: [], diskon: 15 }])} className="text-[13px] font-semibold text-link">+ Paket baru</button>
 
         <Field label="Syarat" className="mt-4">
           <textarea id="rc-syarat" className={`${inputCls} min-h-20`} value={syarat} onChange={(e) => setSyarat(e.target.value)} />

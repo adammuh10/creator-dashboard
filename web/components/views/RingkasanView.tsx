@@ -353,7 +353,7 @@ export function RingkasanView() {
             title="Saran minggu ini"
             sub="Dihitung dari angka insight-mu"
             right={
-              <Link href="/saran" className="flex items-center gap-1 text-[12.5px] font-semibold text-accent">
+              <Link href="/saran" className="flex items-center gap-1 text-[12.5px] font-semibold text-link">
                 Semua {D.saran.length} <Icon name="arrow" className="h-3.5 w-3.5" />
               </Link>
             }
@@ -524,7 +524,7 @@ export function RingkasanView() {
             title="Siapa penontonmu"
             sub={D.a?.age.length ? "Umur × gender" : "Gender dan lokasi"}
             right={
-              <Link href="/audiens" className="flex items-center gap-1 text-[12.5px] font-semibold text-accent">
+              <Link href="/audiens" className="flex items-center gap-1 text-[12.5px] font-semibold text-link">
                 Audiens <Icon name="arrow" className="h-3.5 w-3.5" />
               </Link>
             }
@@ -556,7 +556,7 @@ export function RingkasanView() {
             title="Postingan teratas"
             sub={`${period} hari terakhir`}
             right={
-              <Link href="/postingan" className="flex items-center gap-1 text-[12.5px] font-semibold text-accent">
+              <Link href="/postingan" className="flex items-center gap-1 text-[12.5px] font-semibold text-link">
                 Semua <Icon name="arrow" className="h-3.5 w-3.5" />
               </Link>
             }

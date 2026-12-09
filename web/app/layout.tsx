@@ -17,16 +17,16 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#faf6ed" },
-    { media: "(prefers-color-scheme: dark)", color: "#212121" },
+    { media: "(prefers-color-scheme: dark)", color: "#faf6ed" },
   ],
 };
 
 // Pasang tema sebelum halaman tampil, supaya tidak berkedip.
-const themeScript = `(function(){try{var d=document.documentElement;var t=null;try{t=localStorage.getItem("cd-palette")}catch(e){}if(["krem","putih","biru","hitam","feby"].indexOf(t)<0){var h=d.getAttribute("data-theme");t=h==="dark"||(!h&&matchMedia("(prefers-color-scheme: dark)").matches)?"hitam":"krem"}d.setAttribute("data-palette",t)}catch(e){}})()`;
+const themeScript = `(function(){try{var d=document.documentElement;var t=null;try{t=localStorage.getItem("cd-palette")}catch(e){}if(["persik","gamagerplis","mawar","neon","navy"].indexOf(t)<0)t="gamagerplis";d.setAttribute("data-palette",t)}catch(e){}})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" data-palette="krem" className={`${inter.variable} ${fraunces.variable} h-full`} suppressHydrationWarning>
+    <html lang="id" data-palette="gamagerplis" className={`${inter.variable} ${fraunces.variable} h-full`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

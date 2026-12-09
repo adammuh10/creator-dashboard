@@ -135,7 +135,7 @@ export function IlTren({ className }: Props) {
       <motion.path
         d="M10 72 L30 62 L48 66 L68 44 L88 38 L100 20"
         fill="none"
-        stroke={B}
+        stroke="var(--il-hero)"
         strokeWidth={4}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -144,8 +144,8 @@ export function IlTren({ className }: Props) {
         transition={{ duration: 1.2, ease: "easeOut" }}
       />
       <path d="M100 20 V4" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" />
-      <motion.path d="M100 5 h14 l-4 5 l4 5 h-14 z" fill={B} stroke="currentColor" strokeWidth={2} strokeLinejoin="round" animate={{ skewY: [0, -6, 0] }} transition={{ duration: 1.8, repeat: Infinity }} style={{ originX: "100px" }} />
-      <circle cx={100} cy={20} r={5} fill={B} stroke="currentColor" strokeWidth={2.5} />
+      <motion.path d="M100 5 h14 l-4 5 l4 5 h-14 z" fill="var(--il-hero)" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" animate={{ skewY: [0, -6, 0] }} transition={{ duration: 1.8, repeat: Infinity }} style={{ originX: "100px" }} />
+      <circle cx={100} cy={20} r={5} fill="var(--il-hero)" stroke="currentColor" strokeWidth={2.5} />
     </svg>
   );
 }

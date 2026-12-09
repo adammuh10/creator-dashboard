@@ -12,7 +12,7 @@ function Box({ title, sub, children }: { title: string; sub?: string; children: 
   return (
     <main className="grid place-items-center px-4 py-12">
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-[400px] rounded-3xl border border-line bg-card p-6 text-ink">
-        <Cat alive className="h-10 w-12 text-accent" />
+        <Cat alive className="h-10 w-12 text-link" />
         <h1 className="font-display mt-2 text-[28px] font-bold">{title}</h1>
         {sub && <p className="mt-1 text-[14px] text-ink-2">{sub}</p>}
         <div className="mt-5">{children}</div>
@@ -25,7 +25,7 @@ function Demo() {
   return (
     <div className="mt-4 rounded-xl bg-hl-soft p-3 text-[13px]">
       Login belum diaktifkan (kunci Supabase belum diisi).{" "}
-      <Link href="/ringkasan" className="font-semibold text-accent">Masuk ke mode demo →</Link>
+      <Link href="/ringkasan" className="font-semibold text-link">Masuk ke mode demo →</Link>
     </div>
   );
 }
@@ -82,12 +82,12 @@ export function MasukForm() {
       >
         <Field label="Email"><input id="masuk-email" type="email" required autoComplete="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Field label="Kata sandi"><PasswordInput id="masuk-sandi" required autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
-        <Link href="/lupa-sandi" className="block text-[13px] font-semibold text-accent">Lupa kata sandi?</Link>
+        <Link href="/lupa-sandi" className="block text-[13px] font-semibold text-link">Lupa kata sandi?</Link>
         <button className={`${btnCls} w-full`} disabled={!supabaseReady || busy}>{busy ? "Memproses…" : "Masuk"}</button>
       </form>
       <Msg text={msg} />
       {!supabaseReady && <Demo />}
-      <p className="mt-4 text-center text-[13px] text-ink-2">Belum punya akun? <Link href="/daftar" className="font-semibold text-accent">Daftar gratis</Link></p>
+      <p className="mt-4 text-center text-[13px] text-ink-2">Belum punya akun? <Link href="/daftar" className="font-semibold text-link">Daftar gratis</Link></p>
     </Box>
   );
 }
@@ -122,13 +122,13 @@ export function DaftarForm() {
         <Field label="Kata sandi (minimal 8 karakter)"><PasswordInput id="daftar-sandi" required minLength={8} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
         <label className="flex items-start gap-2 text-[13px]">
           <input id="daftar-setuju" type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--accent)]" checked={setuju} onChange={(e) => setSetuju(e.target.checked)} />
-          <span>Saya berusia 18 tahun ke atas dan setuju dengan <Link href="/syarat" className="font-semibold text-accent">Syarat Layanan</Link> serta <Link href="/privasi" className="font-semibold text-accent">Kebijakan Privasi</Link>.</span>
+          <span>Saya berusia 18 tahun ke atas dan setuju dengan <Link href="/syarat" className="font-semibold text-link">Syarat Layanan</Link> serta <Link href="/privasi" className="font-semibold text-link">Kebijakan Privasi</Link>.</span>
         </label>
         <button className={`${btnCls} w-full`} disabled={!supabaseReady || !setuju || busy}>{busy ? "Memproses…" : "Daftar"}</button>
       </form>
       {msg && <Msg text={msg.t} ok={msg.ok} />}
       {!supabaseReady && <Demo />}
-      <p className="mt-4 text-center text-[13px] text-ink-2">Sudah punya akun? <Link href="/masuk" className="font-semibold text-accent">Masuk</Link></p>
+      <p className="mt-4 text-center text-[13px] text-ink-2">Sudah punya akun? <Link href="/masuk" className="font-semibold text-link">Masuk</Link></p>
     </Box>
   );
 }
