@@ -2,11 +2,12 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { Cat } from "../ui/Brand";
 import { Card, CardHead } from "../ui/Card";
 import { Toast, btnCls, btnGhost } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
+import { HubungkanAkun } from "./HubungkanAkun";
 import { PageHeader } from "./PageHeader";
 import { useAuth } from "@/lib/auth";
 import { tgl } from "@/lib/cuan";
@@ -115,8 +116,12 @@ export function ImporView() {
 
   return (
     <>
-      <PageHeader title="Impor data" sub="Upload file ekspor insight. Platform dan jenis datanya dikenali otomatis, lalu langsung tersimpan." />
+      <PageHeader title="Impor data" sub="Hubungkan akun supaya data masuk otomatis, atau upload file ekspor insight. Jenis file dikenali sendiri." />
       {demo && <p className="mb-3 rounded-xl border border-line bg-card px-3 py-2 text-[13px] text-ink">Mode demo: file bisa dicoba, tapi grafik tetap memakai data contoh.</p>}
+
+      <Suspense fallback={null}>
+        <HubungkanAkun onInfo={flash} />
+      </Suspense>
 
       <motion.label
         onDragOver={(e) => {

@@ -5,12 +5,13 @@ export const metadata = { title: "Kebijakan Privasi" };
 
 export default function Page() {
   return (
-    <Prose title="Kebijakan Privasi" updated="3 Desember 2026">
+    <Prose title="Kebijakan Privasi" updated="9 Desember 2026">
       <p>{SITE.name} dikelola oleh {SITE.brand}. Halaman ini menjelaskan data apa yang kami kumpulkan, untuk apa, dan hakmu sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.</p>
       <h2>Data yang kami kumpulkan</h2>
       <ul>
         <li>Akun: nama, email, dan kata sandi (disimpan dalam bentuk hash), atau data dasar dari login Google.</li>
-        <li>Data insight yang kamu unggah dari TikTok, Instagram, dan YouTube (angka per postingan, demografi audiens).</li>
+        <li>Data insight yang kamu unggah dari TikTok, Instagram, YouTube, dan Facebook (angka per postingan, demografi audiens).</li>
+        <li>Kalau kamu menghubungkan akun TikTok atau Instagram: nama pengguna, foto profil, jumlah followers, daftar postingan beserta angkanya (views, suka, komentar, bagikan, simpan, jangkauan), dan untuk Instagram juga demografi followers (umur, gender, kota, negara) serta jam online. Kami hanya membaca; kami tidak pernah memposting, mengirim pesan, atau mengubah apa pun di akunmu.</li>
         <li>Isi yang kamu buat: konten, tugas, ide, kerja sama, invoice, rate card.</li>
         <li>Data penagih untuk invoice: nama sesuai rekening, NIK, NPWP, nomor HP, rekening, dan tanda tangan.</li>
         <li>Data teknis: log masuk dan perangkat, untuk keamanan (disimpan 90 hari).</li>
@@ -25,17 +26,19 @@ export default function Page() {
       <h2>Pihak ketiga yang membantu kami</h2>
       <ul>
         <li>Hosting website dan database (server di Singapura atau region terdekat).</li>
+        <li>TikTok dan Meta (Instagram), hanya jika kamu menghubungkan akun, sebagai sumber data insight-mu.</li>
         <li>Penyedia email transaksional dan pembayaran langganan.</li>
         <li>Penyedia AI, hanya jika izin Analisis AI menyala, untuk membaca screenshot insight dan menyusun saran.</li>
       </ul>
       <p>Karena sebagian server berada di luar Indonesia, datamu dapat ditransfer ke luar negeri dengan perlindungan yang setara.</p>
       <h2>Keamanan</h2>
-      <p>Koneksi memakai HTTPS. Setiap baris data di database hanya bisa dibaca oleh akun pemiliknya. Data penagih hanya dipakai untuk invoice.</p>
+      <p>Koneksi memakai HTTPS. Setiap baris data di database hanya bisa dibaca oleh akun pemiliknya. Data penagih hanya dipakai untuk invoice. Token akses akun TikTok dan Instagram disimpan terenkripsi (AES-256) dan hanya dipakai server kami untuk mengambil data insight-mu.</p>
       <h2>Hakmu</h2>
       <ul>
         <li>Mengakses dan mengunduh semua datamu (Akun → Privasi & data → Unduh semua data).</li>
         <li>Memperbaiki data kapan saja.</li>
         <li>Menarik persetujuan (izin AI, email promo) kapan saja.</li>
+        <li>Memutuskan akun TikTok atau Instagram kapan saja di halaman Impor data (tombol Putuskan). Token langsung dihapus. Kamu juga bisa mencabut izin dari pengaturan TikTok (Keamanan → Izin aplikasi) atau Instagram (Situs web dan aplikasi).</li>
         <li>Menghapus akun dan semua datamu, dari aplikasi atau lewat halaman <a href="/hapus-akun" className="text-accent underline">/hapus-akun</a>.</li>
       </ul>
       <h2>Lama penyimpanan</h2>

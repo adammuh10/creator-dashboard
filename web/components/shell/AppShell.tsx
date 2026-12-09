@@ -13,6 +13,7 @@ import { Logo } from "../ui/Brand";
 import { Icon } from "../ui/Icon";
 import { NAV } from "./nav";
 import { ThemeButton, ThemePicker } from "./ThemePicker";
+import { AutoSync } from "../views/HubungkanAkun";
 
 const MOBILE_TABS = [
   { href: "/ringkasan", label: "Ringkasan", icon: "home" },
@@ -182,6 +183,7 @@ function Shell({ children }: { children: ReactNode }) {
 
   return (
     <PrefsProvider>
+      <AutoSync />
       <div className="flex min-h-dvh">
         <Sidebar path={path} onTheme={() => setThemeOpen(true)} />
         <div className="min-w-0 flex-1">

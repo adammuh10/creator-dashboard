@@ -1,0 +1,406 @@
+// Hanya dipakai di server (route handler /api/connect/*).
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// Menyambungkan akun TikTok dan Instagram lewat login resmi (OAuth), menyimpan
+// token terenkripsi di tabel user_state milik pengguna, lalu menarik datanya.
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+export type Prov = "tiktok" | "instagram";
+export const PROVS: Prov[] = ["tiktok", "instagram"];
+export const isProv = (p: string): p is Prov => (PROVS as string[]).includes(p);
+
+const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const SB_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+const IG_V = process.env.INSTAGRAM_GRAPH_VERSION || "v24.0";
+
+/** Platform aktif kalau kunci aplikasinya sudah diisi di environment. */
+export function enabled(p: Prov) {
+  if (!process.env.CONNECT_SECRET || !SB_URL) return false;
+  return p === "tiktok"
+    ? Boolean(process.env.TIKTOK_CLIENT_KEY && process.env.TIKTOK_CLIENT_SECRET)
+    : Boolean(process.env.INSTAGRAM_APP_ID && process.env.INSTAGRAM_APP_SECRET);
+}
+
+export class ConnErr extends Error {
+  constructor(msg: string, public status = 400) {
+    super(msg);
+  }
+}
+
+/* ---------- Enkripsi (AES-256-GCM, kunci dari CONNECT_SECRET) ---------- */
+const key = () => createHash("sha256").update(process.env.CONNECT_SECRET ?? "").digest();
+export function seal(obj: unknown) {
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", key(), iv);
+  const enc = Buffer.concat([c.update(JSON.stringify(obj), "utf8"), c.final()]);
+  return [iv, c.getAuthTag(), enc].map((b) => b.toString("base64url")).join(".");
+}
+export function unseal<T>(s: string | undefined | null): T | null {
+  if (!s) return null;
+  try {
+    const [iv, tag, enc] = s.split(".").map((x) => Buffer.from(x, "base64url"));
+    const d = createDecipheriv("aes-256-gcm", key(), iv);
+    d.setAuthTag(tag);
+    return JSON.parse(Buffer.concat([d.update(enc), d.final()]).toString("utf8")) as T;
+  } catch {
+    return null;
+  }
+}
+export const nonce = () => randomBytes(16).toString("base64url");
+
+/* ---------- Pengguna (Supabase, memakai token login pengguna sendiri) ---------- */
+export const bearer = (req: Request) => req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || null;
+export async function userFrom(jwt: string | null): Promise<{ id: string; sb: SupabaseClient } | null> {
+  if (!jwt || !SB_URL) return null;
+  const sb = createClient(SB_URL, SB_KEY, { global: { headers: { Authorization: `Bearer ${jwt}` } }, auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await sb.auth.getUser(jwt);
+  if (error || !data.user) return null;
+  return { id: data.user.id, sb };
+}
+
+/* ---------- Sambungan yang tersimpan (user_state, kunci "conn:<platform>") ---------- */
+export interface Secret {
+  token: string;
+  refresh?: string;
+  expiresAt: number;
+  refreshExpiresAt?: number;
+  accountId: string;
+  issuedAt: number;
+}
+export interface ConnValue {
+  username: string;
+  avatar?: string;
+  connectedAt: string;
+  syncedAt?: string;
+  secret: string; // terenkripsi
+}
+export const connKey = (p: Prov) => `conn:${p}`;
+export async function loadConn(u: { id: string; sb: SupabaseClient }, p: Prov) {
+  const { data } = await u.sb.from("user_state").select("value").eq("key", connKey(p)).maybeSingle();
+  return (data?.value as ConnValue | undefined) ?? null;
+}
+export async function saveConn(u: { id: string; sb: SupabaseClient }, p: Prov, value: ConnValue) {
+  const { error } = await u.sb.from("user_state").upsert({ user_id: u.id, key: connKey(p), value, updated_at: new Date().toISOString() });
+  if (error) throw new ConnErr("Sambungan tidak bisa disimpan. Coba lagi.", 500);
+}
+export async function dropConn(u: { id: string; sb: SupabaseClient }, p: Prov) {
+  await u.sb.from("user_state").delete().eq("key", connKey(p));
+}
+
+/* ---------- URL ---------- */
+export const site = (req: Request) => process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || new URL(req.url).origin;
+export const redirectUri = (req: Request, p: Prov) => `${site(req)}/api/connect/${p}/callback`;
+
+export function authUrl(p: Prov, req: Request, state: string) {
+  if (p === "tiktok") {
+    const u = new URL("https://www.tiktok.com/v2/auth/authorize/");
+    u.search = new URLSearchParams({
+      client_key: process.env.TIKTOK_CLIENT_KEY!,
+      scope: "user.info.basic,user.info.profile,user.info.stats,video.list",
+      response_type: "code",
+      redirect_uri: redirectUri(req, p),
+      state,
+    }).toString();
+    return u.toString();
+  }
+  const u = new URL("https://www.instagram.com/oauth/authorize");
+  u.search = new URLSearchParams({
+    client_id: process.env.INSTAGRAM_APP_ID!,
+    redirect_uri: redirectUri(req, p),
+    response_type: "code",
+    scope: "instagram_business_basic,instagram_business_manage_insights",
+    state,
+  }).toString();
+  return u.toString();
+}
+
+const json = async (r: Response) => {
+  try {
+    return (await r.json()) as Record<string, any>;
+  } catch {
+    return {};
+  }
+};
+
+/* =====================================================================
+ * TikTok: Login Kit + Display API v2
+ * ===================================================================== */
+const TT = "https://open.tiktokapis.com/v2";
+async function ttToken(body: Record<string, string>): Promise<Secret> {
+  const r = await fetch(`${TT}/oauth/token/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", "Cache-Control": "no-cache" },
+    body: new URLSearchParams({ client_key: process.env.TIKTOK_CLIENT_KEY!, client_secret: process.env.TIKTOK_CLIENT_SECRET!, ...body }),
+    cache: "no-store",
+  });
+  const j = await json(r);
+  if (!r.ok || !j.access_token) throw new ConnErr(`TikTok menolak login (${j.error_description || j.error || r.status}).`, 401);
+  const now = Date.now();
+  return {
+    token: j.access_token,
+    refresh: j.refresh_token,
+    expiresAt: now + (Number(j.expires_in) || 86400) * 1000,
+    refreshExpiresAt: j.refresh_expires_in ? now + Number(j.refresh_expires_in) * 1000 : undefined,
+    accountId: j.open_id,
+    issuedAt: now,
+  };
+}
+async function tt(path: string, s: Secret, init?: RequestInit) {
+  const r = await fetch(`${TT}${path}`, { ...init, headers: { Authorization: `Bearer ${s.token}`, "Content-Type": "application/json", ...init?.headers }, cache: "no-store" });
+  const j = await json(r);
+  const code = j.error?.code;
+  if (r.status === 401 || code === "access_token_invalid" || code === "scope_not_authorized") throw new ConnErr("Izin TikTok sudah tidak berlaku. Hubungkan ulang akunmu.", 401);
+  if (!r.ok || (code && code !== "ok")) throw new ConnErr(`TikTok: ${j.error?.message || r.status}`, 502);
+  return j.data ?? {};
+}
+const TT_USER = "open_id,avatar_url,display_name,username,follower_count,following_count,likes_count,video_count";
+const TT_VIDEO = "id,title,video_description,create_time,cover_image_url,share_url,duration,view_count,like_count,comment_count,share_count";
+
+async function ttProfile(s: Secret) {
+  const d = await tt(`/user/info/?fields=${TT_USER}`, s);
+  const u = d.user ?? {};
+  return { username: u.username || u.display_name || "akun TikTok", avatar: u.avatar_url as string | undefined, raw: u };
+}
+
+export interface TikTokData {
+  platform: "tiktok";
+  at: string;
+  profile: { username: string; followers?: number; likes?: number; videos?: number };
+  videos: { id: string; caption: string; createTime: number; duration?: number; views: number; likes: number; comments: number; shares: number; url?: string }[];
+}
+async function ttFetch(s: Secret, first: boolean): Promise<TikTokData> {
+  const p = await ttProfile(s);
+  const videos: TikTokData["videos"] = [];
+  let cursor: number | undefined;
+  for (let page = 0; page < (first ? 10 : 3); page++) {
+    const d = await tt(`/video/list/?fields=${TT_VIDEO}`, s, { method: "POST", body: JSON.stringify(cursor ? { max_count: 20, cursor } : { max_count: 20 }) });
+    for (const v of d.videos ?? [])
+      videos.push({
+        id: String(v.id),
+        caption: v.title || v.video_description || "",
+        createTime: Number(v.create_time) || 0,
+        duration: v.duration,
+        views: Number(v.view_count) || 0,
+        likes: Number(v.like_count) || 0,
+        comments: Number(v.comment_count) || 0,
+        shares: Number(v.share_count) || 0,
+        url: v.share_url,
+      });
+    if (!d.has_more || !d.cursor) break;
+    cursor = d.cursor;
+  }
+  return {
+    platform: "tiktok",
+    at: new Date().toISOString(),
+    profile: { username: p.username, followers: p.raw.follower_count, likes: p.raw.likes_count, videos: p.raw.video_count },
+    videos,
+  };
+}
+
+/* =====================================================================
+ * Instagram: API with Instagram Login (akun Kreator/Bisnis)
+ * ===================================================================== */
+async function ig(path: string, s: Secret, params: Record<string, string> = {}) {
+  const u = new URL(path.startsWith("http") ? path : `https://graph.instagram.com/${IG_V}/${path}`);
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+  if (!path.startsWith("http")) u.searchParams.set("access_token", s.token);
+  const r = await fetch(u, { cache: "no-store" });
+  const j = await json(r);
+  if (j.error) {
+    if (j.error.code === 190) throw new ConnErr("Izin Instagram sudah tidak berlaku. Hubungkan ulang akunmu.", 401);
+    throw new ConnErr(`Instagram: ${j.error.message ?? r.status}`, 502);
+  }
+  if (!r.ok) throw new ConnErr(`Instagram: ${r.status}`, 502);
+  return j;
+}
+/** Coba satu permintaan; kalau ditolak (metrik tidak tersedia untuk akun ini), kembalikan null. */
+const soft = async <T>(f: () => Promise<T>) => {
+  try {
+    return await f();
+  } catch (e) {
+    if (e instanceof ConnErr && e.status === 401) throw e;
+    return null;
+  }
+};
+
+async function igToken(code: string, req: Request): Promise<Secret> {
+  const r = await fetch("https://api.instagram.com/oauth/access_token", {
+    method: "POST",
+    body: new URLSearchParams({
+      client_id: process.env.INSTAGRAM_APP_ID!,
+      client_secret: process.env.INSTAGRAM_APP_SECRET!,
+      grant_type: "authorization_code",
+      redirect_uri: redirectUri(req, "instagram"),
+      code,
+    }),
+    cache: "no-store",
+  });
+  const j = await json(r);
+  const d = (Array.isArray(j.data) ? j.data[0] : j) ?? {};
+  if (!d.access_token) throw new ConnErr(`Instagram menolak login (${j.error_message || j.error?.message || r.status}).`, 401);
+  // tukar ke token jangka panjang (sekitar 60 hari)
+  const u = new URL("https://graph.instagram.com/access_token");
+  u.search = new URLSearchParams({ grant_type: "ig_exchange_token", client_secret: process.env.INSTAGRAM_APP_SECRET!, access_token: d.access_token }).toString();
+  const r2 = await fetch(u, { cache: "no-store" });
+  const j2 = await json(r2);
+  const now = Date.now();
+  return {
+    token: j2.access_token || d.access_token,
+    expiresAt: now + (Number(j2.expires_in) || 3600) * 1000,
+    accountId: String(d.user_id ?? ""),
+    issuedAt: now,
+  };
+}
+async function igRefresh(s: Secret): Promise<Secret> {
+  const u = new URL("https://graph.instagram.com/refresh_access_token");
+  u.search = new URLSearchParams({ grant_type: "ig_refresh_token", access_token: s.token }).toString();
+  const r = await fetch(u, { cache: "no-store" });
+  const j = await json(r);
+  if (!j.access_token) return s;
+  return { ...s, token: j.access_token, expiresAt: Date.now() + (Number(j.expires_in) || 5184000) * 1000, issuedAt: Date.now() };
+}
+async function igProfile(s: Secret) {
+  const me = await ig("me", s, { fields: "user_id,username,name,profile_picture_url,followers_count,media_count,account_type" });
+  return { username: me.username || me.name || "akun Instagram", avatar: me.profile_picture_url as string | undefined, raw: me };
+}
+
+type Num = Record<string, number>;
+export interface InstagramData {
+  platform: "instagram";
+  at: string;
+  profile: { username: string; followers?: number; posts?: number };
+  media: { id: string; caption: string; permalink: string; timestamp: string; mediaType: string; productType?: string; likes: number; comments: number; m: Num }[];
+  series: Record<"reach" | "follower_count", { end: string; value: number }[]>;
+  demographics: Partial<Record<"age" | "gender" | "country" | "city", { label: string; value: number }[]>>;
+  online: { end: string; hours: Num }[];
+}
+
+const REELS_METRICS = ["views", "reach", "saved", "shares", "total_interactions", "ig_reels_avg_watch_time"];
+const FEED_METRICS = ["views", "reach", "saved", "shares", "total_interactions", "profile_visits", "follows"];
+const valueOf = (x: any) => Number(x?.values?.[0]?.value ?? x?.total_value?.value ?? 0) || 0;
+
+async function igMediaInsights(id: string, product: string | undefined, s: Secret): Promise<Num> {
+  const list = product === "REELS" ? REELS_METRICS : FEED_METRICS;
+  const all = await soft(() => ig(`${id}/insights`, s, { metric: list.join(",") }));
+  const out: Num = {};
+  if (all) {
+    for (const x of all.data ?? []) out[x.name] = valueOf(x);
+    return out;
+  }
+  // sebagian metrik tidak tersedia untuk postingan ini: minta satu per satu
+  const each = await Promise.all(list.map((m) => soft(() => ig(`${id}/insights`, s, { metric: m }))));
+  each.forEach((j) => j?.data?.forEach((x: any) => (out[x.name] = valueOf(x))));
+  return out;
+}
+
+async function pool<T, R>(items: T[], n: number, f: (t: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (i < items.length) {
+        const k = i++;
+        out[k] = await f(items[k]);
+      }
+    }),
+  );
+  return out;
+}
+
+async function igFetch(s: Secret, first: boolean): Promise<InstagramData> {
+  const p = await igProfile(s);
+  // postingan terbaru (pertama kali: sampai 150, berikutnya: 50)
+  const raw: any[] = [];
+  let page = await ig("me/media", s, { fields: "id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count", limit: "50" });
+  for (let n = 0; ; n++) {
+    raw.push(...(page.data ?? []));
+    if (n + 1 >= (first ? 3 : 1) || !page.paging?.next) break;
+    page = await ig(page.paging.next, s);
+  }
+  const media = await pool(raw, 6, async (x) => ({
+    id: String(x.id),
+    caption: x.caption ?? "",
+    permalink: x.permalink ?? "",
+    timestamp: x.timestamp,
+    mediaType: x.media_type,
+    productType: x.media_product_type,
+    likes: Number(x.like_count) || 0,
+    comments: Number(x.comments_count) || 0,
+    m: await igMediaInsights(String(x.id), x.media_product_type, s),
+  }));
+
+  // insight akun: 30 hari terakhir per hari
+  const until = Math.floor(Date.now() / 1000);
+  const since = until - 29 * 86400;
+  const series: InstagramData["series"] = { reach: [], follower_count: [] };
+  for (const m of ["reach", "follower_count"] as const) {
+    const j = await soft(() => ig("me/insights", s, { metric: m, period: "day", since: String(since), until: String(until) }));
+    series[m] = (j?.data?.[0]?.values ?? []).map((v: any) => ({ end: v.end_time, value: Number(v.value) || 0 }));
+  }
+
+  // demografi followers (butuh minimal 100 followers)
+  const demographics: InstagramData["demographics"] = {};
+  for (const b of ["age", "gender", "country", "city"] as const) {
+    const base = { metric: "follower_demographics", period: "lifetime", metric_type: "total_value", breakdown: b };
+    const j = (await soft(() => ig("me/insights", s, base))) ?? (await soft(() => ig("me/insights", s, { ...base, timeframe: "this_month" })));
+    const res = j?.data?.[0]?.total_value?.breakdowns?.[0]?.results ?? [];
+    if (res.length) demographics[b] = res.map((r: any) => ({ label: String(r.dimension_values?.[0] ?? ""), value: Number(r.value) || 0 }));
+  }
+
+  // jam online followers
+  const on = await soft(() => ig("me/insights", s, { metric: "online_followers", period: "lifetime" }));
+  const online = (on?.data?.[0]?.values ?? [])
+    .filter((v: any) => v.value && typeof v.value === "object")
+    .map((v: any) => ({ end: v.end_time, hours: v.value as Num }));
+
+  return {
+    platform: "instagram",
+    at: new Date().toISOString(),
+    profile: { username: p.username, followers: p.raw.followers_count, posts: p.raw.media_count },
+    media,
+    series,
+    demographics,
+    online,
+  };
+}
+
+/* =====================================================================
+ * Antarmuka umum untuk route handler
+ * ===================================================================== */
+export async function exchange(p: Prov, code: string, req: Request) {
+  const s = p === "tiktok" ? await ttToken({ code, grant_type: "authorization_code", redirect_uri: redirectUri(req, p) }) : await igToken(code, req);
+  const prof = p === "tiktok" ? await ttProfile(s) : await igProfile(s);
+  if (p === "instagram" && !s.accountId) s.accountId = String(prof.raw.user_id ?? prof.raw.id ?? "");
+  if (p === "instagram" && prof.raw.account_type && !/BUSINESS|MEDIA_CREATOR|CREATOR/i.test(String(prof.raw.account_type)))
+    throw new ConnErr("Akun Instagram ini masih akun pribadi. Ubah ke akun Kreator atau Bisnis di pengaturan Instagram, lalu hubungkan lagi.");
+  return { secret: s, username: prof.username, avatar: prof.avatar };
+}
+
+/** Perbarui token kalau hampir habis. */
+export async function fresh(p: Prov, s: Secret): Promise<Secret> {
+  const left = s.expiresAt - Date.now();
+  if (p === "tiktok") {
+    if (left > 10 * 60 * 1000) return s;
+    if (!s.refresh) throw new ConnErr("Izin TikTok sudah habis. Hubungkan ulang akunmu.", 401);
+    const n = await ttToken({ grant_type: "refresh_token", refresh_token: s.refresh });
+    return { ...n, accountId: n.accountId || s.accountId };
+  }
+  if (left <= 0) throw new ConnErr("Izin Instagram sudah habis. Hubungkan ulang akunmu.", 401);
+  // token Instagram bisa diperpanjang setelah berumur 24 jam; perpanjang kalau sisa < 20 hari
+  if (left < 20 * 86400 * 1000 && Date.now() - s.issuedAt > 86400 * 1000) return igRefresh(s);
+  return s;
+}
+
+export async function fetchData(p: Prov, s: Secret, first: boolean): Promise<TikTokData | InstagramData> {
+  return p === "tiktok" ? ttFetch(s, first) : igFetch(s, first);
+}
+
+export async function revoke(p: Prov, s: Secret) {
+  if (p !== "tiktok") return; // Instagram: pengguna mencabut dari pengaturan Instagram
+  await fetch(`${TT}/oauth/revoke/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_key: process.env.TIKTOK_CLIENT_KEY!, client_secret: process.env.TIKTOK_CLIENT_SECRET!, token: s.token }),
+    cache: "no-store",
+  }).catch(() => {});
+}

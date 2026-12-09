@@ -1,0 +1,180 @@
+"use client";
+// Sisi browser untuk "Hubungkan akun": memanggil /api/connect/* dan mengubah
+// data dari TikTok/Instagram ke format yang sama dengan hasil impor file.
+import type { InstagramData, Prov, TikTokData } from "./connect-server";
+import { cleanTitle, type AudPart, type ImpDaily, type ImpPost } from "./importer";
+import { supabase } from "./supabase";
+import type { Format, Share } from "./types";
+
+export type { Prov };
+export interface ConnInfo {
+  username: string;
+  avatar?: string;
+  connectedAt: string;
+  syncedAt?: string;
+}
+export interface ConnStatus {
+  enabled: Partial<Record<Prov, boolean>>;
+  connections: Partial<Record<Prov, ConnInfo>>;
+}
+
+async function auth(): Promise<Record<string, string>> {
+  const { data } = (await supabase()?.auth.getSession()) ?? { data: { session: null } };
+  return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
+}
+async function call<T>(path: string, method = "GET"): Promise<T> {
+  const r = await fetch(path, { method, headers: await auth(), cache: "no-store" });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Tidak bisa menghubungi server. Coba lagi.");
+  return j as T;
+}
+
+export const connStatus = () => call<ConnStatus>("/api/connect");
+export async function mulaiHubung(p: Prov) {
+  const { url } = await call<{ url: string }>(`/api/connect/${p}`, "POST");
+  window.location.href = url;
+}
+export const putuskan = (p: Prov) => call<{ ok: boolean }>(`/api/connect/${p}`, "DELETE");
+
+export interface Hasil {
+  posts: ImpPost[];
+  daily: ImpDaily[];
+  aud?: AudPart;
+  ringkas: string;
+}
+export async function tarikData(p: Prov): Promise<Hasil> {
+  const d = await call<TikTokData | InstagramData>(`/api/connect/${p}/sync`, "POST");
+  return d.platform === "tiktok" ? dariTikTok(d) : dariInstagram(d);
+}
+
+/* ---------- Konversi ---------- */
+const pad = (n: number) => String(n).padStart(2, "0");
+const lokal = (t: Date) => ({ date: `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`, hour: t.getHours() });
+const hariIni = () => lokal(new Date()).date;
+
+function judul(caption: string, date: string) {
+  const { title, tags } = cleanTitle(caption);
+  return { title: title || (tags.length ? tags.map((t) => `#${t}`).join(" ") : `Postingan ${date}`), tags };
+}
+
+export function dariTikTok(d: TikTokData): Hasil {
+  const posts: ImpPost[] = d.videos
+    .filter((v) => v.createTime > 0)
+    .map((v) => {
+      const t = lokal(new Date(v.createTime * 1000));
+      const { title, tags } = judul(v.caption, t.date);
+      return {
+        // sama dengan kunci hasil impor file Content.csv, supaya tidak dobel
+        k: `tiktok|https://www.tiktok.com/@${d.profile.username}/video/${v.id}`,
+        tags,
+        platform: "tiktok",
+        title,
+        date: t.date,
+        hour: t.hour,
+        format: "Video",
+        durationSec: v.duration || undefined,
+        views: v.views,
+        likes: v.likes,
+        comments: v.comments,
+        shares: v.shares,
+        saves: 0,
+      };
+    });
+  const daily: ImpDaily[] = d.profile.followers ? [{ platform: "tiktok", date: hariIni(), views: 0, followers: d.profile.followers }] : [];
+  return { posts, daily, ringkas: `${posts.length} video${d.profile.followers ? ` · ${d.profile.followers.toLocaleString("id-ID")} followers` : ""}` };
+}
+
+const IG_FORMAT = (mediaType: string, product?: string): Format =>
+  product === "REELS" ? "Reels" : mediaType === "CAROUSEL_ALBUM" ? "Carousel" : mediaType === "VIDEO" ? "Video" : "Foto";
+
+const NEGARA: Record<string, string> = {
+  ID: "Indonesia", MY: "Malaysia", SG: "Singapura", VN: "Vietnam", TW: "Taiwan", US: "Amerika Serikat", PH: "Filipina", TH: "Thailand",
+  JP: "Jepang", KR: "Korea Selatan", SA: "Arab Saudi", AE: "Uni Emirat Arab", AU: "Australia", GB: "Inggris", HK: "Hong Kong", IN: "India",
+  BN: "Brunei", TL: "Timor Leste", NL: "Belanda", DE: "Jerman", CN: "Tiongkok", CA: "Kanada", FR: "Prancis", QA: "Qatar",
+};
+function shares(rows: { label: string; value: number }[] | undefined, map: (l: string) => string): Share[] | undefined {
+  if (!rows?.length) return undefined;
+  const m = new Map<string, number>();
+  for (const r of rows) {
+    const l = map(r.label);
+    if (l) m.set(l, (m.get(l) ?? 0) + r.value);
+  }
+  const total = [...m.values()].reduce((a, b) => a + b, 0) || 1;
+  return [...m.entries()].map(([label, v]) => ({ label, pct: v / total })).sort((a, b) => b.pct - a.pct);
+}
+
+export function dariInstagram(d: InstagramData): Hasil {
+  const posts: ImpPost[] = d.media
+    .filter((x) => x.timestamp && x.productType !== "STORY")
+    .map((x) => {
+      const t = lokal(new Date(x.timestamp));
+      const { title, tags } = judul(x.caption, t.date);
+      const m = x.m;
+      return {
+        k: `instagram|${x.permalink || x.id}`,
+        tags,
+        platform: "instagram",
+        title,
+        date: t.date,
+        hour: t.hour,
+        format: IG_FORMAT(x.mediaType, x.productType),
+        views: m.views ?? m.reach ?? 0,
+        reach: m.reach,
+        likes: x.likes,
+        comments: x.comments,
+        shares: m.shares ?? 0,
+        saves: m.saved ?? 0,
+        profileVisits: m.profile_visits,
+        newFollowers: m.follows,
+        avgWatchSec: m.ig_reels_avg_watch_time ? m.ig_reels_avg_watch_time / 1000 : undefined,
+      };
+    });
+
+  // nilai harian: end_time = akhir periode, jadi tanggalnya hari sebelumnya
+  const byDate = new Map<string, ImpDaily>();
+  const at = (end: string) => {
+    const date = lokal(new Date(new Date(end).getTime() - 12 * 3600 * 1000)).date;
+    if (!byDate.has(date)) byDate.set(date, { platform: "instagram", date, views: 0 });
+    return byDate.get(date)!;
+  };
+  for (const v of d.series.reach) at(v.end).reach = v.value;
+  for (const v of d.series.follower_count) at(v.end).follows = v.value;
+  const daily = [...byDate.values()];
+  if (d.profile.followers) {
+    const today = hariIni();
+    const t = daily.find((x) => x.date === today);
+    if (t) t.followers = d.profile.followers;
+    else daily.push({ platform: "instagram", date: today, views: 0, followers: d.profile.followers });
+  }
+
+  const aud: AudPart = {};
+  const age = shares(d.demographics.age, (l) => l.replace(/\s*-\s*/, "–"));
+  const gender = shares(d.demographics.gender, (l) => (/^f/i.test(l) ? "Perempuan" : /^m/i.test(l) ? "Laki-laki" : "Lainnya"));
+  const countries = shares(d.demographics.country, (l) => NEGARA[l.toUpperCase()] ?? l);
+  const cities = shares(d.demographics.city, (l) => l.split(",")[0].trim());
+  if (age) aud.age = age;
+  if (gender) aud.gender = gender;
+  if (countries) aud.countries = countries.slice(0, 12);
+  if (cities) aud.cities = cities.slice(0, 12);
+  if (d.online.length) {
+    // rata-rata followers online per hari (Senin..Minggu) dan jam, lalu dinormalkan ke 0..1
+    const sum = Array.from({ length: 7 }, () => new Array(24).fill(0));
+    const cnt = Array.from({ length: 7 }, () => new Array(24).fill(0));
+    for (const o of d.online) {
+      const day = (new Date(new Date(o.end).getTime() - 12 * 3600 * 1000).getDay() + 6) % 7;
+      for (const [h, v] of Object.entries(o.hours)) {
+        const hh = Number(h);
+        if (hh >= 0 && hh < 24) {
+          sum[day][hh] += Number(v) || 0;
+          cnt[day][hh] += 1;
+        }
+      }
+    }
+    const avg = sum.map((r, i) => r.map((v, j) => (cnt[i][j] ? v / cnt[i][j] : 0)));
+    const max = Math.max(...avg.flat());
+    if (max > 0) aud.active = avg.map((r) => r.map((v) => v / max));
+  }
+
+  const parts = [`${posts.length} postingan`, d.profile.followers ? `${d.profile.followers.toLocaleString("id-ID")} followers` : "", aud.age || aud.gender ? "demografi" : ""].filter(Boolean);
+  return { posts, daily, aud: Object.keys(aud).length ? aud : undefined, ringkas: parts.join(" · ") };
+}

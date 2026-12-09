@@ -1,9 +1,9 @@
 "use client";
 
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useCallback, useContext, useMemo } from "react";
 import { useAuth } from "./auth";
 import { DEMO, setDataset, type Dataset, type Target } from "./dataset";
-import { buildDataset, type ImpAud, type ImpDaily, type ImpPost } from "./importer";
+import { buildDataset, mergeDaily, mergePosts, type AudPart, type ImpAud, type ImpDaily, type ImpPost } from "./importer";
 import { useLocal } from "./store";
 import type { Platform } from "./types";
 
@@ -30,6 +30,8 @@ interface DataCtx {
   setLog: (f: (p: ImpLog[]) => ImpLog[]) => void;
   target: Target;
   setTarget: (t: Target) => void;
+  /** gabungkan data dari akun terhubung atau file ke penyimpanan */
+  gabung: (platform: Platform, d: { posts?: ImpPost[]; daily?: ImpDaily[]; aud?: AudPart }) => void;
 }
 const Ctx = createContext<DataCtx | null>(null);
 
@@ -43,9 +45,17 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [target, setTarget] = useLocal<Target>("target", {});
   const ds = useMemo(() => (demo ? { ...DEMO, target } : { ...buildDataset(posts, daily, aud), target }), [demo, posts, daily, aud, target]);
   setDataset(ds); // dipakai fungsi di lib/data.ts selama render anak-anaknya
+  const gabung = useCallback<DataCtx["gabung"]>(
+    (platform, d) => {
+      if (d.posts?.length) setPosts((l) => mergePosts(l, d.posts!));
+      if (d.daily?.length) setDaily((l) => mergeDaily(l, d.daily!));
+      if (d.aud) setAud((x) => ({ ...x, [platform]: { ...x[platform], ...d.aud } }));
+    },
+    [setPosts, setDaily, setAud],
+  );
   const empty = !ds.posts.length && !ds.daily.some((d) => d.views || d.followers || d.follows);
   return (
-    <Ctx.Provider value={{ ds, ready: demo || (r1 && r2 && r3), empty, posts, daily, aud, log, setPosts, setDaily, setAud, setLog, target, setTarget }}>{children}</Ctx.Provider>
+    <Ctx.Provider value={{ ds, ready: demo || (r1 && r2 && r3), empty, posts, daily, aud, log, setPosts, setDaily, setAud, setLog, target, setTarget, gabung }}>{children}</Ctx.Provider>
   );
 }
 

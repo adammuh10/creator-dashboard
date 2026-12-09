@@ -587,6 +587,12 @@ export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): 
     for (let day = 0; day < DAYS; day++) {
       const ps = P.filter((p) => p.platform === pl && p.day === day);
       const o = own.get(day);
+      // Akun terhubung hanya memberi total followers per hari: follow/unfollow dihitung dari selisihnya
+      let snap: { follows: number; unfollows: number } | null = null;
+      if (o?.followers && o.follows === undefined && o.unfollows === undefined && followers > 0) {
+        const diff = o.followers - followers;
+        snap = { follows: Math.max(0, diff), unfollows: Math.max(0, -diff) };
+      }
       if (o?.followers) followers = o.followers;
       const views = hasViews ? (o?.views ?? 0) : ps.reduce((a, p) => a + p.views, 0);
       D.push({
@@ -596,8 +602,8 @@ export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): 
         reach: hasViews ? (o?.reach ?? o?.views ?? 0) : ps.reduce((a, p) => a + p.reach, 0),
         profileVisits: o?.profileVisits ?? ps.reduce((a, p) => a + p.profileVisits, 0),
         linkTaps: 0,
-        follows: hasFollows ? (o?.follows ?? 0) : ps.reduce((a, p) => a + p.newFollowers, 0),
-        unfollows: o?.unfollows ?? 0,
+        follows: hasFollows ? (o?.follows ?? snap?.follows ?? 0) : ps.reduce((a, p) => a + p.newFollowers, 0),
+        unfollows: o?.unfollows ?? snap?.unfollows ?? 0,
         followers,
         interactions: hasViews && o?.interactions !== undefined ? o.interactions : ps.reduce((a, p) => a + p.likes + p.comments + p.shares + p.saves, 0),
       });
