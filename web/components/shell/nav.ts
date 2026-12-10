@@ -5,6 +5,10 @@ export interface NavItem {
   ready: boolean;
 }
 
+/** Halaman yang dibuka dari Pengaturan: menu Pengaturan tetap menyala di sana. */
+export const DI_PENGATURAN = ["/pengaturan", "/akun", "/rilis"];
+export const navAktif = (path: string, href: string) => path.startsWith(href) || (href === "/pengaturan" && DI_PENGATURAN.some((x) => path.startsWith(x)));
+
 export const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: "Analitik",
@@ -18,7 +22,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: "Kerja",
     items: [
-      { href: "/tugas", label: "Tugas", icon: "check", ready: true },
+      { href: "/tugas", label: "To-do list", icon: "check", ready: true },
       { href: "/ide", label: "Ide & Tren", icon: "bulb", ready: true },
       { href: "/cuan", label: "Cuan", icon: "wallet", ready: true },
     ],
@@ -28,8 +32,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/laporan", label: "Laporan", icon: "file", ready: true },
       { href: "/impor", label: "Impor data", icon: "upload", ready: true },
-      { href: "/akun", label: "Akun", icon: "user", ready: true },
-      { href: "/rilis", label: "Apa yang baru", icon: "gift", ready: true },
+      { href: "/pengaturan", label: "Pengaturan", icon: "gear", ready: true },
     ],
   },
 ];

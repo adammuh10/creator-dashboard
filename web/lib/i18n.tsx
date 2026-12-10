@@ -1,0 +1,152 @@
+"use client";
+// Bahasa tampilan: Indonesia (asli), English, Bahasa Melayu.
+// Kamus memakai kalimat Indonesia sebagai kunci, jadi teks yang belum diterjemahkan tetap tampil dalam Bahasa Indonesia.
+// Parameter ditulis {nama} dan diganti saat dipanggil: t("{n} hari", { n: 7 }).
+import { createContext, useCallback, useContext, useEffect, type ReactNode } from "react";
+import { useLocal } from "./store";
+
+export type Bahasa = "id" | "en" | "ms";
+export const BAHASA: { v: Bahasa; label: string; ket: string }[] = [
+  { v: "id", label: "Bahasa Indonesia", ket: "Bahasa asli aplikasi" },
+  { v: "en", label: "English", ket: "Menus, page titles and Overview" },
+  { v: "ms", label: "Bahasa Melayu", ket: "Menu, tajuk halaman dan Ringkasan" },
+];
+
+type Isi = { en: string; ms: string };
+const K: Record<string, Isi> = {
+  // menu
+  Analitik: { en: "Analytics", ms: "Analitik" },
+  Kerja: { en: "Work", ms: "Kerja" },
+  Lainnya: { en: "More", ms: "Lain-lain" },
+  Ringkasan: { en: "Overview", ms: "Ringkasan" },
+  "Saran AI": { en: "AI tips", ms: "Cadangan AI" },
+  Saran: { en: "Tips", ms: "Cadangan" },
+  Postingan: { en: "Posts", ms: "Hantaran" },
+  Audiens: { en: "Audience", ms: "Audiens" },
+  "To-do list": { en: "To-do list", ms: "Senarai tugasan" },
+  "Ide & Tren": { en: "Ideas & trends", ms: "Idea & trend" },
+  Cuan: { en: "Earnings", ms: "Pendapatan" },
+  Laporan: { en: "Reports", ms: "Laporan" },
+  "Impor data": { en: "Import data", ms: "Import data" },
+  Pengaturan: { en: "Settings", ms: "Tetapan" },
+  Akun: { en: "Account", ms: "Akaun" },
+  "Apa yang baru": { en: "What's new", ms: "Apa yang baharu" },
+  Menu: { en: "Menu", ms: "Menu" },
+  Tampilan: { en: "Appearance", ms: "Paparan" },
+  Keluar: { en: "Sign out", ms: "Log keluar" },
+  segera: { en: "soon", ms: "akan datang" },
+  baru: { en: "new", ms: "baharu" },
+  Tutup: { en: "Close", ms: "Tutup" },
+  "Akun demo": { en: "Demo account", ms: "Akaun demo" },
+  "Menu utama": { en: "Main menu", ms: "Menu utama" },
+  "Menu bawah": { en: "Bottom menu", ms: "Menu bawah" },
+  // judul halaman
+  "Taruh file ekspor atau screenshot insight di satu tempat. Jenisnya dikenali sendiri, dan screenshot dicek dulu sebelum disimpan.": {
+    en: "Drop export files or insight screenshots in one place. The type is detected automatically, and screenshots are checked before saving.",
+    ms: "Letakkan fail eksport atau tangkapan skrin insight di satu tempat. Jenisnya dikenal pasti sendiri, dan tangkapan skrin disemak dahulu sebelum disimpan.",
+  },
+  "Tren yang sedang dicari orang Indonesia, kata kunci yang diketik di Google dan YouTube, momen yang akan datang, dan bank ide kontenmu.": {
+    en: "What people are searching for, keywords typed on Google and YouTube, upcoming moments, and your content idea bank.",
+    ms: "Apa yang sedang dicari orang, kata kunci di Google dan YouTube, momen akan datang, dan bank idea kandunganmu.",
+  },
+  "Siapa yang menonton: umur, gender, lokasi, jam aktif, dan pertumbuhan followers.": {
+    en: "Who is watching: age, gender, location, active hours, and follower growth.",
+    ms: "Siapa yang menonton: umur, jantina, lokasi, waktu aktif, dan pertumbuhan pengikut.",
+  },
+  "Profil, privasi, dan pengingat.": { en: "Profile, privacy, and reminders.", ms: "Profil, privasi, dan peringatan." },
+  "Riwayat perubahan Creator Dashboard, versi terbaru paling atas.": { en: "Creator Dashboard change history, newest first.", ms: "Sejarah perubahan Creator Dashboard, versi terbaharu di atas." },
+  "Kerja sama yang sudah deal, invoice dengan pajak dan tanda tangan, dan rate card. Khusus untuk kreator.": {
+    en: "Closed brand deals, invoices with tax and signature, and rate cards. Made for creators.",
+    ms: "Kerjasama yang sudah dipersetujui, invois dengan cukai dan tandatangan, dan kad kadar. Khas untuk kreator.",
+  },
+  "Saran dihitung dari data impormu.": { en: "Tips are calculated from your imported data.", ms: "Cadangan dikira daripada data importmu." },
+  "Rapor performa, media kit, dan laporan kampanye dari data impormu.": { en: "Performance reports, media kit, and campaign reports from your data.", ms: "Laporan prestasi, media kit, dan laporan kempen daripada datamu." },
+  "Rapor untuk dirimu sendiri, media kit untuk calon brand, dan laporan hasil untuk brand yang sudah bayar.": {
+    en: "A report card for yourself, a media kit for prospective brands, and results reports for brands that paid.",
+    ms: "Laporan untuk dirimu sendiri, media kit untuk bakal jenama, dan laporan hasil untuk jenama yang sudah membayar.",
+  },
+  "Semua metrik insight per postingan dari data impormu.": { en: "Every insight metric per post from your data.", ms: "Semua metrik insight bagi setiap hantaran." },
+  "Semua postinganmu dengan sampul, kalender, dan tabel. Ketuk satu postingan untuk melihat detailnya.": {
+    en: "All your posts as covers, calendar, and table. Tap a post to see its details.",
+    ms: "Semua hantaranmu dengan sampul, kalendar, dan jadual. Ketik satu hantaran untuk melihat butirannya.",
+  },
+  "Dashboard-mu masih kosong. Mulai dengan impor data.": { en: "Your dashboard is still empty. Start by importing data.", ms: "Papan pemukamu masih kosong. Mulakan dengan import data." },
+  "Apa yang dikerjakan hari ini, besok, dan siapa brand yang perlu di-follow up. Konten endorse mengikuti alur dari rate card sampai insight.": {
+    en: "What to do today and tomorrow, and which brands need a follow-up. Sponsored content follows the flow from rate card to insight.",
+    ms: "Apa yang perlu dibuat hari ini dan esok, dan jenama mana yang perlu disusuli. Kandungan tajaan mengikut aliran dari kad kadar hingga insight.",
+  },
+  "Bahasa, tampilan, akun, dan catatan rilis.": { en: "Language, appearance, account, and release notes.", ms: "Bahasa, paparan, akaun, dan nota keluaran." },
+  // Pengaturan
+  Bahasa: { en: "Language", ms: "Bahasa" },
+  "Profil, keamanan, privasi, unduh atau hapus data": { en: "Profile, security, privacy, download or delete data", ms: "Profil, keselamatan, privasi, muat turun atau padam data" },
+  "Riwayat perubahan aplikasi": { en: "App change history", ms: "Sejarah perubahan aplikasi" },
+  "Tema warna": { en: "Colour theme", ms: "Tema warna" },
+  "Tur fitur": { en: "Feature tour", ms: "Lawatan ciri" },
+  "Lihat lagi pengenalan semua fitur": { en: "Replay the introduction to every feature", ms: "Lihat semula pengenalan semua ciri" },
+  "Mulai tur": { en: "Start tour", ms: "Mula lawatan" },
+  "Menu, judul halaman, dan Ringkasan sudah diterjemahkan. Penjelasan di halaman lain masih dalam Bahasa Indonesia dan diterjemahkan bertahap.": {
+    en: "Menus, page titles, and the Overview are translated. Explanations on other pages are still in Indonesian and are being translated step by step.",
+    ms: "Menu, tajuk halaman, dan Ringkasan sudah diterjemahkan. Penerangan di halaman lain masih dalam Bahasa Indonesia dan diterjemahkan secara berperingkat.",
+  },
+  "← Pengaturan": { en: "← Settings", ms: "← Tetapan" },
+  // Ringkasan
+  "Halo, {nama}": { en: "Hi, {nama}", ms: "Hai, {nama}" },
+  "Semua angka di halaman ini untuk {p}, {h} terakhir. Ganti periode di bawah, semua bagian ikut berubah.": {
+    en: "Every number on this page is for {p}, the last {h}. Change the period below and every section follows.",
+    ms: "Semua nombor di halaman ini untuk {p}, {h} terakhir. Tukar tempoh di bawah, semua bahagian ikut berubah.",
+  },
+  "{h} terakhir": { en: "last {h}", ms: "{h} terakhir" },
+  "{v} views dalam {h} terakhir": { en: "{v} views in the last {h}", ms: "{v} tontonan dalam {h} terakhir" },
+  "Views {h} terakhir belum ada": { en: "No views for the last {h} yet", ms: "Tiada tontonan untuk {h} terakhir lagi" },
+  Views: { en: "Views", ms: "Tontonan" },
+  "Followers baru": { en: "New followers", ms: "Pengikut baharu" },
+  Engagement: { en: "Engagement", ms: "Penglibatan" },
+  "Kunjungan profil": { en: "Profile visits", ms: "Lawatan profil" },
+  "Postingan baru": { en: "New posts", ms: "Hantaran baharu" },
+  "+ Isi angka": { en: "+ Add number", ms: "+ Isi nombor" },
+  Ubah: { en: "Edit", ms: "Ubah" },
+  Simpan: { en: "Save", ms: "Simpan" },
+  Batal: { en: "Cancel", ms: "Batal" },
+  "Saran utama untukmu": { en: "Your top tip", ms: "Cadangan utama untukmu" },
+  "Lihat dan ubah semua angka per periode →": { en: "See and edit all numbers by period →", ms: "Lihat dan ubah semua nombor mengikut tempoh →" },
+  "Target {h}": { en: "Target for {h}", ms: "Sasaran {h}" },
+  "Views per hari": { en: "Views per day", ms: "Tontonan sehari" },
+  "Interaksi per hari": { en: "Interactions per day", ms: "Interaksi sehari" },
+  "Dari penonton jadi followers": { en: "From viewers to followers", ms: "Daripada penonton menjadi pengikut" },
+  "Dari mana views-mu": { en: "Where your views come from", ms: "Dari mana tontonanmu" },
+  "Platform mana yang menghasilkan?": { en: "Which platform performs?", ms: "Platform mana yang menghasilkan?" },
+  "Jam unggah terbaik": { en: "Best time to post", ms: "Waktu muat naik terbaik" },
+  "Postingan teratas": { en: "Top posts", ms: "Hantaran teratas" },
+  "Kalender posting": { en: "Posting calendar", ms: "Kalendar hantaran" },
+  Gabungan: { en: "Combined", ms: "Gabungan" },
+  Semua: { en: "All", ms: "Semua" },
+  Platform: { en: "Platform", ms: "Platform" },
+  Periode: { en: "Period", ms: "Tempoh" },
+};
+
+const Ctx = createContext<{ bahasa: Bahasa; setBahasa: (b: Bahasa) => void }>({ bahasa: "id", setBahasa: () => {} });
+
+export function BahasaProvider({ children }: { children: ReactNode }) {
+  const [bahasa, setBahasa] = useLocal<Bahasa>("bahasa", "id");
+  useEffect(() => {
+    document.documentElement.lang = bahasa;
+  }, [bahasa]);
+  return <Ctx.Provider value={{ bahasa, setBahasa }}>{children}</Ctx.Provider>;
+}
+
+export const useBahasa = () => useContext(Ctx);
+
+export const terjemah = (bahasa: Bahasa, s: string, p?: Record<string, string | number>) => {
+  let out = bahasa === "id" ? s : K[s]?.[bahasa] ?? s;
+  if (p) for (const [k, v] of Object.entries(p)) out = out.replaceAll(`{${k}}`, String(v));
+  return out;
+};
+
+/** t("Ringkasan") → "Overview" saat bahasa Inggris. Teks tanpa terjemahan tampil apa adanya. */
+export function useT() {
+  const { bahasa } = useContext(Ctx);
+  return useCallback((s: string, p?: Record<string, string | number>) => terjemah(bahasa, s, p), [bahasa]);
+}
+
+/** "7 hari" / "7 days" / "1 tahun" / "1 year" */
+export const hariDalam = (bahasa: Bahasa, n: number) => (bahasa === "en" ? (n === 365 ? "1 year" : `${n} days`) : n === 365 ? "1 tahun" : `${n} hari`);

@@ -1,5 +1,6 @@
 "use client";
 
+import { KePengaturan } from "./PageHeader";
 import { IlKardus } from "../ui/Ilustrasi";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
@@ -54,6 +55,7 @@ export function AkunView() {
 
   return (
     <>
+      <KePengaturan />
       <PageHeader title="Akun" sub="Profil, privasi, dan pengingat." />
       <div className="scroll-x -mx-4 mb-4 px-4 sm:mx-0 sm:px-0">
         <Segmented<Tab> label="Bagian akun" value={tab} onChange={setTab} options={[{ value: "profil", label: "Profil & keamanan" }, { value: "privasi", label: "Privasi & data" }, { value: "notif", label: "Notifikasi & tampilan" }]} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { KePengaturan } from "./PageHeader";
 import { useEffect } from "react";
 import { Card } from "../ui/Card";
 import { PageHeader } from "./PageHeader";
@@ -12,6 +13,7 @@ export function RilisView() {
   }, []);
   return (
     <>
+      <KePengaturan />
       <PageHeader title="Apa yang baru" sub="Riwayat perubahan Creator Dashboard, versi terbaru paling atas." />
       <ol className="relative space-y-3 border-l-2 border-line pl-5 sm:ml-2">
         {RILIS.map((r, i) => (

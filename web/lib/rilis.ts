@@ -9,8 +9,11 @@ export const RILIS: Rilis[] = [
   {
     versi: "1.10",
     tanggal: "2026-12-10",
-    judul: "Dua rekening bank di invoice",
+    judul: "Menu Pengaturan, pilihan bahasa, dan dua rekening bank",
     poin: [
+      "Menu baru: Pengaturan. Akun dan Apa yang baru kini ada di dalamnya, jadi menu utama lebih ringkas. Tanda “baru” muncul di Pengaturan kalau ada pembaruan.",
+      "Pilih bahasa di Pengaturan: Bahasa Indonesia, English, atau Bahasa Melayu. Menu, judul halaman, dan Ringkasan sudah diterjemahkan; halaman lain menyusul bertahap.",
+      "Menu Tugas berganti nama menjadi To-do list.",
       "Cuan → Data penagih: kini bisa mengisi dua rekening bank. Rekening kedua boleh atas nama yang sama atau berbeda.",
       "Saat membuat invoice, pilih rekening tujuan: rekening 1, rekening 2, atau keduanya sekaligus tercetak di invoice.",
     ],

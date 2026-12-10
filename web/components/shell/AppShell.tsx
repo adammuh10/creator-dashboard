@@ -11,8 +11,9 @@ import { PrefsProvider } from "@/lib/prefs";
 import { Cat } from "../ui/Brand";
 import { Logo } from "../ui/Brand";
 import { Icon } from "../ui/Icon";
-import { NAV } from "./nav";
-import { VERSI, useRilisBaru } from "@/lib/rilis";
+import { NAV, navAktif } from "./nav";
+import { BahasaProvider, useT } from "@/lib/i18n";
+import { useRilisBaru } from "@/lib/rilis";
 import { ThemeButton, ThemePicker } from "./ThemePicker";
 import { AutoSync } from "../views/HubungkanAkun";
 import { PROFILE } from "@/lib/demo";
@@ -29,18 +30,19 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
   const [profil] = useLocal("profil", { nama: demo ? PROFILE.name : "", email: "" });
   const nama = profil.nama || session?.user.email?.split("@")[0] || "Kreator";
   const baru = useRilisBaru();
+  const t = useT();
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-side px-3 py-5 text-on-side lg:flex">
       <Link href="/ringkasan" className="mb-6 px-2">
         <Logo />
       </Link>
-      <nav className="flex-1 space-y-5 overflow-y-auto" aria-label="Menu utama">
+      <nav className="flex-1 space-y-5 overflow-y-auto" aria-label={t("Menu utama")}>
         {NAV.map((g) => (
           <div key={g.group}>
-            <p className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide opacity-60">{g.group}</p>
+            <p className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide opacity-60">{t(g.group)}</p>
             <ul className="space-y-0.5">
               {g.items.map((it) => {
-                const on = path.startsWith(it.href);
+                const on = navAktif(path, it.href);
                 return (
                   <li key={it.href}>
                     <Link
@@ -50,9 +52,9 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
                     >
                       {on && <motion.span layoutId="side-on" className="absolute inset-0 rounded-xl bg-side-on" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
                       <span className="relative"><Icon name={it.icon} /></span>
-                      <span className="relative flex-1">{it.label}</span>
-                      {!it.ready && <span className="relative rounded-md bg-side-on px-1.5 py-0.5 text-[10px] font-semibold">segera</span>}
-                      {it.href === "/rilis" && (baru ? <span className="relative rounded-md bg-side-on px-1.5 py-0.5 text-[10px] font-semibold">baru</span> : <span className="relative text-[11px] opacity-60">v{VERSI}</span>)}
+                      <span className="relative flex-1">{t(it.label)}</span>
+                      {!it.ready && <span className="relative rounded-md bg-side-on px-1.5 py-0.5 text-[10px] font-semibold">{t("segera")}</span>}
+                      {it.href === "/pengaturan" && baru && <span className="relative rounded-md bg-side-on px-1.5 py-0.5 text-[10px] font-semibold">{t("baru")}</span>}
                     </Link>
                   </li>
                 );
@@ -65,8 +67,8 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
         <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-[13px] font-bold text-on-accent">{nama.charAt(0).toUpperCase()}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-semibold">{nama}</p>
-          <p className="truncate text-[11px] text-ink-2">{demo ? "Akun demo" : session?.user.email}</p>
-          <button onClick={signOut} className="text-[11px] font-semibold text-link">Keluar</button>
+          <p className="truncate text-[11px] text-ink-2">{demo ? t("Akun demo") : session?.user.email}</p>
+          <button onClick={signOut} className="text-[11px] font-semibold text-link">{t("Keluar")}</button>
         </div>
         <ThemeButton onClick={onTheme} />
       </div>
@@ -117,8 +119,9 @@ function Sheet({ open, onClose, children, title }: { open: boolean; onClose: () 
 
 function MobileNav({ path, onMenu }: { path: string; onMenu: () => void }) {
   const baru = useRilisBaru();
+  const tr = useT();
   return (
-    <nav aria-label="Menu bawah" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+    <nav aria-label={tr("Menu bawah")} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
       <ul className="grid grid-cols-5 items-end">
         {MOBILE_TABS.map((t) => {
           const on = path.startsWith(t.href);
@@ -132,7 +135,7 @@ function MobileNav({ path, onMenu }: { path: string; onMenu: () => void }) {
                 ) : (
                   <Icon name={t.icon} className="h-5 w-5" />
                 )}
-                {t.label}
+                {tr(t.label)}
               </Link>
             </li>
           );
@@ -141,7 +144,7 @@ function MobileNav({ path, onMenu }: { path: string; onMenu: () => void }) {
           <button onClick={onMenu} className="relative flex flex-col items-center gap-0.5 py-2 text-[10.5px] text-ink-2">
             {baru && <span className="absolute right-0 top-1.5 h-2 w-2 rounded-full bg-accent" aria-label="Ada yang baru" />}
             <Icon name="menu" className="h-5 w-5" />
-            Menu
+            {tr("Menu")}
           </button>
         </li>
       </ul>
@@ -189,6 +192,7 @@ function Shell({ children }: { children: ReactNode }) {
 
   return (
     <PrefsProvider>
+      <BahasaProvider>
       <AutoSync />
       <div className="flex min-h-dvh">
         <Sidebar path={path} onTheme={() => setThemeOpen(true)} />
@@ -224,22 +228,33 @@ function Shell({ children }: { children: ReactNode }) {
         </div>
       </div>
       <MobileNav path={path} onMenu={() => setMenuOpen(true)} />
-      <Sheet open={themeOpen} onClose={() => setThemeOpen(false)} title="Tampilan">
+      <LembarMenu path={path} themeOpen={themeOpen} menuOpen={menuOpen} onTheme={setThemeOpen} onMenu={setMenuOpen} />
+      </BahasaProvider>
+    </PrefsProvider>
+  );
+}
+
+function LembarMenu({ path, themeOpen, menuOpen, onTheme, onMenu }: { path: string; themeOpen: boolean; menuOpen: boolean; onTheme: (b: boolean) => void; onMenu: (b: boolean) => void }) {
+  const t = useT();
+  const baru = useRilisBaru();
+  return (
+    <>
+      <Sheet open={themeOpen} onClose={() => onTheme(false)} title={t("Tampilan")}>
         <ThemePicker />
       </Sheet>
-      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu">
+      <Sheet open={menuOpen} onClose={() => onMenu(false)} title={t("Menu")}>
         <div className="space-y-4">
           {NAV.map((g) => (
             <div key={g.group}>
-              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-2">{g.group}</p>
+              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-2">{t(g.group)}</p>
               <ul className="grid grid-cols-2 gap-2">
                 {g.items.map((it) => (
                   <li key={it.href}>
-                    <Link href={it.href} className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-[13px] ${path.startsWith(it.href) ? "border-accent bg-accent-soft font-semibold text-link" : "border-line"}`}>
+                    <Link href={it.href} className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-[13px] ${navAktif(path, it.href) ? "border-accent bg-accent-soft font-semibold text-link" : "border-line"}`}>
                       <Icon name={it.icon} />
-                      <span className="flex-1">{it.label}</span>
-                      {!it.ready && <span className="text-[10px] text-ink-2">segera</span>}
-                      {it.href === "/rilis" && <span className="text-[10px] text-ink-2">v{VERSI}</span>}
+                      <span className="flex-1">{t(it.label)}</span>
+                      {!it.ready && <span className="text-[10px] text-ink-2">{t("segera")}</span>}
+                      {it.href === "/pengaturan" && baru && <span className="h-2 w-2 rounded-full bg-accent" aria-label={t("baru")} />}
                     </Link>
                   </li>
                 ))}
@@ -251,6 +266,6 @@ function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </Sheet>
-    </PrefsProvider>
+    </>
   );
 }

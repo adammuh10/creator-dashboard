@@ -36,6 +36,7 @@ import { saranMingguIni } from "@/lib/insights";
 import { Respon, responPer1000 } from "./Respon";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
+import { hariDalam, useBahasa, useT } from "@/lib/i18n";
 import type { Daily, Platform } from "@/lib/types";
 import { rentangPendek, type AkunKey } from "@/lib/periode";
 import { ASAL_LABEL, angkaGabungan, angkaPlatform, angkaSebelum, engagementDari, isiManual, jendelaPlatform, labelHari, periodeCocok, type Angka, type JendelaHari, type Nilai } from "@/lib/ringkas";
@@ -68,6 +69,7 @@ function Ubin({ label, v, f, sub, asal, delta, isi, kosong }: {
   const [buka, setBuka] = useState(false);
   const [t, setT] = useState("");
   const [salah, setSalah] = useState(false);
+  const tr = useT();
   const mulai = () => {
     setT(v === undefined ? "" : String(v));
     setSalah(false);
@@ -76,10 +78,10 @@ function Ubin({ label, v, f, sub, asal, delta, isi, kosong }: {
   return (
     <div className="min-w-0 rounded-2xl bg-card px-3 py-2.5 text-ink">
       <div className="flex items-start justify-between gap-1">
-        <p className="text-[11.5px] text-ink-2">{label}</p>
+        <p className="text-[11.5px] text-ink-2">{tr(label)}</p>
         {isi && v !== undefined && !buka && (
-          <button type="button" onClick={mulai} className="-mr-1 -mt-0.5 rounded-md px-1 text-[10.5px] font-semibold text-link hover:bg-hl-soft" aria-label={`Ubah ${label}`}>
-            Ubah
+          <button type="button" onClick={mulai} className="-mr-1 -mt-0.5 rounded-md px-1 text-[10.5px] font-semibold text-link hover:bg-hl-soft" aria-label={`${tr("Ubah")} ${tr(label)}`}>
+            {tr("Ubah")}
           </button>
         )}
       </div>
@@ -113,14 +115,14 @@ function Ubin({ label, v, f, sub, asal, delta, isi, kosong }: {
           {salah && <p className="mt-0.5 text-[10.5px] text-bad">Isi angka saja{isi.minus ? "" : ", tanpa minus"}.</p>}
           <p className="mt-0.5 text-[10px] leading-tight text-ink-2">{isi.judul}</p>
           <div className="mt-1 flex gap-1">
-            <button type="submit" className="rounded-md bg-ink px-2 py-0.5 text-[11px] font-semibold text-page">Simpan</button>
-            <button type="button" onClick={() => setBuka(false)} className="rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-ink-2 hover:bg-hl-soft">Batal</button>
+            <button type="submit" className="rounded-md bg-ink px-2 py-0.5 text-[11px] font-semibold text-page">{tr("Simpan")}</button>
+            <button type="button" onClick={() => setBuka(false)} className="rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-ink-2 hover:bg-hl-soft">{tr("Batal")}</button>
           </div>
         </form>
       ) : v === undefined ? (
         isi ? (
           <button type="button" onClick={mulai} className="mt-1 block w-full rounded-lg border-2 border-dashed border-line px-2 py-1 text-left text-[13px] font-semibold text-link hover:bg-hl-soft">
-            + Isi angka
+            {tr("+ Isi angka")}
           </button>
         ) : (
           <span className="block text-[18px] font-bold text-ink-2 sm:text-[22px]">–</span>
@@ -202,7 +204,10 @@ export function RingkasanView() {
   const ps = platformsOf(platform);
   const satu = platform === "all" ? null : (platform as Platform);
   const nmPlatform = satu ? PLATFORM_LABEL[satu] : ps.map((p) => PLATFORM_LABEL[p]).join(" + ");
+  const t = useT();
+  const { bahasa } = useBahasa();
   const hari = labelHari(period);
+  const hariT = hariDalam(bahasa, period);
 
   // ---------- angka akun untuk periode ini (satu sumber) ----------
   const A = useMemo(() => {
@@ -264,7 +269,7 @@ export function RingkasanView() {
   if (!hasData(ps))
     return (
       <>
-        <PageHeader title={`Halo, ${nama}`} sub="Dashboard-mu masih kosong. Mulai dengan impor data." />
+        <PageHeader title={t("Halo, {nama}", { nama })} sub="Dashboard-mu masih kosong. Mulai dengan impor data." />
         <Filters ringkasan />
         <EmptyData platformName={satu ? PLATFORM_LABEL[satu] : undefined} />
       </>
@@ -287,7 +292,7 @@ export function RingkasanView() {
   const kicker = satu || new Set(rentangPf.map((x) => x.r)).size === 1 ? rentangPendek(utama) : rentangPf.map((x) => `${PLATFORM_LABEL[x.p]} ${x.r}`).join(" · ");
 
   // kalimat utama hero
-  const judul = a.views ? `${compact(a.views.v)} views dalam ${hari} terakhir` : `Views ${hari} terakhir belum ada`;
+  const judul = a.views ? t("{v} views dalam {h} terakhir", { v: compact(a.views.v), h: hariT }) : t("Views {h} terakhir belum ada", { h: hariT });
   const subJudul = a.views
     ? [
         dViews !== undefined ? `${dViews >= 0 ? "Naik" : "Turun"} ${pct(Math.abs(dViews), 0)} dari ${hari} sebelumnya (${rentangSebelum}).` : null,
@@ -368,7 +373,7 @@ export function RingkasanView() {
 
   return (
     <>
-      <PageHeader title={`Halo, ${nama}`} sub={`Semua angka di halaman ini untuk ${nmPlatform}, ${hari} terakhir. Ganti periode di bawah, semua bagian ikut berubah.`} />
+      <PageHeader title={t("Halo, {nama}", { nama })} sub={t("Semua angka di halaman ini untuk {p}, {h} terakhir. Ganti periode di bawah, semua bagian ikut berubah.", { p: nmPlatform, h: hariT })} />
       <Filters ringkasan />
       <KelengkapanBanner />
 
@@ -379,7 +384,7 @@ export function RingkasanView() {
           <div className="relative flex items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="text-[12.5px] font-semibold uppercase tracking-wide opacity-80">
-                {nmPlatform} · {hari} terakhir · {kicker}
+                {nmPlatform} · {t("{h} terakhir", { h: hariT })} · {kicker}
               </p>
               <h2 className="font-display mt-1 max-w-xl text-[22px] font-bold leading-snug sm:text-[26px]">{judul}</h2>
               <p className="mt-1 max-w-xl text-[13px] opacity-85">{subJudul}</p>
@@ -421,13 +426,13 @@ export function RingkasanView() {
             />
           </div>
           <Link href="/impor#data-periode" className="relative mb-3 self-start text-[12.5px] font-semibold underline decoration-on-hero/40 underline-offset-2 hover:decoration-on-hero">
-            Lihat dan ubah semua angka per periode →
+            {t("Lihat dan ubah semua angka per periode →")}
           </Link>
           {D.saran[0] && (
             <Link href="/saran" className="relative flex items-center lg:mt-auto gap-3 rounded-2xl border-2 border-on-hero/30 px-4 py-3 text-on-hero transition hover:bg-on-hero/10">
               <Icon name="spark" className="h-5 w-5 shrink-0" />
               <span className="min-w-0 flex-1">
-                <span className="block text-[11.5px] opacity-70">Saran utama untukmu</span>
+                <span className="block text-[11.5px] opacity-70">{t("Saran utama untukmu")}</span>
                 <span className="block truncate text-[14px] font-semibold">{D.saran[0].judul}</span>
               </span>
               <Icon name="arrow" className="h-4 w-4 shrink-0" />
@@ -437,7 +442,7 @@ export function RingkasanView() {
 
         <Card className="lg:col-span-4">
           <CardHead
-            title={`Target ${hari}`}
+            title={t("Target {h}", { h: hariT })}
             sub={`Target bulanan${tgt.auto ? " otomatis" : "-mu"}, disesuaikan ke ${hari}`}
             right={<button onClick={() => setEditTarget(true)} className="rounded-lg border border-line px-2.5 py-1 text-[12px] font-semibold hover:bg-hl-soft">Ubah</button>}
           />
@@ -461,7 +466,7 @@ export function RingkasanView() {
       {harianViews && line.series.length > 0 && (
         <div className="mt-3">
           <ChartCard
-            title={`${METRIC_LABEL[m]} per hari`}
+            title={t(`${METRIC_LABEL[m]} per hari`)}
             sub={`${line.labels[0]} – ${line.labels.at(-1)}${D.covViews.status === "sebagian" ? ` · ${D.covViews.singkat ?? "sebagian hari belum ada datanya"}` : line.series.length > 1 ? " · tumpukan per platform" : ""}`}
             right={
               harianInter ? (
@@ -507,7 +512,7 @@ export function RingkasanView() {
         <div className={`mt-3 grid gap-3 md:grid-cols-2 ${COLS[nBaris]}`}>
           {showFunnel && (
             <Card>
-              <CardHead title="Dari penonton jadi followers" sub={`${hari} terakhir · persen dari langkah sebelumnya`} />
+              <CardHead title={t("Dari penonton jadi followers")} sub={`${hari} terakhir · persen dari langkah sebelumnya`} />
               <Funnel animKey={k} steps={fun} />
               <Insight>
                 Dari setiap 1.000 views, <b>{per1000("Kunjungan profil") ?? "?"}</b> membuka profilmu
@@ -518,7 +523,7 @@ export function RingkasanView() {
 
           {showAsal && cocok && (
             <Card>
-              <CardHead title="Dari mana views-mu" sub={`Instagram · ${rentangPendek(cocok)}`} />
+              <CardHead title={t("Dari mana views-mu")} sub={`Instagram · ${rentangPendek(cocok)}`} />
               {fv !== undefined && nfv !== undefined && fv + nfv > 0 && (
                 <div>
                   <div className="flex h-7 overflow-hidden rounded-lg" role="img" aria-label={`Followers ${pct(fv / (fv + nfv), 0)}, belum follow ${pct(nfv / (fv + nfv), 0)}`}>
@@ -559,7 +564,7 @@ export function RingkasanView() {
 
           {showShare && !showAsal && (
             <Card>
-              <CardHead title="Platform mana yang menghasilkan?" sub={`Porsi tiap platform, ${hari} terakhir`} />
+              <CardHead title={t("Platform mana yang menghasilkan?")} sub={`Porsi tiap platform, ${hari} terakhir`} />
               <Ribbon animKey={k} cols={kolomShare.map((c) => ({ label: c.label, parts: c.parts }))} names={PLATFORM_LABEL} colors={PLATFORM_COLOR} />
               {shareTop && (
                 <Insight>
@@ -571,7 +576,7 @@ export function RingkasanView() {
 
           {showBt && (
             <ChartCard
-              title="Jam unggah terbaik"
+              title={t("Jam unggah terbaik")}
               sub={`Rata-rata views per hari dan jam unggah, dari ${D.posts.length} postingan di ${hari} terakhir`}
               table={{ columns: ["Hari", ...D.bt.blocks], rows: D.bt.grid.map((r, i) => [HARI[i], ...r.map((v) => ({ v, t: v ? compact(v) : "–" }))]), mode: "heat" }}
             >
@@ -617,7 +622,7 @@ export function RingkasanView() {
       <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHead
-            title="Postingan teratas"
+            title={t("Postingan teratas")}
             sub={`Diunggah dalam ${hari} terakhir`}
             right={
               <Link href="/postingan" className="flex items-center gap-1 text-[12.5px] font-semibold text-link">
@@ -651,7 +656,7 @@ export function RingkasanView() {
         </Card>
 
         <Card className="min-w-0 lg:col-span-5">
-          <CardHead title="Kalender posting" sub={`${hari} terakhir · warna lebih gelap = views lebih banyak`} />
+          <CardHead title={t("Kalender posting")} sub={`${hari} terakhir · warna lebih gelap = views lebih banyak`} />
           <CalendarHeat animKey={k} days={D.cal} />
           <Insight>
             Kamu posting di <b>{D.postDays} dari {D.cal.length} hari</b>

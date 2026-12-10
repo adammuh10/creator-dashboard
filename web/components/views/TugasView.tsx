@@ -370,7 +370,7 @@ export function TugasView() {
 
   return (
     <>
-      <PageHeader title="Tugas" sub="Apa yang dikerjakan hari ini, besok, dan siapa brand yang perlu di-follow up. Konten endorse mengikuti alur dari rate card sampai insight.">
+      <PageHeader title="To-do list" sub="Apa yang dikerjakan hari ini, besok, dan siapa brand yang perlu di-follow up. Konten endorse mengikuti alur dari rate card sampai insight.">
         <div className="flex gap-2">
           <button className={btnGhost} onClick={() => baru("endorse")}>+ Endorse</button>
           <button className={btnCls} onClick={() => baru("daily")}>+ Konten</button>
