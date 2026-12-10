@@ -53,6 +53,17 @@ export const labelPeriode = (p: { start: string; end: string; days: number }) =>
 const angka = (n: number) => n.toLocaleString("id-ID");
 
 /**
+ * Angka akun dari screenshot untuk `days` hari terakhir yang berakhir di `akhir`.
+ * Tanggal akhir boleh sehari lebih awal (Insight menghitung sampai kemarin); rentang persisnya selalu ditulis saat ditampilkan.
+ */
+export function periodePas(list: Periode[], platform: Platform | "all", days: number, akhir: string) {
+  if (platform === "all") return undefined;
+  return list
+    .filter((p) => p.platform === platform && p.days === days && [0, 1].includes(selisihHari(akhir, p.end)))
+    .sort((a, b) => b.end.localeCompare(a.end) || Object.keys(b.akun).length - Object.keys(a.akun).length)[0];
+}
+
+/**
  * Lengkapi rentang dari apa yang terbaca. Kalau hanya "30 hari" yang terlihat, rentangnya berakhir kemarin
  * (begitu cara Instagram dan TikTok menghitung). Tanggal di masa depan berarti tahunnya salah baca.
  */

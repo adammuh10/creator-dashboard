@@ -271,10 +271,15 @@ export function ringkasanMinggu(f: PlatformFilter) {
   const er = posts.length ? avg(posts, engagement) : 0;
   if (cur.cov.views.status === "perkiraan") {
     const total = sum(posts, (p) => p.views);
-    const kal = posts.length
-      ? `${posts.length} postingan baru minggu ini dengan total ${compact(total)} views. Terbanyak: "${best!.title}".`
-      : "Belum ada postingan baru dalam 7 hari terakhir. Impor file Overview untuk melihat views harian.";
-    return { cur, prev, d, best, kalimat: kal, er };
+    if (posts.length) return { cur, prev, d, best, kalimat: `${posts.length} postingan baru minggu ini dengan total ${compact(total)} views. Terbanyak: "${best!.title}".`, er };
+    return {
+      cur, prev, d: undefined, best, er,
+      kalimat: "Belum ada postingan baru dalam 7 hari terakhir.",
+      sub:
+        f === "instagram"
+          ? "Instagram tidak membagikan views per hari. Upload screenshot Insight → 7 hari terakhir supaya views minggu ini terisi."
+          : "Impor file Overview dari TikTok Studio untuk melihat views per hari.",
+    };
   }
   if (cur.cov.views.status === "kosong") {
     const akhir = cur.cov.views.catatan.map((c) => c.match(/^(.+?):.*– ([^)]+)\)/)).find(Boolean);

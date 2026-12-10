@@ -2,7 +2,7 @@
 import { IlTren } from "../ui/Ilustrasi";
 import { Temuan } from "./Temuan";
 import { AngkaAkun, rentangPendek } from "./AngkaAkun";
-import { selisihHari } from "@/lib/periode";
+import { AKUN, periodePas, type AkunKey, type Periode } from "@/lib/periode";
 import { KelengkapanBanner } from "./Kelengkapan";
 
 import { motion, useReducedMotion } from "motion/react";
@@ -103,7 +103,14 @@ function Nyala({ on }: { on: boolean }) {
 }
 
 /** Hero: views 7 hari terakhir, batang = minggu ini, garis putus = minggu lalu. */
-function MingguBar({ data, k }: { data: { d: number; v: number; lalu: number }[]; k: string }) {
+function MingguBar({ data, k, kosong }: { data: { d: number; v: number; lalu: number }[]; k: string; kosong?: string }) {
+  if (kosong)
+    return (
+      <div className="rounded-2xl bg-on-hero/10 p-3">
+        <p className="mb-1 text-[11.5px] font-semibold">Views per hari</p>
+        <p className="flex min-h-[96px] items-center text-[12.5px] opacity-85">{kosong}</p>
+      </div>
+    );
   const max = Math.max(1, ...data.flatMap((x) => [x.v, x.lalu]));
   const best = data.reduce((a, b) => (b.v > a.v ? b : a), data[0]);
   const h = (v: number) => `${(v / max) * 78}%`;
@@ -280,8 +287,11 @@ export function RingkasanView() {
   const pk = useMemo(() => (metric === "views" ? peaks(period, platform) : []), [period, platform, metric, ds]);
   const dd = (m: Metrik, a: number, b?: number) => (D.prev ? banding(a, b, cur.cov[m], D.prev.cov[m]) : undefined);
   // angka yang tidak punya data di periode ini tampil "–"; yang sebagian/perkiraan diberi keterangan
-  const val = (m: Metrik, v: number) => (cur.cov[m].status === "kosong" ? null : v);
-  const ket = (m: Metrik, biasa: string) => cur.cov[m].singkat ?? biasa;
+  // dihitung dari postingan baru, tapi periode ini tidak ada postingan: angkanya tidak diketahui ("–"), bukan 0
+  const tanpaPost = (m: Metrik) => cur.cov[m].status === "perkiraan" && !cur.posts;
+  const val = (m: Metrik, v: number) => (cur.cov[m].status === "kosong" || tanpaPost(m) ? null : v);
+  const ket = (m: Metrik, biasa: string) =>
+    tanpaPost(m) ? (platform === "instagram" ? "Belum ada postingan baru. Upload screenshot Insight untuk total akun" : "Belum ada postingan baru di periode ini") : (cur.cov[m].singkat ?? biasa);
   const sp = (key: keyof Daily) => sparkline(period, platform, key);
   const { cur, prev, week, goals, fun } = D;
   const lineTotal = line.series.reduce((acc, s) => acc + sum(s.values, (v) => v), 0);
@@ -292,12 +302,42 @@ export function RingkasanView() {
   const viewsNeed = Math.max(0, goals.views.target - goals.views.value) / Math.max(1, daysLeft);
   const views = D.share[0].parts;
   const miss = (m: "profileVisits" | "saves" | "follows") => !!ds.missing?.includes(m);
-  // kunjungan profil kosong di data harian: pakai angka akun dari screenshot kalau rentangnya PERSIS sama dengan periode ini
+  // Angka akun dari screenshot Insight yang rentangnya sama dengan periode ini (ss) atau 7 hari terakhir (ss7).
+  // Dipakai hanya kalau data per hari untuk metrik itu tidak lengkap; rentang persisnya selalu ditulis.
+  const akhirIni = dateOf(ds.days - 1).toISOString().slice(0, 10);
+  const ss = periodePas(periode, platform, period, akhirIni);
+  const ss7 = periodePas(periode, platform, 7, akhirIni);
+  const dariSS = (x: Periode | undefined, key: AkunKey, harianLengkap: boolean) => (x && !harianLengkap ? x.akun[key] : undefined);
+  const erSS = (x: Periode | undefined, harianLengkap: boolean) => (x && !harianLengkap && x.akun.interactions !== undefined && x.akun.views ? x.akun.interactions / x.akun.views : undefined);
   const pvKosong = miss("profileVisits") || cur.cov.profileVisits.status === "kosong";
   const pvSS = periode.filter((p) => platform !== "all" && p.platform === platform && p.akun.profileVisits !== undefined);
-  const akhirIni = dateOf(ds.days - 1).toISOString().slice(0, 10);
-  // tanggal akhir boleh sehari lebih awal (Insight menghitung sampai kemarin); rentang persisnya selalu ditulis di keterangan
-  const pvPas = pvKosong ? pvSS.find((p) => p.days === period && [0, 1].includes(selisihHari(akhirIni, p.end))) : undefined;
+  const k1 = {
+    views: dariSS(ss, "views", cur.cov.views.status === "penuh"),
+    er: erSS(ss, cur.cov.interactions.status === "penuh"),
+    net: dariSS(ss, "netFollowers", !miss("follows") && cur.cov.net.status === "penuh"),
+    pv: dariSS(ss, "profileVisits", !pvKosong),
+  };
+  const notaSS = ss ? `Dari screenshot ${rentangPendek(ss)}` : "";
+  // minggu ini
+  const w = {
+    views: dariSS(ss7, "views", week.cur.cov.views.status === "penuh"),
+    net: dariSS(ss7, "netFollowers", !miss("follows") && week.cur.cov.net.status === "penuh"),
+    er: erSS(ss7, week.cur.cov.interactions.status === "penuh"),
+  };
+  const ket7 = ss7 ? `Insight ${rentangPendek(ss7)}` : undefined;
+  let kalimatMinggu = week.kalimat;
+  let subMinggu = week.sub;
+  if (ss7 && week.cur.cov.views.status !== "penuh") {
+    if (w.views !== undefined) {
+      kalimatMinggu = `${compact(w.views)} views dalam 7 hari terakhir.`;
+      subMinggu = `Dari screenshot Insight ${PLATFORM_LABEL[ss7.platform]} ${rentangPendek(ss7)}. ${week.cur.posts ? `${week.cur.posts} postingan baru minggu ini.` : "Belum ada postingan baru minggu ini."}`;
+    } else {
+      const isi = (Object.keys(ss7.akun) as AkunKey[]).filter((x) => x !== "followers").map((x) => AKUN[x]);
+      subMinggu = `Screenshot 7 hari (${rentangPendek(ss7)}) baru berisi ${isi.join(", ")}. Untuk views minggu ini, screenshot juga bagian Views di Insight 7 hari.`;
+    }
+  }
+  // views dihitung dari postingan baru, dan minggu ini tidak ada postingan: angkanya tidak diketahui, bukan 0
+  const viewsMingguTakTahu = week.cur.cov.views.status === "kosong" || (week.cur.cov.views.status === "perkiraan" && !week.cur.posts);
   // simpan hanya dari Instagram; TikTok cukup dibagikan
   const adaSimpan = platform !== "tiktok" && !miss("saves") && D.posts.some((p) => p.platform === "instagram" && p.saves > 0);
   const showFunnel = fun[0].value > 0 && fun.length >= 3;
@@ -339,16 +379,20 @@ export function RingkasanView() {
           <div className="relative flex items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="text-[12.5px] font-semibold uppercase tracking-wide opacity-80">Minggu ini · {shortDate(dateOf(ds.days - 7))} – {shortDate(dateOf(ds.days - 1))}</p>
-              <h2 className="font-display mt-1 max-w-xl text-[22px] font-bold leading-snug sm:text-[26px]">{week.kalimat}</h2>
-              {week.sub && <p className="mt-1 max-w-xl text-[13px] opacity-85">{week.sub}</p>}
+              <h2 className="font-display mt-1 max-w-xl text-[22px] font-bold leading-snug sm:text-[26px]">{kalimatMinggu}</h2>
+              {subMinggu && <p className="mt-1 max-w-xl text-[13px] opacity-85">{subMinggu}</p>}
             </div>
             <IlTren className="hidden h-20 w-24 shrink-0 text-on-hero sm:block" />
           </div>
           <div className="relative mt-4 grid grid-cols-3 gap-2 sm:gap-3">
             {[
-              { l: "Views", v: week.cur.cov.views.status === "kosong" ? null : week.cur.views, f: compact, d: banding(week.cur.views, week.prev.views, week.cur.cov.views, week.prev.cov.views), ket: week.cur.cov.views.status === "sebagian" ? week.cur.cov.views.singkat : undefined },
-              miss("follows") ? { l: "Postingan", v: week.cur.posts, f: (n: number) => num(n) } : { l: "Followers baru", v: week.cur.cov.net.status === "kosong" ? null : week.cur.netFollowers, f: plus, ket: week.cur.cov.net.status === "sebagian" ? week.cur.cov.net.singkat : undefined },
-              { l: "Engagement", v: week.cur.posts ? week.er : null, f: (n: number) => pct(n) },
+              w.views !== undefined
+                ? { l: "Views", v: w.views, f: compact, ket: ket7 }
+                : { l: "Views", v: viewsMingguTakTahu ? null : week.cur.views, f: compact, d: banding(week.cur.views, week.prev.views, week.cur.cov.views, week.prev.cov.views), ket: week.cur.cov.views.status === "sebagian" ? week.cur.cov.views.singkat : week.cur.cov.views.status === "perkiraan" && week.cur.posts ? "dari postingan baru" : undefined },
+              w.net !== undefined
+                ? { l: "Followers baru", v: w.net, f: plus, ket: ket7 }
+                : miss("follows") ? { l: "Postingan", v: week.cur.posts, f: (n: number) => num(n) } : { l: "Followers baru", v: week.cur.cov.net.status === "kosong" ? null : week.cur.netFollowers, f: plus, ket: week.cur.cov.net.status === "sebagian" ? week.cur.cov.net.singkat : undefined },
+              w.er !== undefined ? { l: "Engagement", v: w.er, f: (n: number) => pct(n), ket: ket7 } : { l: "Engagement", v: week.cur.posts ? week.er : null, f: (n: number) => pct(n), ket: week.cur.posts ? "postingan baru" : undefined },
             ].map((s) => (
               <div key={s.l} className="rounded-2xl bg-card px-3 py-2.5 text-ink">
                 <p className="text-[11.5px] text-ink-2">{s.l}</p>
@@ -359,7 +403,17 @@ export function RingkasanView() {
             ))}
           </div>
           <div className="relative mt-3 grid gap-3 sm:grid-cols-[1.2fr_1fr]">
-            <MingguBar data={D.mg} k={k} />
+            <MingguBar
+              data={D.mg}
+              k={k}
+              kosong={
+                D.mg.every((x) => !x.v && !x.lalu) && week.cur.cov.views.status !== "penuh" && week.cur.cov.views.status !== "sebagian"
+                  ? platform === "instagram"
+                    ? "Instagram tidak membagikan views per hari, jadi grafik ini kosong. Total minggu ini ada di kotak Views."
+                    : "Belum ada views per hari untuk dua minggu terakhir."
+                  : undefined
+              }
+            />
             <TopMinggu posts={D.topMg} />
           </div>
           {D.saran[0] && (
@@ -404,12 +458,24 @@ export function RingkasanView() {
 
       {/* ---------- KPI ---------- */}
       <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1">
-        <Kpi k={k} label="Views" value={val("views", cur.views)} format={compact} d={dd("views", cur.views, prev?.views)} spark={sp("views")} note={ket("views", `± ${compact(cur.views / period)} per hari`)} />
-        <Kpi k={k} label="Engagement" value={val("interactions", cur.er)} format={(n) => pct(n)} d={dd("interactions", cur.er, prev?.er)} spark={sp("interactions")} note={ket("interactions", "Interaksi dibagi views")} />
-        <Kpi k={k} label="Followers baru" value={miss("follows") ? null : val("net", cur.netFollowers)} format={plus} d={dd("net", cur.netFollowers, prev?.netFollowers)} spark={sp("follows")} note={miss("follows") ? "Mulai tercatat sejak akun terhubung, atau upload file Pengikut" : ket("net", `${num(cur.follows)} follow, ${num(cur.unfollows)} unfollow`)} />
-        <Kpi k={k} label={adaSimpan ? "Dibagikan & disimpan" : "Dibagikan"} value={D.saves} format={compact} d={D.prev ? (D.saves - D.prevSaves) / Math.max(1, D.prevSaves) : undefined} spark={sp("interactions")} note={adaSimpan && platform === "all" ? "Simpan hanya dihitung dari Instagram" : "Tanda konten dianggap berguna"} />
-        {pvPas ? (
-          <Kpi k={k} label="Kunjungan profil" value={pvPas.akun.profileVisits!} format={compact} note={`Dari screenshot ${rentangPendek(pvPas)}`} />
+        {k1.views !== undefined ? (
+          <Kpi k={k} label="Views" value={k1.views} format={compact} note={`${notaSS} · ± ${compact(k1.views / ss!.days)} per hari`} />
+        ) : (
+          <Kpi k={k} label="Views" value={val("views", cur.views)} format={compact} d={dd("views", cur.views, prev?.views)} spark={sp("views")} note={ket("views", `± ${compact(cur.views / period)} per hari`)} />
+        )}
+        {k1.er !== undefined ? (
+          <Kpi k={k} label="Engagement" value={k1.er} format={(n) => pct(n)} note={`Interaksi ÷ views · screenshot ${rentangPendek(ss!)}`} />
+        ) : (
+          <Kpi k={k} label="Engagement" value={val("interactions", cur.er)} format={(n) => pct(n)} d={dd("interactions", cur.er, prev?.er)} spark={sp("interactions")} note={ket("interactions", "Interaksi dibagi views")} />
+        )}
+        {k1.net !== undefined ? (
+          <Kpi k={k} label="Followers baru" value={k1.net} format={plus} note={ss!.akun.follows !== undefined && ss!.akun.unfollows !== undefined ? `${notaSS}: ${num(ss!.akun.follows)} follow, ${num(ss!.akun.unfollows)} unfollow` : notaSS} />
+        ) : (
+          <Kpi k={k} label="Followers baru" value={miss("follows") ? null : val("net", cur.netFollowers)} format={plus} d={dd("net", cur.netFollowers, prev?.netFollowers)} spark={sp("follows")} note={miss("follows") ? "Mulai tercatat sejak akun terhubung, atau upload file Pengikut" : ket("net", `${num(cur.follows)} follow, ${num(cur.unfollows)} unfollow`)} />
+        )}
+        <Kpi k={k} label={adaSimpan ? "Dibagikan & disimpan" : "Dibagikan"} value={D.posts.length ? D.saves : null} format={compact} d={D.prev && D.prevSaves ? (D.saves - D.prevSaves) / D.prevSaves : undefined} spark={sp("interactions")} note={!D.posts.length ? "Belum ada postingan di periode ini" : adaSimpan && platform === "all" ? "Simpan hanya dihitung dari Instagram" : "Tanda konten dianggap berguna"} />
+        {k1.pv !== undefined ? (
+          <Kpi k={k} label="Kunjungan profil" value={k1.pv} format={compact} note={notaSS} />
         ) : (
           <Kpi
             k={k}
