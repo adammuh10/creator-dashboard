@@ -33,6 +33,8 @@ export interface Invoice {
   view: "rinci" | "ringkas";
   status: "Draft" | "Terkirim" | "Lunas" | "Telat";
   paidDate?: string;
+  /** rekening tujuan di invoice: 1, 2, atau 0 = keduanya (bawaan 1) */
+  rekening?: 0 | 1 | 2;
 }
 export interface Penagih {
   nama: string;
@@ -42,11 +44,21 @@ export interface Penagih {
   bank: string;
   rek: string;
   atasNama: string;
+  /** rekening kedua (opsional) */
+  bank2?: string;
+  rek2?: string;
+  atasNama2?: string;
   kota: string;
   ttd: string | null;
   ig?: string;
   tiktok?: string;
 }
+/** Rekening yang terisi, untuk dipilih di invoice. */
+export const rekeningPenagih = (p: Penagih) =>
+  [
+    { n: 1 as const, bank: p.bank, rek: p.rek, an: p.atasNama },
+    { n: 2 as const, bank: p.bank2 ?? "", rek: p.rek2 ?? "", an: p.atasNama2 || p.atasNama },
+  ].filter((r) => r.bank.trim() || r.rek.trim());
 
 /** 081324424488 → 0813-2442-4488 */
 export const fmtHp = (hp: string) => {

@@ -29,6 +29,7 @@ import {
   type Pajak,
   type Penagih,
   type StatusKonten,
+  rekeningPenagih,
 } from "@/lib/cuan";
 import { compact, num, rupiah } from "@/lib/format";
 import { uid, useLocal } from "@/lib/store";
@@ -129,6 +130,20 @@ function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; 
               </span>
               <input id="inv-grossup" type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={d.grossUp} onChange={(e) => setD({ ...d, grossUp: e.target.checked })} />
             </label>
+          )}
+          {rekeningPenagih(p).length > 1 && (
+            <div>
+              <p className="mb-1 text-[12px] font-medium text-ink-2">Transfer ke rekening</p>
+              <Segmented
+                label="Rekening tujuan"
+                value={d.rekening ?? 1}
+                onChange={(v) => setD({ ...d, rekening: v })}
+                options={[
+                  ...rekeningPenagih(p).map((r) => ({ value: r.n as 0 | 1 | 2, label: `${r.bank || "Rekening"} ${r.rek.slice(-4)}`.trim() })),
+                  { value: 0 as const, label: "Keduanya" },
+                ]}
+              />
+            </div>
           )}
           <Segmented label="Tampilan invoice" value={d.view} onChange={(v) => setD({ ...d, view: v })} options={[{ value: "rinci", label: "Rinci" }, { value: "ringkas", label: "Ringkas" }]} />
           <div className="rounded-xl bg-accent-soft p-3 text-[13px]">

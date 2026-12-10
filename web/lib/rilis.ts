@@ -7,6 +7,15 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.10",
+    tanggal: "2026-12-10",
+    judul: "Dua rekening bank di invoice",
+    poin: [
+      "Cuan → Data penagih: kini bisa mengisi dua rekening bank. Rekening kedua boleh atas nama yang sama atau berbeda.",
+      "Saat membuat invoice, pilih rekening tujuan: rekening 1, rekening 2, atau keduanya sekaligus tercetak di invoice.",
+    ],
+  },
+  {
     versi: "1.9",
     tanggal: "2026-12-10",
     judul: "Ringkasan ikut periode yang kamu pilih, dan angka kosong bisa langsung diisi",

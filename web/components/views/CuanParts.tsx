@@ -7,7 +7,7 @@ import { Insight } from "../ui/Insight";
 import { Field, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { Dok, GayaWarnaPicker, useGayaDok, type Gaya, type Warna } from "../ui/Gaya";
-import { akunPenagih, fmtHp, addDays, BULAN_PANJANG, hitung, invPrefix, PAJAK, rateOtomatis, terbilangRupiah, tgl, TODAY, type Invoice, type Penagih } from "@/lib/cuan";
+import { akunPenagih, fmtHp, rekeningPenagih, addDays, BULAN_PANJANG, hitung, invPrefix, PAJAK, rateOtomatis, terbilangRupiah, tgl, TODAY, type Invoice, type Penagih } from "@/lib/cuan";
 import { useAuth } from "@/lib/auth";
 import { DS } from "@/lib/dataset";
 import { compact, num, rupiah } from "@/lib/format";
@@ -93,8 +93,16 @@ export function Paper({ inv, p, kwitansi = false, gaya = "minimalis", warna = "m
               <p className="dok-tx font-semibold">LUNAS {inv.paidDate ? `· ${tgl(inv.paidDate)}` : ""}</p>
             ) : (
               <>
-                <p className="font-semibold">{p.bank} {p.rek}</p>
-                <p>a.n. {p.atasNama}</p>
+                {(() => {
+                  const semua = rekeningPenagih(p);
+                  const pilih = inv.rekening === 0 ? semua : semua.filter((r) => r.n === (inv.rekening ?? 1));
+                  return (pilih.length ? pilih : semua.slice(0, 1)).map((r) => (
+                    <div key={r.n} className="mb-0.5">
+                      <p className="font-semibold">{r.bank} {r.rek}</p>
+                      <p>a.n. {r.an}</p>
+                    </div>
+                  ));
+                })()}
               </>
             )}
             {h.billed > 5_000_000 && !kwitansi && <p className="mt-1 text-[10px]">Meterai Rp10.000</p>}
@@ -230,9 +238,12 @@ export function PenagihTab({ p, setP }: { p: Penagih; setP: (fn: (x: Penagih) =>
           <Field label="Username Instagram"><input {...f("ig")} placeholder="@username" /></Field>
           <Field label="Username TikTok"><input {...f("tiktok")} placeholder="@username" /></Field>
           <Field label="NPWP (otomatis dari NIK, bisa diubah)"><input {...f("npwp")} inputMode="numeric" /></Field>
-          <Field label="Bank"><input {...f("bank")} /></Field>
-          <Field label="No rekening"><input {...f("rek")} inputMode="numeric" /></Field>
-          <Field label="Atas nama"><input {...f("atasNama")} /></Field>
+          <Field label="Bank (rekening 1)"><input {...f("bank")} placeholder="mis. BCA" /></Field>
+          <Field label="No rekening 1"><input {...f("rek")} inputMode="numeric" /></Field>
+          <Field label="Atas nama rekening 1"><input {...f("atasNama")} /></Field>
+          <Field label="Bank (rekening 2, opsional)"><input {...f("bank2")} placeholder="mis. Mandiri" /></Field>
+          <Field label="No rekening 2"><input {...f("rek2")} inputMode="numeric" /></Field>
+          <Field label="Atas nama rekening 2"><input {...f("atasNama2")} placeholder={p.atasNama || "Sama dengan rekening 1"} /></Field>
           <Field label="Kota (untuk tanggal tanda tangan)"><input {...f("kota")} /></Field>
         </div>
         <h3 className="mb-2 mt-5 text-[14px] font-semibold">Tanda tangan</h3>
