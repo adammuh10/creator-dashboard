@@ -176,7 +176,7 @@ export function eksperimen(f: PlatformFilter): Eks[] {
   const vids = ps.filter((p) => p.durationSec && p.format !== "Video panjang");
   const pendek = vids.filter((p) => p.durationSec! <= 30);
   if (vids.length >= 6 && pendek.length / vids.length < 0.35)
-    out.push({ id: "durasi-30", judul: "Versi ≤30 detik", hipotesis: `Hanya ${pendek.length} dari ${vids.length} videomu yang ≤30 detik. Video pendek lebih sering ditonton habis, yang dibaca algoritma sebagai sinyal kuat.`, cara: "Ambil 2 ide minggu ini, potong jadi ≤30 detik: hook, 3 poin, penutup.", target, platform: utama });
+    out.push({ id: "durasi-30", judul: "Versi ≤30 detik", hipotesis: `Hanya ${pendek.length} dari ${vids.length} videomu yang ≤30 detik. Uji apakah versi pendek dapat views lebih tinggi dari biasanya.`, cara: "Ambil 2 ide minggu ini, potong jadi ≤30 detik: hook, 3 poin, penutup.", target, platform: utama });
   const ig = ps.filter((p) => p.platform === "instagram");
   const car = ig.filter((p) => p.format === "Carousel");
   if (pf.includes("instagram") && ig.length >= 5 && car.length / ig.length < 0.3)

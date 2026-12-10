@@ -660,7 +660,7 @@ export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): 
         follows: sn !== undefined ? Math.max(0, sn) : nilai("follows", day, o?.follows, () => pd.reduce((a, p) => a + p.newFollowers, 0)),
         unfollows: sn !== undefined ? Math.max(0, -sn) : src.net?.jenis === "harian" && src.net.hari.has(day) ? (o?.unfollows ?? 0) : 0,
         followers,
-        interactions: nilai("interactions", day, o?.interactions, () => pd.reduce((a, p) => a + p.likes + p.comments + p.shares + p.saves, 0)),
+        interactions: nilai("interactions", day, o?.interactions, () => pd.reduce((a, p) => a + p.likes + p.comments + p.shares + (p.platform === "tiktok" ? 0 : p.saves), 0)),
       });
     }
   }

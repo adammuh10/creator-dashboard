@@ -6,7 +6,6 @@ import { KelengkapanBanner } from "./Kelengkapan";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Bubble } from "../charts/Bubble";
 import { CalendarHeat } from "../charts/CalendarHeat";
 import { ChartCard } from "../charts/ChartCard";
 import { Lollipop, kali } from "../charts/Lollipop";
@@ -14,7 +13,6 @@ import { Ribbon } from "../charts/Ribbon";
 import { Funnel } from "../charts/Funnel";
 import { GoalRings } from "../charts/GoalRings";
 import { Heatmap } from "../charts/Heatmap";
-import { LineChart } from "../charts/LineChart";
 import { Pyramid } from "../charts/Pyramid";
 import { Sparkline } from "../charts/Sparkline";
 import { Waffle } from "../charts/Waffle";
@@ -34,6 +32,7 @@ import {
   bestTimes,
   calendarDays,
   consistency,
+  dibagi,
   engagement,
   goalTargets,
   funnel,
@@ -43,7 +42,6 @@ import {
   platformShare,
   platformsOf,
   postsIn,
-  retentionCompare,
   seriesByDay,
   sparkline,
   sum,
@@ -59,16 +57,17 @@ import { useAuth } from "@/lib/auth";
 import { useLocal } from "@/lib/store";
 import { EmptyData } from "./EmptyData";
 import { BULAN_PANJANG as BULAN_ID } from "@/lib/cuan";
-import { HARI, HARI_PANJANG, compact, duration, num, pct, shortDate, dateY, plus } from "@/lib/format";
+import { HARI, HARI_PANJANG, compact, num, pct, shortDate, dateY, plus } from "@/lib/format";
 import { ringkasanMinggu, saranMingguIni } from "@/lib/insights";
+import { Respon, responPer1000 } from "./Respon";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
 import type { Daily, Post } from "@/lib/types";
 import { Sampul } from "../ui/Sampul";
 import type { Metrik, Target } from "@/lib/dataset";
 
-type Metric = "views" | "reach" | "interactions";
-const METRIC_LABEL: Record<Metric, string> = { views: "Views", reach: "Jangkauan", interactions: "Interaksi" };
+type Metric = "views" | "interactions";
+const METRIC_LABEL: Record<Metric, string> = { views: "Views", interactions: "Interaksi" };
 const COLS = ["", "lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3"];
 const x = (n: number) => `${n.toFixed(1).replace(".", ",")}×`;
 
@@ -234,10 +233,6 @@ export function RingkasanView() {
     const postsBt = posts90.length >= 5 ? posts90 : postsIn(ds.days, platform);
     const bt = bestTimes(postsBt);
     const avg90 = sum(posts90, (p) => p.views) / Math.max(1, posts90.length);
-    const vids = posts90.filter((p) => p.durationSec && p.format !== "Video panjang");
-    const shortV = vids.filter((p) => p.durationSec! <= 45);
-    const longV = vids.filter((p) => p.durationSec! > 60);
-    const comp = (ps: typeof vids) => sum(ps, (p) => p.completion ?? 0) / Math.max(1, ps.length);
     const target = weeklyTarget(platform);
     const a = audienceOf(platform);
     const flat = a?.active.flat() ?? [];
@@ -248,15 +243,13 @@ export function RingkasanView() {
       cur,
       prev,
       posts,
-      saves: sum(posts, (p) => p.saves + p.shares),
-      prevSaves: prev ? sum(postsIn(period, platform, 1), (p) => p.saves + p.shares) : 0,
+      saves: sum(posts, dibagi),
+      prevSaves: prev ? sum(postsIn(period, platform, 1), dibagi) : 0,
       bt,
       btTimes: bt.best.v / Math.max(1, sum(postsBt, (p) => p.views) / Math.max(1, postsBt.length)),
       btN: postsBt.length,
       btAll: postsBt !== posts90,
-      vids,
-      shortComp: comp(shortV),
-      longComp: comp(longV),
+      respon: responPer1000(posts90.length >= 6 ? posts90 : postsIn(ds.days, platform)),
       target,
       cons: consistency(platform, 8, target),
       week: ringkasanMinggu(platform),
@@ -264,7 +257,6 @@ export function RingkasanView() {
       fun: funnel(period, platform),
       share: platformShare(period),
       goals: monthGoals(platform),
-      ret: retentionCompare(platform),
       a,
       peakHour,
       cal,
@@ -297,13 +289,14 @@ export function RingkasanView() {
   const daysLeft = goals.daysInMonth - goals.dayOfMonth;
   const viewsNeed = Math.max(0, goals.views.target - goals.views.value) / Math.max(1, daysLeft);
   const views = D.share[0].parts;
-  const miss = (m: "reach" | "profileVisits" | "saves" | "follows") => !!ds.missing?.includes(m);
+  const miss = (m: "profileVisits" | "saves" | "follows") => !!ds.missing?.includes(m);
+  // simpan hanya dari Instagram; TikTok cukup dibagikan
+  const adaSimpan = platform !== "tiktok" && !miss("saves") && D.posts.some((p) => p.platform === "instagram" && p.saves > 0);
   const showFunnel = fun[0].value > 0 && fun.length >= 3;
   const showShare = ds.platforms.length > 1 && platform === "all";
   const shareTop = [...views].sort((a, b) => b.pct - a.pct)[0];
   const showBt = D.btN >= 3;
-  const showBubble = D.vids.filter((p) => p.completion !== undefined).length >= 3;
-  const showRet = D.ret.nShort + D.ret.nLong > 0;
+  const showRespon = D.respon.rows.length >= 2;
   const fols = D.share[2].parts;
   const tt = (arr: typeof views, p: string) => arr.find((x) => x.platform === p)?.pct ?? 0;
 
@@ -323,7 +316,7 @@ export function RingkasanView() {
       <KelengkapanBanner />
 
       {/* ---------- Hero + target ---------- */}
-      <div className="grid gap-3 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         <motion.section
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -402,17 +395,16 @@ export function RingkasanView() {
       <Temuan f={platform} />
 
       {/* ---------- KPI ---------- */}
-      <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1">
         <Kpi k={k} label="Views" value={val("views", cur.views)} format={compact} d={dd("views", cur.views, prev?.views)} spark={sp("views")} note={ket("views", `± ${compact(cur.views / period)} per hari`)} />
-        <Kpi k={k} label="Jangkauan" value={miss("reach") ? null : val("reach", cur.reach)} format={compact} d={dd("reach", cur.reach, prev?.reach)} spark={sp("reach")} note={miss("reach") ? "Tidak dibagikan lewat koneksi akun; butuh file ekspor" : ket("reach", "Akun unik yang melihat")} />
         <Kpi k={k} label="Engagement" value={val("interactions", cur.er)} format={(n) => pct(n)} d={dd("interactions", cur.er, prev?.er)} spark={sp("interactions")} note={ket("interactions", "Interaksi dibagi views")} />
         <Kpi k={k} label="Followers baru" value={miss("follows") ? null : val("net", cur.netFollowers)} format={plus} d={dd("net", cur.netFollowers, prev?.netFollowers)} spark={sp("follows")} note={miss("follows") ? "Mulai tercatat sejak akun terhubung, atau upload file Pengikut" : ket("net", `${num(cur.follows)} follow, ${num(cur.unfollows)} unfollow`)} />
-        <Kpi k={k} label={miss("saves") ? "Dibagikan" : "Simpan & bagikan"} value={D.saves} format={compact} d={D.prev ? (D.saves - D.prevSaves) / Math.max(1, D.prevSaves) : undefined} spark={sp("interactions")} note="Tanda konten dianggap berguna" />
+        <Kpi k={k} label={adaSimpan ? "Dibagikan & disimpan" : "Dibagikan"} value={D.saves} format={compact} d={D.prev ? (D.saves - D.prevSaves) / Math.max(1, D.prevSaves) : undefined} spark={sp("interactions")} note={adaSimpan && platform === "all" ? "Simpan hanya dihitung dari Instagram" : "Tanda konten dianggap berguna"} />
         <Kpi k={k} label="Kunjungan profil" value={miss("profileVisits") ? null : val("profileVisits", cur.profileVisits)} format={compact} d={dd("profileVisits", cur.profileVisits, prev?.profileVisits)} spark={sp("profileVisits")} note={miss("profileVisits") ? "Butuh file ekspor Overview untuk angka ini" : ket("profileVisits", `${pct(cur.profileVisits / Math.max(1, cur.views), 1)} dari views`)} />
       </div>
 
       {/* ---------- Tren + saran ---------- */}
-      <div className="mt-3 grid gap-3 lg:grid-cols-12">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-12">
         <ChartCard
           className="lg:col-span-8"
           title={`${METRIC_LABEL[metric]} per hari`}
@@ -425,7 +417,6 @@ export function RingkasanView() {
               onChange={setMetric}
               options={[
                 { value: "views" as Metric, label: "Views" },
-                ...(miss("reach") ? [] : [{ value: "reach" as Metric, label: "Jangkauan" }]),
                 { value: "interactions" as Metric, label: "Interaksi" },
               ]}
             />
@@ -516,44 +507,11 @@ export function RingkasanView() {
         </ChartCard>}
       </div>
 
-      {/* ---------- Durasi vs retensi, vs rata-rata ---------- */}
-      <div className="mt-3 grid gap-3 lg:grid-cols-12">
-        {showBubble && <Card className="lg:col-span-7">
-          <CardHead title="Durasi vs ditonton sampai habis" sub="Tiap gelembung satu video, besar = views" />
-          <ul className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-2">
-            {platformsOf(platform).map((p) => (
-              <li key={p} className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: PLATFORM_COLOR[p] }} />
-                {PLATFORM_LABEL[p]}
-              </li>
-            ))}
-          </ul>
-          <Bubble
-            animKey={k}
-            xMax={120}
-            yMax={0.8}
-            xLabel="Durasi"
-            yLabel="Ditonton habis"
-            xFormat={(v) => `${Math.round(v)} dtk`}
-            yFormat={(v) => pct(v, 0)}
-            refX={{ v: 45, label: "45 dtk" }}
-            zone={{ x0: 0, x1: 45, y0: 0.4, y1: 0.8, label: "Zona emas: pendek & ditonton habis" }}
-            points={D.vids.map((p) => ({
-              id: p.id,
-              x: p.durationSec!,
-              y: p.completion ?? 0,
-              size: p.views,
-              color: PLATFORM_COLOR[p.platform],
-              title: p.title,
-              lines: [`${PLATFORM_LABEL[p.platform]} · ${duration(p.durationSec!)}`, `${compact(p.views)} views · ${pct(p.completion ?? 0, 0)} habis`],
-            }))}
-          />
-          <Insight>
-            Video ≤ 45 detik ditonton habis <b>{pct(D.shortComp, 0)}</b>, video di atas 60 detik hanya <b>{pct(D.longComp, 0)}</b>. Gelembung besar di zona emas = pola yang perlu diulang.
-          </Insight>
-        </Card>}
+      {/* ---------- Respons penonton, vs rata-rata ---------- */}
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-12">
+        {showRespon && <Respon r={D.respon} animKey={k} />}
 
-        <Card className={showBubble ? "lg:col-span-5" : "lg:col-span-12"}>
+        <Card className={showRespon ? "lg:col-span-5" : "lg:col-span-12"}>
           <CardHead title={`${D.vs.length} postingan terakhir`} sub="Dibanding median views platformnya. Tengah = biasanya." />
           {D.vs.length ? (
             <Lollipop
@@ -587,9 +545,9 @@ export function RingkasanView() {
         </Card>
       </div>
 
-      {/* ---------- Kalender, konsistensi, retensi ---------- */}
-      <div className="mt-3 grid gap-3 lg:grid-cols-12">
-        <Card className={showRet ? "lg:col-span-5" : "lg:col-span-8"}>
+      {/* ---------- Kalender, konsistensi ---------- */}
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <Card className="min-w-0 lg:col-span-8">
           <CardHead title={`Kalender posting ${D.cal.length >= 365 ? "1 tahun" : `${D.cal.length} hari`}`} sub="Arahkan ke kotak untuk melihat detail" />
           <CalendarHeat animKey={k} days={D.cal} />
           <Insight>
@@ -597,7 +555,7 @@ export function RingkasanView() {
           </Insight>
         </Card>
 
-        <Card className={showRet ? "lg:col-span-3" : "lg:col-span-4"}>
+        <Card className="lg:col-span-4">
           <CardHead title="Streak konsistensi" sub={`Target ${D.target} post per minggu, 8 minggu terakhir`} />
           {(() => {
             const w = D.cons.weeks;
@@ -646,32 +604,10 @@ export function RingkasanView() {
           })()}
         </Card>
 
-        {showRet && <ChartCard
-          className="lg:col-span-4"
-          title="Retensi: pendek vs panjang"
-          sub="Rata-rata penonton yang bertahan"
-          table={{ columns: ["Titik video", "≤ 30 dtk", "> 60 dtk"], rows: D.ret.short.map((v, i) => [`${i * 5}%`, { v, t: `${Math.round(v)}%` }, { v: D.ret.long[i], t: `${Math.round(D.ret.long[i])}%` }]), warna: [undefined, "var(--c1)", "var(--c2)"] }}
-        >
-          <LineChart
-            animKey={k}
-            height={200}
-            ariaLabel="Retensi video pendek dan panjang"
-            labels={D.ret.short.map((_, i) => `${i * 5}%`)}
-            yMax={100}
-            format={(n) => `${Math.round(n)}%`}
-            series={[
-              { key: "s", label: `≤ 30 dtk (${D.ret.nShort})`, color: "var(--d-blue)", values: D.ret.short },
-              { key: "l", label: `> 60 dtk (${D.ret.nLong})`, color: "var(--d-ink)", values: D.ret.long },
-            ]}
-          />
-          <Insight>
-            Di tengah video, <b>{Math.round(D.ret.short[10])}%</b> penonton video pendek masih menonton, video panjang tinggal <b>{Math.round(D.ret.long[10])}%</b>.
-          </Insight>
-        </ChartCard>}
       </div>
 
       {/* ---------- Audiens singkat, teratas, momen ---------- */}
-      <div className="mt-3 grid gap-3 lg:grid-cols-12">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-12">
         <Card className="lg:col-span-4">
           <CardHead
             title="Siapa penontonmu"
@@ -730,7 +666,7 @@ export function RingkasanView() {
                       <motion.div className="h-full rounded-full" style={{ background: PLATFORM_COLOR[p.platform] }} initial={{ width: 0 }} animate={{ width: `${(p.views / mx) * 100}%` }} transition={{ delay: 0.2 + i * 0.05, type: "spring", stiffness: 100, damping: 18 }} />
                     </div>
                     <p className="mt-0.5 text-[11px] text-ink-2">
-                      {PLATFORM_LABEL[p.platform]} · {p.format} · ER {pct(engagement(p))} · {compact(p.saves)} simpan
+                      {PLATFORM_LABEL[p.platform]} · {p.format} · ER {pct(engagement(p))} · {compact(p.shares)} dibagikan
                     </p>
                   </div>
                 </motion.li>

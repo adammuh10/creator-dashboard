@@ -118,11 +118,10 @@ function RaporView() {
     };
   }, [period, ds]);
   const cuan = useMemo(() => cuanPeriode(deals, period), [deals, period]);
-  const miss = (m: "reach" | "profileVisits" | "follows") => !!ds.missing?.includes(m);
+  const miss = (m: "profileVisits" | "follows") => !!ds.missing?.includes(m);
   type Row = [string, number, number, (n: number) => string, Metrik?];
   const rows: Row[] = [
     ["Views", D.cur.views, D.prev.views, compact, "views"],
-    ...(miss("reach") ? [] : [["Jangkauan", D.cur.reach, D.prev.reach, compact, "reach"] as Row]),
     ["Interaksi", D.cur.interactions, D.prev.interactions, compact, "interactions"],
     ...(miss("follows") ? [] : [["Followers baru (bersih)", D.cur.netFollowers, D.prev.netFollowers, plusNum, "net"] as Row]),
     ...(miss("profileVisits") ? [] : [["Kunjungan profil", D.cur.profileVisits, D.prev.profileVisits, num, "profileVisits"] as Row]),

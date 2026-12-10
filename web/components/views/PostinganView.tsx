@@ -10,7 +10,6 @@ import { Bubble } from "../charts/Bubble";
 import { Treemap } from "../charts/Treemap";
 import { Insight } from "../ui/Insight";
 import { ChartCard } from "../charts/ChartCard";
-import { LineChart } from "../charts/LineChart";
 import { SplitBar } from "../charts/SplitBar";
 import { Card, CardHead } from "../ui/Card";
 import { NumBar } from "../ui/Tabel";
@@ -35,15 +34,11 @@ import { KONTEN, postDariLink, type Konten } from "@/lib/tugas";
 
 const COLS: Col[] = [
   { key: "views", label: "Views", get: (p) => p.views, fmt: num },
-  { key: "reach", label: "Jangkauan", get: (p) => p.reach, fmt: num },
   { key: "likes", label: "Suka", get: (p) => p.likes, fmt: num },
   { key: "comments", label: "Komentar", get: (p) => p.comments, fmt: num },
   { key: "shares", label: "Bagikan", get: (p) => p.shares, fmt: num },
-  { key: "saves", label: "Simpan", get: (p) => p.saves, fmt: num },
+  { key: "saves", label: "Simpan", get: (p) => (p.platform === "instagram" ? p.saves : -1), fmt: (n) => (n < 0 ? "–" : num(n)) },
   { key: "er", label: "ER", get: engagement, fmt: (n) => pct(n) },
-  { key: "completion", label: "Ditonton habis", get: (p) => p.completion ?? -1, fmt: (n) => (n < 0 ? "–" : pct(n, 0)) },
-  { key: "avgWatch", label: "Rata-rata tonton", get: (p) => p.avgWatchSec ?? -1, fmt: (n) => (n < 0 ? "–" : duration(n)) },
-  { key: "followers", label: "Followers baru", get: (p) => p.newFollowers, fmt: num },
   { key: "visits", label: "Kunjungan profil", get: (p) => p.profileVisits, fmt: num },
   { key: "ctr", label: "CTR", get: (p) => p.ctr ?? -1, fmt: (n) => (n < 0 ? "–" : pct(n)), only: "youtube" },
 ];
@@ -66,7 +61,7 @@ function PostDetail({ p, onClose }: { p: Post; onClose: () => void }) {
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   const d = dateOf(p.day);
-  // metrik yang tidak diberikan sumber datanya (mis. simpan & followers baru dari koneksi TikTok) tidak ditampilkan
+  // metrik yang tidak diberikan sumber datanya tidak ditampilkan; simpan hanya untuk Instagram
   const { ds } = useData();
   const { demo } = useAuth();
   const [konten] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
@@ -74,14 +69,10 @@ function PostDetail({ p, onClose }: { p: Post; onClose: () => void }) {
   const sama = ds.posts.filter((x) => x.platform === p.platform);
   const ada = (f: (x: Post) => boolean) => sama.some(f);
   const metrics: [string, string][] = [["Views", num(p.views)]];
-  if (ada((x) => x.reach !== x.views) && !ds.missing?.includes("reach")) metrics.push([p.platform === "tiktok" ? "Penonton unik" : "Jangkauan", num(p.reach)]);
   metrics.push(["Suka", num(p.likes)], ["Komentar", num(p.comments)], ["Bagikan", num(p.shares)]);
-  if (ada((x) => x.saves > 0)) metrics.push(["Simpan", num(p.saves)]);
+  if (p.platform === "instagram" && ada((x) => x.saves > 0)) metrics.push(["Simpan", num(p.saves)]);
   metrics.push(["Engagement rate", pct(engagement(p))]);
   if (ada((x) => x.profileVisits > 0)) metrics.push(["Kunjungan profil", num(p.profileVisits)]);
-  if (ada((x) => x.newFollowers > 0)) metrics.push([p.platform === "youtube" ? "Subscriber baru" : "Followers baru", num(p.newFollowers)]);
-  if (p.avgWatchSec !== undefined) metrics.push(["Rata-rata ditonton", duration(p.avgWatchSec)]);
-  if (p.completion !== undefined) metrics.push([p.platform === "youtube" ? "% ditonton" : "Ditonton sampai habis", pct(p.completion, 0)]);
   if (p.impressions) metrics.push(["Impresi", num(p.impressions)], ["CTR impresi", pct(p.ctr!)]);
 
   return (
@@ -129,21 +120,6 @@ function PostDetail({ p, onClose }: { p: Post; onClose: () => void }) {
             </motion.div>
           ))}
         </dl>
-        {p.retention && (
-          <section className="mt-5">
-            <h3 className="mb-1 text-[14px] font-semibold">Retensi penonton</h3>
-            <p className="mb-2 text-[12px] text-ink-2">Porsi penonton yang masih menonton di tiap titik video.</p>
-            <LineChart
-              height={180}
-              ariaLabel="Grafik retensi penonton"
-              labels={p.retention.map((_, i) => (p.durationSec ? duration((p.durationSec * i) / 20) : `${i * 5}%`))}
-              series={[{ key: "ret", label: "Masih menonton", color: PLATFORM_COLOR[p.platform], values: p.retention.map((v) => v * 100) }]}
-              format={(n) => `${Math.round(n)}%`}
-              yMax={100}
-              area
-            />
-          </section>
-        )}
         {(p.followersShare !== undefined || p.sources.length > 0) && (
         <section className="mt-5">
           <h3 className="mb-2 text-[14px] font-semibold">Dari mana penontonnya</h3>
@@ -172,9 +148,9 @@ export function PostinganView() {
   const posts = useMemo(() => postsIn(period, platform), [period, platform, ds]);
   const semua = useMemo(() => postsIn(ds.days, platform).length, [platform, ds]);
   const [open, setOpen] = useState<Post | null>(null);
-  // Kolom yang tidak ada di file mana pun tidak ditampilkan (mis. TikTok Content.csv tanpa jangkauan/simpan/durasi)
+  // Kolom yang tidak ada di file mana pun tidak ditampilkan
   const ALWAYS = new Set(["views", "likes", "comments", "shares", "er"]);
-  const cols = COLS.filter((c) => (!c.only || platform === c.only) && (ALWAYS.has(c.key) || (c.key === "reach" ? !ds.missing?.includes("reach") : posts.some((p) => c.get(p) > 0))));
+  const cols = COLS.filter((c) => (!c.only || platform === c.only) && (ALWAYS.has(c.key) || posts.some((p) => c.get(p) > 0)));
   const videos = posts.filter((p) => p.durationSec && p.format !== "Video panjang");
   const showDur = videos.length >= 3;
 
@@ -207,7 +183,7 @@ export function PostinganView() {
   const durs = buckets
     .map(([label, lo, hi]) => {
       const ps = videos.filter((p) => p.durationSec! >= lo && p.durationSec! <= hi);
-      return { label, value: avg(ps, (p) => p.views), display: ps.length ? compact(avg(ps, (p) => p.views)) : "–", hint: `${label}: ${ps.length} video, ditonton habis ${pct(avg(ps, (p) => p.completion ?? 0), 0)}` };
+      return { label, value: avg(ps, (p) => p.views), display: ps.length ? compact(avg(ps, (p) => p.views)) : "–", hint: `${label}: ${ps.length} video`, n: ps.length };
     });
   const srcMap = new Map<string, number>();
   for (const p of posts) for (const s of p.sources) srcMap.set(s.label, (srcMap.get(s.label) ?? 0) + s.pct * p.views);
@@ -229,9 +205,7 @@ export function PostinganView() {
           { label: "Rata-rata per post", value: avg(posts, (p) => p.views), format: compact },
           platform === "instagram"
             ? { label: "Simpan", value: sum(posts, (p) => p.saves), format: compact }
-            : videos.some((p) => p.completion !== undefined)
-              ? { label: "Ditonton habis", value: avg(videos, (p) => p.completion ?? 0), format: (n) => pct(n, 0) }
-              : { label: "Engagement", value: avg(posts, engagement), format: (n) => pct(n) },
+            : { label: "Engagement", value: avg(posts, engagement), format: (n) => pct(n) },
           { label: "Bagikan", value: sum(posts, (p) => p.shares), format: compact },
         ];
 
@@ -267,7 +241,7 @@ export function PostinganView() {
       <PostGaleri key={k} posts={posts} cols={cols} med={medPf} onOpen={setOpen} />
 
       <Card className="mt-3">
-        <CardHead title="Peta kualitas konten" sub="Views (skala log) vs engagement. Garis putus = median-mu. Besar = simpan + bagikan." />
+        <CardHead title="Peta kualitas konten" sub="Views (skala log) vs engagement. Garis putus = median-mu. Besar = komentar + bagikan." />
         <ul className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-2">
           {ds.platforms.filter((p) => platform === "all" || p === platform).map((p) => (
             <li key={p} className="flex items-center gap-1.5">
@@ -305,17 +279,17 @@ export function PostinganView() {
                   id: p.id,
                   x: Math.max(p.views, 1),
                   y: Math.min(engagement(p), yMax),
-                  size: p.saves + p.shares,
+                  size: p.comments + p.shares,
                   color: PLATFORM_COLOR[p.platform],
                   title: p.title,
-                  lines: [`${PLATFORM_LABEL[p.platform]} · ${p.format}`, `${compact(p.views)} views · ER ${pct(engagement(p))}`, `${compact(p.saves)} simpan · ${compact(p.shares)} bagikan`],
+                  lines: [`${PLATFORM_LABEL[p.platform]} · ${p.format}`, `${compact(p.views)} views · ER ${pct(engagement(p))}`, `${compact(p.comments)} komentar · ${compact(p.shares)} bagikan`],
                 }))}
               />
               <div className="mt-3 grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-4">
                 {[
                   ["Permata", "ER di atas median, views di bawah. Penonton suka, tapi belum banyak yang lihat: unggah ulang di jam emas."],
                   ["Bintang", "Views dan ER di atas median. Pola yang perlu diulang."],
-                  ["Ramai", "Views tinggi tapi jarang direspons. Perkuat ajakan komentar atau simpan."],
+                  ["Ramai", "Views tinggi tapi jarang direspons. Perkuat ajakan komentar atau bagikan."],
                   ["Evaluasi", "Keduanya di bawah median. Cek hook 3 detik pertama dan topiknya."],
                 ].map(([t, d]) => (
                   <div key={t} className="rounded-xl border border-line p-2.5">
@@ -379,7 +353,16 @@ export function PostinganView() {
         </Card>
         {showDur && <ChartCard title="Durasi video" sub="Rata-rata views per panjang video" table={{ columns: ["Durasi", "Rata-rata views"], rows: durs.map((f) => [f.label, { v: f.value, t: f.display }]) }}>
           <BarList animKey={k} items={durs} />
-          <Insight>Arahkan ke batang untuk melihat berapa persen yang ditonton sampai habis.</Insight>
+          {(() => {
+            const ok = durs.filter((d) => d.n >= 3);
+            const top = [...ok].sort((a, b) => b.value - a.value)[0];
+            const low = [...ok].sort((a, b) => a.value - b.value)[0];
+            return top && low && top !== low && top.value > low.value * 1.2 ? (
+              <Insight>Video <b>{top.label}</b> rata-rata dapat {compact(top.value)} views, {(top.value / Math.max(1, low.value)).toFixed(1).replace(".", ",")}× video {low.label}. Kelompok dengan kurang dari 3 video tidak dihitung.</Insight>
+            ) : (
+              <Insight>Panjang video belum membedakan views secara jelas. Fokus ke hook dan topik dulu.</Insight>
+            );
+          })()}
         </ChartCard>}
         {sources.length > 0 && <ChartCard title="Sumber penonton" sub="Ditimbang dari views" table={{ columns: ["Sumber", "Porsi"], rows: sources.map((s) => [s.label, { v: s.value, t: s.display }]) }}>
           {sources.length ? <BarList animKey={k} items={sources} /> : <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">File ekspor yang kamu impor belum berisi sumber penonton (For You, Explore, Pencarian). Data ini ada di detail per video di aplikasi masing-masing.</p>}
@@ -400,7 +383,7 @@ export function PostinganView() {
             <table className="tbl min-w-[860px]">
               <thead>
                 <tr>
-                  {["Story", "Views", "Jangkauan", "Maju", "Kembali", "Keluar", "Story berikutnya", "Balasan", "Klik link", "Tap stiker"].map((h, i) => (
+                  {["Story", "Views", "Maju", "Kembali", "Keluar", "Story berikutnya", "Balasan", "Klik link", "Tap stiker"].map((h, i) => (
                     <th key={h} className={i ? "num" : "pin"}>{h}</th>
                   ))}
                 </tr>
@@ -412,9 +395,9 @@ export function PostinganView() {
                       <p className="max-w-[220px] truncate font-semibold">{s.title}</p>
                       <p className="text-[11px] text-ink-2">{dateY(dateOf(s.day))}</p>
                     </td>
-                    {[s.views, s.reach, s.forward, s.back, s.exits, s.nextStory, s.replies, s.linkClicks, s.stickerTaps].map((v, i) => (
+                    {[s.views, s.forward, s.back, s.exits, s.nextStory, s.replies, s.linkClicks, s.stickerTaps].map((v, i) => (
                       <td key={i} className="num">
-                        {i === 0 ? <NumBar v={v} max={maxStory} puncak={v === maxStory}>{num(v)}</NumBar> : v ? <span className={i === 4 && v === maxKeluar ? "font-bold text-[#e5484d]" : ""}>{num(v)}</span> : <span className="text-ink-2">–</span>}
+                        {i === 0 ? <NumBar v={v} max={maxStory} puncak={v === maxStory}>{num(v)}</NumBar> : v ? <span className={i === 3 && v === maxKeluar ? "font-bold text-[#e5484d]" : ""}>{num(v)}</span> : <span className="text-ink-2">–</span>}
                       </td>
                     ))}
                   </tr>
@@ -438,8 +421,6 @@ export function PostinganView() {
                     ["Views", num(l.views)],
                     ["Penonton unik", num(l.uniqueViewers)],
                     ["Puncak penonton", num(l.peak)],
-                    ["Rata-rata tonton", `${String(l.avgWatchMin).replace(".", ",")} mnt`],
-                    ["Followers baru", num(l.newFollowers)],
                     ["Komentar", num(l.comments)],
                     ["Pemberi gift", num(l.gifters)],
                     ["Diamond", num(l.diamonds)],

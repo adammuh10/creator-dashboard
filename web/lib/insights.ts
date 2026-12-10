@@ -21,6 +21,8 @@ export interface Saran {
 }
 
 const avg = (arr: Post[], fn: (p: Post) => number) => (arr.length ? sum(arr, fn) / arr.length : 0);
+/** Total sesuatu per 1.000 views (ditimbang views, jadi satu video viral tidak mendominasi rasio). */
+const per1000 = (arr: Post[], fn: (p: Post) => number) => (sum(arr, fn) / Math.max(1, sum(arr, (p) => p.views))) * 1000;
 
 /** Dasar perhitungan saran: postingan 90 hari terakhir, atau 30 postingan terakhir kalau terlalu sedikit. */
 export function saranBasis(f: PlatformFilter) {
@@ -71,37 +73,36 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
         kategori: "Format",
         dampak: drop > 0.4 ? "Tinggi" : "Sedang",
         judul: "Potong video jadi ≤ 45 detik",
-        alasan: `Video di atas 60 detik views-nya ${pct(drop, 0)} lebih rendah dan lebih jarang ditonton sampai habis.`,
+        alasan: `Video di atas 60 detik rata-rata views-nya ${pct(drop, 0)} lebih rendah dari video ≤ 45 detik.`,
         aksi: "Pecah video panjang jadi 2 part, buang intro sebelum detik ke-2.",
         bukti: [
-          { label: `≤ 45 dtk (${short.length} video)`, nilai: `${compact(s)} views · ${pct(avg(short, (p) => p.completion ?? 0), 0)} habis` },
-          { label: `> 60 dtk (${long.length} video)`, nilai: `${compact(l)} views · ${pct(avg(long, (p) => p.completion ?? 0), 0)} habis` },
+          { label: `≤ 45 dtk (${short.length} video)`, nilai: `${compact(s)} views` },
+          { label: `> 60 dtk (${long.length} video)`, nilai: `${compact(l)} views` },
         ],
         skor: drop * 30,
       });
   }
 
-  // 3. Hook: retensi 3 detik pertama
-  const withRet = vids.filter((p) => p.retention);
-  if (withRet.length >= 6) {
-    const sorted = [...withRet].sort((a, b) => b.retention![2] - a.retention![2]);
-    const q = Math.floor(sorted.length / 4);
-    const top = sorted.slice(0, q);
-    const bot = sorted.slice(-q);
-    const ratio = avg(top, (p) => p.views) / avg(bot, (p) => p.views);
-    out.push({
-      id: "hook",
-      kategori: "Hook",
-      dampak: ratio > 1.8 ? "Tinggi" : "Sedang",
-      judul: "Kuatkan 2 detik pertama",
-      alasan: `Video yang menahan penonton di awal dapat ${ratio.toFixed(1).replace(".", ",")}× views dibanding yang ditinggal cepat.`,
-      aksi: "Buka dengan pertanyaan atau hasil akhir, teks besar di layar.",
-      bukti: [
-        { label: `Contoh terbaik: ${top[0].title}`, nilai: `${pct(top[0].retention![2], 0)} bertahan di 10% awal` },
-        { label: `Contoh terlemah: ${bot.at(-1)!.title}`, nilai: `${pct(bot.at(-1)!.retention![2], 0)} bertahan` },
-      ],
-      skor: ratio * 8,
-    });
+  // 3. Hook di caption: pertanyaan memancing komentar
+  const tanya = posts.filter((p) => p.views > 0 && p.title.includes("?"));
+  const biasa = posts.filter((p) => p.views > 0 && !p.title.includes("?"));
+  if (tanya.length >= 3 && biasa.length >= 3) {
+    const kt = per1000(tanya, (p) => p.comments);
+    const kb = per1000(biasa, (p) => p.comments);
+    if (kb > 0 && kt / kb >= 1.3)
+      out.push({
+        id: "tanya",
+        kategori: "Hook",
+        dampak: kt / kb >= 2 ? "Tinggi" : "Sedang",
+        judul: "Tutup caption dengan pertanyaan",
+        alasan: `Postingan yang caption-nya bertanya dapat ${(kt / kb).toFixed(1).replace(".", ",")}× komentar per views. Komentar membuat video terus didorong.`,
+        aksi: "Akhiri 3 caption minggu ini dengan pertanyaan yang gampang dijawab, misalnya \"kamu tim yang mana?\"",
+        bukti: [
+          { label: `Caption bertanya (${tanya.length} post)`, nilai: `${kt.toFixed(1).replace(".", ",")} komentar / 1.000 views` },
+          { label: `Caption lain (${biasa.length} post)`, nilai: `${kb.toFixed(1).replace(".", ",")} komentar / 1.000 views` },
+        ],
+        skor: (kt / kb) * 7,
+      });
   }
 
   // 4. Momentum: postingan yang meledak 14 hari terakhir
@@ -117,7 +118,7 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
       aksi: "Unggah part berikutnya dalam 3 hari, sebut part sebelumnya di awal.",
       bukti: [
         { label: "Share", nilai: compact(star.shares) },
-        { label: "Followers baru dari video ini", nilai: compact(star.newFollowers) },
+        { label: "Komentar", nilai: compact(star.comments) },
       ],
       skor: 40,
     });
@@ -127,17 +128,18 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
   for (const p of posts) byTopic.set(p.topic, [...(byTopic.get(p.topic) ?? []), p]);
   const topics = [...byTopic.entries()]
     .filter(([, ps]) => ps.length >= 3)
-    .map(([t, ps]) => ({ t, ps, v: avg(ps, (p) => p.views), sv: avg(ps, (p) => (p.saves + p.shares) / p.views) }))
+    .map(([t, ps]) => ({ t, ps, v: avg(ps, (p) => p.views), sv: per1000(ps, (p) => p.shares) }))
     .sort((a, b) => b.v - a.v);
   if (topics.length >= 2) {
     const best = topics[0];
     const worst = topics.at(-1)!;
+    const palingDibagi = [...topics].sort((a, b) => b.sv - a.sv)[0] === best;
     out.push({
       id: "topik",
       kategori: "Topik",
       dampak: "Sedang",
       judul: `Jadikan "${best.t}" seri mingguan`,
-      alasan: `Topik ini rata-rata ${compact(best.v)} views dan paling banyak disimpan/dibagikan (${pct(best.sv)}). "${worst.t}" paling rendah (${compact(worst.v)}).`,
+      alasan: `Topik ini rata-rata ${compact(best.v)} views${palingDibagi ? ` dan paling sering dibagikan (${best.sv.toFixed(1).replace(".", ",")} per 1.000 views)` : ""}. "${worst.t}" paling rendah (${compact(worst.v)}).`,
       aksi: `Kurangi "${worst.t}", ganti dengan 1 konten ${best.t} per minggu.`,
       bukti: topics.slice(0, 3).map((x) => ({ label: `${x.t} (${x.ps.length} post)`, nilai: `${compact(x.v)} views` })),
       skor: (best.v / baseViews) * 9,
@@ -150,9 +152,9 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
     const car = ig.filter((p) => p.format === "Carousel");
     const reels = ig.filter((p) => p.format === "Reels");
     if (car.length >= 2 && reels.length >= 2) {
-      const sc = avg(car, (p) => p.saves / p.views);
-      const sr = avg(reels, (p) => p.saves / p.views);
-      if (sc > sr * 1.5)
+      const sc = per1000(car, (p) => p.saves) / 1000;
+      const sr = per1000(reels, (p) => p.saves) / 1000;
+      if (sr > 0 && sc > sr * 1.5)
         out.push({
           id: "carousel",
           kategori: "Format",
@@ -169,7 +171,7 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
     }
   }
 
-  // 7. Jangkauan ke non-followers
+  // 7. Views dari yang belum follow
   const withShare = recent.filter((p) => p.followersShare !== undefined);
   const nonFol = withShare.length ? 1 - avg(withShare, (p) => p.followersShare!) : null;
   const t = totals(30, f);

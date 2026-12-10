@@ -27,8 +27,13 @@ export function sum<T>(arr: T[], fn: (x: T) => number) {
   return arr.reduce((a, x) => a + fn(x), 0);
 }
 
-export const engagement = (p: Pick<Post, "likes" | "comments" | "shares" | "saves" | "views">) =>
-  p.views ? (p.likes + p.comments + p.shares + p.saves) / p.views : 0;
+/** Simpan hanya dihitung dari Instagram; di TikTok angka simpan tidak dipakai. */
+export const disimpan = (p: Pick<Post, "saves"> & { platform?: Post["platform"] }) => (p.platform === "tiktok" ? 0 : p.saves);
+/** Dibagikan + disimpan (Instagram): tanda konten dianggap berguna. */
+export const dibagi = (p: Post) => p.shares + disimpan(p);
+
+export const engagement = (p: Pick<Post, "likes" | "comments" | "shares" | "saves" | "views"> & { platform?: Post["platform"] }) =>
+  p.views ? (p.likes + p.comments + p.shares + disimpan(p)) / p.views : 0;
 
 export interface Cakupan {
   /** penuh: semua hari ada angka harian · sebagian: ada hari tanpa data · perkiraan: dari postingan menurut tanggal unggah · kosong */
@@ -239,7 +244,7 @@ export function funnel(period: Period, f: PlatformFilter) {
   const t = totals(period, f);
   return [
     { label: "Views", value: t.views, hint: "konten ditonton" },
-    { label: "Interaksi", value: t.interactions, hint: "suka, komentar, bagikan, simpan" },
+    { label: "Interaksi", value: t.interactions, hint: f === "tiktok" ? "suka, komentar, bagikan" : "suka, komentar, bagikan, simpan" },
     { label: "Kunjungan profil", value: t.profileVisits, hint: "penasaran siapa kamu" },
     { label: "Follow", value: t.follows, hint: "jadi followers" },
   ].filter((s, i) => i === 0 || s.value > 0); // langkah tanpa data (mis. kunjungan profil tidak ada di file) tidak ditampilkan
@@ -401,15 +406,6 @@ export function milestones(f: PlatformFilter) {
     .sort((a, b) => b.v - a.v)[0];
   if (bestDay && bestDay.v > 0) out.push({ day: bestDay.day, title: `Hari terbaik: ${HARI_PANJANG[weekday(bestDay.day)]}, ${shortDate(dateOf(bestDay.day))}`, sub: `${new Intl.NumberFormat("id-ID").format(bestDay.v)} views dalam sehari` });
   return out.sort((a, b) => b.day - a.day).slice(0, 6);
-}
-
-/** Rata-rata kurva retensi video pendek vs panjang. */
-export function retentionCompare(f: PlatformFilter) {
-  const vids = DS.posts.filter((p) => platformsOf(f).includes(p.platform) && p.retention && p.format !== "Video panjang");
-  const mean = (ps: Post[]) => Array.from({ length: 21 }, (_, i) => (sum(ps, (p) => p.retention![i]) / Math.max(1, ps.length)) * 100);
-  const short = vids.filter((p) => p.durationSec! <= 30);
-  const long = vids.filter((p) => p.durationSec! > 60);
-  return { short: mean(short), long: mean(long), nShort: short.length, nLong: long.length };
 }
 
 /** Piramida umur × gender (perkiraan dari porsi umur dan gender). */

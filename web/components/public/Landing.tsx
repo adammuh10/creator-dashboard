@@ -169,7 +169,7 @@ function VisJam() {
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2">
         {[
-          ["Video 21–34 detik", "ditonton habis 62%"],
+          ["Video 21–34 detik", "1,9× median views"],
           ["Topik rate card", "2,4× median views"],
         ].map(([a, b], i) => (
           <motion.div key={a} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.8 + i * 0.15 }} className="rounded-xl bg-hl-soft px-3 py-2">
@@ -320,7 +320,7 @@ function VisInvoice() {
 function VisSaran() {
   const saran = [
     { t: "Posting jam 19.00 hari Jumat", d: "Views rata-rata 1,8× dibanding jam lain" },
-    { t: "Pendekkan video jadi 21–34 detik", d: "Yang di atas 60 detik ditonton habis hanya 28%" },
+    { t: "Tutup caption dengan pertanyaan", d: "Komentar per views 2,1× lebih banyak" },
     { t: "Lanjutkan seri rate card", d: "3 dari 5 postingan terbaikmu dari seri ini" },
   ];
   return (

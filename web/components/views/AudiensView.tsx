@@ -221,7 +221,7 @@ export function AudiensView() {
         <Kpi label="Total followers" value={followers > 0 ? followers : null} format={compact} note={followers > 0 ? "angka terbaru" : "impor file harian berisi total followers"} />
         <Kpi label="Pertambahan followers" value={t.cov.net.status !== "kosong" ? t.netFollowers : null} format={plus} d={prev ? banding(t.netFollowers, prev.netFollowers, t.cov.net, prev.cov.net) : undefined} note={t.cov.net.singkat ?? (t.cov.net.status === "kosong" ? "butuh file ekspor" : jf === "bersih" ? "selisih total followers" : `${num(t.follows)} follow · ${num(t.unfollows)} unfollow`)} />
         <Kpi label="Penonton baru" value={a?.newViewers ?? null} format={(n) => pct(n, 0)} note={a?.newViewers !== undefined ? "sisanya penonton yang kembali" : "butuh file ekspor"} />
-        {fromFollowers !== null && <Kpi label="Views dari non-followers" value={fromFollowers === null ? null : 1 - fromFollowers} format={(n) => pct(n, 0)} note={fromFollowers === null ? "butuh file ekspor" : "jangkauan ke orang baru"} />}
+        {fromFollowers !== null && <Kpi label="Views dari non-followers" value={fromFollowers === null ? null : 1 - fromFollowers} format={(n) => pct(n, 0)} note={fromFollowers === null ? "butuh file ekspor" : "menjangkau orang baru"} />}
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
@@ -312,7 +312,7 @@ export function AudiensView() {
             <Card>
               {fromFollowers !== null && (
                 <>
-                  <CardHead title="Jangkauan ke luar followers" sub="Porsi views dari orang yang belum follow" />
+                  <CardHead title="Views dari luar followers" sub="Porsi views dari orang yang belum follow" />
                   <Gauge animKey={k} value={1 - fromFollowers} label="Bukan followers" sub={`${pct(fromFollowers, 0)} dari followers`} color="var(--c1)" />
                 </>
               )}

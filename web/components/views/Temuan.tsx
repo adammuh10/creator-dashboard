@@ -2,7 +2,7 @@
 // "Temuan dari datamu": pola yang tidak ditampilkan TikTok Studio / Instagram Insights.
 // Semua dibandingkan dengan median kreator itu sendiri (bukan rata-rata, supaya satu video viral tidak menipu).
 import { motion, useReducedMotion } from "motion/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { DS, dateOf } from "@/lib/dataset";
 import { engagement, followersNow, platformsOf, postsIn } from "@/lib/data";
 import { HARI, compact, num, pct, shortDate } from "@/lib/format";
@@ -21,17 +21,17 @@ type Bar = { label: string; v: number; n: number };
 type Temu = { key: string; kicker: string; judul: ReactNode; detail: string; viz: ReactNode };
 
 /** Batang kecil dengan garis 1× (= median kamu). */
-function MiniBars({ bars, best, semua }: { bars: Bar[]; best: number; semua?: boolean }) {
+function MiniBars({ bars, best, semua, garis = "median" }: { bars: Bar[]; best: number; semua?: boolean; garis?: string }) {
   const reduce = useReducedMotion();
   const max = Math.max(1.2, ...bars.map((b) => b.v)) * 1.18;
   return (
     <div className="mt-3">
       <div className="relative flex h-20 items-end gap-1.5 border-b border-line">
         <span className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-[var(--axis)]" style={{ bottom: `${(1 / max) * 100}%` }}>
-          <span className="absolute -top-[9px] left-0 rounded bg-card px-1 text-[10px] leading-none text-ink-2">median</span>
+          <span className="absolute -top-[9px] left-0 rounded bg-card px-1 text-[10px] leading-none text-ink-2">{garis}</span>
         </span>
         {bars.map((b, i) => (
-          <div key={b.label} className="relative flex h-full min-w-0 flex-1 items-end" title={`${b.label}: ${kali(b.v)} median, ${b.n} postingan`}>
+          <div key={b.label} className="relative flex h-full min-w-0 flex-1 items-end" title={`${b.label}: ${kali(b.v)} ${garis}, ${b.n} postingan`}>
             <motion.span
               className="w-full rounded-t-[5px]"
               style={{ background: b.n < MIN ? "var(--hl-soft)" : i === best ? "var(--c1)" : "var(--c3)" }}
@@ -91,7 +91,7 @@ export function hitungTemuan(f: PlatformFilter): { temuan: Temu[]; n: number; se
     const durL = ["≤15 dtk", "16–30", "31–60", "61–180", ">3 mnt"];
     const ix = (p: Post) => { const d = p.durationSec!; return d <= 15 ? 0 : d <= 30 ? 1 : d <= 60 ? 2 : d <= 180 ? 3 : 4; };
     const dur = kelompok(vid, ix, durL);
-    if (dur.best >= 0 && dur.bars.filter((b) => b.n >= MIN).length >= 2)
+    if (dur.best >= 0 && dur.bars[dur.best].v >= 1.15 && dur.bars.filter((b) => b.n >= MIN).length >= 2)
       out.push({
         key: "durasi",
         kicker: "Durasi paling efektif",
@@ -111,6 +111,70 @@ export function hitungTemuan(f: PlatformFilter): { temuan: Temu[]; n: number; se
       detail: `Dari ${hari.bars[hari.best].n} postingan. Simpan ide terkuatmu untuk hari ini.`,
       viz: <MiniBars {...hari} />,
     });
+
+  // 3b. Jeda sejak postingan sebelumnya (per platform): posting rapat menurunkan views atau tidak?
+  const jeda = new Map<string, number>();
+  for (const pf of platformsOf(f)) {
+    const ps = all.filter((x) => x.platform === pf).sort((x, y) => x.day - y.day || x.hour - y.hour);
+    ps.forEach((x, i) => i && jeda.set(x.id, x.day - ps[i - 1].day));
+  }
+  const jedaL = ["Hari sama", "1 hari", "2–3 hari", "4–7 hari", "> 7 hari"];
+  const jedaIx = (p: Post) => { const g = jeda.get(p.id); return g === undefined ? -1 : g === 0 ? 0 : g === 1 ? 1 : g <= 3 ? 2 : g <= 7 ? 3 : 4; };
+  const jd = kelompok(posts, jedaIx, jedaL);
+  if (jd.best >= 0 && jd.bars[jd.best].v >= 1.15 && jd.bars.filter((b) => b.n >= MIN).length >= 2)
+    out.push({
+      key: "jeda",
+      kicker: "Ritme posting",
+      judul: <>Jeda <b>{jedaL[jd.best].toLowerCase()}</b> dari postingan sebelumnya: {kali(jd.bars[jd.best].v)} views biasanya</>,
+      detail: jd.best <= 1
+        ? `Posting rapat tidak menurunkan views-mu. Ritme cepat aman untuk dilanjutkan.`
+        : `Postingan yang terlalu rapat cenderung dapat views lebih rendah di datamu. Beri jeda supaya tiap video sempat didorong.`,
+      viz: <MiniBars {...jd} />,
+    });
+
+  // 3c. Caption bertanya vs tidak: komentar per 1.000 views.
+  const k1k = (ps: Post[]) => (ps.reduce((a, p) => a + p.comments, 0) / Math.max(1, ps.reduce((a, p) => a + p.views, 0))) * 1000;
+  const tanya = posts.filter((p) => p.views > 0 && p.title.includes("?"));
+  const lain = posts.filter((p) => p.views > 0 && !p.title.includes("?"));
+  if (tanya.length >= MIN && lain.length >= MIN && k1k(lain) > 0 && k1k(tanya) / k1k(lain) >= 1.25) {
+    const x = k1k(tanya) / k1k(lain);
+    out.push({
+      key: "tanya",
+      kicker: "Pemancing komentar",
+      judul: <>Caption yang bertanya dapat <b>{kali(x)} komentar</b> per views</>,
+      detail: `${tanya.length} postingan dengan tanda tanya di caption: ${k1k(tanya).toFixed(1).replace(".", ",")} komentar per 1.000 views, sisanya ${k1k(lain).toFixed(1).replace(".", ",")}. Akhiri caption dengan pertanyaan yang gampang dijawab.`,
+      viz: (
+        <MiniBars
+          bars={[
+            { label: "Caption lain", v: 1, n: lain.length },
+            { label: "Caption bertanya", v: x, n: tanya.length },
+          ]}
+          best={1}
+          semua
+          garis="caption lain"
+        />
+      ),
+    });
+  }
+
+  // 3d. Instagram: format yang paling sering disimpan.
+  const ig = all.filter((p) => p.platform === "instagram" && p.views > 0);
+  if (ig.some((p) => p.saves > 0)) {
+    const s1k = (ps: Post[]) => (ps.reduce((a, p) => a + p.saves, 0) / Math.max(1, ps.reduce((a, p) => a + p.views, 0))) * 1000;
+    const rata = s1k(ig);
+    const fm = [...new Set(ig.map((p) => p.format))]
+      .map((label) => { const ps = ig.filter((p) => p.format === label); return { label, n: ps.length, s: s1k(ps) }; })
+      .filter((x) => x.n >= MIN)
+      .sort((a, b) => b.s - a.s);
+    if (fm.length >= 2 && rata > 0 && fm.at(-1)!.s > 0 && fm[0].s / fm.at(-1)!.s >= 1.3)
+      out.push({
+        key: "simpan",
+        kicker: "Paling sering disimpan",
+        judul: <><b>{fm[0].label}</b> disimpan {kali(fm[0].s / fm.at(-1)!.s)} lebih sering dari {fm.at(-1)!.label}</>,
+        detail: `${fm[0].s.toFixed(1).replace(".", ",")} simpan per 1.000 views. Simpanan tanda kontenmu dianggap berguna untuk dibuka lagi; ubah tips terbaik jadi ${fm[0].label.toLowerCase()}.`,
+        viz: <MiniBars bars={fm.map((x) => ({ label: x.label, v: x.s / rata, n: x.n }))} best={0} semua garis="rata-rata IG" />,
+      });
+  }
 
   // 4. Momentum per postingan (tidak terpengaruh seberapa sering kamu posting).
   const last = DS.days - 1;
@@ -205,9 +269,13 @@ export function hitungTemuan(f: PlatformFilter): { temuan: Temu[]; n: number; se
 
 const NADA = ["bg-[var(--c1)] text-[var(--on-c1)]", "bg-ink text-card", "bg-[var(--bubble)] text-ink"];
 
+const MAKS = 6;
+
 export function Temuan({ f }: { f: PlatformFilter }) {
   const { temuan, n, sejak } = hitungTemuan(f);
+  const [semua, setSemua] = useState(false);
   if (!temuan.length) return null;
+  const tampil = semua ? temuan : temuan.slice(0, MAKS);
   return (
     <section className="mt-3" aria-labelledby="temuan-judul">
       <div className="mb-2 flex flex-wrap items-end justify-between gap-2 px-1">
@@ -217,7 +285,7 @@ export function Temuan({ f }: { f: PlatformFilter }) {
         </div>
       </div>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {temuan.map((t, i) => (
+        {tampil.map((t, i) => (
           <Card key={t.key} className="flex flex-col">
             <span className={`self-start rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${NADA[i % NADA.length]}`}>{t.kicker}</span>
             <h3 className="mt-2 text-[16px] leading-snug">{t.judul}</h3>
@@ -226,6 +294,11 @@ export function Temuan({ f }: { f: PlatformFilter }) {
           </Card>
         ))}
       </div>
+      {temuan.length > MAKS && (
+        <button className="mt-2 px-1 text-[13px] font-semibold text-on-page underline-offset-2 hover:underline" onClick={() => setSemua((x) => !x)} aria-expanded={semua}>
+          {semua ? "Tampilkan lebih sedikit" : `Lihat ${temuan.length - MAKS} temuan lain`}
+        </button>
+      )}
     </section>
   );
 }

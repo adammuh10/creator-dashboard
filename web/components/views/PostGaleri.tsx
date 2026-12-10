@@ -6,7 +6,7 @@ import { Icon } from "../ui/Icon";
 import { Sampul } from "../ui/Sampul";
 import { Segmented } from "../ui/Segmented";
 import { kali } from "../charts/Lollipop";
-import { engagement, sum } from "@/lib/data";
+import { dibagi, engagement, sum } from "@/lib/data";
 import { dateOf } from "@/lib/dataset";
 import { HARI, compact, dateY, duration, pct } from "@/lib/format";
 import { BULAN_PANJANG } from "@/lib/cuan";
@@ -221,7 +221,7 @@ export function PostGaleri({ posts, cols, med, onOpen }: { posts: Post[]; cols: 
     views: (a, b) => b.views - a.views,
     kali: (a, b) => rx(b) - rx(a),
     er: (a, b) => engagement(b) - engagement(a),
-    simpan: (a, b) => b.saves + b.shares - (a.saves + a.shares),
+    simpan: (a, b) => dibagi(b) - dibagi(a),
   };
   const list = [...posts].sort(urutFn[urut]);
   return (
@@ -236,7 +236,7 @@ export function PostGaleri({ posts, cols, med, onOpen }: { posts: Post[]; cols: 
           <Sorotan posts={posts} rx={rx} onOpen={onOpen} />
           <div className="mb-3 flex flex-wrap items-center gap-2 text-[12px]">
             <span className="text-ink-2">Urutkan</span>
-            {([["baru", "Terbaru"], ["views", "Views"], ["kali", "× median"], ["er", "Engagement"], ["simpan", posts.some((p) => p.saves > 0) ? "Simpan + bagikan" : "Bagikan"]] as [Urut, string][]).map(([v, l]) => (
+            {([["baru", "Terbaru"], ["views", "Views"], ["kali", "× median"], ["er", "Engagement"], ["simpan", posts.some((p) => p.platform === "instagram" && p.saves > 0) ? "Bagikan + simpan" : "Bagikan"]] as [Urut, string][]).map(([v, l]) => (
               <button key={v} type="button" onClick={() => setUrut(v)} className={`rounded-full border px-2.5 py-1 font-semibold ${urut === v ? "border-transparent bg-[var(--btn)] text-[var(--on-btn)]" : "border-line hover:bg-hl-soft"}`}>
                 {l}
               </button>

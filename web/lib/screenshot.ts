@@ -98,8 +98,7 @@ function cocokkan(v: Ekstrak["video"], list: ImpPost[]): ImpPost | null {
 }
 
 const LABEL_VIDEO: [keyof Ekstrak["video"], string][] = [
-  ["saves", "simpan"], ["reach", "jangkauan"], ["profileVisits", "kunjungan profil"], ["newFollowers", "followers baru"],
-  ["avgWatchSec", "durasi tonton"], ["completionPct", "ditonton habis"], ["views", "views"], ["likes", "suka"],
+  ["saves", "simpan"], ["profileVisits", "kunjungan profil"], ["views", "views"], ["likes", "suka"],
 ];
 // Persentase dari layar dipakai apa adanya (kota/negara teratas totalnya < 100%); dinormalkan hanya kalau totalnya aneh.
 const pctShares = (x: Sh[], age = false) => {

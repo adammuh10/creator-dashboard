@@ -12,7 +12,7 @@ export default function Page() {
         <li>Akun: nama, email, dan kata sandi (disimpan dalam bentuk hash), atau data dasar dari login Google.</li>
         <li>Data insight yang kamu unggah dari TikTok, Instagram, YouTube, dan Facebook (angka per postingan, demografi audiens).</li>
         <li>Screenshot halaman analitik yang kamu unggah. Gambarnya hanya dipakai untuk membaca angka dan tidak kami simpan; yang disimpan hanya angka hasil bacaan.</li>
-        <li>Kalau kamu menghubungkan akun TikTok atau Instagram: nama pengguna, foto profil, jumlah followers, daftar postingan beserta angkanya (views, suka, komentar, bagikan, simpan, jangkauan), dan untuk Instagram juga demografi followers (umur, gender, kota, negara) serta jam online. Kami hanya membaca; kami tidak pernah memposting, mengirim pesan, atau mengubah apa pun di akunmu.</li>
+        <li>Kalau kamu menghubungkan akun TikTok atau Instagram: nama pengguna, foto profil, jumlah followers, daftar postingan beserta angkanya (views, suka, komentar, bagikan, simpan), dan untuk Instagram juga demografi followers (umur, gender, kota, negara) serta jam online. Kami hanya membaca; kami tidak pernah memposting, mengirim pesan, atau mengubah apa pun di akunmu.</li>
         <li>Isi yang kamu buat: konten, tugas, ide, kerja sama, invoice, rate card.</li>
         <li>Data penagih untuk invoice: nama sesuai rekening, NIK, NPWP, nomor HP, rekening, dan tanda tangan.</li>
         <li>Data teknis: log masuk dan perangkat, untuk keamanan (disimpan 90 hari).</li>

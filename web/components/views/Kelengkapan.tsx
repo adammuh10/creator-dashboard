@@ -124,7 +124,7 @@ function Daftar({ items, label }: { items: Item[]; label: (g: string) => string 
 /** Rincian Instagram: sumbernya cuma koneksi akun, jadi sebab kosongnya beda dengan TikTok. */
 function RincianIG({ open, onClose, c }: { open: boolean; onClose: () => void; c: ReturnType<typeof useCoverage> }) {
   const tidak = new Set(c.kurang.map((i) => i.key));
-  const insight = ["views", "reach", "shares", "saves", "profile", "newf", "dreach", "dfollow"].some((k) => tidak.has(k));
+  const insight = ["views", "shares", "saves", "profile", "dfollow"].some((k) => tidak.has(k));
   const demo = ["age", "gender", "country", "city", "active"].some((k) => tidak.has(k));
   return (
     <Modal open={open} onClose={onClose} title="Kelengkapan data Instagram" wide footer={<button className={btnGhost} onClick={onClose}>Tutup</button>}>
@@ -136,7 +136,7 @@ function RincianIG({ open, onClose, c }: { open: boolean; onClose: () => void; c
         <div className="mt-4 rounded-2xl bg-hl-soft p-4 text-[13px]">
           <p className="font-semibold">Kenapa masih kosong</p>
           <ul className="mt-1.5 list-disc space-y-1 pl-4 text-ink-2">
-            {insight && <li>Angka insight (views, jangkauan, simpan, dll.) butuh izin <b>insight</b> saat login. Kalau izinnya baru ditambahkan, klik <b>Putuskan</b> lalu <b>Hubungkan</b> lagi, dan setujui semua izin.</li>}
+            {insight && <li>Angka insight (views, dibagikan, disimpan, dll.) butuh izin <b>insight</b> saat login. Kalau izinnya baru ditambahkan, klik <b>Putuskan</b> lalu <b>Hubungkan</b> lagi, dan setujui semua izin.</li>}
             {demo && <li>Umur, gender, negara, kota, dan jam aktif hanya dibagikan Instagram untuk akun dengan minimal <b>100 followers</b>.</li>}
             <li>Postingan yang diunggah sebelum akun jadi akun Kreator/Bisnis tidak punya insight.</li>
           </ul>
@@ -196,16 +196,6 @@ export function KelengkapanRingkas({ p = "tiktok" }: { p?: P }) {
 /* ---------- Panduan screenshot dari HP ---------- */
 export const SHOTS = [
   {
-    key: "video",
-    judul: "Analitik tiap video",
-    dapat: "simpan, jangkauan, followers baru, durasi tonton, ditonton habis",
-    langkah: [
-      "Buka TikTok → Profil → ☰ (kanan atas) → TikTok Studio → Analitik → Konten.",
-      "Ketuk satu video. Screenshot bagian atas yang memuat views, suka, komentar, bagikan, simpan, rata-rata durasi tonton, dan ditonton sampai habis.",
-      "Ulangi untuk 5–10 video terbaru. Satu screenshot untuk tiap video.",
-    ],
-  },
-  {
     key: "followers",
     judul: "Tab Pengikut",
     dapat: "gender, umur, negara, kota, jam aktif",
@@ -224,7 +214,6 @@ export const SHOTS = [
   },
 ] as const;
 const SHOT_OF: Record<string, (typeof SHOTS)[number]["key"]> = {
-  saves: "video", reach: "video", profile: "video", newf: "video", watch: "video", done: "video",
   age: "followers", gender: "followers", country: "followers", city: "followers", active: "followers", newv: "viewers",
 };
 export const shotsFor = (missing: string[]) => SHOTS.filter((s) => missing.some((k) => SHOT_OF[k] === s.key));

@@ -44,7 +44,7 @@ export function dateOf(day: number) {
 // Niche contoh: creator economy & brand content (tips kreator, rate card, kerja sama brand).
 const TOPICS: Record<string, { f: number; titles: string[] }> = {
   "Rate card & nego": { f: 1.9, titles: ["Cara bikin rate card part 1", "Cara bikin rate card part 2", "Cara bikin rate card part 3", "Nego fee sama brand", "Berapa harga 1 video TikTok?"] },
-  "Tips pemula": { f: 1.6, titles: ["3 kesalahan kreator pemula", "Mulai ngonten dari 0 followers", "Hook 3 detik biar ditonton habis"] },
+  "Tips pemula": { f: 1.6, titles: ["3 kesalahan kreator pemula", "Mulai ngonten dari 0 followers", "Hook 3 detik biar ga di-skip"] },
   "Brand deal BTS": { f: 1.1, titles: ["Behind the scene konten brand", "Isi brief brand pertamaku", "Cara pitching ke brand lewat email", "Revisi dari brand, harus gimana?"] },
   "Gear & setup": { f: 0.8, titles: ["Setup ngonten di kamar kos", "Lighting murah di bawah 200 ribu", "Mic murah vs mahal"] },
   "Tips editing": { f: 0.75, titles: ["Template edit buat video review", "Edit video 10 menit selesai", "Subtitle otomatis yang rapi"] },

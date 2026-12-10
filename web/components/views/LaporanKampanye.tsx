@@ -13,7 +13,7 @@ import { dateOf, DS } from "@/lib/dataset";
 import { useAuth } from "@/lib/auth";
 import { useLocal } from "@/lib/store";
 import { PROFILE } from "@/lib/demo";
-import { compact, duration, num, pct, rupiah, shortDate } from "@/lib/format";
+import { compact, num, pct, rupiah, shortDate } from "@/lib/format";
 import { kandidatKampanye, medianPlatform, rasio } from "@/lib/rapor";
 import { PLATFORM_LABEL } from "@/lib/platforms";
 
@@ -56,14 +56,14 @@ export function LaporanKampanye() {
   const fee = subtotal(deal.items);
   const t = {
     views: sum(posts, (p) => p.views),
-    reach: sum(posts, (p) => p.reach),
     likes: sum(posts, (p) => p.likes),
     comments: sum(posts, (p) => p.comments),
-    saves: sum(posts, (p) => p.saves),
+    saves: sum(posts, (p) => (p.platform === "instagram" ? p.saves : 0)), // simpan hanya dari Instagram
     shares: sum(posts, (p) => p.shares),
     visits: sum(posts, (p) => p.profileVisits),
-    newf: sum(posts, (p) => p.newFollowers),
   };
+  const ig = posts.some((p) => p.platform === "instagram");
+  const sebar = ig ? "Bagikan + simpan" : "Dibagikan";
   const inter = t.likes + t.comments + t.saves + t.shares;
   const er = t.views ? inter / t.views : 0;
   const lift = posts.length ? sum(posts, (p) => rasio(p, med)) / posts.length : 0;
@@ -138,15 +138,15 @@ export function LaporanKampanye() {
               <>
                 <p className="dok-h text-[19px] leading-snug sm:text-[22px]">
                   Konten untuk {deal.brand} ditonton <span className="dok-tx">{num(t.views)} kali</span>
-                  {lift >= 1.05 ? `, ${kali(lift)} dari performa biasa ${nama.split(" ")[0]},` : lift >= 0.9 ? ", setara performa biasanya," : ""} dengan {num(inter)} interaksi dan {num(t.saves + t.shares)} simpan atau bagikan.
+                  {lift >= 1.05 ? `, ${kali(lift)} dari performa biasa ${nama.split(" ")[0]},` : lift >= 0.9 ? ", setara performa biasanya," : ""} dengan {num(inter)} interaksi dan {num(t.saves + t.shares)} {ig ? "simpan atau bagikan" : "kali dibagikan"}.
                 </p>
 
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {[
                     [compact(t.views), "Views"],
-                    [compact(t.reach), "Jangkauan"],
+                    [compact(inter), "Interaksi"],
                     [pct(er), "Engagement"],
-                    [compact(t.saves + t.shares), "Simpan + bagikan"],
+                    [compact(t.saves + t.shares), sebar],
                   ].map(([v, l]) => (
                     <div key={l} className="dok-blok">
                       <p className="dok-h text-[24px] sm:text-[28px]">{v}</p>
@@ -178,10 +178,9 @@ export function LaporanKampanye() {
                       {[
                         ["Suka", t.likes],
                         ["Komentar", t.comments],
-                        ["Simpan", t.saves],
                         ["Bagikan", t.shares],
-                        ["Kunjungan profil", t.visits],
-                        ["Followers baru", t.newf],
+                        ...(ig ? [["Simpan", t.saves]] : []),
+                        ...(t.visits ? [["Kunjungan profil", t.visits]] : []),
                       ].map(([a, b]) => (
                         <li key={a as string} className="dok-sel">
                           <p className="tnum text-[15px] font-bold">{num(b as number)}</p>
@@ -205,8 +204,8 @@ export function LaporanKampanye() {
                             <span><b className="tnum">{compact(p.views)}</b> views</span>
                             <span>ER <b className="tnum">{pct(engagement(p))}</b></span>
                             <span><b className="tnum">{kali(rasio(p, med))}</b> median</span>
-                            {p.completion != null && <span>Ditonton habis <b className="tnum">{pct(p.completion, 0)}</b></span>}
-                            {p.avgWatchSec != null && <span>Rata-rata tonton <b className="tnum">{duration(p.avgWatchSec)}</b></span>}
+                            <span><b className="tnum">{compact(p.comments)}</b> komentar</span>
+                            <span><b className="tnum">{compact(p.shares)}</b> dibagikan</span>
                           </div>
                         </div>
                       </li>

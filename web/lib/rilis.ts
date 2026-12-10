@@ -7,6 +7,22 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.6",
+    tanggal: "2026-12-10",
+    judul: "Fokus ke angka yang pasti ada",
+    poin: [
+      "Dihapus: jangkauan (TikTok dan Instagram, termasuk jangkauan per hari), rata-rata durasi tonton, ditonton sampai habis, followers baru per postingan, dan simpan di TikTok. Angka ini sering kosong atau tidak bisa diambil, jadi tidak lagi ditampilkan.",
+      "Engagement TikTok kini dihitung dari suka, komentar, dan bagikan. Simpan hanya dihitung untuk Instagram.",
+      "Baru di Ringkasan: kartu “Apa yang bikin penonton bergerak”, berisi komentar, bagikan, dan simpan (Instagram) per 1.000 views untuk tiap topik, supaya kamu tahu topik mana untuk menjangkau orang baru dan mana untuk memancing obrolan.",
+      "Temuan baru: ritme posting (jeda antar postingan vs views), caption bertanya vs komentar, dan format Instagram yang paling sering disimpan. Temuan dibatasi 6 kartu, sisanya bisa dibuka.",
+      "Saran minggu ini: saran “Tutup caption dengan pertanyaan” kalau datamu menunjukkan caption bertanya memancing lebih banyak komentar.",
+      "Grafik durasi di halaman Postingan kini menyebut panjang video yang paling banyak ditonton.",
+      "Laporan kampanye untuk brand memakai views, interaksi, engagement, dan bagikan (plus simpan untuk Instagram).",
+      "Perbaikan: temuan “Durasi paling efektif” hanya muncul kalau durasi itu memang di atas biasanya.",
+      "Perbaikan: halaman Ringkasan di HP tidak lagi bisa tergeser ke samping.",
+    ],
+  },
+  {
     versi: "1.5",
     tanggal: "2026-12-10",
     judul: "Impor lebih praktis dan aman",
