@@ -1,13 +1,22 @@
 import type { ImpAud, ImpDaily, ImpPost } from "./importer";
+import type { AkunKey, Periode } from "./periode";
+import type { Platform } from "./types";
 
 /** ada: terbaca penuh · kira: diperkirakan atau terkumpul pelan-pelan · tidak: belum ada */
 export type Status = "ada" | "kira" | "tidak";
-export interface Item { key: string; label: string; group: "Per video" | "Akun" | "Audiens"; status: Status; note?: string }
+/** note: keterangan untuk status "kira" · dari: asal angkanya, selalu ditampilkan kalau ada */
+export interface Item { key: string; label: string; group: "Per video" | "Akun" | "Audiens"; status: Status; note?: string; dari?: string }
+
+/** Angka total akun dari screenshot (mis. "dari screenshot 7 & 30 hari"), kalau ada. */
+export function dariSS(periode: Periode[], platform: Platform, key: AkunKey) {
+  const hari = [...new Set(periode.filter((p) => p.platform === platform && p.akun[key] !== undefined).map((p) => p.days))].sort((a, b) => a - b);
+  return hari.length ? `total akun dari screenshot ${hari.join(" & ")} hari` : undefined;
+}
 
 const any = (ps: ImpPost[], f: (p: ImpPost) => unknown) => ps.some((p) => { const v = f(p); return typeof v === "number" ? v > 0 : v !== undefined; });
 
 /** Data TikTok yang dipakai dashboard, dan mana yang sudah ada di data pengguna (dari koneksi atau file). */
-export function tiktokCoverage(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): Item[] {
+export function tiktokCoverage(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud, periode: Periode[] = []): Item[] {
   const ps = posts.filter((p) => p.platform === "tiktok");
   const ds = daily.filter((d) => d.platform === "tiktok");
   const a = aud.tiktok;
@@ -28,8 +37,11 @@ export function tiktokCoverage(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud)
     { key: "likes", label: "Suka", group: "Per video", status: s(any(ps, (p) => p.likes)) },
     { key: "comments", label: "Komentar", group: "Per video", status: s(any(ps, (p) => p.comments)) },
     { key: "shares", label: "Dibagikan", group: "Per video", status: s(any(ps, (p) => p.shares)) },
-    { key: "profile", label: "Kunjungan profil", group: "Per video", ...(ds.some((d) => d.profileVisits) ? { status: "ada" as Status } : pv((p) => p.profileVisits)) },
-    { key: "followers", label: "Total followers", group: "Akun", status: s(snaps > 0) },
+    {
+      key: "profile", label: "Kunjungan profil", group: "Per video",
+      ...(ds.some((d) => d.profileVisits) ? { status: "ada" as Status } : dariSS(periode, "tiktok", "profileVisits") ? { status: "ada" as Status, dari: dariSS(periode, "tiktok", "profileVisits") } : pv((p) => p.profileVisits)),
+    },
+    { key: "followers", label: "Total followers", group: "Akun", status: s(snaps > 0 || !!dariSS(periode, "tiktok", "followers")) },
     {
       key: "dviews", label: "Views per hari", group: "Akun",
       status: ds.some((d) => d.views > 0) ? "ada" : has ? "kira" : "tidak",
@@ -56,7 +68,7 @@ export const SUMBER: Record<string, string> = {
 };
 
 /** Data Instagram yang dipakai dashboard, dan mana yang sudah terbaca. */
-export function instagramCoverage(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): Item[] {
+export function instagramCoverage(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud, periode: Periode[] = []): Item[] {
   const ps = posts.filter((p) => p.platform === "instagram");
   const ds = daily.filter((d) => d.platform === "instagram");
   const a = aud.instagram;
@@ -70,8 +82,13 @@ export function instagramCoverage(posts: ImpPost[], daily: ImpDaily[], aud: ImpA
     { key: "views", label: "Views", group: "Per video", status: s(any(ps, (p) => p.views)) },
     { key: "shares", label: "Dibagikan", group: "Per video", status: s(any(ps, (p) => p.shares)) },
     { key: "saves", label: "Disimpan", group: "Per video", status: s(any(ps, (p) => p.saves)) },
-    { key: "profile", label: "Kunjungan profil", group: "Per video", status: s(any(ps, (p) => p.profileVisits)) },
-    { key: "followers", label: "Total followers", group: "Akun", status: s(ds.some((d) => d.followers)) },
+    { key: "followers", label: "Total followers", group: "Akun", status: s(ds.some((d) => d.followers) || !!dariSS(periode, "instagram", "followers")) },
+    // Instagram tidak membagikan kunjungan profil per postingan lewat login; yang ada angka total akun dari Insight
+    {
+      key: "profile", label: "Kunjungan profil", group: "Akun",
+      status: s(any(ps, (p) => p.profileVisits) || !!dariSS(periode, "instagram", "profileVisits")),
+      dari: any(ps, (p) => p.profileVisits) ? undefined : dariSS(periode, "instagram", "profileVisits"),
+    },
     { key: "dfollow", label: "Followers baru per hari", group: "Akun", status: s(ds.some((d) => d.follows !== undefined)) },
     { key: "age", label: "Umur", group: "Audiens", status: s(!!a?.age?.length) },
     { key: "gender", label: "Gender", group: "Audiens", status: s(!!a?.gender?.length) },

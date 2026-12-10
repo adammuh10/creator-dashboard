@@ -12,15 +12,15 @@ type P = "tiktok" | "instagram";
 const NAMA: Record<P, string> = { tiktok: "TikTok", instagram: "Instagram" };
 
 function useCoverage(p: P = "tiktok") {
-  const { posts, daily, aud, log } = useData();
+  const { posts, daily, aud, log, periode } = useData();
   return useMemo(() => {
-    const items = (p === "tiktok" ? tiktokCoverage : instagramCoverage)(posts, daily, aud);
+    const items = (p === "tiktok" ? tiktokCoverage : instagramCoverage)(posts, daily, aud, periode);
     const kurang = items.filter((i) => i.status === "tidak");
     const kira = items.filter((i) => i.status === "kira");
     const hasData = posts.some((x) => x.platform === p);
     const viaKoneksi = log.some((l) => l.platform === p && /Akun terhubung|Sinkron akun/.test(l.file));
     return { p, items, kurang, kira, ada: items.length - kurang.length - kira.length, hasData, viaKoneksi };
-  }, [p, posts, daily, aud, log]);
+  }, [p, posts, daily, aud, log, periode]);
 }
 
 const MARK: Record<Status, { t: string; cls: string; sr: string }> = {
@@ -69,6 +69,7 @@ function Rincian({ open, onClose, p = "tiktok" }: { open: boolean; onClose: () =
                     {i.label}
                     <span className="sr-only"> ({MARK[i.status].sr})</span>
                     {i.status === "kira" && i.note && <span className="block text-[11.5px] text-ink-2">{i.note}</span>}
+                    {i.status !== "tidak" && i.dari && <span className="block text-[11.5px] text-ink-2">{i.dari}</span>}
                   </span>
                 </li>
               ))}
@@ -111,6 +112,7 @@ function Daftar({ items, label }: { items: Item[]; label: (g: string) => string 
                 <span className={i.status === "tidak" ? "text-ink-2" : "text-ink"}>
                   {i.label}
                   <span className="sr-only"> ({MARK[i.status].sr})</span>
+                  {i.status !== "tidak" && i.dari && <span className="block text-[11.5px] text-ink-2">{i.dari}</span>}
                 </span>
               </li>
             ))}
@@ -124,19 +126,32 @@ function Daftar({ items, label }: { items: Item[]; label: (g: string) => string 
 /** Rincian Instagram: sumbernya cuma koneksi akun, jadi sebab kosongnya beda dengan TikTok. */
 function RincianIG({ open, onClose, c }: { open: boolean; onClose: () => void; c: ReturnType<typeof useCoverage> }) {
   const tidak = new Set(c.kurang.map((i) => i.key));
-  const insight = ["views", "shares", "saves", "profile", "dfollow"].some((k) => tidak.has(k));
+  const insight = ["views", "shares", "saves", "dfollow"].some((k) => tidak.has(k));
   const demo = ["age", "gender", "country", "city", "active"].some((k) => tidak.has(k));
+  const ss = tidak.has("profile");
   return (
-    <Modal open={open} onClose={onClose} title="Kelengkapan data Instagram" wide footer={<button className={btnGhost} onClick={onClose}>Tutup</button>}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Kelengkapan data Instagram"
+      wide
+      footer={
+        <>
+          <button className={btnGhost} onClick={onClose}>Tutup</button>
+          {ss && <Link href="/impor" className={btnCls} onClick={onClose}>Lengkapi dengan screenshot</Link>}
+        </>
+      }
+    >
       <p className="text-[13.5px] text-ink-2">
         <b className="text-ink">{c.ada} dari {c.items.length}</b> data terbaca, {c.kurang.length} belum ada.
       </p>
       <Daftar items={c.items} label={(g) => (g === "Per video" ? "Per postingan" : g)} />
-      {(insight || demo) && (
+      {(insight || demo || ss) && (
         <div className="mt-4 rounded-2xl bg-hl-soft p-4 text-[13px]">
           <p className="font-semibold">Kenapa masih kosong</p>
           <ul className="mt-1.5 list-disc space-y-1 pl-4 text-ink-2">
             {insight && <li>Angka insight (views, dibagikan, disimpan, dll.) butuh izin <b>insight</b> saat login. Kalau izinnya baru ditambahkan, klik <b>Putuskan</b> lalu <b>Hubungkan</b> lagi, dan setujui semua izin.</li>}
+            {tidak.has("profile") && <li>Kunjungan profil tidak dibagikan lewat login. Isi dari screenshot <b>Dasbor profesional → Insight</b> (30 hari terakhir) di Impor data.</li>}
             {demo && <li>Umur, gender, negara, kota, dan jam aktif hanya dibagikan Instagram untuk akun dengan minimal <b>100 followers</b>.</li>}
             <li>Postingan yang diunggah sebelum akun jadi akun Kreator/Bisnis tidak punya insight.</li>
           </ul>

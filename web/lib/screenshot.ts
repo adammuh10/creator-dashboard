@@ -17,7 +17,7 @@ export type Ekstrak = {
   /** judul, tab, dan judul bagian di layar, disalin apa adanya oleh AI */
   uiTexts: string[] | null;
   /** rentang yang ditulis AI; setelah tentukanPeriode() berisi rentang yang terbukti beserta buktinya */
-  period: { days: Num; start: string | null; end: string | null; bukti?: string[]; kira?: string; alasan?: string };
+  period: { days: Num; start: string | null; end: string | null; bukti?: string[]; kira?: string; alasan?: string; dipilih?: boolean };
   /** semua tulisan tanggal di layar, disalin apa adanya (pilihan rentang, label sumbu, "vs. Oct 10") */
   dateTexts: string[] | null;
   /** nomor urut screenshot dalam satu kiriman (dari AI) */
@@ -149,7 +149,7 @@ export type Terapan =
       audMeta?: AudMeta;
       periode?: Periode[];
       /** rentang angka akun beserta buktinya, atau alasan kenapa tidak disimpan */
-      rentang?: { label: string; bukti: string[]; kira?: string } | { tidak: string };
+      rentang?: { label: string; bukti: string[]; kira?: string; dipilih?: boolean } | { tidak: string };
       /** angka di rentang yang sama berbeda dengan yang tersimpan: tunggu pilihan pengguna */
       konflik?: { id: string; label: string; beda: string[] };
     };
@@ -230,7 +230,7 @@ export function terapkan(e: Ekstrak, k: Konteks): Terapan {
       out.rentang = { tidak: p0.alasan ?? "Rentang tanggalnya tidak terlihat." };
       bagian.push("Angka total akun tidak disimpan: rentangnya tidak terbukti");
     } else {
-      out.rentang = { label: labelPeriode(rentang), bukti: p0.bukti ?? [], kira: p0.kira };
+      out.rentang = { label: labelPeriode(rentang), bukti: p0.bukti ?? [], kira: p0.kira, dipilih: p0.dipilih };
       const id = `${platform}|${rentang.start}|${rentang.end}`;
       const inc: Periode = { id, platform, ...rentang, savedAt: k.today, akun, viewsByType: vbt, interactionsByType: ibt };
       const h = simpanPeriode(k.periode, inc, k.daily, k.pilihan?.[id]);
@@ -363,6 +363,7 @@ const tipeDari = (e: Ekstrak) =>
  */
 export function tentukanPeriode(list: Ekstrak[], tersimpan: Periode[], today: string): Ekstrak[] {
   const out = list.map((e): Ekstrak => {
+    if (e.period.dipilih) return e; // rentang dipilih pengguna di layar cek
     if (!ADA_AKUN(e)) return { ...e, period: { days: null, start: null, end: null } };
     const h = dariTeks(e.dateTexts ?? [], today, e.dateTexts === null ? e.period : null);
     return { ...e, period: h.rentang ? { ...h.rentang, bukti: h.bukti, kira: h.kira } : { days: null, start: null, end: null, alasan: h.alasan } };

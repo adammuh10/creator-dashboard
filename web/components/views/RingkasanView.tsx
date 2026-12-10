@@ -1,6 +1,8 @@
 "use client";
 import { IlTren } from "../ui/Ilustrasi";
 import { Temuan } from "./Temuan";
+import { AngkaAkun, rentangPendek } from "./AngkaAkun";
+import { selisihHari } from "@/lib/periode";
 import { KelengkapanBanner } from "./Kelengkapan";
 
 import { motion, useReducedMotion } from "motion/react";
@@ -71,7 +73,7 @@ const METRIC_LABEL: Record<Metric, string> = { views: "Views", interactions: "In
 const COLS = ["", "lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3"];
 const x = (n: number) => `${n.toFixed(1).replace(".", ",")}×`;
 
-function Kpi({ label, value, format, d, spark, k, note }: { label: string; value: number | null; format: (n: number) => string; d?: number; spark: number[]; k: string; note: string }) {
+function Kpi({ label, value, format, d, spark, k, note }: { label: string; value: number | null; format: (n: number) => string; d?: number; spark?: number[]; k: string; note: string }) {
   return (
     <Card className="!p-4">
       <p className="text-[12.5px] font-medium text-ink-2">{label}</p>
@@ -79,7 +81,7 @@ function Kpi({ label, value, format, d, spark, k, note }: { label: string; value
         {value === null ? <span className="text-[22px] font-bold leading-none sm:text-[24px]">–</span> : <CountUp value={value} format={format} className="whitespace-nowrap text-[22px] font-bold leading-none sm:text-[24px]" />}
         {d !== undefined && value !== null && <Delta value={d} />}
       </div>
-      <div className="mt-2.5">{value === null ? <div className="h-[28px]" /> : <Sparkline values={spark} animKey={k} />}</div>
+      <div className="mt-2.5">{value === null || !spark ? <div className="h-[28px]" /> : <Sparkline values={spark} animKey={k} />}</div>
       <p className="mt-1.5 text-[11.5px] leading-snug text-ink-2">{note}</p>
     </Card>
   );
@@ -217,7 +219,7 @@ function TargetEditor({ open, onClose }: { open: boolean; onClose: () => void })
 
 export function RingkasanView() {
   const { period, platform } = usePrefs();
-  const { ds } = useData();
+  const { ds, periode } = useData();
   const { demo, session } = useAuth();
   const [profil] = useLocal("profil", { nama: demo ? PROFILE.name : "", email: "" });
   const nama = profil.nama || session?.user.email?.split("@")[0] || "kreator";
@@ -290,6 +292,12 @@ export function RingkasanView() {
   const viewsNeed = Math.max(0, goals.views.target - goals.views.value) / Math.max(1, daysLeft);
   const views = D.share[0].parts;
   const miss = (m: "profileVisits" | "saves" | "follows") => !!ds.missing?.includes(m);
+  // kunjungan profil kosong di data harian: pakai angka akun dari screenshot kalau rentangnya PERSIS sama dengan periode ini
+  const pvKosong = miss("profileVisits") || cur.cov.profileVisits.status === "kosong";
+  const pvSS = periode.filter((p) => platform !== "all" && p.platform === platform && p.akun.profileVisits !== undefined);
+  const akhirIni = dateOf(ds.days - 1).toISOString().slice(0, 10);
+  // tanggal akhir boleh sehari lebih awal (Insight menghitung sampai kemarin); rentang persisnya selalu ditulis di keterangan
+  const pvPas = pvKosong ? pvSS.find((p) => p.days === period && [0, 1].includes(selisihHari(akhirIni, p.end))) : undefined;
   // simpan hanya dari Instagram; TikTok cukup dibagikan
   const adaSimpan = platform !== "tiktok" && !miss("saves") && D.posts.some((p) => p.platform === "instagram" && p.saves > 0);
   const showFunnel = fun[0].value > 0 && fun.length >= 3;
@@ -400,8 +408,29 @@ export function RingkasanView() {
         <Kpi k={k} label="Engagement" value={val("interactions", cur.er)} format={(n) => pct(n)} d={dd("interactions", cur.er, prev?.er)} spark={sp("interactions")} note={ket("interactions", "Interaksi dibagi views")} />
         <Kpi k={k} label="Followers baru" value={miss("follows") ? null : val("net", cur.netFollowers)} format={plus} d={dd("net", cur.netFollowers, prev?.netFollowers)} spark={sp("follows")} note={miss("follows") ? "Mulai tercatat sejak akun terhubung, atau upload file Pengikut" : ket("net", `${num(cur.follows)} follow, ${num(cur.unfollows)} unfollow`)} />
         <Kpi k={k} label={adaSimpan ? "Dibagikan & disimpan" : "Dibagikan"} value={D.saves} format={compact} d={D.prev ? (D.saves - D.prevSaves) / Math.max(1, D.prevSaves) : undefined} spark={sp("interactions")} note={adaSimpan && platform === "all" ? "Simpan hanya dihitung dari Instagram" : "Tanda konten dianggap berguna"} />
-        <Kpi k={k} label="Kunjungan profil" value={miss("profileVisits") ? null : val("profileVisits", cur.profileVisits)} format={compact} d={dd("profileVisits", cur.profileVisits, prev?.profileVisits)} spark={sp("profileVisits")} note={miss("profileVisits") ? "Butuh file ekspor Overview untuk angka ini" : ket("profileVisits", `${pct(cur.profileVisits / Math.max(1, cur.views), 1)} dari views`)} />
+        {pvPas ? (
+          <Kpi k={k} label="Kunjungan profil" value={pvPas.akun.profileVisits!} format={compact} note={`Dari screenshot ${rentangPendek(pvPas)}`} />
+        ) : (
+          <Kpi
+            k={k}
+            label="Kunjungan profil"
+            value={pvKosong ? null : val("profileVisits", cur.profileVisits)}
+            format={compact}
+            d={dd("profileVisits", cur.profileVisits, prev?.profileVisits)}
+            spark={sp("profileVisits")}
+            note={
+              !pvKosong
+                ? ket("profileVisits", `${pct(cur.profileVisits / Math.max(1, cur.views), 1)} dari views`)
+                : pvSS.length
+                  ? `Dari screenshot hanya ada ${[...new Set(pvSS.map((p) => p.days))].join(" & ")} hari, lihat Angka akun di bawah`
+                  : platform === "instagram"
+                    ? "Upload screenshot Insight Instagram untuk angka ini"
+                    : "Butuh file ekspor Overview untuk angka ini"
+            }
+          />
+        )}
       </div>
+      <AngkaAkun platforms={platformsOf(platform)} />
 
       {/* ---------- Tren + saran ---------- */}
       <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-12">

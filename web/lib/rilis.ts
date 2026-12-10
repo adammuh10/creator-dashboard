@@ -7,6 +7,19 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.8",
+    tanggal: "2026-12-10",
+    judul: "Angka akun dari screenshot kini tampil, dan periodenya bisa kamu pilih",
+    poin: [
+      "Baru di Ringkasan: kartu “Angka akun dari screenshot”. Isinya views, penonton unik, kunjungan profil, klik link bio, dan followers bersih untuk tiap rentang yang pernah kamu upload (mis. 7, 30, 60 hari), lengkap dengan tanggalnya.",
+      "Di kartu itu juga ada: berapa orang membuka profil per 1.000 views, persen pengunjung profil yang klik link bio, views dari followers vs bukan followers, views per jenis konten, dan perbandingan rentang pendek dengan hari-hari sebelumnya (mis. 7 hari terakhir vs 23 hari sebelumnya).",
+      "Kartu Kunjungan profil di Ringkasan memakai angka dari screenshot kalau rentangnya sama dengan periode yang dipilih, dan menulis tanggal persisnya.",
+      "Kelengkapan data Instagram kini menghitung kunjungan profil dan followers dari screenshot. Sebelumnya tetap tertulis “belum ada” walau sudah kamu upload.",
+      "Layar cek: kalau screenshot tidak memperlihatkan tanggal, pilih sendiri periodenya (Instagram 7/14/30/60/90 hari, TikTok 7/28/60/365 hari) dan tanggal akhirnya. Periode yang terbaca otomatis juga bisa diganti lewat “Salah? Pilih sendiri”.",
+      "Rentang yang salah tersimpan bisa dihapus dari kartu Angka akun.",
+    ],
+  },
+  {
     versi: "1.7",
     tanggal: "2026-12-10",
     judul: "Screenshot TikTok tidak lagi terbaca sebagai Instagram",

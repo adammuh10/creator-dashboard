@@ -15,7 +15,7 @@ import { tgl } from "@/lib/cuan";
 import { useData, type ImpLog } from "@/lib/data-context";
 import { AI_STUDIO, bacaGemini, kunciGemini, simpanKunciGemini, tesKunciGemini } from "@/lib/gemini";
 import { analyze, mergeDaily, mergePosts, readFile, type Analisis, type ImpAud, type ImpDaily, type ImpPost } from "@/lib/importer";
-import { AKUN, labelPeriode, selisihHari, type AkunKey, type AudMeta, type Periode } from "@/lib/periode";
+import { AKUN, labelPeriode, selisihHari, tambahHari, type AkunKey, type AudMeta, type Periode } from "@/lib/periode";
 import { PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
 import { bacaSS, dariTeksAI, isImage, ssEnabled, tentukanPeriode, terapkan, type Ekstrak, type Konteks, type Terapan } from "@/lib/screenshot";
 import { perintahAI } from "@/lib/screenshot-prompt";
@@ -49,7 +49,7 @@ const CARA: Record<Platform, { langkah: string[]; file: string }> = {
 
 type Hasil = Analisis & { id: string; status: "tersimpan" | "dilewati" | "perlu-platform" | "gagal"; pesan?: string; catatan?: string[] };
 /** Satu screenshot yang menunggu dicek. */
-type Item = { id: string; nama: string; url?: string; e: Ekstrak | Error; ikut: boolean; platform?: Platform };
+type Item = { id: string; nama: string; url?: string; e: Ekstrak | Error; ikut: boolean; platform?: Platform; rentang?: { days: number; end: string } };
 type Cek = { items: Item[]; pilihan: Record<string, "ganti" | "biarkan"> };
 type Isi = { posts: ImpPost[]; daily: ImpDaily[]; aud: ImpAud; audMeta: Partial<Record<Platform, AudMeta>>; periode: Periode[]; log: ImpLog[] };
 type Cadangan = { user: string; label: string; at: string; d: Isi };
@@ -65,7 +65,14 @@ const platformBelumPasti = (it: Item) => !(it.e instanceof Error) && !it.platfor
 function rencanakan(cek: Cek, base: Konteks) {
   const kx: Konteks = { ...base, pilihan: cek.pilihan };
   // platform pilihan pengguna menang; rentang dihitung ulang karena angka kembar dicocokkan per platform
-  const mentah = cek.items.flatMap((it) => (it.e instanceof Error ? [] : [it.platform ? { ...it.e, platform: it.platform, platformDari: "pengguna" as const } : it.e]));
+  // rentang pilihan pengguna juga menang, dan ikut jadi pembanding angka kembar screenshot lain
+  const mentah = cek.items.flatMap((it): Ekstrak[] => {
+    if (it.e instanceof Error) return [];
+    const e: Ekstrak = it.platform ? { ...it.e, platform: it.platform, platformDari: "pengguna" } : it.e;
+    if (!it.rentang) return [e];
+    const { days, end } = it.rentang;
+    return [{ ...e, period: { start: tambahHari(end, 1 - days), end, days, bukti: [], dipilih: true } }];
+  });
   const siap = tentukanPeriode(mentah, base.periode, base.today);
   let u = 0;
   const baris = cek.items.map((it) => {
@@ -752,9 +759,57 @@ function PeriksaAngka({ e, ubah, onUbah, onGanti }: { e: Ekstrak; ubah: boolean;
   );
 }
 
+/* ---------- Pilih periode sendiri ---------- */
+// pilihan rentang yang ada di aplikasinya masing-masing; tanggal akhir bawaan = kemarin (cara keduanya menghitung)
+const PILIHAN_HARI: Partial<Record<Platform, number[]>> = { instagram: [7, 14, 30, 60, 90], tiktok: [7, 28, 60, 365] };
+
+function PilihRentang({ platform, nilai, onPilih, onBatal }: { platform: Platform; nilai?: { days: number; end: string }; onPilih: (r: { days: number; end: string }) => void; onBatal?: () => void }) {
+  const kemarin = tambahHari(today(), -1);
+  const end = nilai?.end ?? kemarin;
+  return (
+    <div className="mt-2 border-t border-line pt-2">
+      <p className="text-[12px] text-ink-2">Periode yang kamu pilih di {PLATFORM_LABEL[platform]} saat screenshot:</p>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="Pilih jumlah hari">
+        {(PILIHAN_HARI[platform] ?? [7, 14, 28, 30, 60, 90]).map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={nilai?.days === n}
+            onClick={() => onPilih({ days: n, end })}
+            className={`rounded-full border px-2.5 py-1 text-[12px] font-semibold ${nilai?.days === n ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-ink hover:border-ink-2"}`}
+          >
+            {n} hari
+          </button>
+        ))}
+      </div>
+      {nilai && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px]">
+          <label className="flex items-center gap-1.5 text-ink-2">
+            sampai
+            <input
+              type="date"
+              value={end}
+              max={today()}
+              onChange={(x) => x.target.value && onPilih({ days: nilai.days, end: x.target.value })}
+              className="rounded-lg border border-line bg-card px-2 py-1 text-ink"
+            />
+          </label>
+          <span className="text-ink-2">{end === kemarin ? "(kemarin, bawaan aplikasi)" : ""}</span>
+        </div>
+      )}
+      {onBatal && (
+        <button type="button" className="mt-1.5 text-[12px] font-semibold text-link underline-offset-2 hover:underline" onClick={onBatal}>
+          {nilai ? "Batal pilih" : "Batal"}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /* ---------- Layar cek sebelum simpan ---------- */
 function LayarCek({ cek, rencana, onUbah, onBatal, onSimpan }: { cek: Cek; rencana: ReturnType<typeof rencanakan>; onUbah: (c: Cek) => void; onBatal: () => void; onSimpan: () => void }) {
   const [ubah, setUbah] = useState<string | null>(null);
+  const [pilihRentang, setPilihRentang] = useState<string | null>(null);
   const konflik = rencana.baris.filter((b) => b.t && !("gagal" in b.t) && b.t.konflik).length;
   const akanDisimpan = rencana.baris.filter((b) => b.t && !("gagal" in b.t) && b.t.status === "tersimpan").length;
   const perlu = rencana.baris.filter((b) => b.perlu && b.it.ikut).length;
@@ -831,20 +886,37 @@ function LayarCek({ cek, rencana, onUbah, onBatal, onSimpan }: { cek: Cek; renca
                       <p className="mt-1 font-semibold text-bad">{t.gagal}</p>
                     ) : (
                       <>
-                        {ok?.rentang &&
-                          ("tidak" in ok.rentang ? (
-                            <p className="mt-1.5 rounded-lg bg-hl-soft px-2.5 py-1.5 text-[12.5px]">
-                              <b className="text-bad">⚠ Periode tidak terbukti</b>, angka total akun tidak disimpan. {ok.rentang.tidak} Screenshot ulang dengan bagian atas yang ada tanggalnya.
-                            </p>
-                          ) : (
-                            <p className="mt-1.5 rounded-lg bg-hl-soft px-2.5 py-1.5 text-[12.5px]">
-                              <b>{ok.rentang.kira ? "⚠ " : "✓ "}Periode {ok.rentang.label}</b>
-                              <span className="text-ink-2">
-                                {ok.rentang.bukti.length > 0 && ` · bukti: ${ok.rentang.bukti.join(", ")}`}
-                                {ok.rentang.kira && ` · ${ok.rentang.kira}`}
-                              </span>
-                            </p>
-                          ))}
+                        {ok?.rentang && (
+                          <div className="mt-1.5 rounded-lg bg-hl-soft px-2.5 py-1.5 text-[12.5px]">
+                            {"tidak" in ok.rentang ? (
+                              <p>
+                                <b className="text-bad">⚠ Periode tidak terbukti</b>, angka total akun belum bisa disimpan. {ok.rentang.tidak} Pilih periodenya di bawah sesuai yang kamu pilih di aplikasi, atau screenshot ulang dengan bagian atas yang ada tanggalnya.
+                              </p>
+                            ) : (
+                              <p className="flex flex-wrap items-baseline gap-x-1">
+                                <b>{ok.rentang.kira ? "⚠ " : "✓ "}Periode {ok.rentang.label}</b>
+                                <span className="text-ink-2">
+                                  {ok.rentang.dipilih
+                                    ? " · dipilih olehmu"
+                                    : `${ok.rentang.bukti.length ? ` · bukti: ${ok.rentang.bukti.join(", ")}` : ""}${ok.rentang.kira ? ` · ${ok.rentang.kira}` : ""}`}
+                                </span>
+                                {!ok.rentang.dipilih && pilihRentang !== it.id && (
+                                  <button type="button" className="font-semibold text-link underline-offset-2 hover:underline" onClick={() => setPilihRentang(it.id)}>
+                                    Salah? Pilih sendiri
+                                  </button>
+                                )}
+                              </p>
+                            )}
+                            {("tidak" in ok.rentang || ok.rentang.dipilih || pilihRentang === it.id) && (
+                              <PilihRentang
+                                platform={ok.platform}
+                                nilai={it.rentang}
+                                onPilih={(r) => setItem(it.id, (y) => ({ ...y, rentang: r }))}
+                                onBatal={it.rentang || pilihRentang === it.id ? () => { setItem(it.id, (y) => ({ ...y, rentang: undefined })); setPilihRentang(null); } : undefined}
+                              />
+                            )}
+                          </div>
+                        )}
                         <p className="mt-1.5 text-ink">{ok!.ringkas}</p>
                         {ok!.catatan.length > 0 && (
                           <ul className="mt-1 space-y-0.5 text-[12px] text-ink-2">
