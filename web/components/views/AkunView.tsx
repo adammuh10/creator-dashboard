@@ -130,6 +130,29 @@ export function AkunView() {
                   >
                     Unduh semua data (JSON)
                   </button>
+                  <button
+                    className={`${btnGhost} w-full`}
+                    onClick={() => {
+                      // Hanya data analitik (impor, koneksi, screenshot). Tanpa data penagih, invoice, atau kerja sama.
+                      try {
+                        const data: Record<string, unknown> = {};
+                        for (let i = 0; i < localStorage.length; i++) {
+                          const k = localStorage.key(i)!;
+                          const nama = k.replace(/^cd-(u-[^-]+(-[^-]+){4}-)?/, "");
+                          if (k.startsWith("cd-") && /^(imp-|target$)/.test(nama)) data[nama] = JSON.parse(localStorage.getItem(k) ?? "null");
+                        }
+                        const a = document.createElement("a");
+                        a.href = URL.createObjectURL(new Blob([JSON.stringify({ dibuat: new Date().toISOString(), ...data })], { type: "application/json" }));
+                        a.download = "data-analitik.json";
+                        a.click();
+                        flash("File data analitik disiapkan");
+                      } catch {
+                        flash("Unduhan tidak tersedia di pratinjau ini");
+                      }
+                    }}
+                  >
+                    Unduh data analitik saja (tanpa data pribadi)
+                  </button>
                   <p className="text-[12px] text-ink-2">Kebijakan Privasi · Hubungi kami soal data: privasi@namadomain.id</p>
                 </div>
               </Card>
