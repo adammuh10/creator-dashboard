@@ -7,11 +7,13 @@ import { ThemePicker } from "../shell/ThemePicker";
 import { Card, CardHead } from "../ui/Card";
 import { Icon } from "../ui/Icon";
 import { PageHeader } from "./PageHeader";
+import { useTur } from "../shell/Tur";
 
 export function PengaturanView() {
   const t = useT();
   const { bahasa, setBahasa } = useBahasa();
   const baru = useRilisBaru();
+  const tur = useTur();
   const baris = [
     { href: "/akun", icon: "user", judul: t("Akun"), sub: t("Profil, keamanan, privasi, unduh atau hapus data"), kanan: null },
     {
@@ -42,6 +44,18 @@ export function PengaturanView() {
               </Link>
             </li>
           ))}
+          <li>
+            <button type="button" onClick={tur.mulai} className="flex w-full items-center gap-3 py-3 text-left hover:opacity-80">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-hl-soft text-hl">
+                <Icon name="spark" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-semibold">{t("Tur fitur")}</span>
+                <span className="block text-[12.5px] text-ink-2">{t("Lihat lagi pengenalan semua fitur")}</span>
+              </span>
+              <span className="rounded-lg border border-line px-2.5 py-1 text-[12px] font-semibold">{t("Mulai tur")}</span>
+            </button>
+          </li>
         </ul>
       </Card>
       <div className="mt-3 grid gap-3 lg:grid-cols-2">

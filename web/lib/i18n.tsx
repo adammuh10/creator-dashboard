@@ -122,6 +122,24 @@ const K: Record<string, Isi> = {
   Semua: { en: "All", ms: "Semua" },
   Platform: { en: "Platform", ms: "Platform" },
   Periode: { en: "Period", ms: "Tempoh" },
+  // tur fitur
+  "Lewati tur": { en: "Skip tour", ms: "Langkau lawatan" },
+  Kembali: { en: "Back", ms: "Kembali" },
+  Lanjut: { en: "Next", ms: "Seterusnya" },
+  Selesai: { en: "Done", ms: "Selesai" },
+  "Mulai impor data": { en: "Start importing data", ms: "Mula import data" },
+  "Selamat datang di Creator Dashboard!": { en: "Welcome to Creator Dashboard!", ms: "Selamat datang ke Creator Dashboard!" },
+  "Tur singkat ini menunjukkan isi setiap menu, kurang dari 1 menit. Kamu bisa melewatinya kapan saja dan memutarnya lagi dari Pengaturan.": { en: "This short tour shows what each menu does, in under a minute. You can skip it any time and replay it from Settings.", ms: "Lawatan ringkas ini menunjukkan isi setiap menu, kurang daripada 1 minit. Anda boleh melangkaunya bila-bila masa dan memainkannya semula dari Tetapan." },
+  "Mulai dari sini. Unggah file ekspor TikTok atau Instagram, atau screenshot Insight. Angka yang belum ada bisa kamu isi sendiri di tabel Data per periode.": { en: "Start here. Upload your TikTok or Instagram export file, or Insights screenshots. Missing numbers can be filled in yourself in the Data per period table.", ms: "Mula di sini. Muat naik fail eksport TikTok atau Instagram, atau tangkapan skrin Insight. Angka yang belum ada boleh diisi sendiri dalam jadual Data per tempoh." },
+  "Angka utama akunmu untuk 7 hari sampai 1 tahun: views, followers baru, engagement, kunjungan profil, target, dan temuan dalam bahasa sederhana.": { en: "Your key account numbers from 7 days to 1 year: views, new followers, engagement, profile visits, targets, and findings in plain language.", ms: "Angka utama akaun anda dari 7 hari hingga 1 tahun: tontonan, pengikut baharu, engagement, lawatan profil, sasaran dan dapatan dalam bahasa mudah." },
+  "Rencana konten dan jam unggah terbaik dari pola datamu sendiri. Kirim rencananya ke To-do list sekali tekan.": { en: "Content plans and the best posting times from your own data. Send a plan to your To-do list in one tap.", ms: "Rancangan kandungan dan waktu muat naik terbaik daripada corak data anda sendiri. Hantar rancangan ke Senarai tugasan dengan satu ketikan." },
+  "Semua kontenmu dalam kartu, kalender, atau tabel, lengkap dengan views dan engagement tiap postingan.": { en: "All your content as cards, a calendar or a table, with views and engagement for every post.", ms: "Semua kandungan anda dalam kad, kalendar atau jadual, lengkap dengan tontonan dan engagement setiap hantaran." },
+  "Siapa penontonmu: umur, gender, kota dan negara, serta kapan mereka paling aktif.": { en: "Who watches you: age, gender, cities and countries, and when they are most active.", ms: "Siapa penonton anda: umur, jantina, bandar dan negara, serta bila mereka paling aktif." },
+  "Kerjakan konten harian dan endorse dari rate card sampai insight. Ada tampilan Papan, Tabel, dan Kalender. Buka kartu untuk brief, storyline AI, Google Docs, dan checklist.": { en: "Work through daily and sponsored content from rate card to insights. Board, Table and Calendar views. Open a card for the brief, AI storyline, Google Docs and checklist.", ms: "Uruskan kandungan harian dan endorse dari kad kadar hingga insight. Paparan Papan, Jadual dan Kalendar. Buka kad untuk taklimat, jalan cerita AI, Google Docs dan senarai semak." },
+  "Pastikan niche-mu, lalu lihat tren dan berita yang masuk niche, kata kunci yang dicari orang, dan inspo langsung di TikTok dan Instagram.": { en: "Confirm your niche, then see trends and news in that niche, what people search for, and inspiration straight from TikTok and Instagram.", ms: "Sahkan niche anda, kemudian lihat trend dan berita dalam niche itu, kata kunci yang dicari orang, dan inspirasi terus di TikTok dan Instagram." },
+  "Catat kerja sama brand, buat invoice dan kwitansi PDF, susun rate card, dan pantau mana yang sudah dibayar.": { en: "Log brand deals, create PDF invoices and receipts, build a rate card, and track what has been paid.", ms: "Catat kerjasama jenama, buat invois dan resit PDF, susun kad kadar, dan pantau yang sudah dibayar." },
+  "Laporan bulanan, media kit, dan laporan kampanye untuk brand, siap diunduh PDF.": { en: "Monthly reports, media kit and campaign reports for brands, ready to download as PDF.", ms: "Laporan bulanan, kit media dan laporan kempen untuk jenama, sedia dimuat turun sebagai PDF." },
+  "Akun, bahasa, tema warna, dan Apa yang baru. Tur ini bisa diputar lagi dari sini.": { en: "Account, language, colour theme and What's new. You can replay this tour from here.", ms: "Akaun, bahasa, tema warna dan Apa yang baharu. Lawatan ini boleh dimainkan semula dari sini." },
 };
 
 const Ctx = createContext<{ bahasa: Bahasa; setBahasa: (b: Bahasa) => void }>({ bahasa: "id", setBahasa: () => {} });

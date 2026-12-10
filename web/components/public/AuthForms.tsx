@@ -87,12 +87,69 @@ export function MasukForm() {
 export function TautanUndangan() {
   const router = useRouter();
   useEffect(() => {
-    if (!/type=invite/.test(window.location.hash)) return;
+    const jenis = window.location.hash.match(/type=(invite|signup)/)?.[1];
+    if (!jenis) return;
     supabase()?.auth.getSession().then(({ data }) => {
-      if (data.session) router.replace("/sandi-baru");
+      // undangan: buat kata sandi dulu; daftar sendiri: kata sandi sudah dibuat, langsung ke dashboard
+      if (data.session) router.replace(jenis === "invite" ? "/sandi-baru" : "/ringkasan");
     });
   }, [router]);
   return null;
+}
+
+/** Daftar lewat link khusus (tidak ditautkan dari situs): email + kata sandi, lalu konfirmasi email. */
+export function DaftarForm() {
+  const router = useRouter();
+  const [nama, setNama] = useState("");
+  const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const [setuju, setSetuju] = useState(false);
+  const [msg, setMsg] = useState<{ t: string; ok?: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Box title="Daftar" sub="Buat akun Creator Dashboard. Setelah masuk, ada tur singkat yang menunjukkan semua fitur.">
+      <form
+        className="space-y-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const sb = supabase();
+          if (!sb) return;
+          if (pw.length < 8) return setMsg({ t: "Kata sandi minimal 8 karakter." });
+          if (!setuju) return setMsg({ t: "Centang persetujuan Syarat & Privasi dulu." });
+          setBusy(true);
+          const { data, error } = await sb.auth.signUp({ email: email.trim(), password: pw, options: { emailRedirectTo: `${origin()}/masuk`, data: { nama: nama.trim() } } });
+          setBusy(false);
+          if (error) {
+            const m = error.message.toLowerCase();
+            return setMsg({
+              t: m.includes("registered") || m.includes("exists")
+                ? "Email ini sudah terdaftar. Silakan masuk, atau pakai Lupa kata sandi."
+                : m.includes("rate") || error.status === 429
+                  ? "Terlalu banyak pendaftaran dalam waktu dekat. Coba lagi sekitar 1 jam lagi."
+                  : m.includes("password")
+                    ? "Kata sandi terlalu lemah. Pakai minimal 8 karakter dengan campuran huruf dan angka."
+                    : "Pendaftaran belum berhasil. Coba lagi sebentar.",
+            });
+          }
+          if (data.session) return router.replace("/ringkasan");
+          // Supabase tidak memberi tahu kalau email sudah ada (identitas kosong) demi keamanan
+          if (data.user && !data.user.identities?.length) return setMsg({ t: "Email ini sudah terdaftar. Silakan masuk, atau pakai Lupa kata sandi." });
+          setMsg({ t: `Hampir selesai! Kami kirim link konfirmasi ke ${email.trim()}. Buka email itu (cek juga folder Spam), lalu kamu langsung masuk ke dashboard.`, ok: true });
+        }}
+      >
+        <Field label="Nama panggilan"><input id="daftar-nama" required autoComplete="name" className={inputCls} value={nama} onChange={(e) => setNama(e.target.value)} placeholder="mis. Feby" /></Field>
+        <Field label="Email"><input id="daftar-email" type="email" required autoComplete="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <Field label="Kata sandi (minimal 8 karakter)"><PasswordInput id="daftar-sandi" required autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
+        <label className="flex items-start gap-2 text-[13px]">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--accent)]" checked={setuju} onChange={(e) => setSetuju(e.target.checked)} />
+          <span>Saya setuju dengan <Link href="/syarat" className="font-semibold text-link">Syarat</Link> dan <Link href="/privasi" className="font-semibold text-link">Kebijakan privasi</Link>.</span>
+        </label>
+        <button className={`${btnCls} w-full`} disabled={!supabaseReady || busy}>{busy ? "Mendaftarkan…" : "Daftar"}</button>
+      </form>
+      <Msg text={msg?.t ?? null} ok={msg?.ok} />
+      <p className="mt-4 text-center text-[13px] text-ink-2">Sudah punya akun? <Link href="/masuk" className="font-semibold text-link">Masuk</Link></p>
+    </Box>
+  );
 }
 
 /** Pengganti halaman daftar: akses didapat setelah membeli, bukan daftar sendiri. */

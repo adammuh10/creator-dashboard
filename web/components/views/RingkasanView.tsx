@@ -195,7 +195,7 @@ export function RingkasanView() {
   const { ds, periode, setPeriode } = useData();
   const { demo, session } = useAuth();
   const [profil] = useLocal("profil", { nama: demo ? PROFILE.name : "", email: "" });
-  const nama = profil.nama || session?.user.email?.split("@")[0] || "kreator";
+  const nama = profil.nama || (session?.user.user_metadata?.nama as string | undefined) || session?.user.email?.split("@")[0] || "kreator";
   const [metric, setMetric] = useState<Metric>("views");
   const [editTarget, setEditTarget] = useState(false);
   const { target } = useData();

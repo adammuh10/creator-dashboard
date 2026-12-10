@@ -51,7 +51,7 @@ export function MediaKit() {
   });
   const rc = useRateCard();
   const set = (patch: Partial<MK>) => setMk((m) => ({ ...m, ...patch }));
-  const nama = mk.nama || profil.nama || penagih.nama || session?.user.email?.split("@")[0] || "Nama kamu";
+  const nama = mk.nama || profil.nama || penagih.nama || (session?.user.user_metadata?.nama as string | undefined) || session?.user.email?.split("@")[0] || "Nama kamu";
   const inisial = nama.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
 
   const D = useMemo(() => {

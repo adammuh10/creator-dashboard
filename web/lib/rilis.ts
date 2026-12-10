@@ -7,6 +7,16 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.13",
+    tanggal: "2026-12-10",
+    judul: "Tur fitur untuk pengguna baru",
+    poin: [
+      "Pengguna baru disambut tur singkat yang berpindah ke setiap menu dan menjelaskan isinya, dari Impor data sampai Pengaturan. Menu yang sedang dijelaskan ditandai di samping.",
+      "Tur bisa dilewati kapan saja, dan diputar lagi dari Pengaturan → Tur fitur.",
+      "Teman yang kamu undang kini bisa mendaftar sendiri lewat link daftar khusus, lalu mengonfirmasi lewat email. Nama panggilan yang diisi saat daftar langsung dipakai untuk menyapa.",
+    ],
+  },
+  {
     versi: "1.12",
     tanggal: "2026-12-10",
     judul: "Ide & Tren kini hanya menampilkan yang sesuai niche-mu",

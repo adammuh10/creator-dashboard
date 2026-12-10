@@ -13,6 +13,7 @@ import { Logo } from "../ui/Brand";
 import { Icon } from "../ui/Icon";
 import { NAV, navAktif } from "./nav";
 import { BahasaProvider, useT } from "@/lib/i18n";
+import { TurProvider } from "./Tur";
 import { useRilisBaru } from "@/lib/rilis";
 import { ThemeButton, ThemePicker } from "./ThemePicker";
 import { AutoSync } from "../views/HubungkanAkun";
@@ -28,7 +29,7 @@ const MOBILE_TABS = [
 function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
   const { session, demo, signOut } = useAuth();
   const [profil] = useLocal("profil", { nama: demo ? PROFILE.name : "", email: "" });
-  const nama = profil.nama || session?.user.email?.split("@")[0] || "Kreator";
+  const nama = profil.nama || (session?.user.user_metadata?.nama as string | undefined) || session?.user.email?.split("@")[0] || "Kreator";
   const baru = useRilisBaru();
   const t = useT();
   return (
@@ -47,6 +48,7 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
                   <li key={it.href}>
                     <Link
                       href={it.href}
+                      data-nav={it.href}
                       aria-current={on ? "page" : undefined}
                       className={`relative flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13.5px] transition-colors ${on ? "font-semibold" : "opacity-80 hover:opacity-100"}`}
                     >
@@ -127,7 +129,7 @@ function MobileNav({ path, onMenu }: { path: string; onMenu: () => void }) {
           const on = path.startsWith(t.href);
           return (
             <li key={t.href} className="flex justify-center">
-              <Link href={t.href} aria-current={on ? "page" : undefined} className={`flex flex-col items-center gap-0.5 py-2 text-[10.5px] ${on ? "font-semibold text-link" : "text-ink-2"}`}>
+              <Link href={t.href} data-nav={t.href} aria-current={on ? "page" : undefined} className={`flex flex-col items-center gap-0.5 py-2 text-[10.5px] ${on ? "font-semibold text-link" : "text-ink-2"}`}>
                 {t.center ? (
                   <span className={`-mt-5 grid h-12 w-12 place-items-center rounded-full shadow-lg ${on ? "bg-accent text-on-accent" : "bg-hero text-on-hero"}`}>
                     <Icon name={t.icon} className="h-5 w-5" />
@@ -193,6 +195,7 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <PrefsProvider>
       <BahasaProvider>
+      <TurProvider>
       <AutoSync />
       <div className="flex min-h-dvh">
         <Sidebar path={path} onTheme={() => setThemeOpen(true)} />
@@ -229,6 +232,7 @@ function Shell({ children }: { children: ReactNode }) {
       </div>
       <MobileNav path={path} onMenu={() => setMenuOpen(true)} />
       <LembarMenu path={path} themeOpen={themeOpen} menuOpen={menuOpen} onTheme={setThemeOpen} onMenu={setMenuOpen} />
+      </TurProvider>
       </BahasaProvider>
     </PrefsProvider>
   );
