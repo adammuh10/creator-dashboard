@@ -59,3 +59,34 @@ export const SUMBER: Record<string, string> = {
   saves: "Konten", reach: "Konten", profile: "Ikhtisar", newf: "Konten", watch: "Konten", done: "Konten",
   dviews: "Ikhtisar", dfollow: "Pengikut", age: "Penonton", gender: "Pengikut", country: "Pengikut", city: "Penonton", active: "Pengikut", newv: "Penonton",
 };
+
+/** Data Instagram yang dipakai dashboard, dan mana yang sudah terbaca. */
+export function instagramCoverage(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): Item[] {
+  const ps = posts.filter((p) => p.platform === "instagram");
+  const ds = daily.filter((d) => d.platform === "instagram");
+  const a = aud.instagram;
+  const has = ps.length > 0;
+  const s = (ok: boolean): Status => (ok ? "ada" : "tidak");
+  const reels = ps.filter((p) => /reel/i.test(p.format ?? ""));
+  return [
+    { key: "title", label: "Caption dan tagar", group: "Per video", status: s(has) },
+    { key: "date", label: "Waktu unggah", group: "Per video", status: s(has) },
+    { key: "likes", label: "Suka", group: "Per video", status: s(any(ps, (p) => p.likes)) },
+    { key: "comments", label: "Komentar", group: "Per video", status: s(any(ps, (p) => p.comments)) },
+    { key: "views", label: "Views", group: "Per video", status: s(any(ps, (p) => p.views)) },
+    { key: "reach", label: "Jangkauan (akun unik)", group: "Per video", status: s(any(ps, (p) => p.reach)) },
+    { key: "shares", label: "Dibagikan", group: "Per video", status: s(any(ps, (p) => p.shares)) },
+    { key: "saves", label: "Disimpan", group: "Per video", status: s(any(ps, (p) => p.saves)) },
+    { key: "profile", label: "Kunjungan profil", group: "Per video", status: s(any(ps, (p) => p.profileVisits)) },
+    { key: "newf", label: "Followers baru dari postingan", group: "Per video", status: s(any(ps, (p) => p.newFollowers)) },
+    ...(reels.length ? [{ key: "watch", label: "Rata-rata durasi tonton Reels", group: "Per video" as const, status: s(any(reels, (p) => p.avgWatchSec)) }] : []),
+    { key: "followers", label: "Total followers", group: "Akun", status: s(ds.some((d) => d.followers)) },
+    { key: "dreach", label: "Jangkauan per hari", group: "Akun", status: s(ds.some((d) => (d.reach ?? 0) > 0)) },
+    { key: "dfollow", label: "Followers baru per hari", group: "Akun", status: s(ds.some((d) => d.follows !== undefined)) },
+    { key: "age", label: "Umur", group: "Audiens", status: s(!!a?.age?.length) },
+    { key: "gender", label: "Gender", group: "Audiens", status: s(!!a?.gender?.length) },
+    { key: "country", label: "Negara", group: "Audiens", status: s(!!a?.countries?.length) },
+    { key: "city", label: "Kota", group: "Audiens", status: s(!!a?.cities?.length) },
+    { key: "active", label: "Jam aktif followers", group: "Audiens", status: s(!!a?.active?.length) },
+  ];
+}

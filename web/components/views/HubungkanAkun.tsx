@@ -104,7 +104,7 @@ export function HubungkanAkun({ onInfo }: { onInfo: (t: string) => void }) {
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-semibold">{c ? `@${c.username}` : label}</p>
                   <p className="text-[12px] text-ink-2">{c ? `${label} · sinkron ${lalu(c.syncedAt)}` : note}</p>
-                  {c && p === "tiktok" && <KelengkapanRingkas />}
+                  {c && <KelengkapanRingkas p={p} />}
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">

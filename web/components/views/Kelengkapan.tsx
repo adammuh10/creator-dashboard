@@ -2,22 +2,25 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Modal, btnCls, btnGhost } from "../ui/Modal";
-import { SUMBER, tiktokCoverage, type Item, type Status } from "@/lib/coverage";
+import { SUMBER, instagramCoverage, tiktokCoverage, type Item, type Status } from "@/lib/coverage";
 import { useData } from "@/lib/data-context";
 import { usePrefs } from "@/lib/prefs";
 import { ssEnabled } from "@/lib/screenshot";
 import { useLocal } from "@/lib/store";
 
-function useCoverage() {
+type P = "tiktok" | "instagram";
+const NAMA: Record<P, string> = { tiktok: "TikTok", instagram: "Instagram" };
+
+function useCoverage(p: P = "tiktok") {
   const { posts, daily, aud, log } = useData();
   return useMemo(() => {
-    const items = tiktokCoverage(posts, daily, aud);
+    const items = (p === "tiktok" ? tiktokCoverage : instagramCoverage)(posts, daily, aud);
     const kurang = items.filter((i) => i.status === "tidak");
     const kira = items.filter((i) => i.status === "kira");
-    const hasData = posts.some((p) => p.platform === "tiktok");
-    const viaKoneksi = log.some((l) => l.platform === "tiktok" && /Akun terhubung|Sinkron akun/.test(l.file));
-    return { items, kurang, kira, ada: items.length - kurang.length - kira.length, hasData, viaKoneksi };
-  }, [posts, daily, aud, log]);
+    const hasData = posts.some((x) => x.platform === p);
+    const viaKoneksi = log.some((l) => l.platform === p && /Akun terhubung|Sinkron akun/.test(l.file));
+    return { p, items, kurang, kira, ada: items.length - kurang.length - kira.length, hasData, viaKoneksi };
+  }, [p, posts, daily, aud, log]);
 }
 
 const MARK: Record<Status, { t: string; cls: string; sr: string }> = {
@@ -26,8 +29,8 @@ const MARK: Record<Status, { t: string; cls: string; sr: string }> = {
   tidak: { t: "–", cls: "border border-line text-ink-2", sr: "belum ada" },
 };
 
-function Rincian({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const c = useCoverage();
+function Rincian({ open, onClose, p = "tiktok" }: { open: boolean; onClose: () => void; p?: P }) {
+  const c = useCoverage(p);
   const groups = ["Per video", "Akun", "Audiens"] as const;
   const tabs = [...new Set(c.kurang.map((i) => SUMBER[i.key]).filter(Boolean))];
   const shots = shotsFor(c.kurang.map((i) => i.key));
@@ -35,6 +38,7 @@ function Rincian({ open, onClose }: { open: boolean; onClose: () => void }) {
   useEffect(() => {
     if (open) ssEnabled().then(setSs);
   }, [open]);
+  if (p === "instagram") return <RincianIG open={open} onClose={onClose} c={c} />;
   return (
     <Modal
       open={open}
@@ -94,41 +98,89 @@ function Rincian({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-/** Pemberitahuan di halaman analitik kalau sebagian data TikTok belum terbaca. */
+function Daftar({ items, label }: { items: Item[]; label: (g: string) => string }) {
+  return (
+    <div className="mt-4 grid gap-4 sm:grid-cols-3">
+      {(["Per video", "Akun", "Audiens"] as const).map((g) => (
+        <div key={g}>
+          <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-ink-2">{label(g)}</p>
+          <ul className="space-y-1.5">
+            {items.filter((i) => i.group === g).map((i) => (
+              <li key={i.key} className="flex items-start gap-2 text-[13px]">
+                <span className={`mt-[1px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full text-[11px] font-bold ${MARK[i.status].cls}`} aria-hidden>{MARK[i.status].t}</span>
+                <span className={i.status === "tidak" ? "text-ink-2" : "text-ink"}>
+                  {i.label}
+                  <span className="sr-only"> ({MARK[i.status].sr})</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Rincian Instagram: sumbernya cuma koneksi akun, jadi sebab kosongnya beda dengan TikTok. */
+function RincianIG({ open, onClose, c }: { open: boolean; onClose: () => void; c: ReturnType<typeof useCoverage> }) {
+  const tidak = new Set(c.kurang.map((i) => i.key));
+  const insight = ["views", "reach", "shares", "saves", "profile", "newf", "dreach", "dfollow"].some((k) => tidak.has(k));
+  const demo = ["age", "gender", "country", "city", "active"].some((k) => tidak.has(k));
+  return (
+    <Modal open={open} onClose={onClose} title="Kelengkapan data Instagram" wide footer={<button className={btnGhost} onClick={onClose}>Tutup</button>}>
+      <p className="text-[13.5px] text-ink-2">
+        <b className="text-ink">{c.ada} dari {c.items.length}</b> data terbaca, {c.kurang.length} belum ada.
+      </p>
+      <Daftar items={c.items} label={(g) => (g === "Per video" ? "Per postingan" : g)} />
+      {(insight || demo) && (
+        <div className="mt-4 rounded-2xl bg-hl-soft p-4 text-[13px]">
+          <p className="font-semibold">Kenapa masih kosong</p>
+          <ul className="mt-1.5 list-disc space-y-1 pl-4 text-ink-2">
+            {insight && <li>Angka insight (views, jangkauan, simpan, dll.) butuh izin <b>insight</b> saat login. Kalau izinnya baru ditambahkan, klik <b>Putuskan</b> lalu <b>Hubungkan</b> lagi, dan setujui semua izin.</li>}
+            {demo && <li>Umur, gender, negara, kota, dan jam aktif hanya dibagikan Instagram untuk akun dengan minimal <b>100 followers</b>.</li>}
+            <li>Postingan yang diunggah sebelum akun jadi akun Kreator/Bisnis tidak punya insight.</li>
+          </ul>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+/** Pemberitahuan di halaman analitik kalau sebagian data belum terbaca. */
 export function KelengkapanBanner() {
-  const c = useCoverage();
   const { platform } = usePrefs();
+  const c = useCoverage(platform === "instagram" ? "instagram" : "tiktok");
   const [open, setOpen] = useState(false);
   const sig = c.kurang.map((i) => i.key).join(",");
   const [tutup, setTutup] = useLocal<string>("notice-kelengkapan", "");
-  if (!c.hasData || !c.kurang.length || (platform !== "all" && platform !== "tiktok") || tutup === sig) return null;
+  if (!c.hasData || !c.kurang.length || (platform !== "all" && platform !== c.p) || tutup === sig) return null;
   const contoh = c.kurang.slice(0, 4).map((i) => i.label.toLowerCase().replace(/ \(.*\)/, ""));
   return (
     <>
       <div role="status" className="relative mb-3 flex flex-col gap-3 rounded-2xl border border-line bg-card px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
         <div className="min-w-0 flex-1 pr-8 sm:pr-0">
           <p className="text-[13.5px] font-semibold">
-            {c.kurang.length} dari {c.items.length} data TikTok belum terbaca
+            {c.kurang.length} dari {c.items.length} data {NAMA[c.p]} belum terbaca
           </p>
           <p className="text-[12.5px] text-ink-2">
-            {c.viaKoneksi ? "Login TikTok hanya membagikan data dasar. " : ""}
+            {c.viaKoneksi && c.p === "tiktok" ? "Login TikTok hanya membagikan data dasar. " : ""}
             Belum ada: {contoh.join(", ")}{c.kurang.length > 4 ? `, dan ${c.kurang.length - 4} lainnya` : ""}. Kartu yang memakai data ini tampil “–”.
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <button className={`${btnGhost} !px-3 !py-1.5 !text-[12.5px]`} onClick={() => setOpen(true)}>Lihat rincian</button>
-          <Link href="/impor" className={`${btnCls} !px-3 !py-1.5 !text-[12.5px]`}>Lengkapi</Link>
+          {c.p === "tiktok" && <Link href="/impor" className={`${btnCls} !px-3 !py-1.5 !text-[12.5px]`}>Lengkapi</Link>}
           <button className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-lg text-ink-2 hover:bg-hl-soft sm:static" aria-label="Sembunyikan pemberitahuan" onClick={() => setTutup(sig)}>×</button>
         </div>
       </div>
-      <Rincian open={open} onClose={() => setOpen(false)} />
+      <Rincian open={open} onClose={() => setOpen(false)} p={c.p} />
     </>
   );
 }
 
-/** Satu baris ringkas di kartu TikTok pada halaman Impor. */
-export function KelengkapanRingkas() {
-  const c = useCoverage();
+/** Satu baris ringkas di kartu platform pada halaman Impor. */
+export function KelengkapanRingkas({ p = "tiktok" }: { p?: P }) {
+  const c = useCoverage(p);
   const [open, setOpen] = useState(false);
   if (!c.hasData) return null;
   return (
@@ -136,7 +188,7 @@ export function KelengkapanRingkas() {
       <button className="text-left text-[12px] text-ink-2 underline-offset-2 hover:underline" onClick={() => setOpen(true)}>
         Terbaca {c.ada} dari {c.items.length} data{c.kurang.length ? ` · ${c.kurang.length} belum ada, lihat rincian` : " · lengkap"}
       </button>
-      <Rincian open={open} onClose={() => setOpen(false)} />
+      <Rincian open={open} onClose={() => setOpen(false)} p={p} />
     </>
   );
 }
