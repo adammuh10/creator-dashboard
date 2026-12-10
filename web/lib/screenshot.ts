@@ -2,6 +2,7 @@
 // Baca screenshot insight (TikTok Studio, dll.) lewat /api/screenshot, lalu
 // cocokkan hasilnya ke data yang sudah ada di dashboard.
 import type { AudPart, ImpAud, ImpDaily, ImpPost } from "./importer";
+import { platformDariTeks } from "./bukti-platform";
 import { TANPA_TANGGAL, dariKembar, dariTeks, kunciTipe, sumberTersimpan, type Rentang } from "./bukti-periode";
 import { AKUN, labelPeriode, selisihHari, simpanAudiens, simpanPeriode, tambahHari, type AkunKey, type AudMeta, type Periode } from "./periode";
 import { supabase } from "./supabase";
@@ -11,6 +12,10 @@ type Num = number | null;
 export type Ekstrak = {
   kind: "video" | "posts" | "account" | "followers" | "viewers" | "other";
   platform: Platform | "unknown";
+  /** dari mana platform diketahui: tulisan khas di layar, tebakan AI saja, atau dipilih pengguna */
+  platformDari: { bukti: string[] } | { ai: Platform | "unknown" } | "pengguna";
+  /** judul, tab, dan judul bagian di layar, disalin apa adanya oleh AI */
+  uiTexts: string[] | null;
   /** rentang yang ditulis AI; setelah tentukanPeriode() berisi rentang yang terbukti beserta buktinya */
   period: { days: Num; start: string | null; end: string | null; bukti?: string[]; kira?: string; alasan?: string };
   /** semua tulisan tanggal di layar, disalin apa adanya (pilihan rentang, label sumbu, "vs. Oct 10") */
@@ -26,7 +31,8 @@ export type Ekstrak = {
   posts: { caption: string | null; postedDate: string | null; views: Num; likes: Num; comments: Num; shares: Num; saves: Num }[];
   /** angka total akun untuk rentang di atas */
   account: Record<AkunKey, Num> & { viewsByType: { label: string; value: number }[]; interactionsByType: { label: string; value: number }[] };
-  audience: { gender: Sh[]; age: Sh[]; countries: Sh[]; cities: Sh[]; newViewersPct: Num; activeHours: number[]; activeDay: string | null; utcOffset: Num };
+  /** citiesOf: negara yang daftar kotanya ditampilkan (TikTok: kota per negara); null = kota dari semua penonton */
+  audience: { gender: Sh[]; age: Sh[]; countries: Sh[]; cities: Sh[]; citiesOf: string | null; newViewersPct: Num; activeHours: number[]; activeDay: string | null; utcOffset: Num };
   reason: string;
 };
 type Sh = { label: string; pct: number };
@@ -242,7 +248,18 @@ export function terapkan(e: Ekstrak, k: Konteks): Terapan {
   if (a.gender.length) inc.gender = pctShares(a.gender.map((x) => ({ ...x, label: GENDER(x.label) })));
   if (a.age.length) inc.age = pctShares(a.age, true);
   if (a.countries.length) inc.countries = pctShares(a.countries);
-  if (a.cities.length) inc.cities = pctShares(a.cities);
+  if (a.cities.length) {
+    // Kota per negara (TikTok): hanya kota di negara penonton terbanyak yang dipakai. Persen kota di negara lain
+    // dihitung dari penonton negara itu saja, jadi kalau dicampur "Coslada 67%" bisa jadi kota teratas.
+    const negara = (inc.countries ?? k.aud[platform]?.countries ?? []).slice().sort((x, y) => y.pct - x.pct)[0]?.label;
+    const sama = (x: string, y: string) => x.trim().toLowerCase() === y.trim().toLowerCase();
+    if (a.citiesOf && negara && !sama(a.citiesOf, negara))
+      catatan.push(`Kota di ${a.citiesOf} tidak disimpan: persennya dihitung dari penonton di ${a.citiesOf} saja. Yang dipakai kota di ${negara}, negara penonton terbanyakmu.`);
+    else {
+      inc.cities = pctShares(a.cities);
+      if (a.citiesOf && !negara) catatan.push(`Kota yang tersimpan adalah kota di ${a.citiesOf}.`);
+    }
+  }
   if (a.newViewersPct !== null && a.newViewersPct >= 0 && a.newViewersPct <= 100) inc.newViewers = a.newViewersPct / 100;
   const jam = a.activeHours.length ? jamLokal(a.activeHours, a.utcOffset) : null;
   const day = a.activeDay ? HARI.find(([r]) => r.test(a.activeDay!.trim()))?.[1] : undefined;
@@ -276,9 +293,15 @@ export function rapikan(x0: unknown): Ekstrak {
     comments: num(o.comments), shares: num(o.shares), saves: num(o.saves), reach: num(o.reach), profileVisits: num(o.profileVisits),
     newFollowers: num(o.newFollowers), avgWatchSec: num(o.avgWatchSec), completionPct: num(o.completionPct),
   });
+  const ai: Platform | "unknown" = ["tiktok", "instagram", "youtube", "facebook"].includes(x.platform as string) ? (x.platform as Platform) : "unknown";
+  const uiTexts = Array.isArray(x.uiTexts) ? x.uiTexts.filter((t): t is string => typeof t === "string") : null;
+  // platform dari tulisan khas di layar; tebakan AI hanya dipakai kalau tidak ada tulisan khas (dan wajib dicek pengguna)
+  const pb = platformDariTeks(uiTexts);
   return {
     kind,
-    platform: ["tiktok", "instagram", "youtube", "facebook"].includes(x.platform as string) ? (x.platform as Platform) : "unknown",
+    platform: pb?.platform ?? ai,
+    platformDari: pb ? { bukti: pb.bukti } : { ai },
+    uiTexts,
     period: { days: num(pr.days), start: str(pr.start), end: str(pr.end) },
     dateTexts: Array.isArray(x.dateTexts) ? x.dateTexts.filter((t): t is string => typeof t === "string") : null,
     n: num(x.n),
@@ -289,7 +312,7 @@ export function rapikan(x0: unknown): Ekstrak {
       viewsByType: nilai(ac.viewsByType), interactionsByType: nilai(ac.interactionsByType),
     },
     audience: {
-      gender: sh(u.gender), age: sh(u.age), countries: sh(u.countries), cities: sh(u.cities), newViewersPct: num(u.newViewersPct),
+      gender: sh(u.gender), age: sh(u.age), countries: sh(u.countries), cities: sh(u.cities), citiesOf: str(u.citiesOf), newViewersPct: num(u.newViewersPct),
       activeHours: Array.isArray(u.activeHours) ? u.activeHours.map((h) => num(h) ?? 0) : [], activeDay: str(u.activeDay), utcOffset: num(u.utcOffset),
     },
     reason: str(x.reason) ?? "",

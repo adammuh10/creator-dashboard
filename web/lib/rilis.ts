@@ -7,6 +7,19 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.7",
+    tanggal: "2026-12-10",
+    judul: "Screenshot TikTok tidak lagi terbaca sebagai Instagram",
+    poin: [
+      "Platform screenshot ditentukan dari tulisan di layar (mis. tab Ikhtisar · Konten · Penonton · Pengikut · LIVE = TikTok Studio), bukan tebakan AI. Buktinya ditampilkan di layar cek.",
+      "Di layar cek ada tombol TikTok / Instagram di tiap screenshot untuk membetulkan platform. Kalau platform belum pasti, kamu wajib memilih dulu sebelum menyimpan; ada tombol “Semuanya dari” untuk memilih sekaligus.",
+      "Angka yang terbaca (angka akun, negara, kota, umur, gender, penonton baru) ditampilkan apa adanya. Tekan “Ada yang salah? Ubah” untuk mengubah, menghapus, atau menambah baris sebelum disimpan.",
+      "Kota TikTok dihitung per negara. Kota dari negara lain (mis. lembar “Spanyol”) tidak lagi dicampur dengan kota di negara penonton terbanyakmu.",
+      "Perbaikan: tombol Simpan di layar cek tidak lagi tertutup menu bawah di HP.",
+      "Perbaikan: isian yang sudah kamu ketik di sebuah kartu tidak hilang saat halaman di-scroll.",
+    ],
+  },
+  {
     versi: "1.6",
     tanggal: "2026-12-10",
     judul: "Fokus ke angka yang pasti ada",

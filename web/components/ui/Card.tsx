@@ -10,18 +10,24 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const [seen, setSeen] = useState(false);
+  // isi dipasang ulang saat terlihat, KECUALI pengguna sudah menyentuh/mengetik di kartu ini (isiannya jangan hilang)
+  const disentuh = useRef(false);
+  const [kunci, setKunci] = useState("out");
+  const tandai = () => { disentuh.current = true; };
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || seen) return;
     const r = el.getBoundingClientRect();
     if (r.top < window.innerHeight && r.bottom > 0) {
       setSeen(true);
+      setKunci("in");
       return;
     }
     const io = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) {
           setSeen(true);
+          if (!disentuh.current) setKunci("in");
           io.disconnect();
         }
       },
@@ -33,12 +39,14 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
   return (
     <motion.section
       ref={ref}
+      onPointerDownCapture={tandai}
+      onFocusCapture={tandai}
       initial={reduce ? false : { opacity: 0, y: 18 }}
       animate={seen ? { opacity: 1, y: 0 } : undefined}
       transition={{ type: "spring", stiffness: 260, damping: 26 }}
       className={`rounded-2xl border border-line bg-card p-4 text-ink sm:p-5 ${className}`}
     >
-      <Fragment key={seen ? "in" : "out"}>{children}</Fragment>
+      <Fragment key={kunci}>{children}</Fragment>
     </motion.section>
   );
 }

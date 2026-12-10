@@ -20,25 +20,35 @@ video and posts fields: caption = the first words of the caption or title shown,
 
 account fields (totals for the period; null when not visible): followers = total followers now; netFollowers = net change (can be negative); follows; unfollows (as a positive number); views; viewers = viewers / accounts reached / penonton unik; followerViews and nonFollowerViews = views from followers / non-followers; interactions = total interactions; profileVisits; linkTaps = bio link taps / external link taps. viewsByType and interactionsByType: [{"label":"Reels","value":4400}] from "Views/Interactions by content type".
 
-audience fields: shares are 0-100 as shown. gender labels: "Perempuan", "Laki-laki", "Lainnya" (Women/Wanita -> "Perempuan", Men/Pria -> "Laki-laki"). age labels like "18-24", "65+". Country and city names in Indonesian when common (Indonesia, Malaysia, Jepang, Arab Saudi, Amerika Serikat). Instagram audience screens show PERCENTAGES only, not counts: copy each one as pct (e.g. "Jakarta 7,6%" -> {"label":"Jakarta","pct":7.6}); never leave these arrays empty when percentages are on screen. For "viewers", newViewersPct = share of new viewers.
+audience fields: shares are 0-100 as shown. gender labels: "Perempuan", "Laki-laki", "Lainnya" (Women/Wanita -> "Perempuan", Men/Pria -> "Laki-laki"). age labels like "18-24", "65+". Country and city names in Indonesian when common (Indonesia, Malaysia, Jepang, Arab Saudi, Amerika Serikat). Audience screens (both TikTok and Instagram) often show PERCENTAGES only, not counts: copy each one as pct (e.g. "Jakarta 7,6%" -> {"label":"Jakarta","pct":7.6}); never leave these arrays empty when percentages are on screen. For "viewers", newViewersPct = share of new viewers.
+citiesOf: TikTok lists cities for ONE selected country (often in a sheet or pop-up titled with that country, e.g. "Indonesia", "Spanyol"); copy that country name exactly as shown. null when the city list is for all viewers (e.g. Instagram "Top cities").
 activeHours: only when a follower activity chart is visible: the bar heights in order, relative to the tallest bar (0-1). Instagram shows 8 bars (12a, 3a, 6a ... 9p = every 3 hours): give those 8; TikTok shows 24. activeDay = the selected day tab if the chart is for one day ("mon","tue","wed","thu","fri","sat","sun"), else null. utcOffset = the time zone printed near the chart as a number ("GMT+8" -> 8), else null.
 
-platform: from the app's look and labels; "unknown" when unsure.`;
+uiTexts (VERY IMPORTANT, the app decides the platform with these): copy the page title, EVERY tab label and the section headings visible on this screenshot exactly as written, one string each, without translating (e.g. "Analisis", "Ikhtisar", "Konten", "Penonton", "Pengikut", "LIVE", "Wawasan penonton", "Waktu paling aktif"). No numbers, no captions, no dates. Also copy them when a sheet or pop-up covers part of the screen.
+
+platform: decide from the labels, never from the colors or from percentages (TikTok also shows percentages).
+- TikTok Studio analytics: title "Analisis"/"Analytics" with the tab bar "Ikhtisar · Konten · Penonton · Pengikut · LIVE" (English "Overview · Content · Viewers · Followers · LIVE"); sections like "Wawasan penonton", "Penonton baru", "Penonton yang kembali", "Kreator yang juga ditonton oleh penonton Anda", "Favorit", "Untuk Anda".
+- Instagram insights: "Dasbor profesional", "Akun yang dijangkau", "Akun yang berinteraksi", "Pengikut dan bukan pengikut", "Berdasarkan jenis konten", "Reels", "Ketukan tautan eksternal".
+- "unknown" when none of these are visible.`;
 
 const NUL = { caption: null, postedDate: null, durationSec: null, views: null, likes: null, comments: null, shares: null, saves: null, reach: null, profileVisits: null, newFollowers: null, avgWatchSec: null, completionPct: null };
 const AKUN_NUL = { followers: null, netFollowers: null, follows: null, unfollows: null, views: null, viewers: null, followerViews: null, nonFollowerViews: null, interactions: null, profileVisits: null, linkTaps: null, viewsByType: [], interactionsByType: [] };
-const AUD_NUL = { gender: [], age: [], countries: [], cities: [], newViewersPct: null, activeHours: [], activeDay: null, utcOffset: null };
+const AUD_NUL = { gender: [], age: [], countries: [], cities: [], citiesOf: null, newViewersPct: null, activeHours: [], activeDay: null, utcOffset: null };
 const CONTOH = [
   {
-    n: 1, kind: "followers", platform: "instagram", period: { days: 30, start: "2026-11-10", end: "2026-12-09" }, dateTexts: ["Last 30 days", "Nov 10 - Dec 9"], video: NUL, posts: [],
+    n: 1, kind: "followers", platform: "instagram", uiTexts: ["Pengikut", "Pengikut dan bukan pengikut", "Kota teratas"], period: { days: 30, start: "2026-11-10", end: "2026-12-09" }, dateTexts: ["Last 30 days", "Nov 10 - Dec 9"], video: NUL, posts: [],
     account: { ...AKUN_NUL, followers: 35650, netFollowers: -292, follows: 251, unfollows: 543 },
     audience: { ...AUD_NUL, gender: [{ label: "Perempuan", pct: 55.1 }, { label: "Laki-laki", pct: 44.9 }], age: [{ label: "18-24", pct: 28.9 }], cities: [{ label: "Jakarta", pct: 7.6 }], activeHours: [0.47, 0.24, 0.6, 0.82, 0.88, 0.9, 1, 0.9], activeDay: "sun", utcOffset: 8 },
     reason: "",
   },
   {
-    n: 2, kind: "posts", platform: "instagram", period: { days: 180, start: null, end: null }, dateTexts: ["Last 180 days"], video: NUL,
+    n: 2, kind: "posts", platform: "instagram", uiTexts: ["Konten", "Reels"], period: { days: 180, start: null, end: null }, dateTexts: ["Last 180 days"], video: NUL,
     posts: [{ caption: "Setelah resign, pemasu", postedDate: "2026-11-17", views: 4100, likes: 83, comments: 4, shares: 5, saves: null }],
     account: AKUN_NUL, audience: AUD_NUL, reason: "",
+  },
+  {
+    n: 3, kind: "viewers", platform: "tiktok", uiTexts: ["Analisis", "Ikhtisar", "Konten", "Penonton", "Pengikut", "LIVE", "Wawasan penonton"], period: { days: 7, start: null, end: null }, dateTexts: ["7 hari"], video: NUL, posts: [],
+    account: AKUN_NUL, audience: { ...AUD_NUL, countries: [{ label: "Indonesia", pct: 96.2 }], cities: [{ label: "Bengkulu", pct: 21.6 }], citiesOf: "Indonesia" }, reason: "",
   },
 ];
 
@@ -46,7 +56,7 @@ const CONTOH = [
 export function perintahAI(today: string) {
   return `${SYSTEM}
 
-Today is ${today}. I will attach one or more screenshots. Read EACH screenshot on its own and reply with ONLY a JSON array (no explanation, no markdown), one object per screenshot in the order attached, every object with all of these keys: n (1 for the first screenshot, 2 for the second, ...), kind, platform, period, dateTexts, video, posts, account, audience, reason. Use null or [] for anything not visible. Example of the shape (the numbers are only an example):
+Today is ${today}. I will attach one or more screenshots. Read EACH screenshot on its own and reply with ONLY a JSON array (no explanation, no markdown), one object per screenshot in the order attached, every object with all of these keys: n (1 for the first screenshot, 2 for the second, ...), kind, platform, uiTexts, period, dateTexts, video, posts, account, audience, reason. Use null or [] for anything not visible. Example of the shape (the numbers are only an example):
 
 ${JSON.stringify(CONTOH)}`;
 }

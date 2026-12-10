@@ -49,7 +49,7 @@ const CARA: Record<Platform, { langkah: string[]; file: string }> = {
 
 type Hasil = Analisis & { id: string; status: "tersimpan" | "dilewati" | "perlu-platform" | "gagal"; pesan?: string; catatan?: string[] };
 /** Satu screenshot yang menunggu dicek. */
-type Item = { id: string; nama: string; url?: string; e: Ekstrak | Error; ikut: boolean };
+type Item = { id: string; nama: string; url?: string; e: Ekstrak | Error; ikut: boolean; platform?: Platform };
 type Cek = { items: Item[]; pilihan: Record<string, "ganti" | "biarkan"> };
 type Isi = { posts: ImpPost[]; daily: ImpDaily[]; aud: ImpAud; audMeta: Partial<Record<Platform, AudMeta>>; periode: Periode[]; log: ImpLog[] };
 type Cadangan = { user: string; label: string; at: string; d: Isi };
@@ -58,20 +58,30 @@ const UNDO = "cd-impor-undo";
 const today = () => new Date().toLocaleDateString("sv-SE");
 const JENIS: Record<Ekstrak["kind"], string> = { video: "Analitik satu video", posts: "Daftar postingan", account: "Angka akun", followers: "Followers & audiens", viewers: "Penonton", other: "Tidak dikenali" };
 
+/** Platform belum pasti: tidak ada tulisan khas di layar dan pengguna belum memilih. */
+const platformBelumPasti = (it: Item) => !(it.e instanceof Error) && !it.platform && !("bukti" in (it.e.platformDari as object));
+
 /** Jalankan semua screenshot berurutan tanpa menyimpan apa pun: hasilnya untuk layar cek dan untuk disimpan. */
 function rencanakan(cek: Cek, base: Konteks) {
   const kx: Konteks = { ...base, pilihan: cek.pilihan };
+  // platform pilihan pengguna menang; rentang dihitung ulang karena angka kembar dicocokkan per platform
+  const mentah = cek.items.flatMap((it) => (it.e instanceof Error ? [] : [it.platform ? { ...it.e, platform: it.platform, platformDari: "pengguna" as const } : it.e]));
+  const siap = tentukanPeriode(mentah, base.periode, base.today);
+  let u = 0;
   const baris = cek.items.map((it) => {
-    if (it.e instanceof Error) return { it, t: { gagal: it.e.message } as Terapan };
-    if (!it.ikut) return { it, t: null };
-    const t = terapkan(it.e, kx);
+    if (it.e instanceof Error) return { it, e: null, t: { gagal: it.e.message } as Terapan, perlu: false };
+    const e = siap[u++];
+    const perlu = platformBelumPasti(it);
+    if (!it.ikut) return { it, e, t: null, perlu: false };
+    if (e.platform === "unknown") return { it, e, t: null, perlu };
+    const t = terapkan(e, kx);
     if (!("gagal" in t)) {
       if (t.posts) kx.posts = mergePosts(kx.posts, t.posts);
       if (t.aud) kx.aud = { ...kx.aud, [t.platform]: { ...kx.aud[t.platform], ...t.aud } };
       if (t.audMeta) kx.audMeta = { ...kx.audMeta, [t.platform]: t.audMeta };
       if (t.periode) kx.periode = t.periode;
     }
-    return { it, t };
+    return { it, e, t, perlu };
   });
   return { baris, akhir: kx };
 }
@@ -175,13 +185,11 @@ export function ImporView() {
 
   /** Buka layar cek untuk hasil baca screenshot. Rentang ditentukan dari bukti, bukan dari urutan. */
   const bukaCek = (list: { nama: string; file?: File; e: Ekstrak | Error }[]) => {
-    const ok = tentukanPeriode(list.flatMap((x) => (x.e instanceof Error ? [] : [x.e])), periode, hariIni);
-    let u = 0;
     setCek((c) => {
       c?.items.forEach((it) => it.url && URL.revokeObjectURL(it.url));
       return {
         pilihan: {},
-        items: list.map((x, i) => ({ id: uid(), nama: x.nama || `Screenshot ${i + 1}`, url: x.file ? URL.createObjectURL(x.file) : undefined, e: x.e instanceof Error ? x.e : ok[u++], ikut: true })),
+        items: list.map((x, i) => ({ id: uid(), nama: x.nama || `Screenshot ${i + 1}`, url: x.file ? URL.createObjectURL(x.file) : undefined, e: x.e, ikut: true })),
       };
     });
     setTimeout(() => document.getElementById("layar-cek")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
@@ -291,7 +299,7 @@ export function ImporView() {
   const simpanCek = () => {
     if (!rencana) return;
     const { akhir, baris } = rencana;
-    const jadi = baris.filter((b): b is { it: Item; t: Extract<Terapan, { platform: Platform }> } => !!b.t && !("gagal" in b.t) && b.t.status === "tersimpan");
+    const jadi = baris.flatMap(({ it, t }) => (t && !("gagal" in t) && t.status === "tersimpan" ? [{ it, t }] : []));
     if (jadi.length) {
       cadangkan(`${jadi.length} screenshot`);
       setPosts(() => akhir.posts);
@@ -626,22 +634,152 @@ function AturGemini({ kunci, tunda, onKunci, onSalinTempel }: { kunci: string; t
   );
 }
 
+/* ---------- Angka yang terbaca: tampil apa adanya, bisa diubah sebelum disimpan ---------- */
+type Sh = { label: string; pct: number };
+const KAT_AUD: { k: "countries" | "cities" | "age" | "gender"; label: string; contoh: string }[] = [
+  { k: "countries", label: "Negara", contoh: "Indonesia" },
+  { k: "cities", label: "Kota", contoh: "Jakarta" },
+  { k: "age", label: "Umur", contoh: "18-24" },
+  { k: "gender", label: "Gender", contoh: "Perempuan" },
+];
+const persen = (x: number) => `${String(Math.round(x * 10) / 10).replace(".", ",")}%`;
+const inputKecil = "w-full rounded-lg border border-line bg-card px-2 py-1.5 text-[13px] text-ink outline-none focus:border-accent";
+
+function PeriksaAngka({ e, ubah, onUbah, onGanti }: { e: Ekstrak; ubah: boolean; onUbah: () => void; onGanti: (f: (e: Ekstrak) => Ekstrak) => void }) {
+  const akun = (Object.keys(AKUN) as AkunKey[]).filter((k) => e.account[k] !== null);
+  const aud = KAT_AUD.filter((c) => e.audience[c.k].length > 0);
+  const baru = e.audience.newViewersPct;
+  if (!akun.length && !aud.length && baru === null) return null;
+  const setAud = (k: (typeof KAT_AUD)[number]["k"], list: Sh[]) => onGanti((x) => ({ ...x, audience: { ...x.audience, [k]: list } }));
+  return (
+    <div className="mt-2 rounded-xl border border-line p-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] font-semibold text-ink-2">Yang terbaca dari screenshot</p>
+        <button type="button" className="text-[12.5px] font-semibold text-link" onClick={onUbah} aria-expanded={ubah}>
+          {ubah ? "Selesai" : "Ada yang salah? Ubah"}
+        </button>
+      </div>
+
+      {!ubah ? (
+        <dl className="mt-1.5 space-y-1 text-[12.5px]">
+          {akun.map((k) => (
+            <div key={k} className="flex gap-2">
+              <dt className="w-28 shrink-0 text-ink-2">{AKUN[k]}</dt>
+              <dd className="tnum min-w-0 font-semibold">{e.account[k]!.toLocaleString("id-ID")}</dd>
+            </div>
+          ))}
+          {aud.map((c) => (
+            <div key={c.k} className="flex gap-2">
+              <dt className="w-28 shrink-0 text-ink-2">{c.label}{c.k === "cities" && e.audience.citiesOf ? ` di ${e.audience.citiesOf}` : ""}</dt>
+              <dd className="min-w-0">{e.audience[c.k].map((x) => `${x.label} ${persen(x.pct)}`).join(" · ")}</dd>
+            </div>
+          ))}
+          {baru !== null && (
+            <div className="flex gap-2">
+              <dt className="w-28 shrink-0 text-ink-2">Penonton baru</dt>
+              <dd className="tnum font-semibold">{persen(baru)}</dd>
+            </div>
+          )}
+        </dl>
+      ) : (
+        <div className="mt-2 space-y-3">
+          {akun.length > 0 && (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {akun.map((k) => (
+                <label key={k} className="text-[11.5px] text-ink-2">
+                  {AKUN[k]}
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    value={e.account[k] ?? ""}
+                    onChange={(x) => {
+                      const v = x.target.value === "" ? null : Number(x.target.value);
+                      onGanti((y) => ({ ...y, account: { ...y.account, [k]: v } }));
+                    }}
+                    className={`mt-0.5 ${inputKecil}`}
+                  />
+                </label>
+              ))}
+            </div>
+          )}
+          {KAT_AUD.filter((c) => e.audience[c.k].length > 0 || aud.length > 0).map((c) => {
+            const list = e.audience[c.k];
+            return (
+              <fieldset key={c.k}>
+                <legend className="text-[12px] font-semibold">{c.label} <span className="font-normal text-ink-2">(persen)</span></legend>
+                {c.k === "cities" && (
+                  <label className="mt-1 flex items-center gap-1.5 text-[11.5px] text-ink-2">
+                    Kota di negara
+                    <input
+                      value={e.audience.citiesOf ?? ""}
+                      placeholder="kosongkan kalau untuk semua penonton"
+                      onChange={(v) => onGanti((x) => ({ ...x, audience: { ...x.audience, citiesOf: v.target.value.trim() ? v.target.value : null } }))}
+                      className={`min-w-0 flex-1 ${inputKecil}`}
+                    />
+                  </label>
+                )}
+                <ul className="mt-1 space-y-1.5">
+                  {list.map((x, j) => (
+                    <li key={j} className="flex items-center gap-1.5">
+                      <input
+                        aria-label={`${c.label} ${j + 1}`}
+                        value={x.label}
+                        onChange={(v) => setAud(c.k, list.map((y, i) => (i === j ? { ...y, label: v.target.value } : y)))}
+                        className={`min-w-0 flex-1 ${inputKecil}`}
+                      />
+                      <input
+                        aria-label={`Persen ${x.label || c.label}`}
+                        type="number"
+                        inputMode="decimal"
+                        step="0.1"
+                        min="0"
+                        max="100"
+                        value={x.pct}
+                        onChange={(v) => setAud(c.k, list.map((y, i) => (i === j ? { ...y, pct: v.target.value === "" ? 0 : Number(v.target.value) } : y)))}
+                        className={`!w-20 shrink-0 ${inputKecil}`}
+                      />
+                      <button type="button" aria-label={`Hapus ${x.label || "baris"}`} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-2 hover:bg-hl-soft" onClick={() => setAud(c.k, list.filter((_, i) => i !== j))}>×</button>
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" className="mt-1 text-[12px] font-semibold text-link" onClick={() => setAud(c.k, [...list, { label: "", pct: 0 }])}>+ Tambah {c.label.toLowerCase()}</button>
+              </fieldset>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ---------- Layar cek sebelum simpan ---------- */
 function LayarCek({ cek, rencana, onUbah, onBatal, onSimpan }: { cek: Cek; rencana: ReturnType<typeof rencanakan>; onUbah: (c: Cek) => void; onBatal: () => void; onSimpan: () => void }) {
   const [ubah, setUbah] = useState<string | null>(null);
   const konflik = rencana.baris.filter((b) => b.t && !("gagal" in b.t) && b.t.konflik).length;
   const akanDisimpan = rencana.baris.filter((b) => b.t && !("gagal" in b.t) && b.t.status === "tersimpan").length;
+  const perlu = rencana.baris.filter((b) => b.perlu && b.it.ikut).length;
   const setItem = (id: string, f: (it: Item) => Item) => onUbah({ ...cek, items: cek.items.map((it) => (it.id === id ? f(it) : it)) });
+  const semuaJadi = (p: Platform) => onUbah({ ...cek, items: cek.items.map((it) => (platformBelumPasti(it) ? { ...it, platform: p } : it)) });
   return (
     <div id="layar-cek" className="mt-3 scroll-mt-4">
       <Card>
         <CardHead title="Cek dulu sebelum disimpan" sub="Belum ada yang tersimpan. Periksa periode dan angkanya; angka total akun hanya disimpan kalau periodenya terbukti dari screenshot." />
+        {perlu >= 2 && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-bad p-2.5 text-[12.5px]">
+            <span className="min-w-0 flex-1"><b>{perlu} screenshot belum pasti platformnya.</b> Semuanya dari:</span>
+            {(["tiktok", "instagram"] as Platform[]).map((p) => (
+              <button key={p} type="button" className={`${btnGhost} !px-3 !py-1.5 !text-[12.5px]`} onClick={() => semuaJadi(p)}>{PLATFORM_LABEL[p]}</button>
+            ))}
+          </div>
+        )}
         <ul className="space-y-3">
-          {rencana.baris.map(({ it, t }, i) => {
+          {rencana.baris.map(({ it, e: eP, t, perlu: belum }, i) => {
             const e = it.e instanceof Error ? null : it.e;
             const ok = t && !("gagal" in t) ? t : null;
+            const dari = e?.platformDari;
+            const pilih = it.platform ?? (dari && typeof dari === "object" && "bukti" in dari ? e!.platform : undefined);
             return (
-              <li key={it.id} className={`rounded-2xl border p-3 ${!t || "gagal" in t ? "border-line opacity-80" : ok?.konflik ? "border-bad" : "border-line"}`}>
+              <li key={it.id} className={`rounded-2xl border p-3 ${belum && it.ikut ? "border-bad" : !t || "gagal" in t ? "border-line opacity-80" : ok?.konflik ? "border-bad" : "border-line"}`}>
                 <div className="flex gap-3">
                   {it.url ? (
                     <a href={it.url} target="_blank" rel="noopener noreferrer" className="shrink-0" title="Lihat screenshot">
@@ -654,7 +792,21 @@ function LayarCek({ cek, rencana, onUbah, onBatal, onSimpan }: { cek: Cek; renca
                   <div className="min-w-0 flex-1 text-[13px]">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <b className="truncate">{it.nama}</b>
-                      {ok && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11.5px] font-semibold text-link">{PLATFORM_LABEL[ok.platform]}</span>}
+                      {e && e.kind !== "other" && (
+                        <span className="inline-flex rounded-full border border-line p-0.5" role="group" aria-label={`Platform ${it.nama}`}>
+                          {(["tiktok", "instagram"] as Platform[]).map((p) => (
+                            <button
+                              key={p}
+                              type="button"
+                              aria-pressed={pilih === p}
+                              onClick={() => setItem(it.id, (y) => ({ ...y, platform: p }))}
+                              className={`rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${pilih === p ? "bg-accent text-on-accent" : "text-ink-2 hover:text-ink"}`}
+                            >
+                              {PLATFORM_LABEL[p]}
+                            </button>
+                          ))}
+                        </span>
+                      )}
                       {e && <span className="text-[12px] text-ink-2">{JENIS[e.kind]}</span>}
                       {e && (
                         <label className="ml-auto flex items-center gap-1.5 text-[12px] text-ink-2">
@@ -664,8 +816,17 @@ function LayarCek({ cek, rencana, onUbah, onBatal, onSimpan }: { cek: Cek; renca
                       )}
                     </div>
 
+                    {e && e.kind !== "other" && it.ikut && (
+                      <p className={`mt-1 text-[12px] ${belum ? "font-semibold text-bad" : "text-ink-2"}`}>
+                        {it.platform
+                          ? "Platform dipilih olehmu."
+                          : dari && typeof dari === "object" && "bukti" in dari
+                            ? `✓ Platform terbukti dari layar: ${dari.bukti.slice(0, 2).join(", ")}`
+                            : `⚠ Platform belum pasti: tidak ada tulisan khas TikTok/Instagram yang terbaca${eP && eP.platform !== "unknown" ? ` (AI menebak ${PLATFORM_LABEL[eP.platform]})` : ""}. Pilih yang benar.`}
+                      </p>
+                    )}
                     {!t ? (
-                      <p className="mt-1 text-ink-2">Tidak ikut disimpan.</p>
+                      <p className="mt-1 text-ink-2">{it.ikut && belum ? "Pilih platform dulu untuk melihat angka yang terbaca." : "Tidak ikut disimpan."}</p>
                     ) : "gagal" in t ? (
                       <p className="mt-1 font-semibold text-bad">{t.gagal}</p>
                     ) : (
@@ -699,29 +860,13 @@ function LayarCek({ cek, rencana, onUbah, onBatal, onSimpan }: { cek: Cek; renca
                             </div>
                           </div>
                         )}
-                        {e && (Object.keys(AKUN) as AkunKey[]).some((k) => e.account[k] !== null) && (
-                          <div className="mt-2">
-                            <button type="button" className="text-[12.5px] font-semibold text-link" onClick={() => setUbah(ubah === it.id ? null : it.id)}>{ubah === it.id ? "Selesai mengubah" : "Ada angka yang salah baca? Ubah"}</button>
-                            {ubah === it.id && (
-                              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                                {(Object.keys(AKUN) as AkunKey[]).filter((k) => e.account[k] !== null).map((k) => (
-                                  <label key={k} className="text-[11.5px] text-ink-2">
-                                    {AKUN[k]}
-                                    <input
-                                      type="number"
-                                      inputMode="numeric"
-                                      value={e.account[k] ?? ""}
-                                      onChange={(x) => {
-                                        const v = x.target.value === "" ? null : Number(x.target.value);
-                                        setItem(it.id, (y) => (y.e instanceof Error ? y : { ...y, e: { ...y.e, account: { ...y.e.account, [k]: v } } }));
-                                      }}
-                                      className="mt-0.5 w-full rounded-lg border border-line bg-card px-2 py-1.5 text-[13px] text-ink outline-none focus:border-accent"
-                                    />
-                                  </label>
-                                ))}
-                              </div>
-                            )}
-                          </div>
+                        {e && it.ikut && (
+                          <PeriksaAngka
+                            e={e}
+                            ubah={ubah === it.id}
+                            onUbah={() => setUbah(ubah === it.id ? null : it.id)}
+                            onGanti={(f) => setItem(it.id, (y) => (y.e instanceof Error ? y : { ...y, e: f(y.e) }))}
+                          />
                         )}
                       </>
                     )}
@@ -731,12 +876,13 @@ function LayarCek({ cek, rencana, onUbah, onBatal, onSimpan }: { cek: Cek; renca
             );
           })}
         </ul>
-        <div className="sticky bottom-0 -mx-4 mt-3 flex flex-wrap items-center gap-2 border-t border-line bg-card px-4 pb-1 pt-3 sm:-mx-5 sm:px-5">
+        {/* di HP menu bawah menutupi bagian paling bawah layar, jadi tombol simpan berhenti di atasnya */}
+        <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-3 flex flex-wrap items-center gap-2 border-t border-line bg-card px-4 pb-1 pt-3 sm:-mx-5 sm:px-5 lg:bottom-0">
           <p className="w-full min-w-0 text-[12.5px] text-ink-2 sm:w-auto sm:flex-1">
-            {konflik ? <b className="text-bad">Pilih dulu {konflik} angka yang berbeda.</b> : `${akanDisimpan} dari ${cek.items.length} screenshot akan menyimpan data baru.`}
+            {perlu ? <b className="text-bad">Pilih dulu platform untuk {perlu} screenshot.</b> : konflik ? <b className="text-bad">Pilih dulu {konflik} angka yang berbeda.</b> : `${akanDisimpan} dari ${cek.items.length} screenshot akan menyimpan data baru.`}
           </p>
           <button type="button" className={btnGhost} onClick={onBatal}>Batal</button>
-          <button type="button" className={btnCls} disabled={konflik > 0 || !akanDisimpan} onClick={onSimpan}>Simpan ke dashboard</button>
+          <button type="button" className={btnCls} disabled={perlu > 0 || konflik > 0 || !akanDisimpan} onClick={onSimpan}>Simpan ke dashboard</button>
         </div>
       </Card>
     </div>

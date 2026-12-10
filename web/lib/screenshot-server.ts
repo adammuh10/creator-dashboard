@@ -13,7 +13,7 @@ const shares = {
   items: { type: "object", properties: { label: { type: "string" }, pct: { type: "number" } }, required: ["label", "pct"], additionalProperties: false },
 };
 const VIDEO = ["caption", "postedDate", "durationSec", "views", "likes", "comments", "shares", "saves", "reach", "profileVisits", "newFollowers", "avgWatchSec", "completionPct"] as const;
-const AUD = ["gender", "age", "countries", "cities", "newViewersPct", "activeHours", "activeDay", "utcOffset"] as const;
+const AUD = ["gender", "age", "countries", "cities", "citiesOf", "newViewersPct", "activeHours", "activeDay", "utcOffset"] as const;
 
 const nn = (keys: readonly string[], strs: string[] = []) => ({
   type: "object",
@@ -28,12 +28,13 @@ const tipe = { type: "array", items: { type: "object", properties: { label: { ty
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["kind", "platform", "period", "dateTexts", "video", "posts", "account", "audience", "reason"],
+  required: ["kind", "platform", "uiTexts", "period", "dateTexts", "video", "posts", "account", "audience", "reason"],
   properties: {
     kind: { type: "string", enum: ["video", "posts", "account", "followers", "viewers", "other"] },
     platform: { type: "string", enum: ["tiktok", "instagram", "youtube", "facebook", "unknown"] },
     period: nn(["days", "start", "end"], ["start", "end"]),
     dateTexts: { type: "array", items: { type: "string" } },
+    uiTexts: { type: "array", items: { type: "string" } },
     video: nn(VIDEO, ["caption", "postedDate"]),
     posts: { type: "array", items: nn(POST, ["caption", "postedDate"]) },
     account: {
@@ -46,7 +47,7 @@ const SCHEMA = {
       type: "object",
       additionalProperties: false,
       required: [...AUD],
-      properties: { gender: shares, age: shares, countries: shares, cities: shares, newViewersPct: n, activeHours: { type: "array", items: { type: "number" } }, activeDay: s, utcOffset: n },
+      properties: { gender: shares, age: shares, countries: shares, cities: shares, citiesOf: s, newViewersPct: n, activeHours: { type: "array", items: { type: "number" } }, activeDay: s, utcOffset: n },
     },
     reason: { type: "string" },
   },
