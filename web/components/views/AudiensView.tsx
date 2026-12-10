@@ -218,7 +218,7 @@ export function AudiensView() {
           className="lg:col-span-2"
           title={`Follow vs unfollow per ${satuan}`}
           sub="Atas = akun yang mulai follow, bawah = yang berhenti. Titik = pertambahan bersih."
-          table={{ columns: ["Tanggal", ...growth.series.map((s) => PLATFORM_LABEL[s.platform])], rows: growth.labels.map((l, i) => [l, ...growth.series.map((s) => num(s.values[i]))]) }}
+          table={{ columns: [satuan === "hari" ? "Tanggal" : "Periode", "Follow", "Unfollow", "Bersih"], rows: buckets.map((b) => [b.full, { v: b.up, t: num(b.up) }, { v: b.down, t: num(b.down) }, { v: b.up - b.down, t: `${b.up - b.down > 0 ? "+" : ""}${num(b.up - b.down)}` }]), total: true, warna: [undefined, "var(--c1)", "var(--c2)", "#30a46c"] }}
         >
           {hasFollows ? (
             <>

@@ -10,7 +10,8 @@ import { engagement, sum } from "@/lib/data";
 import { dateOf } from "@/lib/dataset";
 import { HARI, compact, dateY, duration, pct } from "@/lib/format";
 import { BULAN_PANJANG } from "@/lib/cuan";
-import { PLATFORM_LABEL } from "@/lib/platforms";
+import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
+import { NumBar } from "../ui/Tabel";
 import type { Platform, Post } from "@/lib/types";
 
 export type Col = { key: string; label: string; get: (p: Post) => number; fmt: (n: number) => string; only?: Platform };
@@ -158,17 +159,18 @@ function Tabel({ posts, cols, rx, onOpen }: { posts: Post[]; cols: Col[]; rx: (p
   const all: Col[] = [{ key: "kali", label: "× median", get: rx, fmt: kali }, ...cols];
   const col = all.find((c) => c.key === sort.key) ?? all[0];
   const sorted = [...posts].sort((a, b) => (col.get(a) - col.get(b)) * sort.dir);
+  const maks = Math.max(0, ...posts.map((p) => col.get(p)));
   return (
-    <div className="-mx-4 overflow-x-auto sm:-mx-5">
-      <table className="w-full text-[12.5px]" style={{ minWidth: 300 + all.length * 86 }}>
+    <div className="-mx-4 max-h-[70vh] overflow-auto sm:-mx-5">
+      <table className="tbl" style={{ minWidth: 300 + all.length * 92 }}>
         <thead>
-          <tr className="border-b border-line text-[11.5px] uppercase tracking-wide text-ink-2">
-            <th className="sticky left-0 z-10 bg-card px-4 py-2 text-left font-semibold sm:px-5">Postingan</th>
+          <tr>
+            <th className="pin">Postingan</th>
             {all.map((c) => (
-              <th key={c.key} className="px-2 py-2 text-right font-semibold">
-                <button onClick={() => setSort((s) => ({ key: c.key, dir: s.key === c.key ? (s.dir === 1 ? -1 : 1) : -1 }))} className={`whitespace-nowrap uppercase ${sort.key === c.key ? "text-ink" : "hover:text-ink"}`}>
+              <th key={c.key} className="num" aria-sort={sort.key === c.key ? (sort.dir === -1 ? "descending" : "ascending") : undefined}>
+                <button type="button" onClick={() => setSort((s) => ({ key: c.key, dir: s.key === c.key ? (s.dir === 1 ? -1 : 1) : -1 }))} className={`inline-flex items-center gap-1 uppercase ${sort.key === c.key ? "text-ink" : "hover:text-ink"}`}>
                   {c.label}
-                  {sort.key === c.key ? (sort.dir === -1 ? " ↓" : " ↑") : ""}
+                  <span className={sort.key === c.key ? "" : "opacity-30"}>{sort.key === c.key && sort.dir === 1 ? "↑" : "↓"}</span>
                 </button>
               </th>
             ))}
@@ -178,8 +180,8 @@ function Tabel({ posts, cols, rx, onOpen }: { posts: Post[]; cols: Col[]; rx: (p
           {sorted.map((p) => {
             const r = rx(p);
             return (
-              <tr key={p.id} onClick={() => onOpen(p)} className="group cursor-pointer border-b border-line/60 last:border-0">
-                <td className="sticky left-0 z-10 max-w-[300px] bg-card px-4 py-2 group-hover:bg-hl-soft sm:px-5">
+              <tr key={p.id} onClick={() => onOpen(p)} className="cursor-pointer">
+                <td className="pin max-w-[300px]">
                   <div className="flex items-center gap-2.5">
                     <Sampul p={p} teks={false} className="aspect-[4/5] w-9 shrink-0 rounded-md" />
                     <div className="min-w-0">
@@ -189,11 +191,13 @@ function Tabel({ posts, cols, rx, onOpen }: { posts: Post[]; cols: Col[]; rx: (p
                   </div>
                 </td>
                 {all.map((c) => (
-                  <td key={c.key} className="tnum whitespace-nowrap px-2 py-2 text-right group-hover:bg-hl-soft">
+                  <td key={c.key} className="num">
                     {c.key === "kali" ? (
                       <span className={`rounded-full px-2 py-0.5 text-[11.5px] font-bold ${r >= 2 ? "bg-[var(--c1)] text-[var(--on-c1)]" : r >= 1 ? "bg-accent-soft" : "text-ink-2"}`}>{kali(r)}</span>
+                    ) : sort.key === c.key ? (
+                      <NumBar v={c.get(p)} max={maks} warna={PLATFORM_COLOR[p.platform]} puncak={c.get(p) === maks}>{c.fmt(c.get(p))}</NumBar>
                     ) : (
-                      <span className={sort.key === c.key ? "font-semibold" : ""}>{c.fmt(c.get(p))}</span>
+                      c.fmt(c.get(p))
                     )}
                   </td>
                 ))}

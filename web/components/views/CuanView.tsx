@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Card, CardHead } from "../ui/Card";
 import { CountUp } from "../ui/CountUp";
 import { Insight } from "../ui/Insight";
+import { StatusPill } from "../ui/Tabel";
 import { Field, Modal, Pill, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { GAYA, GayaWarnaPicker, useGayaDok, WARNA } from "../ui/Gaya";
@@ -49,9 +50,8 @@ const INV_AWAL: Invoice[] = [
   { id: "v3", no: noInv(-22, 1), dealId: "d5", date: isoRel(-22), dueDays: 14, items: DEALS[4].items, billTo: DEALS[4].billTo, pajak: "pph21", grossUp: true, view: "rinci", status: "Lunas", paidDate: isoRel(-12) },
 ];
 
-function BayarPill({ s }: { s: string }) {
-  return <Pill tone={s === "Lunas" ? "soft" : s === "Telat" ? "solid" : "line"}>{s}</Pill>;
-}
+const BayarPill = StatusPill;
+const selisihHari = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 
 /* ---------- Editor invoice ---------- */
 function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; onSave: (i: Invoice) => void; onClose: () => void }) {
@@ -219,6 +219,7 @@ export function CuanView() {
   const [edit, setEdit] = useState<Invoice | null>(null);
   const [newDeal, setNewDeal] = useState(false);
   const [filter, setFilter] = useState<"Semua" | Invoice["status"]>("Semua");
+  const arsip = invs.filter((v) => filter === "Semua" || v.status === filter);
   const [toast, setToast] = useState<string | null>(null);
   const flash = (t: string) => {
     setToast(t);
@@ -398,32 +399,54 @@ export function CuanView() {
                 <CardHead title="Arsip invoice" sub="Invoice yang sudah terkirim terkunci; kwitansi dibuat saat lunas" />
                 <Segmented size="sm" label="Filter status" value={filter} onChange={setFilter} options={(["Semua", "Draft", "Terkirim", "Telat", "Lunas"] as const).map((s) => ({ value: s, label: s }))} />
               </div>
-              <div className="scroll-x">
-                <table className="w-full min-w-[700px] text-[12.5px]">
+              <div className="max-h-[70vh] overflow-auto">
+                <table className="tbl min-w-[720px]">
                   <thead>
-                    <tr className="border-y border-line text-ink-2">
+                    <tr>
                       {["No", "Bill to", "Tanggal", "Jatuh tempo", "Total net", "Status", ""].map((h, i) => (
-                        <th key={i} className={`px-3 py-2 font-medium ${h === "Total net" ? "text-right" : "text-left"} ${i === 0 ? "pl-4 sm:pl-5" : ""}`}>{h}</th>
+                        <th key={i} className={h === "Total net" ? "num" : ""}>{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {invs
-                      .filter((v) => filter === "Semua" || v.status === filter)
-                      .map((v) => (
-                        <motion.tr layout key={v.id} className="border-b border-line/70">
-                          <td className="px-3 py-2 pl-4 font-semibold sm:pl-5">{v.no}</td>
-                          <td className="px-3 py-2">{v.billTo.name}</td>
-                          <td className="whitespace-nowrap px-3 py-2">{tgl(v.date)}</td>
-                          <td className="whitespace-nowrap px-3 py-2">{tgl(addDays(v.date, v.dueDays))}</td>
-                          <td className="tnum px-3 py-2 text-right font-semibold">{rupiah(hitung(v).net)}</td>
-                          <td className="px-3 py-2"><BayarPill s={v.status} /></td>
-                          <td className="px-3 py-2 text-right">
-                            <button onClick={() => setEdit(v)} className="rounded-lg px-2 py-1 text-[12px] font-semibold text-link hover:bg-accent-soft">{v.status === "Lunas" ? "Kwitansi" : "Buka"}</button>
+                    {arsip.map((v) => {
+                      const due = addDays(v.date, v.dueDays);
+                      const sisa = selisihHari(TODAY, due);
+                      return (
+                        <motion.tr layout key={v.id} onClick={() => setEdit(v)} className="cursor-pointer">
+                          <td className="whitespace-nowrap font-semibold">{v.no}</td>
+                          <td>
+                            <p className="font-medium">{v.billTo.name}</p>
+                            {v.billTo.pic && <p className="text-[11px] text-ink-2">{v.billTo.pic}</p>}
+                          </td>
+                          <td className="whitespace-nowrap text-ink-2">{tgl(v.date)}</td>
+                          <td className="whitespace-nowrap">
+                            {tgl(due)}
+                            {v.status !== "Lunas" && v.status !== "Draft" && <p className="text-[11px] font-semibold" style={{ color: sisa < 0 ? "#e5484d" : sisa <= 3 ? "#f76b15" : "var(--ink-2)" }}>{sisa < 0 ? `telat ${-sisa} hari` : sisa === 0 ? "hari ini" : `${sisa} hari lagi`}</p>}
+                          </td>
+                          <td className="num font-semibold">{rupiah(hitung(v).net)}</td>
+                          <td><BayarPill s={v.status} /></td>
+                          <td className="text-right">
+                            <span className="rounded-lg px-2 py-1 text-[12px] font-semibold text-link">{v.status === "Lunas" ? "Kwitansi" : "Buka"} ›</span>
                           </td>
                         </motion.tr>
-                      ))}
+                      );
+                    })}
+                    {!arsip.length && (
+                      <tr>
+                        <td colSpan={7} className="py-8 text-center text-ink-2">Tidak ada invoice {filter === "Semua" ? "" : `berstatus ${filter}`}</td>
+                      </tr>
+                    )}
                   </tbody>
+                  {arsip.length > 1 && (
+                    <tfoot>
+                      <tr>
+                        <td colSpan={4}>{arsip.length} invoice</td>
+                        <td className="num">{rupiah(arsip.reduce((a, v) => a + hitung(v).net, 0))}</td>
+                        <td colSpan={2} />
+                      </tr>
+                    </tfoot>
+                  )}
                 </table>
               </div>
               <p className="p-4 text-[12px] text-ink-2 sm:px-5">Buat invoice baru dari tab Kerja sama → Buat invoice.</p>

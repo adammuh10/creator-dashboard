@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Cat } from "../ui/Brand";
 import { Field, PasswordInput, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { supabase, supabaseReady } from "@/lib/supabase";
+import { SITE } from "@/lib/site";
 
 function Box({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   return (
@@ -77,47 +78,46 @@ export function MasukForm() {
         <button className={`${btnCls} w-full`} disabled={!supabaseReady || busy}>{busy ? "Memproses…" : "Masuk"}</button>
       </form>
       <Msg text={msg} />
-      <p className="mt-4 text-center text-[13px] text-ink-2">Belum punya akun? <Link href="/daftar" className="font-semibold text-link">Daftar gratis</Link></p>
+      <p className="mt-4 text-center text-[13px] text-ink-2">Belum punya akses? <Link href="/daftar" className="font-semibold text-link">Cara mendapatkannya</Link></p>
     </Box>
   );
 }
 
-export function DaftarForm() {
-  const [email, setEmail] = useState("");
-  const [pw, setPw] = useState("");
-  const [setuju, setSetuju] = useState(false);
-  const [msg, setMsg] = useState<{ t: string; ok?: boolean } | null>(null);
-  const [busy, setBusy] = useState(false);
+/** Undangan dari email (akses setelah beli) membuka situs dengan sesi baru: arahkan ke buat kata sandi. */
+export function TautanUndangan() {
+  const router = useRouter();
+  useEffect(() => {
+    if (!/type=invite/.test(window.location.hash)) return;
+    supabase()?.auth.getSession().then(({ data }) => {
+      if (data.session) router.replace("/sandi-baru");
+    });
+  }, [router]);
+  return null;
+}
+
+/** Pengganti halaman daftar: akses didapat setelah membeli, bukan daftar sendiri. */
+export function AksesInfo() {
   return (
-    <Box title="Buat akun" sub="Gratis. Data contoh langsung tersedia.">
-      {GOOGLE_ON && (
-        <>
-          <Google label="Daftar dengan Google" />
-          <div className="my-4 flex items-center gap-3 text-[12px] text-ink-2"><span className="h-px flex-1 bg-line" />atau<span className="h-px flex-1 bg-line" /></div>
-        </>
+    <Box title="Dapatkan akses" sub="Akun dibuat setelah pembelian, jadi tidak ada formulir daftar.">
+      <ol className="space-y-3">
+        {[
+          ["Beli akses", SITE.beli ? "Lewat halaman lynk.id kami." : "Lewat halaman lynk.id kami. Linknya segera tersedia."],
+          ["Cek email", "Undangan masuk dikirim ke email yang kamu pakai saat membeli."],
+          ["Buat kata sandi", `Buka undangan itu, buat kata sandi, dan dashboard langsung terbuka.${GOOGLE_ON ? " Bisa juga masuk dengan Google memakai email yang sama." : ""}`],
+        ].map(([j, d], i) => (
+          <li key={j} className="flex gap-3">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--c1)] text-[12px] font-bold text-[var(--on-c1)]">{i + 1}</span>
+            <span>
+              <b className="block text-[14px]">{j}</b>
+              <span className="text-[13px] text-ink-2">{d}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      {SITE.beli && (
+        <a href={SITE.beli} target="_blank" rel="noopener" className={`${btnCls} mt-5 w-full`}>Beli akses di lynk.id ↗</a>
       )}
-      <form
-        className="space-y-3"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const sb = supabase();
-          if (!sb || !setuju) return;
-          setBusy(true);
-          const { error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: `${origin()}/ringkasan` } });
-          setBusy(false);
-          setMsg(error ? { t: error.message.includes("registered") ? "Email ini sudah terdaftar. Silakan masuk." : "Pendaftaran gagal. Coba lagi." } : { t: `Link verifikasi dikirim ke ${email}. Buka email untuk mengaktifkan akun.`, ok: true });
-        }}
-      >
-        <Field label="Email"><input id="daftar-email" type="email" required autoComplete="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-        <Field label="Kata sandi (minimal 8 karakter)"><PasswordInput id="daftar-sandi" required minLength={8} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
-        <label className="flex items-start gap-2 text-[13px]">
-          <input id="daftar-setuju" type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--accent)]" checked={setuju} onChange={(e) => setSetuju(e.target.checked)} />
-          <span>Saya berusia 18 tahun ke atas dan setuju dengan <Link href="/syarat" className="font-semibold text-link">Syarat Layanan</Link> serta <Link href="/privasi" className="font-semibold text-link">Kebijakan Privasi</Link>.</span>
-        </label>
-        <button className={`${btnCls} w-full`} disabled={!supabaseReady || !setuju || busy}>{busy ? "Memproses…" : "Daftar"}</button>
-      </form>
-      {msg && <Msg text={msg.t} ok={msg.ok} />}
-      <p className="mt-4 text-center text-[13px] text-ink-2">Sudah punya akun? <Link href="/masuk" className="font-semibold text-link">Masuk</Link></p>
+      <p className="mt-4 text-center text-[13px] text-ink-2">Sudah beli? <Link href="/masuk" className="font-semibold text-link">Masuk</Link></p>
     </Box>
   );
 }

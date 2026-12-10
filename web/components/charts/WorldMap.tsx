@@ -3,7 +3,7 @@
 // Zoom Dunia / Asia Tenggara / Indonesia; ranking di samping terhubung dengan peta.
 import { geoMercator, geoNaturalEarth1, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import type { Feature, Geometry } from "geojson";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
@@ -74,25 +74,69 @@ export function WorldMap({ countries, cities }: { countries: Share[]; cities: Sh
   const byId = new Map(neg.filter((n) => n.id).map((n) => [n.id!, n]));
   const isi = (p: number) => {
     const t = Math.log1p(p * 300) / Math.log1p(maxN * 300);
-    return `color-mix(in oklab, var(--c1) ${Math.round(22 + 78 * t)}%, var(--map-0))`;
+    // saat zoom ke kota, negara dibuat lebih muda supaya gelembung kota menonjol
+    return `color-mix(in oklab, var(--c1) ${Math.round(ringan ? 8 + 30 * t : 22 + 78 * t)}%, var(--map-0))`;
   };
-  const rSkala = view === "dunia" ? 9 : 26;
+  const rSkala = view === "dunia" ? 9 : 24;
+  const diam = useReducedMotion();
+  // Warna gelembung kota ikut skala sedikit–banyak (sama dengan legenda).
+  const isiK = (p: number) => `color-mix(in oklab, var(--c1) ${Math.round(22 + 78 * Math.sqrt(p / maxK))}%, var(--map-0))`;
+
+  // Posisi gelembung: mulai dari titik kota, lalu didorong sedikit supaya tidak saling menimpa.
+  const titik = useMemo(() => {
+    const t = kota.flatMap((k, i) => {
+      const xy = k.at && proj(k.at);
+      if (!xy) return [];
+      return [{ k, i, x0: xy[0], y0: xy[1], x: xy[0], y: xy[1], r: 3 + rSkala * Math.sqrt(k.pct / maxK) }];
+    });
+    for (let it = 0; it < 160; it++) {
+      let geser = false;
+      for (let a = 0; a < t.length; a++)
+        for (let b = a + 1; b < t.length; b++) {
+          const A = t[a], B = t[b];
+          let dx = B.x - A.x, dy = B.y - A.y;
+          let d = Math.hypot(dx, dy);
+          if (d < 0.01) { dx = Math.cos(b * 2.4); dy = Math.sin(b * 2.4); d = 1; }
+          const min = A.r + B.r + 1.5;
+          if (d >= min) continue;
+          const dorong = min - d;
+          const wA = B.r / (A.r + B.r); // yang besar bergeser lebih sedikit
+          A.x -= (dx / d) * dorong * wA; A.y -= (dy / d) * dorong * wA;
+          B.x += (dx / d) * dorong * (1 - wA); B.y += (dy / d) * dorong * (1 - wA);
+          geser = true;
+        }
+      for (const p of t) { p.x += (p.x0 - p.x) * 0.02; p.y += (p.y0 - p.y) * 0.02; }
+      if (!geser) break;
+    }
+    return t;
+  }, [kota, proj, rSkala, maxK]);
+  const posK = new Map(titik.map((p) => [p.k.label, p]));
+  const ringan = view !== "dunia" && titik.length > 0;
 
   // Label 3 kota teratas; geser ke bawah atau lewati kalau bertabrakan.
   const label = new Map<string, [number, number]>();
   if (view !== "dunia") {
-    const kotak: [number, number, number, number][] = [];
+    const kotak: [number, number, number, number][] = titik.map((p) => [p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r]);
     for (const k of kota) {
       if (label.size >= 3) break;
-      const xy = k.at && proj(k.at);
-      if (!xy) continue;
-      const r = 3 + rSkala * Math.sqrt(k.pct / maxK);
+      const p = posK.get(k.label);
+      if (!p) continue;
+      const xy: [number, number] = [p.x, p.y];
+      const r = p.r;
       const w = k.label.length * fs * 0.58;
-      for (const dy of [4, 20, -12]) {
-        const b: [number, number, number, number] = [xy[0] + r + 4, xy[1] + dy * (fs / 13) - fs, xy[0] + r + 4 + w, xy[1] + dy * (fs / 13) + 3];
-        if (!kotak.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) {
+      const [x, y] = xy;
+      const calon: [number, number][] = [
+        [x + r + 4, y + fs * 0.35], // kanan
+        [x - r - 4 - w, y + fs * 0.35], // kiri
+        [x - w / 2, y - r - 5], // atas
+        [x - w / 2, y + r + fs], // bawah
+      ];
+      for (const [bx, by] of calon) {
+        const b: [number, number, number, number] = [bx, by - fs, bx + w, by + 3];
+        if (b[0] < 2 || b[2] > W - 2 || b[1] < 2 || b[3] > H - 2) continue;
+        if (!kotak.some((o, j) => titik[j]?.k.label !== k.label && b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) {
           kotak.push(b);
-          label.set(k.label, [b[0], xy[1] + dy * (fs / 13)]);
+          label.set(k.label, [bx, by]);
           break;
         }
       }
@@ -170,23 +214,41 @@ export function WorldMap({ countries, cities }: { countries: Share[]; cities: Sh
                       <circle key={d.label} cx={xy[0]} cy={xy[1]} r={view === "dunia" ? 3.5 : 6} fill={isi(d.pct)} stroke="var(--c2)" strokeWidth={hov === `n:${d.label}` ? 2 : 1} className="cursor-pointer" onMouseEnter={() => setHov(`n:${d.label}`)} onClick={() => setHov(`n:${d.label}`)} />
                     );
                   })}
-                  {kota.map((k, i) => {
-                    const xy = k.at && proj(k.at);
-                    if (!xy) return null;
-                    const r = 3 + rSkala * Math.sqrt(k.pct / maxK);
+                  {titik.map((p) => (p.x !== p.x0 || p.y !== p.y0) && Math.hypot(p.x - p.x0, p.y - p.y0) > p.r * 0.6 && (
+                    <g key={`garis-${p.k.label}`} className="pointer-events-none">
+                      <line x1={p.x0} y1={p.y0} x2={p.x} y2={p.y} stroke="var(--ink-2)" strokeOpacity={0.45} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+                      <circle cx={p.x0} cy={p.y0} r={1.8} fill="var(--ink-2)" />
+                    </g>
+                  ))}
+                  {[...titik].sort((a, b) => b.r - a.r).map((p) => {
+                    const { k, i, x, y, r } = p;
                     const on = hov === `k:${k.label}`;
+                    const kuat = Math.sqrt(k.pct / maxK);
                     return (
                       <g key={k.label} className="cursor-pointer" onMouseEnter={() => setHov(`k:${k.label}`)} onClick={(e) => { e.stopPropagation(); setHov(`k:${k.label}`); }}>
+                        {!diam && (
+                          <motion.circle
+                            cx={x}
+                            cy={y}
+                            fill="none"
+                            stroke="var(--c1)"
+                            strokeWidth={1.5}
+                            className="pointer-events-none"
+                            initial={{ r, opacity: 0 }}
+                            animate={{ r: [r, r + 6 + r * 0.7], opacity: [0.55 * (0.4 + kuat * 0.6), 0] }}
+                            transition={{ duration: 2.4, ease: "easeOut", repeat: Infinity, delay: 0.8 + (i % 6) * 0.4, repeatDelay: 0.6 }}
+                          />
+                        )}
                         <motion.circle
-                          cx={xy[0]}
-                          cy={xy[1]}
+                          cx={x}
+                          cy={y}
                           initial={{ r: 0 }}
                           animate={{ r }}
                           transition={{ type: "spring", stiffness: 200, damping: 18, delay: 0.15 + i * 0.05 }}
-                          fill="var(--bubble)"
-                          fillOpacity={0.9}
-                          stroke="var(--c2)"
-                          strokeWidth={on ? 2.5 : 1.4}
+                          fill={isiK(k.pct)}
+                          fillOpacity={0.82}
+                          stroke={on ? "var(--c2)" : "var(--card)"}
+                          strokeWidth={on ? 2.5 : 1.2}
                         />
                         {label.get(k.label) && (
                           <text x={label.get(k.label)![0]} y={label.get(k.label)![1]} fontSize={fs} fontWeight={700} fill="var(--ink)" stroke="var(--card)" strokeWidth={fs / 4} paintOrder="stroke" className="pointer-events-none">
@@ -202,7 +264,7 @@ export function WorldMap({ countries, cities }: { countries: Share[]; cities: Sh
           )}
         </div>
         <p className="mt-2 rounded-lg bg-hl-soft px-2.5 py-1.5 text-[12.5px] font-medium sm:hidden">{baca}</p>
-        {kota.some((k) => k.at) && <p className="mt-1.5 text-[11.5px] text-ink-2">Gelembung = kota. Makin besar, makin banyak penontonnya.</p>}
+        {kota.some((k) => k.at) && <p className="mt-1.5 text-[11.5px] text-ink-2">Gelembung = kota. Makin besar dan pekat, makin banyak penontonnya. Kota yang berdekatan digeser sedikit, garis tipis menunjuk letak aslinya.</p>}
       </div>
 
       <div className="min-w-0">

@@ -99,7 +99,7 @@ function KartuKanban({ k, post, onOpen, onAksi, onSetuju, onRevisi, onMundur, on
             {kol === "beres" ? (
               post ? <span className="text-ink-2"><b className="tnum text-ink">{compact(post.views)}</b> views · {compact(post.likes)} suka</span> : <span className="text-ink-2">Terbit {tglPendek(k.date)}</span>
             ) : kol === "fu" ? (
-              <span style={{ color: "color-mix(in oklab, var(--hero) 75%, var(--ink))" }}>{l?.tunggu ?? "Menunggu balasan brand"}{tunggu ? ` · ${tunggu} hari` : ""}</span>
+              <span style={{ color: "color-mix(in oklab, #f5b100 50%, var(--ink))" }}>{l?.tunggu ?? "Menunggu balasan brand"}{tunggu ? ` · ${tunggu} hari` : ""}</span>
             ) : (
               <span className={k.revisi ? "text-[var(--c2)]" : "text-ink"}>{k.revisi ? "Revisi: " : ""}{l?.nama}</span>
             )}

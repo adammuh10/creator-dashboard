@@ -5,5 +5,7 @@ export const SITE = {
   url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "halo@contoh.id",
   privacyEmail: process.env.NEXT_PUBLIC_PRIVACY_EMAIL || "privasi@contoh.id",
+  /** Link halaman produk di lynk.id. Kosong = tombol beli disembunyikan. */
+  beli: process.env.NEXT_PUBLIC_LINK_BELI || "",
   description: "Dashboard untuk kreator: performa TikTok, Instagram, dan YouTube, saran mingguan, tugas konten, invoice, dan rate card di satu tempat.",
 };

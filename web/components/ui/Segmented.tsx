@@ -23,6 +23,7 @@ export function Segmented<T extends string | number>({
         return (
           <button
             key={String(o.value)}
+            type="button"
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.value)}

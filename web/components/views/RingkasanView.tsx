@@ -424,7 +424,7 @@ export function RingkasanView() {
               ]}
             />
           }
-          table={{ columns: ["Tanggal", ...line.series.map((s) => PLATFORM_LABEL[s.platform])], rows: line.labels.map((l, i) => [l, ...line.series.map((s) => num(s.values[i]))]) }}
+          table={{ columns: ["Tanggal", ...line.series.map((s) => PLATFORM_LABEL[s.platform])], rows: line.labels.map((l, i) => [l, ...line.series.map((s) => ({ v: s.values[i], t: num(s.values[i]) }))]), total: true, warna: [undefined, ...line.series.map((s) => PLATFORM_COLOR[s.platform])] }}
         >
           <StackedArea
             animKey={`${k}${metric}`}
@@ -501,7 +501,7 @@ export function RingkasanView() {
         {showBt && <ChartCard
           title="Jam terbaik posting"
           sub={D.btAll ? `Rata-rata views per jam unggah, dari ${D.btN} postingan` : "Rata-rata views per hari dan jam unggah"}
-          table={{ columns: ["Hari", ...D.bt.blocks], rows: D.bt.grid.map((r, i) => [HARI[i], ...r.map((v) => (v ? compact(v) : "–"))]) }}
+          table={{ columns: ["Hari", ...D.bt.blocks], rows: D.bt.grid.map((r, i) => [HARI[i], ...r.map((v) => ({ v, t: v ? compact(v) : "–" }))]), mode: "heat" }}
         >
           <Heatmap animKey={k} rows={HARI} cols={D.bt.blocks} values={D.bt.grid} format={(v) => (v ? `${compact(v)} views` : "belum ada post")} caption={(r, c, v) => `${r} ${c}: ${v}`} />
           <Insight>
@@ -644,7 +644,7 @@ export function RingkasanView() {
           className="lg:col-span-4"
           title="Retensi: pendek vs panjang"
           sub="Rata-rata penonton yang bertahan"
-          table={{ columns: ["Titik video", "≤ 30 dtk", "> 60 dtk"], rows: D.ret.short.map((v, i) => [`${i * 5}%`, `${Math.round(v)}%`, `${Math.round(D.ret.long[i])}%`]) }}
+          table={{ columns: ["Titik video", "≤ 30 dtk", "> 60 dtk"], rows: D.ret.short.map((v, i) => [`${i * 5}%`, { v, t: `${Math.round(v)}%` }, { v: D.ret.long[i], t: `${Math.round(D.ret.long[i])}%` }]), warna: [undefined, "var(--c1)", "var(--c2)"] }}
         >
           <LineChart
             animKey={k}

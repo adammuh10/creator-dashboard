@@ -2,6 +2,7 @@
 
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion, type Transition } from "motion/react";
 import Link from "next/link";
+import { SITE } from "@/lib/site";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { StackedArea } from "../charts/StackedArea";
 import { Cat } from "../ui/Brand";
@@ -22,7 +23,7 @@ const TANYA = [
   ["Bagaimana alur kerja sama brand dicatat?", "Setiap endorse punya alur sendiri di menu Tugas: kirim rate card, invoice, storyline, take konten, draft, posting, pelunasan, sampai kirim insight. Yang sedang menunggu balasan brand masuk kolom Followup brand, lengkap dengan catatan follow up."],
   ["Apakah brand bisa melihat dashboard saya?", "Tidak. Website ini khusus kreator. Invoice, laporan, dan rate card kamu unduh sebagai PDF lalu kirim sendiri."],
   ["Data saya disimpan di mana?", "Di database yang hanya bisa diakses akunmu. Data penagih seperti NIK dan rekening hanya dipakai untuk invoice. Kamu bisa mengunduh atau menghapus semua data kapan saja."],
-  ["Berapa biayanya?", "Selama masa awal semua fitur bisa dipakai gratis, tanpa kartu kredit."],
+  ["Bagaimana cara mendapatkan akses?", "Akses dibeli lewat lynk.id. Setelah pembayaran, undangan masuk dikirim ke email yang kamu pakai saat membeli. Tidak ada formulir daftar terpisah."],
   ["Bisa dibuka di HP?", "Bisa. Websitenya menyesuaikan layar HP, tidak perlu install aplikasi."],
 ];
 
@@ -225,9 +226,9 @@ function VisAudiens() {
 
 const ALUR_DEMO = ["Rate card", "Invoice", "Storyline", "Draft", "Posting", "Lunas", "Insight"];
 const KOL_DEMO = [
-  { n: "Hari ini", c: "var(--c2)" },
-  { n: "Followup brand", c: "var(--hero)" },
-  { n: "Beres", c: "var(--c1)" },
+  { n: "Hari ini", c: "#e5484d" },
+  { n: "Followup brand", c: "#f5b100" },
+  { n: "Beres", c: "#30a46c" },
 ];
 function VisAlur() {
   const reduce = useReducedMotion();
@@ -376,14 +377,14 @@ export function Landing() {
             Performa TikTok, Instagram, dan YouTube, saran mingguan yang jelas, alur kerja sama brand, sampai invoice dengan pajak yang benar. Semua di satu tempat.
           </motion.p>
           <motion.div {...muncul(0.2)} className="mt-7 flex flex-wrap items-center gap-3">
-            <Link href="/daftar" className="group inline-flex items-center gap-2 rounded-xl bg-[var(--btn)] px-5 py-3 text-[15px] font-semibold text-[var(--on-btn)] shadow-[0_10px_24px_-12px_var(--btn)] transition hover:-translate-y-0.5">
-              Daftar gratis
+            <a href={SITE.beli || "/masuk"} {...(SITE.beli ? { target: "_blank", rel: "noopener" } : {})} className="group inline-flex items-center gap-2 rounded-xl bg-[var(--btn)] px-5 py-3 text-[15px] font-semibold text-[var(--on-btn)] shadow-[0_10px_24px_-12px_var(--btn)] transition hover:-translate-y-0.5">
+              {SITE.beli ? "Dapatkan akses" : "Masuk"}
               <span className="transition group-hover:translate-x-0.5">→</span>
-            </Link>
+            </a>
             <a href="#fitur" className="rounded-xl border border-line bg-card px-5 py-3 text-[15px] font-semibold text-ink transition hover:-translate-y-0.5">Lihat fiturnya</a>
           </motion.div>
           <motion.div {...muncul(0.3)} className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-on-page-2">
-            {["Gratis selama masa awal", "Tanpa kartu kredit", "Bisa dari HP"].map((x) => (
+            {["TikTok · Instagram · YouTube", "Data aman di akunmu", "Bisa dari HP"].map((x) => (
               <span key={x} className="flex items-center gap-1.5"><span className="text-[var(--c1)]">✓</span>{x}</span>
             ))}
           </motion.div>
@@ -512,8 +513,11 @@ export function Landing() {
           <div className="relative">
             <Cat alive className="mx-auto h-12 w-14" />
             <h2 className="font-display mt-3 text-[28px] font-bold leading-tight sm:text-[38px]">Mulai rapikan kontenmu hari ini.</h2>
-            <p className="mx-auto mt-2 max-w-md text-[15px] opacity-85">Gratis selama masa awal. Daftar pakai email atau Google.</p>
-            <Link href="/daftar" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-card px-6 py-3 text-[15px] font-semibold text-ink transition hover:-translate-y-0.5">Daftar gratis →</Link>
+            <p className="mx-auto mt-2 max-w-md text-[15px] opacity-85">{SITE.beli ? "Beli akses lewat lynk.id, lalu masuk dengan email yang sama." : "Sudah punya akses? Masuk dengan email atau Google."}</p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              {SITE.beli && <a href={SITE.beli} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-xl bg-card px-6 py-3 text-[15px] font-semibold text-ink transition hover:-translate-y-0.5">Dapatkan akses →</a>}
+              <Link href={SITE.beli ? "/masuk" : "/daftar"} className={`inline-flex items-center gap-2 rounded-xl px-6 py-3 text-[15px] font-semibold transition hover:-translate-y-0.5 ${SITE.beli ? "border border-current/30" : "bg-card text-ink"}`}>{SITE.beli ? "Masuk" : "Cara dapat akses →"}</Link>
+            </div>
           </div>
         </Muncul>
       </section>

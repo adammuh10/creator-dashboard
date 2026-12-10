@@ -42,11 +42,11 @@ export const ALUR: Record<Alur, Langkah[]> = {
 /** Kolom papan: berdasarkan kapan dikerjakan, plus kolom menunggu balasan brand. */
 export type KolomId = "hari" | "besok" | "nanti" | "fu" | "beres";
 export const KOLOM: { id: KolomId; nama: string; warna: string; kosong: string }[] = [
-  { id: "hari", nama: "Hari ini", warna: "var(--c2)", kosong: "Tidak ada tugas hari ini" },
-  { id: "besok", nama: "Besok", warna: "var(--c3)", kosong: "Belum ada untuk besok" },
-  { id: "nanti", nama: "Nanti", warna: "var(--c4)", kosong: "Kosong" },
-  { id: "fu", nama: "Followup brand", warna: "var(--hero)", kosong: "Tidak ada yang menunggu brand" },
-  { id: "beres", nama: "Beres", warna: "var(--c1)", kosong: "Belum ada yang beres" },
+  { id: "hari", nama: "Hari ini", warna: "#e5484d", kosong: "Tidak ada tugas hari ini" },
+  { id: "besok", nama: "Besok", warna: "#f76b15", kosong: "Belum ada untuk besok" },
+  { id: "nanti", nama: "Nanti", warna: "#3e7bfa", kosong: "Kosong" },
+  { id: "fu", nama: "Followup brand", warna: "#f5b100", kosong: "Tidak ada yang menunggu brand" },
+  { id: "beres", nama: "Beres", warna: "#30a46c", kosong: "Belum ada yang beres" },
 ];
 
 export type Prioritas = "rendah" | "sedang" | "tinggi";

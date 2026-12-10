@@ -16,8 +16,8 @@ export function PublicHeader() {
           <a href="/#tanya" className="hover:text-link">Tanya jawab</a>
         </nav>
         <div className="flex items-center gap-2">
-          <Link href="/masuk" className="whitespace-nowrap rounded-xl px-2.5 py-2 text-[14px] font-semibold hover:bg-hl-soft">Masuk</Link>
-          <Link href="/daftar" className="whitespace-nowrap rounded-xl bg-[var(--btn)] px-3 py-2 text-[14px] font-semibold text-[var(--on-btn)] sm:px-4">Daftar<span className="hidden sm:inline"> gratis</span></Link>
+          {SITE.beli && <a href={SITE.beli} target="_blank" rel="noopener" className="hidden whitespace-nowrap rounded-xl px-2.5 py-2 text-[14px] font-semibold hover:bg-hl-soft sm:block">Beli akses</a>}
+          <Link href="/masuk" className="whitespace-nowrap rounded-xl bg-[var(--btn)] px-4 py-2 text-[14px] font-semibold text-[var(--on-btn)]">Masuk</Link>
         </div>
       </div>
     </header>

@@ -72,6 +72,7 @@ export function GayaWarnaPicker({ t, label = "dokumen" }: { t: GayaDok; label?: 
             const on = g.v === t.gaya;
             return (
               <button
+                type="button"
                 key={g.v}
                 role="radio"
                 aria-checked={on}
@@ -98,6 +99,7 @@ export function GayaWarnaPicker({ t, label = "dokumen" }: { t: GayaDok; label?: 
             const on = w.v === t.warna;
             return (
               <button
+                type="button"
                 key={w.v}
                 role="radio"
                 aria-checked={on}

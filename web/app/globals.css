@@ -276,3 +276,28 @@ table { color: inherit; font-size: inherit; }
 .pdf-root .print-area { box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; margin: 0 !important; }
 .pdf-root * { opacity: 1 !important; transform: none !important; animation: none !important; transition: none !important; }
 .pdf-root .print-area, .pdf-root .print-area > .dok, .pdf-root > .dok { border-radius: 0 !important; box-shadow: none !important; }
+
+/* ---------- Tabel: header lengket, angka rata kanan, baris disorot saat disentuh ---------- */
+.tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+.tbl thead th {
+  position: sticky; top: 0; z-index: 2; background: var(--card);
+  padding: 10px 10px 8px; border-bottom: 1px solid var(--line);
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--ink-2); text-align: left; white-space: nowrap;
+}
+.tbl td { padding: 8px 10px; border-bottom: 1px solid color-mix(in oklab, var(--line) 55%, transparent); vertical-align: middle; background: var(--card); }
+.tbl tbody tr:last-child td { border-bottom: 0; }
+.tbl tbody tr:hover td { background: linear-gradient(var(--hl-soft), var(--hl-soft)), var(--card); }
+.tbl th:first-child, .tbl td:first-child { padding-left: 16px; }
+.tbl th:last-child, .tbl td:last-child { padding-right: 16px; }
+@media (min-width: 640px) {
+  .tbl th:first-child, .tbl td:first-child { padding-left: 20px; }
+  .tbl th:last-child, .tbl td:last-child { padding-right: 20px; }
+}
+.tbl .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tbl .pin { position: sticky; left: 0; z-index: 1; }
+.tbl thead .pin { z-index: 3; }
+.tbl tfoot td { position: sticky; bottom: 0; z-index: 2; border-top: 1.5px solid var(--line); border-bottom: 0; font-weight: 700; }
+.tbl .heat { padding: 3px; }
+.tbl .heat > span { display: block; border-radius: 7px; padding: 6px 8px; text-align: center; font-variant-numeric: tabular-nums; }
+.tbl.rapat td { padding-top: 6px; padding-bottom: 6px; }

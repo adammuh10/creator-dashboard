@@ -349,23 +349,23 @@ export function RateCardTab({ p }: { p: Penagih }) {
               <Field label="Tarif per 1.000 views (Rp)" className="max-w-[240px]">
                 <input id="rc-tarif" className={`${inputCls} tnum`} inputMode="numeric" value={num(tarif)} onChange={(e) => setTarif(Number(e.target.value.replace(/\D/g, "")) || 0)} />
               </Field>
-              <div className="scroll-x mt-3">
-                <table className="w-full min-w-[460px] text-[12.5px]">
+              <div className="scroll-x -mx-1 mt-3 rounded-2xl border border-line">
+                <table className="tbl min-w-[460px] rapat">
                   <thead>
-                    <tr className="border-b border-line text-ink-2">
-                      <th className="py-1.5 text-left font-medium">Format</th>
-                      <th className="py-1.5 text-right font-medium">Median views</th>
-                      <th className="py-1.5 text-right font-medium">Harga rumus</th>
-                      <th className="py-1.5 text-right font-medium">Harga kamu</th>
+                    <tr>
+                      <th>Format</th>
+                      <th className="num">Median views</th>
+                      <th className="num">Harga rumus</th>
+                      <th className="num">Harga kamu</th>
                     </tr>
                   </thead>
                   <tbody>
                     {auto.map((a) => (
-                      <tr key={a.label} className="border-b border-line/60">
-                        <td className="py-1.5 font-medium">{a.label}</td>
-                        <td className="tnum py-1.5 text-right">{compact(a.median)}</td>
-                        <td className="tnum py-1.5 text-right text-ink-2">{rupiah(a.harga)}</td>
-                        <td className="py-1.5 text-right">
+                      <tr key={a.label}>
+                        <td className="font-semibold">{a.label}</td>
+                        <td className="num">{compact(a.median)}</td>
+                        <td className="num text-ink-2">{rupiah(a.harga)}</td>
+                        <td className="num">
                           <input aria-label={`Harga kamu ${a.label}`} className={`${inputCls} tnum w-32 py-1.5 text-right`} inputMode="numeric" value={num(override[a.label] ?? a.harga)} onChange={(e) => setOverride((o) => ({ ...o, [a.label]: Number(e.target.value.replace(/\D/g, "")) || 0 }))} />
                         </td>
                       </tr>

@@ -217,19 +217,28 @@ function RaporView() {
             <div className="p-4 pb-1 sm:p-5 sm:pb-1">
               <CardHead title="Dibanding periode sebelumnya" />
             </div>
-            <table className="w-full text-[13px]">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Metrik</th>
+                  <th className="num">Sekarang</th>
+                  <th className="num hidden sm:table-cell">Sebelumnya</th>
+                  <th className="num">Perubahan</th>
+                </tr>
+              </thead>
               <tbody>
                 {rows.map(([l, c, p, f], i) => (
-                  <motion.tr key={l} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} className="border-t border-line/70">
-                    <td className="px-4 py-2 sm:px-5">{l}</td>
-                    <td className="tnum whitespace-nowrap px-2 py-2 text-right font-semibold"><CountUp value={c} format={f} /></td>
-                    <td className="px-4 py-2 text-right sm:px-5">{p ? <Delta value={(c - p) / Math.abs(p)} /> : <span className="text-ink-2">–</span>}</td>
+                  <motion.tr key={l} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}>
+                    <td className="font-medium">{l}</td>
+                    <td className="num text-[13.5px] font-bold"><CountUp value={c} format={f} /></td>
+                    <td className="num hidden text-ink-2 sm:table-cell">{p ? f(p) : "–"}</td>
+                    <td className="num">{p ? <Delta value={(c - p) / Math.abs(p)} label="" /> : <span className="text-ink-2">–</span>}</td>
                   </motion.tr>
                 ))}
               </tbody>
             </table>
           </Card>
-          <ChartCard className="lg:col-span-7" title="Views per hari" sub="Per platform" table={{ columns: ["Tanggal", ...D.line.series.map((s) => PLATFORM_LABEL[s.platform])], rows: D.line.labels.map((l, i) => [l, ...D.line.series.map((s) => num(s.values[i]))]) }}>
+          <ChartCard className="lg:col-span-7" title="Views per hari" sub="Per platform" table={{ columns: ["Tanggal", ...D.line.series.map((s) => PLATFORM_LABEL[s.platform])], rows: D.line.labels.map((l, i) => [l, ...D.line.series.map((s) => ({ v: s.values[i], t: num(s.values[i]) }))]), total: true, warna: [undefined, ...D.line.series.map((s) => PLATFORM_COLOR[s.platform])] }}>
             <StackedArea animKey={`${period}`} ariaLabel="Views per hari" labels={D.line.labels} format={num} yFormat={compact} annotations={D.pk} series={D.line.series.map((s) => ({ key: s.platform, label: PLATFORM_LABEL[s.platform], color: PLATFORM_COLOR[s.platform], values: s.values }))} />
           </ChartCard>
         </div>

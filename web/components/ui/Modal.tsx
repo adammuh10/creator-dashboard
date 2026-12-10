@@ -30,7 +30,7 @@ export function Modal({ open, onClose, title, children, wide = false, footer }: 
           >
             <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-5">
               <h2 className="font-display text-[20px] font-bold">{title}</h2>
-              <button onClick={onClose} aria-label="Tutup" className="grid h-8 w-8 place-items-center rounded-lg hover:bg-hl-soft">
+              <button type="button" onClick={onClose} aria-label="Tutup" className="grid h-8 w-8 place-items-center rounded-lg hover:bg-hl-soft">
                 <Icon name="x" />
               </button>
             </div>
@@ -52,7 +52,7 @@ export function Field({ label, children, className = "" }: { label: string; chil
   );
 }
 
-export const inputCls = "w-full rounded-xl border border-line bg-card px-3 py-2.5 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px]";
+export const inputCls = "w-full rounded-xl border border-line bg-card px-3 py-2.5 text-[16px] text-ink outline-none focus:border-accent sm:text-[14px] disabled:cursor-not-allowed disabled:border-transparent disabled:bg-hl-soft disabled:text-ink-2 disabled:opacity-100";
 export const btnCls = "inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--btn)] px-4 py-2.5 text-[13.5px] font-semibold text-[var(--on-btn)] transition active:scale-[0.97] disabled:opacity-40";
 export const btnGhost = "inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-4 py-2.5 text-[13.5px] font-semibold text-ink transition hover:bg-hl-soft active:scale-[0.97]";
 

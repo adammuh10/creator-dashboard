@@ -13,14 +13,20 @@ export function Cat({ className = "h-7 w-8", alive = false, stroke = "currentCol
         animate={live ? { rotate: [0, -3, 2, 0] } : undefined}
         transition={live ? { duration: 0.9, repeat: Infinity, repeatDelay: 3.6, ease: "easeInOut" } : undefined}
       />
-      <motion.g
-        style={{ originY: "26px" }}
-        animate={live ? { scaleY: [1, 1, 0.1, 1, 1] } : undefined}
-        transition={live ? { duration: 3.6, times: [0, 0.9, 0.93, 0.96, 1], repeat: Infinity } : undefined}
-      >
-        <circle cx="23" cy="26" r="2.4" fill={stroke} stroke="none" />
-        <circle cx="41" cy="26" r="2.4" fill={stroke} stroke="none" />
-      </motion.g>
+      {/* kedip: mata menipis di tempat (ry mengecil), bukan bergeser */}
+      {[23, 41].map((cx) => (
+        <motion.ellipse
+          key={cx}
+          cx={cx}
+          cy={26}
+          rx={2.4}
+          ry={2.4}
+          fill={stroke}
+          stroke="none"
+          animate={live ? { ry: [2.4, 2.4, 0.35, 2.4, 2.4] } : undefined}
+          transition={live ? { duration: 3.6, times: [0, 0.9, 0.93, 0.96, 1], repeat: Infinity } : undefined}
+        />
+      ))}
       <path d="M26 33c1.5 2.5 4.5 2.5 6 0c1.5 2.5 4.5 2.5 6 0" />
     </svg>
   );

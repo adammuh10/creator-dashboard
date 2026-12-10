@@ -13,6 +13,7 @@ import { ChartCard } from "../charts/ChartCard";
 import { LineChart } from "../charts/LineChart";
 import { SplitBar } from "../charts/SplitBar";
 import { Card, CardHead } from "../ui/Card";
+import { NumBar } from "../ui/Tabel";
 import { CountUp } from "../ui/CountUp";
 import { Icon } from "../ui/Icon";
 import { Filters, PageHeader } from "./PageHeader";
@@ -212,6 +213,8 @@ export function PostinganView() {
   for (const p of posts) for (const s of p.sources) srcMap.set(s.label, (srcMap.get(s.label) ?? 0) + s.pct * p.views);
   const totalViews = sum(posts, (p) => p.views) || 1;
   const sources = [...srcMap.entries()].map(([label, v]) => ({ label, value: v / totalViews, display: pct(v / totalViews, 0) })).sort((a, b) => b.value - a.value).slice(0, 7);
+  const maxStory = Math.max(0, ...DS.stories.map((s) => s.views));
+  const maxKeluar = Math.max(0, ...DS.stories.map((s) => s.exits));
 
   const kpis: { label: string; value: number; format: (n: number) => string }[] =
     platform === "youtube"
@@ -374,11 +377,11 @@ export function PostinganView() {
             </Insight>
           )}
         </Card>
-        {showDur && <ChartCard title="Durasi video" sub="Rata-rata views per panjang video" table={{ columns: ["Durasi", "Rata-rata views"], rows: durs.map((f) => [f.label, f.display]) }}>
+        {showDur && <ChartCard title="Durasi video" sub="Rata-rata views per panjang video" table={{ columns: ["Durasi", "Rata-rata views"], rows: durs.map((f) => [f.label, { v: f.value, t: f.display }]) }}>
           <BarList animKey={k} items={durs} />
           <Insight>Arahkan ke batang untuk melihat berapa persen yang ditonton sampai habis.</Insight>
         </ChartCard>}
-        {sources.length > 0 && <ChartCard title="Sumber penonton" sub="Ditimbang dari views" table={{ columns: ["Sumber", "Porsi"], rows: sources.map((s) => [s.label, s.display]) }}>
+        {sources.length > 0 && <ChartCard title="Sumber penonton" sub="Ditimbang dari views" table={{ columns: ["Sumber", "Porsi"], rows: sources.map((s) => [s.label, { v: s.value, t: s.display }]) }}>
           {sources.length ? <BarList animKey={k} items={sources} /> : <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">File ekspor yang kamu impor belum berisi sumber penonton (For You, Explore, Pencarian). Data ini ada di detail per video di aplikasi masing-masing.</p>}
           {sources[0] && (
             <Insight>
@@ -393,23 +396,26 @@ export function PostinganView() {
           <div className="p-4 pb-2 sm:p-5 sm:pb-2">
             <CardHead title="Story" sub="30 hari terakhir" />
           </div>
-          <div className="scroll-x">
-            <table className="w-full min-w-[860px] text-[12.5px]">
+          <div className="max-h-[70vh] overflow-auto">
+            <table className="tbl min-w-[860px]">
               <thead>
-                <tr className="border-y border-line text-ink-2">
+                <tr>
                   {["Story", "Views", "Jangkauan", "Maju", "Kembali", "Keluar", "Story berikutnya", "Balasan", "Klik link", "Tap stiker"].map((h, i) => (
-                    <th key={h} className={`whitespace-nowrap px-2 py-2 font-medium ${i ? "text-right" : "pl-4 text-left sm:pl-5"}`}>{h}</th>
+                    <th key={h} className={i ? "num" : "pin"}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {[...DS.stories].reverse().map((s) => (
-                  <tr key={s.id} className="border-b border-line/70 odd:bg-hl-soft">
-                    <td className="px-2 py-2 pl-4 sm:pl-5">
-                      <span className="font-medium">{s.title}</span> <span className="text-[11px] text-ink-2">{dateY(dateOf(s.day))}</span>
+                  <tr key={s.id}>
+                    <td className="pin">
+                      <p className="max-w-[220px] truncate font-semibold">{s.title}</p>
+                      <p className="text-[11px] text-ink-2">{dateY(dateOf(s.day))}</p>
                     </td>
                     {[s.views, s.reach, s.forward, s.back, s.exits, s.nextStory, s.replies, s.linkClicks, s.stickerTaps].map((v, i) => (
-                      <td key={i} className="tnum px-2 py-2 text-right">{v ? num(v) : "–"}</td>
+                      <td key={i} className="num">
+                        {i === 0 ? <NumBar v={v} max={maxStory} puncak={v === maxStory}>{num(v)}</NumBar> : v ? <span className={i === 4 && v === maxKeluar ? "font-bold text-[#e5484d]" : ""}>{num(v)}</span> : <span className="text-ink-2">–</span>}
+                      </td>
                     ))}
                   </tr>
                 ))}
