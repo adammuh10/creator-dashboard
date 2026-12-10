@@ -2,7 +2,7 @@
 // menghasilkan saran dengan bukti angka. Nanti kalimatnya bisa dipoles AI,
 // tapi angka dan logikanya tetap dari sini supaya bisa dicek.
 import { DS } from "./dataset";
-import { bestTimes, consistency, engagement, platformsOf, postsIn, sum, totals, weeklyTarget } from "./data";
+import { banding, bestTimes, consistency, engagement, platformsOf, postsIn, sum, totals, weeklyTarget } from "./data";
 import { HARI_PANJANG, compact, delta, pct } from "./format";
 import { PLATFORM_LABEL } from "./platforms";
 import type { PlatformFilter, Post } from "./types";
@@ -262,23 +262,33 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
 export function ringkasanMinggu(f: PlatformFilter) {
   const cur = totals(7, f);
   const prev = totals(7, f, 1);
-  const d = delta(cur.views, prev.views);
+  // perubahan hanya kalau kedua minggu punya views dari sumber yang sama dan lengkap
+  const d = banding(cur.views, prev.views, cur.cov.views, prev.cov.views);
   const posts = postsIn(7, f);
   const best = [...posts].sort((a, b) => b.views - a.views)[0];
-  const arah = d >= 0 ? "naik" : "turun";
-  const derived = platformsOf(f).every((p) => DS.derived?.includes(p));
-  if (derived) {
+  const er = posts.length ? avg(posts, engagement) : 0;
+  if (cur.cov.views.status === "perkiraan") {
     const total = sum(posts, (p) => p.views);
     const kal = posts.length
       ? `${posts.length} postingan baru minggu ini dengan total ${compact(total)} views. Terbanyak: "${best!.title}".`
       : "Belum ada postingan baru dalam 7 hari terakhir. Impor file Overview untuk melihat views harian.";
-    return { cur, prev, d, best, kalimat: kal, er: posts.length ? avg(posts, engagement) : 0 };
+    return { cur, prev, d, best, kalimat: kal, er };
   }
-  if (cur.views === 0)
-    return { cur, prev, d: 0, best, kalimat: "Belum ada views tercatat 7 hari terakhir. Impor data terbaru supaya ringkasan minggu ini terisi.", er: 0 };
-  const kalimat = best
-    ? `Views ${arah} ${pct(Math.abs(d), 0)} dari minggu lalu, paling banyak dari "${best.title}" (${PLATFORM_LABEL[best.platform]}).`
-    : `Views ${arah} ${pct(Math.abs(d), 0)} dari minggu lalu.`;
-  return { cur, prev, d, best, kalimat, er: posts.length ? avg(posts, engagement) : 0 };
+  if (cur.cov.views.status === "kosong") {
+    const akhir = cur.cov.views.catatan.map((c) => c.match(/^(.+?):.*– ([^)]+)\)/)).find(Boolean);
+    return {
+      cur, prev, d: undefined, best, er,
+      kalimat: "Angka views minggu ini belum ada.",
+      sub: `${akhir ? `Data ${akhir[1]} terakhir sampai ${akhir[2]}. ` : ""}Upload file Overview terbaru supaya minggu ini terisi.`,
+    };
+  }
+  const arah = (d ?? 0) >= 0 ? "naik" : "turun";
+  const kalimat =
+    d === undefined
+      ? `${compact(cur.views)} views tercatat minggu ini${cur.cov.views.status === "sebagian" ? ` (${cur.cov.views.singkat?.toLowerCase()})` : ""}${best ? `, paling banyak dari "${best.title}"` : ""}.`
+      : best
+        ? `Views ${arah} ${pct(Math.abs(d), 0)} dari minggu lalu, paling banyak dari "${best.title}" (${PLATFORM_LABEL[best.platform]}).`
+        : `Views ${arah} ${pct(Math.abs(d), 0)} dari minggu lalu.`;
+  return { cur, prev, d, best, kalimat, er };
 }
 

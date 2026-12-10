@@ -16,11 +16,21 @@ export interface Dataset {
   demo: boolean;
   /** platform yang views hariannya dihitung dari postingan (menurut tanggal unggah), bukan dari file harian */
   derived?: Platform[];
+  /**
+   * Sumber tiap metrik per platform. "harian": angka per hari dari file/akun, hanya pada hari di `hari`.
+   * "postingan": dijumlah dari postingan menurut tanggal unggah (angka seumur postingan, bukan per hari).
+   * Tidak ada (data contoh): dianggap lengkap.
+   */
+  sumber?: Partial<Record<Platform, Partial<Record<Metrik, Sumber>>>>;
   /** metrik yang tidak ada di file impor mana pun */
   missing?: ("reach" | "profileVisits" | "saves" | "follows")[];
   /** target bulanan yang diisi pengguna (0/kosong = otomatis) */
   target?: Target;
 }
+export type Metrik = "views" | "reach" | "interactions" | "profileVisits" | "follows" | "net";
+/** bersih (khusus net): angka follow/unfollow sebenarnya selisih total followers per hari, bukan jumlah follow dan unfollow terpisah */
+export type Sumber = { jenis: "harian"; hari: Set<number>; bersih?: boolean } | { jenis: "postingan" };
+
 export interface Target {
   views?: number;
   followers?: number;

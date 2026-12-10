@@ -113,15 +113,16 @@ export function SaranView() {
         <Card className="lg:col-span-2">
           <p className="text-[12.5px] text-ink-2">Minggu ini</p>
           <p className="mt-1 text-[15px] font-semibold leading-snug">{S.week.kalimat}</p>
+          {S.week.sub && <p className="mt-0.5 text-[12.5px] text-ink-2">{S.week.sub}</p>}
           <div className="mt-4 grid grid-cols-3 gap-3">
             <div>
               <p className="text-[12px] text-ink-2">Views</p>
-              <CountUp value={S.week.cur.views} format={compact} className="text-[22px] font-bold" />
-              {S.week.prev.views > 0 && S.week.cur.views > 0 && <div><Delta value={S.week.d} label="vs minggu lalu" /></div>}
+              {S.week.cur.cov.views.status === "kosong" ? <p className="text-[22px] font-bold text-ink-2">–</p> : <CountUp value={S.week.cur.views} format={compact} className="text-[22px] font-bold" />}
+              {S.week.d !== undefined && <div><Delta value={S.week.d} label="vs minggu lalu" /></div>}
             </div>
             <div>
               <p className="text-[12px] text-ink-2">Followers baru</p>
-              <CountUp value={S.week.cur.netFollowers} format={plus} className="text-[22px] font-bold" />
+              {S.week.cur.cov.net.status === "kosong" ? <p className="text-[22px] font-bold text-ink-2">–</p> : <CountUp value={S.week.cur.netFollowers} format={plus} className="text-[22px] font-bold" />}
             </div>
             <div>
               <p className="text-[12px] text-ink-2">Postingan</p>

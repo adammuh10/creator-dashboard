@@ -18,7 +18,8 @@ import { EmptyData } from "./EmptyData";
 import { MediaKit } from "./MediaKit";
 import { LaporanKampanye } from "./LaporanKampanye";
 import { addDays, DEALS, TODAY, tgl, type Deal } from "@/lib/cuan";
-import { engagement, peaks, postsIn, range, seriesByDay, totals } from "@/lib/data";
+import { banding, engagement, peaks, postsIn, range, semuaCatatan, seriesByDay, totals } from "@/lib/data";
+import type { Metrik } from "@/lib/dataset";
 import { dateOf, hasData } from "@/lib/dataset";
 import { useData } from "@/lib/data-context";
 import { useAuth } from "@/lib/auth";
@@ -117,26 +118,31 @@ function RaporView() {
     };
   }, [period, ds]);
   const cuan = useMemo(() => cuanPeriode(deals, period), [deals, period]);
-  const miss = (m: "reach" | "profileVisits") => !!ds.missing?.includes(m);
-  type Row = [string, number, number, (n: number) => string];
+  const miss = (m: "reach" | "profileVisits" | "follows") => !!ds.missing?.includes(m);
+  type Row = [string, number, number, (n: number) => string, Metrik?];
   const rows: Row[] = [
-    ["Views", D.cur.views, D.prev.views, compact],
-    ...(miss("reach") ? [] : [["Jangkauan", D.cur.reach, D.prev.reach, compact] as Row]),
-    ["Interaksi", D.cur.interactions, D.prev.interactions, compact],
-    ["Followers baru (bersih)", D.cur.netFollowers, D.prev.netFollowers, plusNum],
-    ...(miss("profileVisits") ? [] : [["Kunjungan profil", D.cur.profileVisits, D.prev.profileVisits, num] as Row]),
+    ["Views", D.cur.views, D.prev.views, compact, "views"],
+    ...(miss("reach") ? [] : [["Jangkauan", D.cur.reach, D.prev.reach, compact, "reach"] as Row]),
+    ["Interaksi", D.cur.interactions, D.prev.interactions, compact, "interactions"],
+    ...(miss("follows") ? [] : [["Followers baru (bersih)", D.cur.netFollowers, D.prev.netFollowers, plusNum, "net"] as Row]),
+    ...(miss("profileVisits") ? [] : [["Kunjungan profil", D.cur.profileVisits, D.prev.profileVisits, num, "profileVisits"] as Row]),
     ...(ds.demo ? [["Klik link di bio", D.cur.linkTaps, D.prev.linkTaps, num] as Row] : []),
     ["Postingan", D.cur.posts, D.prev.posts, num],
   ];
+  // Kenapa sebagian angka tidak dibandingkan: sumbernya beda atau datanya tidak lengkap
+  const metrikTabel = rows.flatMap((r) => (r[4] ? [r[4]] : []));
+  const ketSekarang = semuaCatatan(...metrikTabel.map((m) => D.cur.cov[m]));
+  const ketSebelum = semuaCatatan(...metrikTabel.map((m) => D.prev.cov[m])).filter((c) => !ketSekarang.includes(c));
+  const gViews = banding(D.cur.views, D.prev.views, D.cur.cov.views, D.prev.cov.views);
   const label = opts.find((o) => o.value === period)?.name ?? "Rapor";
   const headline =
-    D.cur.views === 0
-      ? "Belum ada views di periode ini."
-      : D.prev.views === 0
-        ? `${compact(D.cur.views)} views dari ${D.cur.posts} postingan.`
-        : Math.abs(D.cur.views / D.prev.views - 1) < 0.01
+    D.cur.cov.views.status === "kosong" || D.cur.views === 0
+      ? "Belum ada angka views di periode ini."
+      : gViews === undefined
+        ? `${compact(D.cur.views)} views dari ${D.cur.posts} postingan${D.cur.cov.views.status === "sebagian" ? " (data periode ini belum lengkap)" : ""}.`
+        : Math.abs(gViews) < 0.01
           ? `${compact(D.cur.views)} views, stabil dibanding periode sebelumnya.`
-          : `${compact(D.cur.views)} views, ${D.cur.views >= D.prev.views ? "naik" : "turun"} ${pct(Math.abs((D.cur.views - D.prev.views) / D.prev.views), 0)} dari periode sebelumnya.`;
+          : `${compact(D.cur.views)} views, ${gViews >= 0 ? "naik" : "turun"} ${pct(Math.abs(gViews), 0)} dari periode sebelumnya.`;
   const rata = D.nilai.rata;
 
   // Target & rencana periode depan
@@ -227,18 +233,31 @@ function RaporView() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map(([l, c, p, f], i) => (
-                  <motion.tr key={l} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}>
-                    <td className="font-medium">{l}</td>
-                    <td className="num text-[13.5px] font-bold"><CountUp value={c} format={f} /></td>
-                    <td className="num hidden text-ink-2 sm:table-cell">{p ? f(p) : "–"}</td>
-                    <td className="num">{p ? <Delta value={(c - p) / Math.abs(p)} label="" /> : <span className="text-ink-2">–</span>}</td>
-                  </motion.tr>
-                ))}
+                {rows.map(([l, c, p, f, m], i) => {
+                  const kc = m && D.cur.cov[m].status === "kosong";
+                  const kp = m && D.prev.cov[m].status === "kosong";
+                  const g = m ? banding(c, p, D.cur.cov[m], D.prev.cov[m]) : p ? (c - p) / Math.abs(p) : undefined;
+                  const tanda = m && D.cur.cov[m].status !== "penuh" && !kc ? "*" : "";
+                  return (
+                    <motion.tr key={l} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}>
+                      <td className="font-medium">{l}{tanda && <span className="text-ink-2" title={D.cur.cov[m!].singkat}> *</span>}</td>
+                      <td className="num text-[13.5px] font-bold">{kc ? <span className="text-ink-2">–</span> : <CountUp value={c} format={f} />}</td>
+                      <td className="num hidden text-ink-2 sm:table-cell">{kp || !p ? "–" : f(p)}</td>
+                      <td className="num">{g !== undefined ? <Delta value={g} label="" /> : <span className="text-ink-2">–</span>}</td>
+                    </motion.tr>
+                  );
+                })}
               </tbody>
             </table>
+            {(ketSekarang.length > 0 || ketSebelum.length > 0) && (
+              <div className="space-y-1 px-4 pb-4 pt-2 text-[12px] leading-snug text-ink-2 sm:px-5">
+                <p className="font-semibold text-ink">* Kenapa ada angka yang tidak dibandingkan</p>
+                {ketSekarang.map((c) => <p key={"s" + c}>Periode ini: {c}</p>)}
+                {ketSebelum.map((c) => <p key={"p" + c}>Periode sebelumnya: {c}</p>)}
+              </div>
+            )}
           </Card>
-          <ChartCard className="lg:col-span-7" title="Views per hari" sub="Per platform" table={{ columns: ["Tanggal", ...D.line.series.map((s) => PLATFORM_LABEL[s.platform])], rows: D.line.labels.map((l, i) => [l, ...D.line.series.map((s) => ({ v: s.values[i], t: num(s.values[i]) }))]), total: true, warna: [undefined, ...D.line.series.map((s) => PLATFORM_COLOR[s.platform])] }}>
+          <ChartCard className="lg:col-span-7" title="Views per hari" sub={D.line.series.length < ds.platforms.length ? `Hanya ${D.line.series.map((s) => PLATFORM_LABEL[s.platform]).join(", ")}: platform lain belum punya angka per hari` : "Per platform"} table={{ columns: ["Tanggal", ...D.line.series.map((s) => PLATFORM_LABEL[s.platform])], rows: D.line.labels.map((l, i) => [l, ...D.line.series.map((s) => ({ v: s.values[i], t: num(s.values[i]) }))]), total: true, warna: [undefined, ...D.line.series.map((s) => PLATFORM_COLOR[s.platform])] }}>
             <StackedArea animKey={`${period}`} ariaLabel="Views per hari" labels={D.line.labels} format={num} yFormat={compact} annotations={D.pk} series={D.line.series.map((s) => ({ key: s.platform, label: PLATFORM_LABEL[s.platform], color: PLATFORM_COLOR[s.platform], values: s.values }))} />
           </ChartCard>
         </div>
@@ -339,10 +358,11 @@ function RaporView() {
                 <h3 className="text-[14px] font-semibold">{PLATFORM_LABEL[p]}</h3>
               </div>
               <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
-                <CountUp value={t.views} format={compact} className="text-[22px] font-bold" />
-                {tp.views > 0 && <Delta value={(t.views - tp.views) / tp.views} />}
+                {t.cov.views.status === "kosong" ? <span className="text-[22px] font-bold">–</span> : <CountUp value={t.views} format={compact} className="text-[22px] font-bold" />}
+                {banding(t.views, tp.views, t.cov.views, tp.cov.views) !== undefined && <Delta value={banding(t.views, tp.views, t.cov.views, tp.cov.views)!} />}
               </div>
-              <p className="text-[12px] text-ink-2">{t.posts} post · ER {pct(t.er)} · {plusNum(t.netFollowers)} followers</p>
+              <p className="text-[12px] text-ink-2">{t.posts} post · ER {pct(t.er)}{t.cov.net.status !== "kosong" ? ` · ${plusNum(t.netFollowers)} followers` : ""}</p>
+              {t.cov.views.singkat && <p className="mt-1 text-[11.5px] text-ink-2">{t.cov.views.singkat}</p>}
             </Card>
           ))}
         </div>

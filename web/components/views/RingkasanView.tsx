@@ -50,6 +50,7 @@ import {
   totals,
   vsMedian,
   weeklyTarget,
+  banding,
 } from "@/lib/data";
 import { PROFILE } from "@/lib/demo";
 import { DS, dateOf, hasData } from "@/lib/dataset";
@@ -64,7 +65,7 @@ import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
 import type { Daily, Post } from "@/lib/types";
 import { Sampul } from "../ui/Sampul";
-import type { Target } from "@/lib/dataset";
+import type { Metrik, Target } from "@/lib/dataset";
 
 type Metric = "views" | "reach" | "interactions";
 const METRIC_LABEL: Record<Metric, string> = { views: "Views", reach: "Jangkauan", interactions: "Interaksi" };
@@ -283,7 +284,10 @@ export function RingkasanView() {
 
   const line = useMemo(() => seriesByDay(period, platform, metric as keyof Daily), [period, platform, metric, ds]);
   const pk = useMemo(() => (metric === "views" ? peaks(period, platform) : []), [period, platform, metric, ds]);
-  const dd = (a: number, b?: number) => (D.prev && b ? (a - b) / Math.abs(b) : undefined);
+  const dd = (m: Metrik, a: number, b?: number) => (D.prev ? banding(a, b, cur.cov[m], D.prev.cov[m]) : undefined);
+  // angka yang tidak punya data di periode ini tampil "–"; yang sebagian/perkiraan diberi keterangan
+  const val = (m: Metrik, v: number) => (cur.cov[m].status === "kosong" ? null : v);
+  const ket = (m: Metrik, biasa: string) => cur.cov[m].singkat ?? biasa;
   const sp = (key: keyof Daily) => sparkline(period, platform, key);
   const { cur, prev, week, goals, fun } = D;
   const lineTotal = line.series.reduce((acc, s) => acc + sum(s.values, (v) => v), 0);
@@ -335,19 +339,21 @@ export function RingkasanView() {
             <div className="min-w-0">
               <p className="text-[12.5px] font-semibold uppercase tracking-wide opacity-80">Minggu ini · {shortDate(dateOf(ds.days - 7))} – {shortDate(dateOf(ds.days - 1))}</p>
               <h2 className="font-display mt-1 max-w-xl text-[22px] font-bold leading-snug sm:text-[26px]">{week.kalimat}</h2>
+              {week.sub && <p className="mt-1 max-w-xl text-[13px] opacity-85">{week.sub}</p>}
             </div>
             <IlTren className="hidden h-20 w-24 shrink-0 text-on-hero sm:block" />
           </div>
           <div className="relative mt-4 grid grid-cols-3 gap-2 sm:gap-3">
             {[
-              { l: "Views", v: week.cur.views, f: compact, d: week.prev.views ? week.d : undefined },
-              miss("follows") ? { l: "Postingan", v: week.cur.posts, f: (n: number) => num(n) } : { l: "Followers baru", v: week.cur.netFollowers, f: plus },
-              { l: "Engagement", v: week.er, f: (n: number) => pct(n) },
+              { l: "Views", v: week.cur.cov.views.status === "kosong" ? null : week.cur.views, f: compact, d: banding(week.cur.views, week.prev.views, week.cur.cov.views, week.prev.cov.views), ket: week.cur.cov.views.status === "sebagian" ? week.cur.cov.views.singkat : undefined },
+              miss("follows") ? { l: "Postingan", v: week.cur.posts, f: (n: number) => num(n) } : { l: "Followers baru", v: week.cur.cov.net.status === "kosong" ? null : week.cur.netFollowers, f: plus, ket: week.cur.cov.net.status === "sebagian" ? week.cur.cov.net.singkat : undefined },
+              { l: "Engagement", v: week.cur.posts ? week.er : null, f: (n: number) => pct(n) },
             ].map((s) => (
               <div key={s.l} className="rounded-2xl bg-card px-3 py-2.5 text-ink">
                 <p className="text-[11.5px] text-ink-2">{s.l}</p>
-                <CountUp value={s.v} format={s.f} className="block text-[18px] font-bold sm:text-[22px]" />
+                {s.v === null ? <span className="block text-[18px] font-bold text-ink-2 sm:text-[22px]">–</span> : <CountUp value={s.v} format={s.f} className="block text-[18px] font-bold sm:text-[22px]" />}
                 {s.d !== undefined && <Delta value={s.d} label="vs minggu lalu" />}
+                {"ket" in s && s.ket && <p className="mt-0.5 text-[10.5px] leading-tight text-ink-2">{s.ket.replace(/^.+?: /, "")}</p>}
               </div>
             ))}
           </div>
@@ -397,12 +403,12 @@ export function RingkasanView() {
 
       {/* ---------- KPI ---------- */}
       <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Kpi k={k} label="Views" value={cur.views} format={compact} d={dd(cur.views, prev?.views)} spark={sp("views")} note={`± ${compact(cur.views / period)} per hari`} />
-        <Kpi k={k} label="Jangkauan" value={miss("reach") ? null : cur.reach} format={compact} d={dd(cur.reach, prev?.reach)} spark={sp("reach")} note={miss("reach") ? "Tidak dibagikan lewat koneksi akun; butuh file ekspor" : "Akun unik yang melihat"} />
-        <Kpi k={k} label="Engagement" value={cur.er} format={(n) => pct(n)} d={dd(cur.er, prev?.er)} spark={sp("interactions")} note="Interaksi dibagi views" />
-        <Kpi k={k} label="Followers baru" value={miss("follows") ? null : cur.netFollowers} format={plus} d={dd(cur.netFollowers, prev?.netFollowers)} spark={sp("follows")} note={miss("follows") ? "Mulai tercatat sejak akun terhubung, atau upload file Pengikut" : `${num(cur.follows)} follow, ${num(cur.unfollows)} unfollow`} />
+        <Kpi k={k} label="Views" value={val("views", cur.views)} format={compact} d={dd("views", cur.views, prev?.views)} spark={sp("views")} note={ket("views", `± ${compact(cur.views / period)} per hari`)} />
+        <Kpi k={k} label="Jangkauan" value={miss("reach") ? null : val("reach", cur.reach)} format={compact} d={dd("reach", cur.reach, prev?.reach)} spark={sp("reach")} note={miss("reach") ? "Tidak dibagikan lewat koneksi akun; butuh file ekspor" : ket("reach", "Akun unik yang melihat")} />
+        <Kpi k={k} label="Engagement" value={val("interactions", cur.er)} format={(n) => pct(n)} d={dd("interactions", cur.er, prev?.er)} spark={sp("interactions")} note={ket("interactions", "Interaksi dibagi views")} />
+        <Kpi k={k} label="Followers baru" value={miss("follows") ? null : val("net", cur.netFollowers)} format={plus} d={dd("net", cur.netFollowers, prev?.netFollowers)} spark={sp("follows")} note={miss("follows") ? "Mulai tercatat sejak akun terhubung, atau upload file Pengikut" : ket("net", `${num(cur.follows)} follow, ${num(cur.unfollows)} unfollow`)} />
         <Kpi k={k} label={miss("saves") ? "Dibagikan" : "Simpan & bagikan"} value={D.saves} format={compact} d={D.prev ? (D.saves - D.prevSaves) / Math.max(1, D.prevSaves) : undefined} spark={sp("interactions")} note="Tanda konten dianggap berguna" />
-        <Kpi k={k} label="Kunjungan profil" value={miss("profileVisits") ? null : cur.profileVisits} format={compact} d={dd(cur.profileVisits, prev?.profileVisits)} spark={sp("profileVisits")} note={miss("profileVisits") ? "Butuh file ekspor Overview untuk angka ini" : `${pct(cur.profileVisits / Math.max(1, cur.views), 1)} dari views`} />
+        <Kpi k={k} label="Kunjungan profil" value={miss("profileVisits") ? null : val("profileVisits", cur.profileVisits)} format={compact} d={dd("profileVisits", cur.profileVisits, prev?.profileVisits)} spark={sp("profileVisits")} note={miss("profileVisits") ? "Butuh file ekspor Overview untuk angka ini" : ket("profileVisits", `${pct(cur.profileVisits / Math.max(1, cur.views), 1)} dari views`)} />
       </div>
 
       {/* ---------- Tren + saran ---------- */}

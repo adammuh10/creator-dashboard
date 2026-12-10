@@ -21,7 +21,7 @@ import { Insight } from "../ui/Insight";
 import { EmptyData } from "./EmptyData";
 import { Filters, PageHeader } from "./PageHeader";
 import { useData } from "@/lib/data-context";
-import { ageGender, audienceOf, followersNow, platformsOf, postsIn, seriesByDay, sum, totals } from "@/lib/data";
+import { ageGender, audienceOf, banding, followersNow, hariAda, jenisFollow, platformsOf, postsIn, seriesByDay, sum, totals } from "@/lib/data";
 import { DS, hasData } from "@/lib/dataset";
 import { HARI, compact, num, pct, pctSmart, plus } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
@@ -167,11 +167,19 @@ export function AudiensView() {
     // paling banyak ±26 batang supaya tidak meluber: harian → 3 hari → mingguan → bulanan
     const size = n <= 14 ? 1 : n <= 42 ? 3 : n <= 182 ? 7 : 30;
     const tot = (sr: typeof growth.series, a: number, b: number) => sr.reduce((x, q) => x + q.values.slice(a, b).reduce((y, z) => y + z, 0), 0);
+    const jf = jenisFollow(platform);
+    const ada = hariAda(jf === "follow" ? "follows" : "net", period, platform);
     const buckets: MirrorBucket[] = [];
     for (let end = n; end > 0; end -= size) {
       const st = Math.max(0, end - size);
-      buckets.unshift({ label: growth.labels[st].split(" ")[0], full: size === 1 ? growth.labels[st] : `${growth.labels[st]} – ${growth.labels[end - 1]}`, up: tot(growth.series, st, end), down: tot(unf.series, st, end) });
+      buckets.unshift({ label: growth.labels[st].split(" ")[0], full: size === 1 ? growth.labels[st] : `${growth.labels[st]} – ${growth.labels[end - 1]}`, up: tot(growth.series, st, end), down: tot(unf.series, st, end), ...(() => {
+        const k = ada.slice(st, end).filter(Boolean).length;
+        return { ada: k > 0, ket: k && k < end - st ? `data hanya ${k} dari ${end - st} hari` : undefined };
+      })() });
     }
+    // buang periode di awal/akhir yang tidak punya data sama sekali (bukan nol, tapi tidak tercatat)
+    while (buckets.length > 1 && !buckets[0].ada) buckets.shift();
+    while (buckets.length > 1 && !buckets[buckets.length - 1].ada) buckets.pop();
     // buang periode awal yang belum punya data follow
     while (buckets.length > 1 && !buckets[0].up && !buckets[0].down) buckets.shift();
     // tampilkan nama bulan di batang pertama dan saat bulan berganti
@@ -179,9 +187,9 @@ export function AudiensView() {
       const bln = b.full.split(" ")[1];
       if (i === 0 || bln !== buckets[i - 1].full.split(" ")[1]) b.label = `${b.label} ${bln}`;
     });
-    return { a, t, prev, fromFollowers, posted, growth, buckets, satuan: size === 1 ? "hari" : size === 3 ? "3 hari" : size === 7 ? "minggu" : "bulan", followers: followersNow(platform) };
+    return { a, t, prev, fromFollowers, posted, growth, unf, buckets, satuan: size === 1 ? "hari" : size === 3 ? "3 hari" : size === 7 ? "minggu" : "bulan", followers: followersNow(platform), jf };
   }, [period, platform, ds]);
-  const { a, t, prev, fromFollowers, posted, growth, buckets, satuan, followers } = d;
+  const { a, t, prev, fromFollowers, posted, growth, unf, buckets, satuan, followers, jf } = d;
   const ps = platformsOf(platform);
 
   if (!hasData(ps) && !a)
@@ -196,7 +204,10 @@ export function AudiensView() {
   const flat = a?.active.flat() ?? [];
   const peak = flat.length && Math.max(...flat) > 0 ? flat.indexOf(Math.max(...flat)) % 24 : null;
   const topAge = a?.age.length ? [...a.age].sort((x, y) => y.pct - x.pct)[0] : null;
-  const hasFollows = growth.series.some((s) => s.values.some((v) => v > 0));
+  const hasFollows = [...growth.series, ...unf.series].some((s) => s.values.some((v) => v > 0));
+  // FollowerHistory TikTok hanya berisi selisih total followers per hari, jadi ditampilkan sebagai naik/turun, bukan follow/unfollow
+  const bersih = jf === "bersih";
+  const [lNaik, lTurun] = bersih ? ["Naik", "Turun"] : ["Follow", "Unfollow"];
   const tiktokInterests = ps.includes("tiktok") ? DS.audience.tiktok?.interests : undefined;
   const yt = ps.includes("youtube") ? DS.audience.youtube : undefined;
 
@@ -208,7 +219,7 @@ export function AudiensView() {
 
       <div className={`grid grid-cols-2 gap-3 ${fromFollowers === null ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>
         <Kpi label="Total followers" value={followers > 0 ? followers : null} format={compact} note={followers > 0 ? "angka terbaru" : "impor file harian berisi total followers"} />
-        <Kpi label="Followers baru" value={t.follows > 0 ? t.netFollowers : null} format={plus} d={prev && prev.netFollowers ? (t.netFollowers - prev.netFollowers) / Math.max(1, prev.netFollowers) : undefined} note={t.follows > 0 ? `${num(t.follows)} follow · ${num(t.unfollows)} unfollow` : "butuh file ekspor"} />
+        <Kpi label="Pertambahan followers" value={t.cov.net.status !== "kosong" ? t.netFollowers : null} format={plus} d={prev ? banding(t.netFollowers, prev.netFollowers, t.cov.net, prev.cov.net) : undefined} note={t.cov.net.singkat ?? (t.cov.net.status === "kosong" ? "butuh file ekspor" : jf === "bersih" ? "selisih total followers" : `${num(t.follows)} follow · ${num(t.unfollows)} unfollow`)} />
         <Kpi label="Penonton baru" value={a?.newViewers ?? null} format={(n) => pct(n, 0)} note={a?.newViewers !== undefined ? "sisanya penonton yang kembali" : "butuh file ekspor"} />
         {fromFollowers !== null && <Kpi label="Views dari non-followers" value={fromFollowers === null ? null : 1 - fromFollowers} format={(n) => pct(n, 0)} note={fromFollowers === null ? "butuh file ekspor" : "jangkauan ke orang baru"} />}
       </div>
@@ -216,17 +227,25 @@ export function AudiensView() {
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
         <ChartCard
           className="lg:col-span-2"
-          title={`Follow vs unfollow per ${satuan}`}
-          sub="Atas = akun yang mulai follow, bawah = yang berhenti. Titik = pertambahan bersih."
-          table={{ columns: [satuan === "hari" ? "Tanggal" : "Periode", "Follow", "Unfollow", "Bersih"], rows: buckets.map((b) => [b.full, { v: b.up, t: num(b.up) }, { v: b.down, t: num(b.down) }, { v: b.up - b.down, t: `${b.up - b.down > 0 ? "+" : ""}${num(b.up - b.down)}` }]), total: true, warna: [undefined, "var(--c1)", "var(--c2)", "#30a46c"] }}
+          title={bersih ? `Naik turun followers per ${satuan}` : `Follow vs unfollow per ${satuan}`}
+          sub={
+            bersih
+              ? "Dari selisih total followers tiap hari. TikTok hanya memberi angka bersih, bukan jumlah follow dan unfollow terpisah."
+              : jf === "follow"
+                ? "Atas = akun yang mulai follow. Angka unfollow tidak tersedia dari platform ini."
+                : "Atas = akun yang mulai follow, bawah = yang berhenti. Titik = pertambahan bersih."
+          }
+          table={{ columns: [satuan === "hari" ? "Tanggal" : "Periode", lNaik, lTurun, "Bersih"], rows: buckets.map((b) => (b.ada === false ? [b.full, "–", "–", "tidak ada data"] : [b.full + (b.ket ? ` (${b.ket})` : ""), { v: b.up, t: num(b.up) }, { v: b.down, t: num(b.down) }, { v: b.up - b.down, t: `${b.up - b.down > 0 ? "+" : ""}${num(b.up - b.down)}` }])), total: true, warna: [undefined, "var(--c1)", "var(--c2)", "#30a46c"] }}
         >
           {hasFollows ? (
             <>
               <div className="mb-3 grid grid-cols-3 gap-2">
                 {[
-                  { l: "Follow", v: `+${compact(t.follows)}`, c: "var(--c1)" },
-                  { l: "Unfollow", v: t.unfollows ? `−${compact(t.unfollows)}` : "–", c: "var(--c2)" },
-                  { l: "Bertahan", v: t.follows ? pct(1 - t.unfollows / t.follows, 0) : "–", c: "var(--ink)" },
+                  { l: lNaik, v: `+${compact(t.follows)}`, c: "var(--c1)" },
+                  { l: lTurun, v: jf === "follow" ? "–" : `−${compact(t.unfollows)}`, c: "var(--c2)" },
+                  bersih || jf === "follow"
+                    ? { l: "Bersih", v: jf === "follow" ? "–" : plus(t.netFollowers), c: "var(--ink)" }
+                    : { l: "Bertahan", v: t.follows ? pct(1 - t.unfollows / t.follows, 0) : "–", c: "var(--ink)" },
                 ].map((x) => (
                   <div key={x.l} className="rounded-xl border border-line px-3 py-2">
                     <p className="flex items-center gap-1.5 text-[11.5px] text-ink-2"><span className="h-2 w-2 rounded-full" style={{ background: x.c }} />{x.l}</p>
@@ -234,10 +253,14 @@ export function AudiensView() {
                   </div>
                 ))}
               </div>
-              <MirrorBars animKey={k} buckets={buckets} format={compact} />
-              {t.follows > 0 && (
+              <MirrorBars animKey={k} buckets={buckets} format={compact} labels={bersih ? ["naik", "turun"] : undefined} />
+              {bersih ? (
                 <Insight>
-                  {t.unfollows > 0 ? (
+                  Followers {t.netFollowers < 0 ? <>turun <b>{num(-t.netFollowers)}</b></> : <>naik <b>{num(t.netFollowers)}</b></>} di periode ini.{t.cov.net.singkat ? ` ${t.cov.net.singkat}.` : ""}
+                </Insight>
+              ) : t.follows > 0 && (
+                <Insight>
+                  {t.unfollows > 0 && jf !== "follow" ? (
                     <>Setiap 100 follow baru, <b>{Math.round((t.unfollows / t.follows) * 100)}</b> akun lain berhenti follow. {t.unfollows / t.follows > 0.3 ? "Cukup tinggi: cek konten yang naik sebelum minggu dengan unfollow terbanyak." : "Masih sehat."}</>
                   ) : (
                     <>Rata-rata <b>{compact(t.follows / Math.max(1, buckets.length))}</b> follow baru per {satuan}.</>

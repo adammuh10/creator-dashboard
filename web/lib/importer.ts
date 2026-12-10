@@ -1,6 +1,6 @@
 // Membaca file ekspor (CSV / Excel) dari TikTok Studio, Meta Business Suite
 // (Instagram & Facebook), dan YouTube Studio, lalu menyusunnya jadi dataset.
-import type { Dataset } from "./dataset";
+import type { Dataset, Metrik, Sumber } from "./dataset";
 import type { Audience, Daily, Format, Platform, Post, Share } from "./types";
 
 export type Kind = "posts" | "daily" | "followers" | "activity" | "viewers" | "age" | "gender" | "countries" | "cities" | "unknown";
@@ -590,36 +590,77 @@ export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): 
     }))
     .sort((a, b) => a.day - b.day || a.hour - b.hour);
 
+  // Tiap metrik per platform punya SATU sumber supaya angka tidak tercampur:
+  // - "harian" kalau ada angka per hari (file Overview, data akun). Hari tanpa angka = tidak ada data, bukan diisi dari postingan.
+  // - "postingan" kalau sama sekali tidak ada angka harian: dijumlah dari postingan menurut tanggal unggah.
   const D: Daily[] = [];
   const derived: Platform[] = [];
+  const sumber: NonNullable<Dataset["sumber"]> = {};
+  const rawReach = new Map(posts.map((p) => [p.k, p.reach ?? 0]));
   for (const pl of platforms) {
-    const own = new Map(daily.filter((d) => d.platform === pl).map((d) => [dayOf(d.date), d]));
-    const hasViews = [...own.values()].some((d) => d.views > 0);
-    const hasFollows = [...own.values()].some((d) => (d.follows ?? 0) > 0 || (d.followers ?? 0) > 0);
-    if (!hasViews) derived.push(pl);
+    const own = [...daily.filter((d) => d.platform === pl).map((d) => [dayOf(d.date), d] as const)].filter(([d]) => d >= 0 && d < DAYS).sort((a, b) => a[0] - b[0]);
+    const ownMap = new Map(own);
+    const ps = P.filter((p) => p.platform === pl);
+    const byDay = new Map<number, Post[]>();
+    for (const p of ps) byDay.set(p.day, [...(byDay.get(p.day) ?? []), p]);
+    const hari: Record<Metrik, Set<number>> = { views: new Set(), reach: new Set(), interactions: new Set(), profileVisits: new Set(), follows: new Set(), net: new Set() };
+    // follow/unfollow dari selisih total followers, hanya antar dua hari berurutan (selisih beberapa hari tidak bisa dipecah per hari)
+    const snap = new Map<number, number>();
+    let lastF: { day: number; f: number } | null = null;
+    // kalau tidak pernah ada hari dengan follow DAN unfollow sekaligus, angkanya selisih bersih (mis. FollowerHistory TikTok)
+    let kotor = false;
+    for (const [day, o] of own) {
+      if ((o.follows ?? 0) > 0 && (o.unfollows ?? 0) > 0) kotor = true;
+      // baris dari sinkron akun berisi views 0 sebagai pengisi: bukan angka views
+      if (o.views > 0 || o.interactions !== undefined) hari.views.add(day);
+      if (o.reach !== undefined) hari.reach.add(day);
+      if (o.interactions !== undefined) hari.interactions.add(day);
+      if (o.profileVisits !== undefined) hari.profileVisits.add(day);
+      if (o.follows !== undefined) hari.follows.add(day);
+      if (o.follows !== undefined && o.unfollows !== undefined) hari.net.add(day);
+      if (o.followers) {
+        if (lastF && lastF.day === day - 1 && o.follows === undefined && o.unfollows === undefined) {
+          snap.set(day, o.followers - lastF.f);
+          hari.net.add(day);
+          hari.follows.add(day);
+        }
+        lastF = { day, f: o.followers };
+      }
+    }
+    const pilih = (m: Metrik, adaDiPost: boolean): Sumber | undefined => (hari[m].size ? { jenis: "harian", hari: hari[m] } : adaDiPost ? { jenis: "postingan" } : undefined);
+    const src: Partial<Record<Metrik, Sumber>> = {
+      views: pilih("views", ps.length > 0),
+      reach: pilih("reach", ps.some((p) => (rawReach.get(p.id) ?? 0) > 0)),
+      interactions: pilih("interactions", ps.length > 0),
+      profileVisits: pilih("profileVisits", ps.some((p) => p.profileVisits > 0)),
+      follows: pilih("follows", ps.some((p) => p.newFollowers > 0)),
+      net: hari.net.size ? { jenis: "harian", hari: hari.net, bersih: !kotor } : undefined,
+    };
+    sumber[pl] = src;
+    if (src.views?.jenis === "postingan") derived.push(pl);
+    const nilai = (m: Metrik, day: number, dariBaris: number | undefined, dariPost: () => number) => {
+      const s = src[m];
+      if (!s) return 0;
+      if (s.jenis === "harian") return s.hari.has(day) ? (dariBaris ?? 0) : 0;
+      return dariPost();
+    };
     let followers = 0;
     for (let day = 0; day < DAYS; day++) {
-      const ps = P.filter((p) => p.platform === pl && p.day === day);
-      const o = own.get(day);
-      // Akun terhubung hanya memberi total followers per hari: follow/unfollow dihitung dari selisihnya
-      let snap: { follows: number; unfollows: number } | null = null;
-      if (o?.followers && o.follows === undefined && o.unfollows === undefined && followers > 0) {
-        const diff = o.followers - followers;
-        snap = { follows: Math.max(0, diff), unfollows: Math.max(0, -diff) };
-      }
+      const o = ownMap.get(day);
+      const pd = byDay.get(day) ?? [];
       if (o?.followers) followers = o.followers;
-      const views = hasViews ? (o?.views ?? 0) : ps.reduce((a, p) => a + p.views, 0);
+      const sn = snap.get(day);
       D.push({
         day,
         platform: pl,
-        views,
-        reach: hasViews ? (o?.reach ?? o?.views ?? 0) : ps.reduce((a, p) => a + p.reach, 0),
-        profileVisits: o?.profileVisits ?? ps.reduce((a, p) => a + p.profileVisits, 0),
+        views: nilai("views", day, o?.views, () => pd.reduce((a, p) => a + p.views, 0)),
+        reach: nilai("reach", day, o?.reach, () => pd.reduce((a, p) => a + (rawReach.get(p.id) ?? 0), 0)),
+        profileVisits: nilai("profileVisits", day, o?.profileVisits, () => pd.reduce((a, p) => a + p.profileVisits, 0)),
         linkTaps: 0,
-        follows: hasFollows ? (o?.follows ?? snap?.follows ?? 0) : ps.reduce((a, p) => a + p.newFollowers, 0),
-        unfollows: o?.unfollows ?? snap?.unfollows ?? 0,
+        follows: sn !== undefined ? Math.max(0, sn) : nilai("follows", day, o?.follows, () => pd.reduce((a, p) => a + p.newFollowers, 0)),
+        unfollows: sn !== undefined ? Math.max(0, -sn) : src.net?.jenis === "harian" && src.net.hari.has(day) ? (o?.unfollows ?? 0) : 0,
         followers,
-        interactions: hasViews && o?.interactions !== undefined ? o.interactions : ps.reduce((a, p) => a + p.likes + p.comments + p.shares + p.saves, 0),
+        interactions: nilai("interactions", day, o?.interactions, () => pd.reduce((a, p) => a + p.likes + p.comments + p.shares + p.saves, 0)),
       });
     }
   }
@@ -643,9 +684,10 @@ export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): 
 
   // Metrik yang tidak ada di file mana pun: tampil "–", bukan 0
   const missing: Dataset["missing"] = [];
-  if (!posts.some((p) => p.reach !== undefined) && !daily.some((d) => d.reach !== undefined)) missing.push("reach");
-  if (!posts.some((p) => p.profileVisits !== undefined) && !daily.some((d) => d.profileVisits !== undefined)) missing.push("profileVisits");
+  const tiada = (m: Metrik) => platforms.every((p) => !sumber[p]?.[m]);
+  if (tiada("reach")) missing.push("reach");
+  if (tiada("profileVisits")) missing.push("profileVisits");
   if (!posts.some((p) => p.saves > 0)) missing.push("saves");
-  if (!daily.some((d) => d.follows !== undefined) && daily.filter((d) => d.followers).length < 2 && !posts.some((p) => p.newFollowers)) missing.push("follows");
-  return { posts: P, daily: D, audience, stories: [], lives: [], revenue: null, days: DAYS, last, platforms, demo: false, derived, missing };
+  if (tiada("follows") && tiada("net")) missing.push("follows");
+  return { posts: P, daily: D, audience, stories: [], lives: [], revenue: null, days: DAYS, last, platforms, demo: false, derived, missing, sumber };
 }

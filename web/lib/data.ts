@@ -1,5 +1,6 @@
 import { PROFILE } from "./demo";
-import { DS, dateOf, weekday } from "./dataset";
+import { DS, dateOf, weekday, type Metrik } from "./dataset";
+import { PLATFORM_LABEL } from "./platforms";
 import { HARI_PANJANG, shortDate } from "./format";
 import type { Audience, Daily, Period, Platform, PlatformFilter, Post, Share } from "./types";
 
@@ -29,21 +30,90 @@ export function sum<T>(arr: T[], fn: (x: T) => number) {
 export const engagement = (p: Pick<Post, "likes" | "comments" | "shares" | "saves" | "views">) =>
   p.views ? (p.likes + p.comments + p.shares + p.saves) / p.views : 0;
 
+export interface Cakupan {
+  /** penuh: semua hari ada angka harian · sebagian: ada hari tanpa data · perkiraan: dari postingan menurut tanggal unggah · kosong */
+  status: "penuh" | "sebagian" | "perkiraan" | "kosong";
+  /** platform yang angkanya ikut dihitung */
+  ikut: Platform[];
+  catatan: string[];
+  /** keterangan pendek untuk kartu angka */
+  singkat?: string;
+}
+const METRIK: Metrik[] = ["views", "reach", "interactions", "profileVisits", "follows", "net"];
+const tglY = (day: number) => dateOf(day).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** Dari mana angka satu metrik di satu periode berasal, dan apakah lengkap. */
+export function cakupan(m: Metrik, period: Period, f: PlatformFilter, offset = 0): Cakupan {
+  const ps = platformsOf(f);
+  if (!DS.sumber) return { status: "penuh", ikut: ps, catatan: [] };
+  const { start, end } = range(period, offset);
+  const ada = ps.flatMap((p) => (DS.sumber![p]?.[m] ? [[p, DS.sumber![p]![m]!] as const] : []));
+  const catatan: string[] = [];
+  // follow tanpa unfollow (mis. Instagram lewat login): followers bersih tidak bisa dihitung
+  const tanpaNet = m === "net" ? ps.filter((p) => DS.sumber![p]?.follows && !DS.sumber![p]?.net) : [];
+  if (tanpaNet.length) catatan.push(`${tanpaNet.map((p) => PLATFORM_LABEL[p]).join(", ")} tidak ikut dihitung: hanya ada jumlah follow baru, tanpa unfollow.`);
+  if (!ada.length) return { status: "kosong", ikut: [], catatan, singkat: tanpaNet.length ? "Hanya ada follow baru, tanpa unfollow" : undefined };
+  const harian = ada.filter(([, s]) => s.jenis === "harian");
+  if (!harian.length)
+    return {
+      status: "perkiraan",
+      ikut: ada.map(([p]) => p),
+      catatan: [...catatan, `${ada.map(([p]) => PLATFORM_LABEL[p]).join(", ")}: belum ada angka per hari, jadi dihitung dari postingan yang diunggah di periode ini (angka seumur postingan).`],
+      singkat: "Dari postingan yang diunggah di periode ini",
+    };
+  const luar = ada.filter(([, s]) => s.jenis !== "harian").map(([p]) => PLATFORM_LABEL[p]);
+  if (luar.length) catatan.push(`${luar.join(", ")} tidak ikut dihitung: belum ada angka per hari, hanya angka per postingan.`);
+  let singkat: string | undefined = luar.length || tanpaNet.length ? `Tanpa ${[...luar, ...tanpaNet.map((p) => PLATFORM_LABEL[p])].join(", ")}` : undefined;
+  let penuh = true;
+  let isi = false;
+  const n = end - start + 1;
+  for (const [p, s] of harian) {
+    if (s.jenis !== "harian") continue;
+    let k = 0;
+    for (let d = start; d <= end; d++) if (s.hari.has(d)) k++;
+    if (k) isi = true;
+    if (k < n) {
+      penuh = false;
+      const hs = [...s.hari];
+      catatan.push(`${PLATFORM_LABEL[p]}: angka per hari hanya ada untuk ${k} dari ${n} hari (tersedia ${tglY(Math.min(...hs))} – ${tglY(Math.max(...hs))}).`);
+      singkat = k ? `${PLATFORM_LABEL[p]}: hanya ${k} dari ${n} hari ada datanya` : `${PLATFORM_LABEL[p]}: belum ada data di periode ini`;
+    }
+  }
+  return { status: !isi ? "kosong" : penuh ? "penuh" : "sebagian", ikut: harian.map(([p]) => p), catatan, singkat };
+}
+
+/** Dua angka boleh dibandingkan hanya kalau sumbernya sama dan sama-sama lengkap. */
+export const sebanding = (a?: Cakupan, b?: Cakupan) =>
+  !!a && !!b && a.status === b.status && (a.status === "penuh" || a.status === "perkiraan") && a.ikut.join() === b.ikut.join();
+
+/** Perubahan relatif, hanya kalau kedua angka sebanding. */
+export const banding = (a: number, b: number | undefined, ca?: Cakupan, cb?: Cakupan) => (b && sebanding(ca, cb) ? (a - b) / Math.abs(b) : undefined);
+/** Semua catatan unik dari beberapa cakupan. */
+export const semuaCatatan = (...cs: (Cakupan | undefined)[]) => [...new Set(cs.flatMap((c) => c?.catatan ?? []))];
+
 export function totals(period: Period, f: PlatformFilter, offset = 0) {
   const d = dailyIn(period, f, offset);
-  const views = sum(d, (x) => x.views);
-  const interactions = sum(d, (x) => x.interactions);
+  const cov = Object.fromEntries(METRIK.map((m) => [m, cakupan(m, period, f, offset)])) as Record<Metrik, Cakupan>;
+  const of = (m: Metrik, get: (x: Daily) => number) => sum(d.filter((x) => cov[m].ikut.includes(x.platform)), get);
+  const views = of("views", (x) => x.views);
+  const interactions = of("interactions", (x) => x.interactions);
+  // ER hanya dari platform yang punya views DAN interaksi dari sumber yang sama
+  const erP = cov.interactions.ikut.filter((p) => cov.views.ikut.includes(p));
+  const erV = sum(d.filter((x) => erP.includes(x.platform)), (x) => x.views);
+  const erI = sum(d.filter((x) => erP.includes(x.platform)), (x) => x.interactions);
+  const adaNet = cov.net.status !== "kosong";
   return {
     views,
-    reach: sum(d, (x) => x.reach),
+    reach: of("reach", (x) => x.reach),
     interactions,
-    er: views ? interactions / views : 0,
-    follows: sum(d, (x) => x.follows),
-    unfollows: sum(d, (x) => x.unfollows),
-    netFollowers: sum(d, (x) => x.follows - x.unfollows),
-    profileVisits: sum(d, (x) => x.profileVisits),
+    er: erV ? erI / erV : 0,
+    follows: adaNet ? of("net", (x) => x.follows) : of("follows", (x) => x.follows),
+    unfollows: of("net", (x) => x.unfollows),
+    netFollowers: of("net", (x) => x.follows - x.unfollows),
+    profileVisits: of("profileVisits", (x) => x.profileVisits),
     linkTaps: sum(d, (x) => x.linkTaps),
     posts: postsIn(period, f, offset).length,
+    cov,
   };
 }
 
@@ -52,7 +122,14 @@ export function seriesByDay(period: Period, f: PlatformFilter, key: keyof Daily 
   const { start, end } = range(period);
   const labels: string[] = [];
   for (let d = start; d <= end; d++) labels.push(shortDate(dateOf(d)));
-  const series = platformsOf(f).map((p) => ({
+  const m: Metrik | undefined = ({ views: "views", reach: "reach", interactions: "interactions", profileVisits: "profileVisits", follows: "follows", unfollows: "net" } as Partial<Record<keyof Daily, Metrik>>)[key];
+  const semua = platformsOf(f);
+  // grafik per hari: platform yang angkanya dari postingan (menurut tanggal unggah) tidak dicampur dengan yang benar-benar harian
+  const adaHarian = m && DS.sumber ? semua.some((p) => DS.sumber![p]?.[m]?.jenis === "harian") : false;
+  let ps = adaHarian && m ? semua.filter((p) => DS.sumber![p]?.[m]?.jenis === "harian") : semua;
+  // follow: kalau ada platform yang punya follow+unfollow, platform yang hanya punya follow tidak dicampur (sama seperti totals)
+  if (key === "follows" && DS.sumber && ps.some((p) => DS.sumber![p]?.net)) ps = ps.filter((p) => DS.sumber![p]?.net);
+  const series = ps.map((p) => ({
     platform: p,
     values: (() => {
       const m = new Map(DS.daily.filter((x) => x.platform === p && x.day >= start && x.day <= end).map((x) => [x.day, x[key] as number]));
@@ -66,6 +143,27 @@ export function sparkline(period: Period, f: PlatformFilter, key: keyof Daily) {
   const { series } = seriesByDay(period, f, key);
   const n = series[0]?.values.length ?? 0;
   return Array.from({ length: n }, (_, i) => series.reduce((a, s) => a + s.values[i], 0));
+}
+
+/** Per hari di periode: apakah ada angka metrik ini (dari platform yang ikut dihitung). Tanpa info sumber (demo) selalu true. */
+export function hariAda(m: Metrik, period: Period, f: PlatformFilter) {
+  const { start, end } = range(period);
+  const c = cakupan(m, period, f);
+  return Array.from({ length: end - start + 1 }, (_, k) =>
+    !DS.sumber || c.ikut.some((p) => {
+      const s = DS.sumber![p]?.[m];
+      return s?.jenis === "postingan" || (s?.jenis === "harian" && s.hari.has(start + k));
+    }),
+  );
+}
+
+/** Angka follow/unfollow yang tersedia: "kotor" (follow & unfollow terpisah), "bersih" (hanya selisih per hari), "follow" (hanya follow baru), atau null. */
+export function jenisFollow(f: PlatformFilter): "kotor" | "bersih" | "follow" | null {
+  const ps = platformsOf(f);
+  if (!DS.sumber) return "kotor";
+  const net = ps.map((p) => DS.sumber![p]?.net).filter((s) => s?.jenis === "harian");
+  if (net.length) return net.some((s) => s?.jenis === "harian" && s.bersih) ? "bersih" : "kotor";
+  return ps.some((p) => DS.sumber![p]?.follows) ? "follow" : null;
 }
 
 export function followersNow(f: PlatformFilter) {

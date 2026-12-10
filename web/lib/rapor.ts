@@ -1,5 +1,5 @@
 import { DS, dateOf, weekday } from "./dataset";
-import { engagement, median, postsIn, range, sum, totals, weeklyTarget } from "./data";
+import { banding, engagement, median, postsIn, range, sum, totals, weeklyTarget } from "./data";
 import { HARI_PANJANG, pct } from "./format";
 import { subtotal, type Deal } from "./cuan";
 import type { Period, Platform, Post } from "./types";
@@ -31,12 +31,13 @@ export function nilaiRapor(period: Period) {
   const prev = totals(period, "all", 1);
   const posts = postsIn(period, "all");
   const target = Math.max(1, Math.round((weeklyTarget("all") * period) / 7));
-  const growth = prev.views ? (cur.views - prev.views) / prev.views : null;
+  // hanya kalau views kedua periode dari sumber yang sama dan sama-sama lengkap
+  const growth = banding(cur.views, prev.views, cur.cov.views, prev.cov.views) ?? null;
   const hits = posts.filter((p) => rasio(p, med) >= 2).length;
   const erAll = median(DS.posts.map(engagement));
   const erCur = median(posts.map(engagement));
   const list: Rapor[] = [
-    { key: "tumbuh", label: "Pertumbuhan", nilai: growth == null ? null : grade(growth, [0.2, 0.05, -0.05, -0.2]), angka: growth == null ? "–" : `${growth >= 0 ? "+" : "−"}${pct(Math.abs(growth), Math.abs(growth) < 0.1 ? 1 : 0)}`, ket: "Views dibanding periode sebelumnya" },
+    { key: "tumbuh", label: "Pertumbuhan", nilai: growth == null ? null : grade(growth, [0.2, 0.05, -0.05, -0.2]), angka: growth == null ? "–" : `${growth >= 0 ? "+" : "−"}${pct(Math.abs(growth), Math.abs(growth) < 0.1 ? 1 : 0)}`, ket: growth == null ? (cur.cov.views.singkat ?? prev.cov.views.singkat ?? "Periode sebelumnya belum ada datanya") : "Views dibanding periode sebelumnya" },
     { key: "konsisten", label: "Konsistensi", nilai: grade(posts.length / target, [1, 0.8, 0.6, 0.4]), angka: `${posts.length}/${target} post`, ket: `Target ${weeklyTarget("all")} post per minggu` },
     { key: "hit", label: "Hit rate", nilai: posts.length ? grade(hits / posts.length, [0.25, 0.15, 0.08, 0.03]) : null, angka: `${hits} dari ${posts.length}`, ket: "Postingan ≥2× median views-mu" },
     { key: "er", label: "Kualitas interaksi", nilai: posts.length ? grade(erCur / Math.max(1e-6, erAll), [1.15, 1, 0.9, 0.75]) : null, angka: pct(erCur), ket: `Median ER, biasanya ${pct(erAll)}` },
