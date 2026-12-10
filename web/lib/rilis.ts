@@ -7,6 +7,18 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.12",
+    tanggal: "2026-12-10",
+    judul: "Ide & Tren kini hanya menampilkan yang sesuai niche-mu",
+    poin: [
+      "Langkah baru di Ide & Tren: pastikan niche-mu dulu. Aplikasi menebak dari hashtag postinganmu (lengkap dengan jumlah postingan dan rata-rata views tiap hashtag), lalu kamu pilih, tambah, atau hapus kata kuncinya. Kreator baru bisa memilih niche umum seperti Karier, Beauty, atau Kuliner.",
+      "Tren hari ini hanya menampilkan pencarian Google Indonesia yang masuk niche-mu. Tren di luar niche tidak ditampilkan lagi.",
+      "Baru: berita 3 hari terakhir dengan kata kunci niche-mu, masing-masing bisa langsung dijadikan ide.",
+      "Baru: Inspo di TikTok & Instagram. Setiap kata kunci niche punya tombol untuk membuka pencarian dan hashtag-nya langsung di TikTok dan Instagram.",
+      "Cari ide memakai kata kunci niche-mu, dan storyline AI di To-do list ikut memakai niche yang sudah kamu pastikan.",
+    ],
+  },
+  {
     versi: "1.11",
     tanggal: "2026-12-10",
     judul: "To-do list: tabel ala Notion, detail ala Trello, dan storyline dari brief",

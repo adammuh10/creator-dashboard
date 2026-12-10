@@ -97,6 +97,8 @@ export function KontenForm({
 }) {
   const { demo } = useAuth();
   const [mk] = useLocal<{ niche?: string; bio?: string; user?: string }>("mediakit", demo ? { niche: PROFILE.niche, user: PROFILE.handle } : {});
+  const [nc] = useLocal<{ nama: string; kata: string[] } | null>("niche", null);
+  const nicheNama = nc?.nama || mk.niche || "";
   const [k, setK] = useState<Konten>(awal ?? kosong());
   const [cekBaru, setCekBaru] = useState("");
   const [cekTgl, setCekTgl] = useState("");
@@ -190,7 +192,7 @@ export function KontenForm({
     }, 60);
   };
   const akunList = Array.from(new Set([mk.user, ...deals.map((d) => d.akun), ...semua.map((x) => x.akun)].filter(Boolean) as string[]));
-  const perintah = () => perintahStoryline(k, { niche: mk.niche ?? "", bio: mk.bio, pilar: pilarList.slice(0, 8), contoh: lama.filter((x) => pakai.includes(x.id)) });
+  const perintah = () => perintahStoryline(k, { niche: nc ? `${nc.nama} (kata kunci: ${nc.kata.join(", ")})` : nicheNama, bio: mk.bio, pilar: pilarList.slice(0, 8), contoh: lama.filter((x) => pakai.includes(x.id)) });
   const kopi = async (teks: string, pesan: string, tampilkan = false) => {
     try {
       await navigator.clipboard.writeText(teks);
@@ -752,8 +754,8 @@ export function KontenForm({
                   <div className="mt-3 rounded-xl p-3" style={{ background: tint("var(--c1)", 9) }}>
                     <p className="flex items-center gap-1.5 text-[12.5px] font-semibold"><Icon name="spark" className="h-4 w-4" />Buat storyline dengan AI</p>
                     <p className="mt-0.5 text-[12px] text-ink-2">
-                      AI membaca {alur === "endorse" ? "brief dari brand" : "deskripsi"} di atas, niche-mu{mk.niche ? ` (${mk.niche})` : ""}, dan naskah lamamu supaya gayanya mirip kamu.
-                      {!mk.niche && <> <Link href="/laporan" className="font-semibold text-link">Isi niche di Media kit</Link> supaya lebih pas.</>}
+                      AI membaca {alur === "endorse" ? "brief dari brand" : "deskripsi"} di atas, niche-mu{nicheNama ? ` (${nicheNama})` : ""}, dan naskah lamamu supaya gayanya mirip kamu.
+                      {!nicheNama && <> <Link href="/ide" className="font-semibold text-link">Pastikan niche-mu di Ide & Tren</Link> supaya lebih pas.</>}
                     </p>
                     {lama.length > 0 ? (
                       <div className="mt-2">

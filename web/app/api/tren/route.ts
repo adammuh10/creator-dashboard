@@ -2,6 +2,7 @@
  * Tren live untuk menu Ide & Tren.
  *   GET /api/tren          -> pencarian yang sedang naik di Google Indonesia (RSS Google Trends)
  *   GET /api/tren?q=kata   -> apa yang orang ketik di Google dan YouTube seputar kata itu
+ *   GET /api/tren?berita=a|b -> berita 3 hari terakhir di Google News Indonesia untuk kata kunci niche
  * Tanpa kunci API. Hasil disimpan di CDN Vercel supaya tidak memanggil Google di setiap kunjungan.
  */
 
@@ -12,6 +13,12 @@ export interface TrenItem {
   waktu: string; // ISO
   gambar?: string;
   berita: { judul: string; url: string; sumber: string }[];
+}
+export interface Berita {
+  judul: string;
+  url: string;
+  sumber: string;
+  waktu: string; // ISO
 }
 export interface Saran {
   teks: string;
@@ -113,12 +120,37 @@ async function saran(q: string): Promise<Saran[]> {
   return out.slice(0, 40);
 }
 
+async function berita(kata: string[]): Promise<Berita[]> {
+  const q = kata.map((k) => (k.includes(" ") ? `"${k}"` : k)).join(" OR ");
+  const u = `https://news.google.com/rss/search?q=${encodeURIComponent(`${q} when:3d`)}&hl=id&gl=ID&ceid=ID:id`;
+  const r = await fetch(u, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(7000), cache: "no-store" });
+  if (!r.ok) throw new Error(`news ${r.status}`);
+  const xml = await r.text();
+  const lihat = new Set<string>();
+  return xml
+    .split("<item>")
+    .slice(1)
+    .map((x) => x.split("</item>")[0])
+    .map((it) => {
+      const sumber = entitas(it.match(/<source[^>]*>([\s\S]*?)<\/source>/)?.[1] ?? "");
+      const judul = tag(it, "title").replace(new RegExp(`\\s+-\\s+${sumber.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`), "");
+      const pub = Date.parse(tag(it, "pubDate"));
+      return { judul, url: tag(it, "link"), sumber, waktu: Number.isFinite(pub) ? new Date(pub).toISOString() : "" };
+    })
+    .filter((b) => b.judul && /^https:\/\//.test(b.url) && b.waktu && !lihat.has(b.judul.toLowerCase()) && lihat.add(b.judul.toLowerCase()))
+    .sort((a, b) => b.waktu.localeCompare(a.waktu))
+    .slice(0, 12);
+}
+
 const jawab = (data: unknown, detik: number) =>
   Response.json(data, { headers: { "Cache-Control": `public, s-maxage=${detik}, stale-while-revalidate=${detik * 2}` } });
 
 export async function GET(req: Request) {
-  const q = new URL(req.url).searchParams.get("q")?.replace(/\s+/g, " ").trim().slice(0, 60) ?? "";
+  const sp = new URL(req.url).searchParams;
+  const q = sp.get("q")?.replace(/\s+/g, " ").trim().slice(0, 60) ?? "";
+  const kata = (sp.get("berita") ?? "").split("|").map((k) => k.replace(/["\s]+/g, " ").trim().slice(0, 40)).filter(Boolean).slice(0, 8);
   try {
+    if (kata.length) return jawab({ berita: await berita(kata) }, 1800);
     if (q) return jawab({ q, saran: await saran(q) }, 3600);
     return jawab({ tren: await harian(), diambil: new Date().toISOString() }, 1800);
   } catch {
