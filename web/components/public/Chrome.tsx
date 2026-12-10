@@ -12,7 +12,7 @@ export function PublicHeader() {
         </Link>
         <nav className="hidden items-center gap-6 text-[14px] md:flex" aria-label="Menu situs">
           <a href="/#fitur" className="hover:text-link">Fitur</a>
-          <a href="/#harga" className="hover:text-link">Harga</a>
+          <a href="/#cara" className="hover:text-link">Cara kerja</a>
           <a href="/#tanya" className="hover:text-link">Tanya jawab</a>
         </nav>
         <div className="flex items-center gap-2">
