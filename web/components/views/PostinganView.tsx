@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { KelengkapanBanner } from "./Kelengkapan";
 
 import { AnimatePresence, motion } from "motion/react";
@@ -26,6 +27,9 @@ import { compact, duration, niceCeil, num, pct, rupiah, shortDate, dateY } from 
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
 import type { Post } from "@/lib/types";
+import { useAuth } from "@/lib/auth";
+import { useLocal } from "@/lib/store";
+import { KONTEN, postDariLink, type Konten } from "@/lib/tugas";
 
 
 const COLS: Col[] = [
@@ -61,17 +65,20 @@ function PostDetail({ p, onClose }: { p: Post; onClose: () => void }) {
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   const d = dateOf(p.day);
-  const metrics: [string, string][] = [
-    ["Views", num(p.views)],
-    [p.platform === "tiktok" ? "Penonton unik" : "Jangkauan", num(p.reach)],
-    ["Suka", num(p.likes)],
-    ["Komentar", num(p.comments)],
-    ["Bagikan", num(p.shares)],
-    ["Simpan", num(p.saves)],
-    ["Engagement rate", pct(engagement(p))],
-    ["Kunjungan profil", num(p.profileVisits)],
-    [p.platform === "youtube" ? "Subscriber baru" : "Followers baru", num(p.newFollowers)],
-  ];
+  // metrik yang tidak diberikan sumber datanya (mis. simpan & followers baru dari koneksi TikTok) tidak ditampilkan
+  const { ds } = useData();
+  const { demo } = useAuth();
+  const [konten] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
+  const tugas = konten.find((k) => k.link && postDariLink([p], k.link));
+  const sama = ds.posts.filter((x) => x.platform === p.platform);
+  const ada = (f: (x: Post) => boolean) => sama.some(f);
+  const metrics: [string, string][] = [["Views", num(p.views)]];
+  if (ada((x) => x.reach !== x.views) && !ds.missing?.includes("reach")) metrics.push([p.platform === "tiktok" ? "Penonton unik" : "Jangkauan", num(p.reach)]);
+  metrics.push(["Suka", num(p.likes)], ["Komentar", num(p.comments)], ["Bagikan", num(p.shares)]);
+  if (ada((x) => x.saves > 0)) metrics.push(["Simpan", num(p.saves)]);
+  metrics.push(["Engagement rate", pct(engagement(p))]);
+  if (ada((x) => x.profileVisits > 0)) metrics.push(["Kunjungan profil", num(p.profileVisits)]);
+  if (ada((x) => x.newFollowers > 0)) metrics.push([p.platform === "youtube" ? "Subscriber baru" : "Followers baru", num(p.newFollowers)]);
   if (p.avgWatchSec !== undefined) metrics.push(["Rata-rata ditonton", duration(p.avgWatchSec)]);
   if (p.completion !== undefined) metrics.push([p.platform === "youtube" ? "% ditonton" : "Ditonton sampai habis", pct(p.completion, 0)]);
   if (p.impressions) metrics.push(["Impresi", num(p.impressions)], ["CTR impresi", pct(p.ctr!)]);
@@ -101,6 +108,12 @@ function PostDetail({ p, onClose }: { p: Post; onClose: () => void }) {
               <a href={p.link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-[12.5px] font-semibold text-link">
                 Buka di {PLATFORM_LABEL[p.platform]} <Icon name="arrow" className="h-3.5 w-3.5 -rotate-45" />
               </a>
+            )}
+            {tugas && (
+              <Link href="/tugas" className="mt-1.5 flex w-fit max-w-full items-center gap-1.5 rounded-full bg-hl-soft px-2.5 py-1 text-[11.5px] font-semibold">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--c1)]" />
+                <span className="truncate">{tugas.alur === "endorse" ? `Endorse ${tugas.brand}` : "Dari Tugas"} · {tugas.title}</span>
+              </Link>
             )}
           </div>
           <button onClick={onClose} aria-label="Tutup" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg hover:bg-line/50">

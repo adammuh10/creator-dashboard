@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { ThemePicker } from "../shell/ThemePicker";
 import { Card, CardHead } from "../ui/Card";
-import { Field, PasswordInput, Pill, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
+import { Field, PasswordInput, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { PageHeader } from "./PageHeader";
 import { useLocal } from "@/lib/store";
@@ -13,7 +13,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { PROFILE } from "@/lib/demo";
 
-type Tab = "profil" | "langganan" | "privasi" | "notif";
+type Tab = "profil" | "privasi" | "notif";
 
 function Toggle({ on, onChange, label, sub }: { on: boolean; onChange: (v: boolean) => void; label: string; sub: string }) {
   return (
@@ -37,7 +37,6 @@ export function AkunView() {
   const [sandi, setSandi] = useState("");
   const [izin, setIzin] = useLocal("izin", { ai: true, promo: false, ringkasan: true });
   const [notif, setNotif] = useLocal("notif", { hari: "Senin", jam: "08.00" });
-  const [batal, setBatal] = useLocal("batal", false);
   const [hapus, setHapus] = useState("");
   const [terhapus, setTerhapus] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -55,9 +54,9 @@ export function AkunView() {
 
   return (
     <>
-      <PageHeader title="Akun" sub="Profil, langganan, privasi, dan pengingat." />
+      <PageHeader title="Akun" sub="Profil, privasi, dan pengingat." />
       <div className="scroll-x -mx-4 mb-4 px-4 sm:mx-0 sm:px-0">
-        <Segmented<Tab> label="Bagian akun" value={tab} onChange={setTab} options={[{ value: "profil", label: "Profil & keamanan" }, { value: "langganan", label: "Langganan" }, { value: "privasi", label: "Privasi & data" }, { value: "notif", label: "Notifikasi & tampilan" }]} />
+        <Segmented<Tab> label="Bagian akun" value={tab} onChange={setTab} options={[{ value: "profil", label: "Profil & keamanan" }, { value: "privasi", label: "Privasi & data" }, { value: "notif", label: "Notifikasi & tampilan" }]} />
       </div>
       <AnimatePresence mode="wait">
         <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
@@ -99,41 +98,6 @@ export function AkunView() {
                 ))}
                 <button className={`${btnGhost} mt-3`} onClick={async () => { if (!demo) await supabase()?.auth.signOut({ scope: "others" }); flash("Keluar dari semua perangkat lain"); }}>Keluar dari perangkat lain</button>
               </Card>
-            </div>
-          )}
-
-          {tab === "langganan" && (
-            <div className="grid gap-3 md:grid-cols-2">
-              {[
-                { n: "Gratis", h: "Rp0", f: ["1 platform", "Ringkasan & postingan 30 hari", "3 invoice per bulan", "Bank ide 20 item"] },
-                { n: "Pro", h: "Rp49.000/bulan", f: ["Semua platform", "Saran AI mingguan", "Audiens & laporan lengkap", "Invoice, kwitansi, rate card tanpa batas", "Ekspor CSV untuk pajak"] },
-              ].map((p) => (
-                <Card key={p.n} className={p.n === "Pro" ? "border-2 !border-accent" : ""}>
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-display text-[22px] font-bold">{p.n}</h3>
-                    {p.n === (demo ? "Pro" : "Gratis") && <Pill tone="solid">{demo && batal ? "Berhenti 26 Des" : "Paketmu"}</Pill>}
-                  </div>
-                  <p className="mt-1 text-[20px] font-bold">{p.h}</p>
-                  <ul className="mt-3 space-y-1.5 text-[13.5px]">
-                    {p.f.map((x) => (
-                      <li key={x} className="flex gap-2"><span className="text-link">✓</span>{x}</li>
-                    ))}
-                  </ul>
-                  {p.n === "Pro" && !demo && (
-                    <p className="mt-4 border-t border-line pt-3 text-[13px] text-ink-2">Pembayaran Pro segera hadir. Selama masa awal, semua fitur bisa dipakai gratis.</p>
-                  )}
-                  {p.n === "Pro" && demo && (
-                    <div className="mt-4 border-t border-line pt-3 text-[13px]">
-                      <p className="text-ink-2">Tagihan berikutnya 26 Des 2026 · QRIS / e-wallet</p>
-                      {batal ? (
-                        <button className={`${btnCls} mt-3`} onClick={() => { setBatal(false); flash("Langganan dilanjutkan"); }}>Lanjutkan langganan</button>
-                      ) : (
-                        <button className={`${btnGhost} mt-3`} onClick={() => { setBatal(true); flash("Dibatalkan. Pro tetap aktif sampai 26 Des."); }}>Batalkan langganan</button>
-                      )}
-                    </div>
-                  )}
-                </Card>
-              ))}
             </div>
           )}
 

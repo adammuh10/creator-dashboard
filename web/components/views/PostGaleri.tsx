@@ -232,7 +232,7 @@ export function PostGaleri({ posts, cols, med, onOpen }: { posts: Post[]; cols: 
           <Sorotan posts={posts} rx={rx} onOpen={onOpen} />
           <div className="mb-3 flex flex-wrap items-center gap-2 text-[12px]">
             <span className="text-ink-2">Urutkan</span>
-            {([["baru", "Terbaru"], ["views", "Views"], ["kali", "× median"], ["er", "Engagement"], ["simpan", "Simpan + bagikan"]] as [Urut, string][]).map(([v, l]) => (
+            {([["baru", "Terbaru"], ["views", "Views"], ["kali", "× median"], ["er", "Engagement"], ["simpan", posts.some((p) => p.saves > 0) ? "Simpan + bagikan" : "Bagikan"]] as [Urut, string][]).map(([v, l]) => (
               <button key={v} type="button" onClick={() => setUrut(v)} className={`rounded-full border px-2.5 py-1 font-semibold ${urut === v ? "border-transparent bg-[var(--btn)] text-[var(--on-btn)]" : "border-line hover:bg-hl-soft"}`}>
                 {l}
               </button>

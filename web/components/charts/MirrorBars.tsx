@@ -20,16 +20,16 @@ export function MirrorBars({ buckets, format, animKey = "" }: { buckets: MirrorB
   const showVal = buckets.length <= 14;
   return (
     <div>
-      <div className="relative h-[200px] pt-5" onMouseLeave={() => setSel(null)}>
+      <div className="relative h-[200px] overflow-hidden pt-5" onMouseLeave={() => setSel(null)}>
         <div className="relative h-full">
           <div className="absolute inset-x-0 border-t border-[var(--axis)]" style={{ top: `${zero}%` }} />
-          <div className="absolute inset-0 flex gap-[3px] sm:gap-1.5">
+          <div className={`absolute inset-0 flex ${buckets.length > 20 ? "gap-px" : "gap-[3px] sm:gap-1.5"}`}>
             {buckets.map((b, i) => {
               const net = b.up - b.down;
               const on = (sel ?? best) === i;
               return (
                 <button
-                  key={`${animKey}-${b.label}`}
+                  key={`${animKey}-${i}`}
                   type="button"
                   aria-label={`${b.full}: ${format(b.up)} follow, ${format(b.down)} unfollow`}
                   className="relative h-full min-w-0 flex-1 rounded-md hover:bg-[var(--grid)]/40"
@@ -54,7 +54,7 @@ export function MirrorBars({ buckets, format, animKey = "" }: { buckets: MirrorB
                     />
                   )}
                   {maxDown > 0 && (
-                    <span className="absolute left-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink ring-2 ring-card" style={{ top: `${zero - (net / total) * 100}%` }} />
+                    <span className={`absolute left-1/2 -translate-x-1/2 ${buckets.length > 20 ? "h-1.5 w-1.5 ring-1" : "h-2 w-2 ring-2"} -translate-y-1/2 rounded-full bg-ink ring-card`} style={{ top: `${zero - (net / total) * 100}%` }} />
                   )}
                   {showVal && (
                     <span className="tnum absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-semibold text-ink-2" style={{ top: `calc(${zero - (b.up / total) * 100}% - 16px)` }}>
@@ -67,10 +67,10 @@ export function MirrorBars({ buckets, format, animKey = "" }: { buckets: MirrorB
           </div>
         </div>
       </div>
-      <div className="mt-1 flex gap-[3px] text-center text-[10px] text-ink-2 sm:gap-1.5">
+      <div className={`mt-1 flex ${buckets.length > 20 ? "gap-px" : "gap-[3px] sm:gap-1.5"} text-center text-[10px] text-ink-2`}>
         {buckets.map((b, i) => (
-          <span key={b.label} className={`min-w-0 flex-1 truncate ${(sel ?? best) === i ? "font-bold text-ink" : ""}`}>
-            {buckets.length > 10 && i % 2 ? "" : b.label}
+          <span key={i} className={`min-w-0 flex-1 truncate ${(sel ?? best) === i ? "font-bold text-ink" : ""}`}>
+            {i % Math.ceil(buckets.length / 8) ? "" : b.label}
           </span>
         ))}
       </div>

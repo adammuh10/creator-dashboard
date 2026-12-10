@@ -164,19 +164,22 @@ export function AudiensView() {
     const growth = seriesByDay(period, platform, "follows");
     const unf = seriesByDay(period, platform, "unfollows");
     const n = growth.labels.length;
-    const size = n <= 14 ? 1 : n <= 31 ? 3 : 7;
+    // paling banyak ±26 batang supaya tidak meluber: harian → 3 hari → mingguan → bulanan
+    const size = n <= 14 ? 1 : n <= 42 ? 3 : n <= 182 ? 7 : 30;
     const tot = (sr: typeof growth.series, a: number, b: number) => sr.reduce((x, q) => x + q.values.slice(a, b).reduce((y, z) => y + z, 0), 0);
     const buckets: MirrorBucket[] = [];
     for (let end = n; end > 0; end -= size) {
       const st = Math.max(0, end - size);
       buckets.unshift({ label: growth.labels[st].split(" ")[0], full: size === 1 ? growth.labels[st] : `${growth.labels[st]} – ${growth.labels[end - 1]}`, up: tot(growth.series, st, end), down: tot(unf.series, st, end) });
     }
+    // buang periode awal yang belum punya data follow
+    while (buckets.length > 1 && !buckets[0].up && !buckets[0].down) buckets.shift();
     // tampilkan nama bulan di batang pertama dan saat bulan berganti
     buckets.forEach((b, i) => {
       const bln = b.full.split(" ")[1];
       if (i === 0 || bln !== buckets[i - 1].full.split(" ")[1]) b.label = `${b.label} ${bln}`;
     });
-    return { a, t, prev, fromFollowers, posted, growth, buckets, satuan: size === 1 ? "hari" : size === 3 ? "3 hari" : "minggu", followers: followersNow(platform) };
+    return { a, t, prev, fromFollowers, posted, growth, buckets, satuan: size === 1 ? "hari" : size === 3 ? "3 hari" : size === 7 ? "minggu" : "bulan", followers: followersNow(platform) };
   }, [period, platform, ds]);
   const { a, t, prev, fromFollowers, posted, growth, buckets, satuan, followers } = d;
   const ps = platformsOf(platform);

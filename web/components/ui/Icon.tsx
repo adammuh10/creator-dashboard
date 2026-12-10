@@ -18,6 +18,8 @@ const P: Record<string, string> = {
   arrow: "M5 12h14M13 6l6 6-6 6",
   alarm: "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M4 4 2 6M20 4l2 2",
   calendar: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
+  chat: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5",
+  link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
 };
 
 export function Icon({ name, className = "h-[18px] w-[18px]" }: { name: keyof typeof P | string; className?: string }) {

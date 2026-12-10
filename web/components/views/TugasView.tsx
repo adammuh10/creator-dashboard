@@ -1,59 +1,83 @@
 "use client";
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { Card, CardHead } from "../ui/Card";
 import { Icon } from "../ui/Icon";
-import { Insight } from "../ui/Insight";
-import { btnCls } from "../ui/Modal";
-import { Sampul } from "../ui/Sampul";
+import { Field, Modal, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { PageHeader } from "./PageHeader";
 import { KontenForm, warnaPrio } from "./KontenForm";
-import { addDays, BULAN_PANJANG, tgl, TODAY, ymAdd } from "@/lib/cuan";
+import { addDays, BULAN_PANJANG, DEALS, tgl, TODAY, ymAdd, type Deal } from "@/lib/cuan";
 import { bestTimes } from "@/lib/data";
 import { useData } from "@/lib/data-context";
 import { saranBasis } from "@/lib/insights";
-import { HARI_PANJANG } from "@/lib/format";
+import { compact, HARI_PANJANG } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { useLocal } from "@/lib/store";
-import { checklistAwal, KOLOM, KONTEN, OFFSET, STAGES, type Konten } from "@/lib/tugas";
+import {
+  alurOf,
+  beres,
+  checklistAwal,
+  dariCuan,
+  disetujui,
+  dueOf,
+  KOLOM,
+  kolomOf,
+  KONTEN,
+  lamaMenunggu,
+  langkahOf,
+  mintaRevisi,
+  postDariLink,
+  selesaikan,
+  statusDeal,
+  telatHari,
+  type Alur,
+  type KolomId,
+  type Konten,
+} from "@/lib/tugas";
 import { useAuth } from "@/lib/auth";
-import type { Platform } from "@/lib/types";
+import type { Platform, Post } from "@/lib/types";
 
-type Tab = "hari" | "papan" | "kalender";
-const dueOf = (k: Konten) => addDays(k.date, OFFSET[Math.min(3, k.stage)]);
+type Tab = "papan" | "kalender";
 const tglPendek = (iso: string) => tgl(iso).replace(` ${TODAY.slice(0, 4)}`, "");
 const tint = (c: string, n: number) => `color-mix(in oklab, ${c} ${n}%, var(--card))`;
-/** Tugas lewat deadline: tahap yang sedang dikerjakan sudah lewat jatuh temponya. */
 const MERAH = "#e5484d";
-const selisih = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
-export const telatHari = (k: Konten) => (k.stage < 4 ? Math.max(0, selisih(dueOf(k), TODAY)) : 0);
-/** Geser tanggal terbit supaya tahap sekarang jatuh tempo di `iso` (jarak antar tahap tetap). */
-const jadwalUlang = (k: Konten, iso: string): Konten => ({ ...k, date: addDays(iso, -OFFSET[Math.min(3, k.stage)]) });
 const labelTelat = (n: number) => (n === 1 ? "Telat 1 hari" : `Telat ${n} hari`);
-const sampulOf = (k: Konten) => ({ title: k.title, topic: k.pilar || k.title, format: k.format ?? "Video", platform: k.platform, cover: k.sampul });
+const warnaKolom = (k: Konten) => KOLOM.find((c) => c.id === kolomOf(k))!.warna;
+const BESOK = addDays(TODAY, 1);
 
-function Cekbar({ k, ringkas }: { k: Konten; ringkas?: boolean }) {
-  const c = k.checklist ?? [];
-  if (!c.length) return null;
-  const ok = c.filter((x) => x.ok).length;
-  return (
-    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-2" title="Checklist">
-      <Icon name="check" className="h-3.5 w-3.5" />
-      <span className="tnum">{ok}/{c.length}</span>
-      {!ringkas && (
-        <span className="h-1 w-10 overflow-hidden rounded-full bg-[var(--grid)]">
-          <span className="block h-full rounded-full bg-[var(--c1)]" style={{ width: `${(ok / c.length) * 100}%` }} />
-        </span>
-      )}
-    </span>
-  );
+/** Pindahkan kartu ke kolom lain (seret & lepas). */
+function keKolom(k: Konten, kol: KolomId): Konten {
+  const a = alurOf(k);
+  const aktif = beres(k) ? { ...k, stage: a.length - 1 } : k;
+  if (kol === "hari") return { ...aktif, menunggu: false, sejak: undefined, tenggat: TODAY };
+  if (kol === "besok") return { ...aktif, menunggu: false, sejak: undefined, tenggat: BESOK };
+  if (kol === "nanti") return { ...aktif, menunggu: false, sejak: undefined, tenggat: dueOf({ ...aktif, tenggat: undefined }) > BESOK ? undefined : addDays(TODAY, 3) };
+  if (kol === "fu") return k.alur === "endorse" && !beres(k) ? { ...k, menunggu: true, sejak: TODAY, tenggat: undefined } : k;
+  return { ...k, stage: a.length, menunggu: false, sejak: undefined, tenggat: undefined };
 }
 
-function KartuKanban({ k, onOpen, onMove, onUlang }: { k: Konten; onOpen: () => void; onMove: (dir: 1 | -1) => void; onUlang: (iso: string) => void }) {
+function KartuKanban({ k, post, onOpen, onAksi, onSetuju, onRevisi, onMundur, onGeser, onLink }: {
+  k: Konten;
+  post?: Post;
+  onOpen: () => void;
+  onAksi: () => void;
+  onSetuju: () => void;
+  onRevisi: () => void;
+  onMundur: () => void;
+  onGeser: (iso: string) => void;
+  onLink: () => void;
+}) {
+  const kol = kolomOf(k);
+  const l = langkahOf(k);
   const nTelat = telatHari(k);
   const telat = nTelat > 0;
+  const nFu = k.fu?.length ?? 0;
+  const akhir = k.fu?.[nFu - 1];
+  const tunggu = lamaMenunggu(k);
+  const tombol = "py-1.5 font-semibold hover:bg-hl-soft disabled:opacity-30";
   return (
     <motion.li layoutId={`k-${k.id}`} transition={{ type: "spring", stiffness: 400, damping: 34 }} className="list-none">
       <div
@@ -65,90 +89,165 @@ function KartuKanban({ k, onOpen, onMove, onUlang }: { k: Konten; onOpen: () => 
         className={`group cursor-grab overflow-hidden rounded-xl border bg-card shadow-[0_1px_0_rgba(0,0,0,.04)] transition hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing ${telat ? "border-transparent" : "border-line"}`}
         style={telat ? { boxShadow: `0 0 0 1.5px ${MERAH}` } : undefined}
       >
-        <button type="button" onClick={onOpen} className="flex w-full p-2.5 text-left">
-          <span className="min-w-0 flex-1">
-            <span className="line-clamp-2 text-[13px] font-semibold leading-snug">
-              {k.prioritas === "tinggi" && k.stage < 4 && <span className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: warnaPrio("tinggi") }} title="Prioritas tinggi" />}
-              {k.title}
-            </span>
-            <span className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-[11px] text-ink-2">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: PLATFORM_COLOR[k.platform] }} title={PLATFORM_LABEL[k.platform]} />
-              {telat ? (
-                <b className="truncate" style={{ color: MERAH }}>{labelTelat(nTelat)}</b>
-              ) : (
-                <span className="truncate">{k.stage === 4 ? `Terbit ${tglPendek(k.date)}` : `${tglPendek(k.date)}${k.jam ? ` · ${k.jam}` : ""}`}</span>
-              )}
-              <span className="ml-auto shrink-0"><Cekbar k={k} ringkas /></span>
-            </span>
+        <button type="button" onClick={onOpen} className="block w-full p-2.5 text-left">
+          <span className="line-clamp-2 text-[13px] font-semibold leading-snug">
+            {k.prioritas === "tinggi" && kol !== "beres" && <span className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: warnaPrio("tinggi") }} title="Prioritas tinggi" />}
+            {k.title}
+          </span>
+          {/* baris 2: apa yang harus dikerjakan / sedang ditunggu */}
+          <span className="mt-1 block truncate text-[11.5px] font-medium">
+            {kol === "beres" ? (
+              post ? <span className="text-ink-2"><b className="tnum text-ink">{compact(post.views)}</b> views · {compact(post.likes)} suka</span> : <span className="text-ink-2">Terbit {tglPendek(k.date)}</span>
+            ) : kol === "fu" ? (
+              <span style={{ color: "color-mix(in oklab, var(--hero) 75%, var(--ink))" }}>{l?.tunggu ?? "Menunggu balasan brand"}{tunggu ? ` · ${tunggu} hari` : ""}</span>
+            ) : (
+              <span className={k.revisi ? "text-[var(--c2)]" : "text-ink"}>{k.revisi ? "Revisi: " : ""}{l?.nama}</span>
+            )}
+          </span>
+          {/* baris 3: platform, brand, tanggal, catatan */}
+          <span className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] text-ink-2">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: PLATFORM_COLOR[k.platform] }} title={PLATFORM_LABEL[k.platform]} />
+            {k.brand ? <span className="truncate font-semibold text-ink">{k.brand}</span> : <span className="truncate">{PLATFORM_LABEL[k.platform]}</span>}
+            {telat ? (
+              <b className="shrink-0" style={{ color: MERAH }}>{labelTelat(nTelat)}</b>
+            ) : kol === "besok" || kol === "nanti" ? (
+              <span className="shrink-0">· {tglPendek(dueOf(k))}</span>
+            ) : null}
+            {nFu > 0 && (
+              <span className="ml-auto flex shrink-0 items-center gap-0.5" title={akhir ? `${tglPendek(akhir.tgl)}: ${akhir.teks}` : undefined}>
+                <Icon name="chat" className="h-3.5 w-3.5" />
+                <span className="tnum">{nFu}</span>
+              </span>
+            )}
           </span>
         </button>
         <div className="flex border-t border-line text-[11.5px]">
-          <button type="button" onClick={() => onMove(-1)} disabled={k.stage === 0} className="w-9 py-1.5 text-ink-2 hover:bg-hl-soft disabled:opacity-30" aria-label="Mundur satu tahap">‹</button>
-          {telat ? (
-            <button type="button" onClick={() => onUlang(TODAY)} className="flex-1 border-l border-line py-1.5 font-semibold hover:bg-hl-soft" style={{ color: MERAH }}>Hari ini</button>
+          {kol === "fu" ? (
+            <>
+              {l?.revisi ? (
+                <button type="button" onClick={onRevisi} className={`flex-1 ${tombol}`}>{l.id === "ratecard" ? "Nego" : "Revisi"}</button>
+              ) : (
+                <span className="flex-1" />
+              )}
+              <button type="button" onClick={onSetuju} className={`flex-1 border-l border-line ${tombol}`} style={{ color: "var(--ink)" }}>
+                {l?.id === "lunas" ? "Lunas ✓" : l?.id === "ratecard" ? "Deal ✓" : "Disetujui ✓"}
+              </button>
+            </>
+          ) : kol === "beres" ? (
+            k.link ? (
+              <a href={k.link} target="_blank" rel="noreferrer" className={`flex flex-1 items-center justify-center gap-1 ${tombol}`}>
+                <Icon name="link" className="h-3.5 w-3.5" />Lihat postingan
+              </a>
+            ) : (
+              <button type="button" onClick={onLink} className={`flex-1 text-ink-2 ${tombol}`}>+ Link postingan</button>
+            )
           ) : (
-            <span className="flex-1 border-l border-line" />
+            <>
+              <button type="button" onClick={onMundur} disabled={k.stage === 0} className={`w-9 text-ink-2 ${tombol}`} aria-label="Mundur satu langkah">‹</button>
+              <button type="button" onClick={() => onGeser(kol === "hari" ? BESOK : TODAY)} className={`flex-1 border-l border-line ${tombol}`} style={telat ? { color: MERAH } : { color: "var(--ink-2)" }}>
+                {kol === "hari" && !telat ? "Besok" : "Hari ini"}
+              </button>
+              <button type="button" onClick={onAksi} className={`border-l border-line px-3 ${tombol}`}>{l?.aksi ?? "Selesai ✓"}</button>
+            </>
           )}
-          <button type="button" onClick={() => onMove(1)} disabled={k.stage === 4} className="border-l border-line px-3 py-1.5 font-semibold hover:bg-hl-soft disabled:opacity-30" aria-label="Maju satu tahap">{k.stage === 3 ? "Terbit ✓" : "Maju ›"}</button>
         </div>
       </div>
     </motion.li>
   );
 }
 
-function Papan({ list, setStage, move, onOpen, onAdd, onUlang }: { list: Konten[]; setStage: (id: string, s: number) => void; move: (id: string, d: 1 | -1) => void; onOpen: (k: Konten) => void; onAdd: (stage: number) => void; onUlang: (id: string, iso: string) => void }) {
-  const [over, setOver] = useState<number | null>(null);
-  const [pf, setPf] = useState<Platform | "all">("all");
+function Papan({ list, posts, onOpen, onAdd, act }: {
+  list: Konten[];
+  posts: Post[];
+  onOpen: (k: Konten) => void;
+  onAdd: (kol: KolomId) => void;
+  act: {
+    pindah: (id: string, kol: KolomId) => void;
+    aksi: (k: Konten) => void;
+    setuju: (k: Konten) => void;
+    revisi: (k: Konten) => void;
+    mundur: (k: Konten) => void;
+    geser: (k: Konten, iso: string) => void;
+    link: (k: Konten) => void;
+  };
+}) {
+  const [over, setOver] = useState<KolomId | null>(null);
+  const [pf, setPf] = useState<Platform | "all" | "endorse">("all");
+  const [semuaBeres, setSemuaBeres] = useState(false);
   const ada = Array.from(new Set(list.map((k) => k.platform)));
-  const tampil = list.filter((k) => pf === "all" || k.platform === pf);
+  const nEndorse = list.filter((k) => k.alur === "endorse").length;
+  const tampil = list.filter((k) => pf === "all" || (pf === "endorse" ? k.alur === "endorse" : k.platform === pf));
+  const filter: [Platform | "all" | "endorse", string, number][] = [
+    ["all", "Semua", list.length],
+    ...(nEndorse ? [["endorse", "Endorse", nEndorse] as [Platform | "all" | "endorse", string, number]] : []),
+    ...(ada.length > 1 ? ada.map((p) => [p, PLATFORM_LABEL[p], list.filter((k) => k.platform === p).length] as [Platform | "all" | "endorse", string, number]) : []),
+  ];
   return (
     <>
-      {ada.length > 1 && (
+      {filter.length > 1 && (
         <div className="mb-3 flex flex-wrap gap-1.5 text-[12px]">
-          {(["all", ...ada] as (Platform | "all")[]).map((p) => (
-            <button key={p} type="button" onClick={() => setPf(p)} className={`rounded-full border px-2.5 py-1 font-semibold ${pf === p ? "border-transparent bg-[var(--btn)] text-[var(--on-btn)]" : "border-line bg-card hover:bg-hl-soft"}`}>
-              {p === "all" ? "Semua" : PLATFORM_LABEL[p]} <span className="opacity-70">{p === "all" ? list.length : list.filter((k) => k.platform === p).length}</span>
+          {filter.map(([v, l, n]) => (
+            <button key={v} type="button" onClick={() => setPf(v)} className={`rounded-full border px-2.5 py-1 font-semibold ${pf === v ? "border-transparent bg-[var(--btn)] text-[var(--on-btn)]" : "border-line bg-card hover:bg-hl-soft"}`}>
+              {l} <span className="opacity-70">{n}</span>
             </button>
           ))}
         </div>
       )}
       <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0">
-        {KOLOM.map((kol, si) => {
-          // yang telat paling atas, lalu urut tanggal
-          const isi = tampil.filter((k) => k.stage === si).sort((a, b) => telatHari(b) - telatHari(a) || a.date.localeCompare(b.date));
-          const nTelat = isi.filter((k) => telatHari(k) > 0).length;
+        {KOLOM.map((kol) => {
+          const semua = tampil
+            .filter((k) => kolomOf(k) === kol.id)
+            .sort((a, b) => (kol.id === "beres" ? b.date.localeCompare(a.date) : telatHari(b) - telatHari(a) || dueOf(a).localeCompare(dueOf(b))));
+          const isi = kol.id === "beres" && !semuaBeres ? semua.slice(0, 6) : semua;
+          const nTelat = semua.filter((k) => telatHari(k) > 0).length;
           return (
             <section
-              key={kol.nama}
+              key={kol.id}
               aria-label={kol.nama}
               onDragOver={(e) => {
                 e.preventDefault();
-                setOver(si);
+                setOver(kol.id);
               }}
-              onDragLeave={() => setOver((o) => (o === si ? null : o))}
+              onDragLeave={() => setOver((o) => (o === kol.id ? null : o))}
               onDrop={(e) => {
                 e.preventDefault();
                 setOver(null);
                 const id = e.dataTransfer.getData("text/plain");
-                if (id) setStage(id, si);
+                if (id) act.pindah(id, kol.id);
               }}
-              className={`w-[78vw] max-w-[300px] shrink-0 snap-start rounded-2xl border-t-4 p-2.5 transition sm:w-auto sm:min-w-[186px] sm:flex-1 ${over === si ? "ring-2 ring-[var(--ink)]" : ""}`}
-              style={{ borderTopColor: kol.warna, background: `color-mix(in oklab, ${kol.warna} ${over === si ? 26 : 13}%, var(--page))` }}
+              className={`w-[78vw] max-w-[300px] shrink-0 snap-start rounded-2xl border-t-4 p-2.5 transition sm:w-auto sm:min-w-[186px] sm:flex-1 ${over === kol.id ? "ring-2 ring-[var(--ink)]" : ""}`}
+              style={{ borderTopColor: kol.warna, background: `color-mix(in oklab, ${kol.warna} ${over === kol.id ? 26 : 13}%, var(--page))` }}
             >
               <div className="mb-2.5 flex items-center gap-2 px-0.5">
                 <span className="h-3 w-3 rounded-full" style={{ background: kol.warna }} />
                 <h3 className="flex-1 text-[13.5px] font-bold">{kol.nama}</h3>
                 {nTelat > 0 && <span className="tnum rounded-full px-1.5 py-0.5 text-[10.5px] font-bold text-white" style={{ background: MERAH }} title={`${nTelat} lewat deadline`}>{nTelat} telat</span>}
-                <span className="tnum rounded-full bg-card px-2 py-0.5 text-[11.5px] font-bold">{isi.length}</span>
+                <span className="tnum rounded-full bg-card px-2 py-0.5 text-[11.5px] font-bold">{semua.length}</span>
               </div>
               <ul className="min-h-24 space-y-2.5">
                 {isi.map((k) => (
-                  <KartuKanban key={k.id} k={k} onOpen={() => onOpen(k)} onMove={(d) => move(k.id, d)} onUlang={(iso) => onUlang(k.id, iso)} />
+                  <KartuKanban
+                    key={k.id}
+                    k={k}
+                    post={kolomOf(k) === "beres" ? postDariLink(posts, k.link) : undefined}
+                    onOpen={() => onOpen(k)}
+                    onAksi={() => act.aksi(k)}
+                    onSetuju={() => act.setuju(k)}
+                    onRevisi={() => act.revisi(k)}
+                    onMundur={() => act.mundur(k)}
+                    onGeser={(iso) => act.geser(k, iso)}
+                    onLink={() => act.link(k)}
+                  />
                 ))}
-                {!isi.length && <li className="list-none rounded-xl border-2 border-dashed border-line/80 p-4 text-center text-[12px] text-ink-2">Seret kartu ke sini</li>}
+                {!isi.length && <li className="list-none rounded-xl border-2 border-dashed border-line/80 p-4 text-center text-[12px] text-ink-2">{kol.kosong}</li>}
               </ul>
-              {si < 4 && (
-                <button type="button" onClick={() => onAdd(si)} className="mt-2 w-full rounded-xl py-2 text-[12.5px] font-semibold text-ink-2 hover:bg-card">
+              {kol.id === "beres" && semua.length > 6 && (
+                <button type="button" onClick={() => setSemuaBeres((v) => !v)} className="mt-2 w-full rounded-xl py-2 text-[12.5px] font-semibold text-ink-2 hover:bg-card">
+                  {semuaBeres ? "Ringkas" : `Lihat semua (${semua.length})`}
+                </button>
+              )}
+              {(kol.id === "hari" || kol.id === "besok" || kol.id === "nanti") && (
+                <button type="button" onClick={() => onAdd(kol.id)} className="mt-2 w-full rounded-xl py-2 text-[12.5px] font-semibold text-ink-2 hover:bg-card">
                   + Tambah
                 </button>
               )}
@@ -156,8 +255,44 @@ function Papan({ list, setStage, move, onOpen, onAdd, onUlang }: { list: Konten[
           );
         })}
       </div>
-      <p className="mt-1 text-[12px] text-ink-2">Seret kartu antar kolom, atau pakai tombol Maju/Mundur di HP. Ketuk kartu untuk mengubah isinya.</p>
+      <p className="mt-1 text-[12px] text-ink-2">Seret kartu antar kolom atau pakai tombol di kartu. Konten endorse yang sudah dikirim ke brand pindah ke <b>Followup brand</b> sampai brand membalas.</p>
     </>
+  );
+}
+
+/** Popup kecil satu isian: link postingan atau catatan revisi. */
+function Tanya({ q, onClose }: { q: { judul: string; label: string; placeholder: string; url?: boolean; simpan: string; lewati?: string; onOk: (v: string) => void } | null; onClose: () => void }) {
+  const [v, setV] = useState("");
+  useEffect(() => setV(""), [q]);
+  return (
+    <Modal
+      open={!!q}
+      onClose={onClose}
+      title={q?.judul ?? ""}
+      footer={
+        <>
+          {q?.lewati && <button type="button" className={btnGhost} onClick={() => { q.onOk(""); onClose(); }}>{q.lewati}</button>}
+          <button type="submit" form="form-tanya" className={btnCls}>{q?.simpan}</button>
+        </>
+      }
+    >
+      <form
+        id="form-tanya"
+        onSubmit={(e) => {
+          e.preventDefault();
+          q?.onOk(v.trim());
+          onClose();
+        }}
+      >
+        <Field label={q?.label ?? ""}>
+          {q?.url ? (
+            <input type="url" className={inputCls} value={v} onChange={(e) => setV(e.target.value)} placeholder={q.placeholder} autoFocus />
+          ) : (
+            <textarea className={`${inputCls} min-h-[80px]`} value={v} onChange={(e) => setV(e.target.value)} placeholder={q?.placeholder} autoFocus />
+          )}
+        </Field>
+      </form>
+    </Modal>
   );
 }
 
@@ -165,157 +300,94 @@ export function TugasView() {
   const [tab, setTab] = useState<Tab>("papan");
   const { demo } = useAuth();
   const [list, setList] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
+  const [deals, setDeals] = useLocal<Deal[]>("deals", demo ? DEALS : []);
   const [form, setForm] = useState<{ open: boolean; k: Konten | null }>({ open: false, k: null });
+  const [tanya, setTanya] = useState<Parameters<typeof Tanya>[0]["q"]>(null);
   const { ds } = useData();
   const bt = useMemo(() => bestTimes(saranBasis("all").posts), [ds]);
-  const move = (id: string, dir: 1 | -1) => setList((l) => l.map((k) => (k.id === id ? { ...k, stage: Math.max(0, Math.min(4, k.stage + dir)) } : k)));
-  const setStage = (id: string, s: number) => setList((l) => l.map((k) => (k.id === id ? { ...k, stage: s } : k)));
-  const simpan = (k: Konten) => setList((l) => (l.some((x) => x.id === k.id) ? l.map((x) => (x.id === k.id ? k : x)) : [...l, k]));
+  const dealOf = (k: Konten) => deals.find((d) => d.id === k.dealId);
+
+  /** Ubah satu konten; status kerja sama di Cuan ikut diperbarui. */
+  const simpan = (k: Konten) => {
+    setList((l) => (l.some((x) => x.id === k.id) ? l.map((x) => (x.id === k.id ? k : x)) : [...l, k]));
+    if (k.alur === "endorse" && k.dealId) setDeals((l) => l.map((d) => (d.id === k.dealId ? { ...d, konten: statusDeal(k), postDate: k.date } : d)));
+  };
+  const ubah = (k: Konten, f: (k: Konten) => Konten) => simpan(f(k));
+  // tugas yang menunggu invoice/pelunasan ikut maju kalau di Cuan sudah terkirim/lunas
+  useEffect(() => {
+    const next = deals.reduce((l, d) => dariCuan(l, d), list);
+    if (next.some((k, i) => k !== list[i])) setList(next);
+  }, [deals, list]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const act = {
+    pindah: (id: string, kol: KolomId) => {
+      const k = list.find((x) => x.id === id);
+      if (k) ubah(k, (x) => keKolom(x, kol));
+    },
+    aksi: (k: Konten) => {
+      if (langkahOf(k)?.id === "posting" && !k.link) {
+        setTanya({
+          judul: "Sudah posting?",
+          label: "Link postingan",
+          placeholder: "https://www.tiktok.com/@kamu/video/…",
+          url: true,
+          simpan: "Simpan & lanjut",
+          lewati: "Nanti saja",
+          onOk: (v) => ubah(k, (x) => selesaikan({ ...x, link: v || undefined }, dealOf(x))),
+        });
+        return;
+      }
+      ubah(k, (x) => selesaikan(x, dealOf(x)));
+    },
+    setuju: (k: Konten) => ubah(k, (x) => disetujui(x, dealOf(x))),
+    revisi: (k: Konten) =>
+      setTanya({
+        judul: langkahOf(k)?.id === "ratecard" ? "Brand menawar rate" : "Brand minta revisi",
+        label: "Catatan dari brand",
+        placeholder: langkahOf(k)?.id === "ratecard" ? "mis. minta diskon 10% untuk 2 video" : "mis. logo kurang jelas di detik 5",
+        simpan: "Simpan",
+        onOk: (v) => ubah(k, (x) => mintaRevisi(x, v)),
+      }),
+    mundur: (k: Konten) => ubah(k, (x) => ({ ...x, stage: Math.max(0, x.stage - 1), menunggu: false, sejak: undefined, tenggat: undefined })),
+    geser: (k: Konten, iso: string) => ubah(k, (x) => ({ ...x, tenggat: iso })),
+    link: (k: Konten) =>
+      setTanya({ judul: "Link postingan", label: "Tempel link TikTok/Instagram", placeholder: "https://…", url: true, simpan: "Simpan", onOk: (v) => v && ubah(k, (x) => ({ ...x, link: v })) }),
+  };
+
   const buka = (k: Konten | null) => setForm({ open: true, k });
+  const baru = (alur: Alur, kol: KolomId = "nanti") => {
+    const tenggat = kol === "hari" ? TODAY : kol === "besok" ? BESOK : undefined;
+    buka({ id: "", title: "", platform: "tiktok", format: "Video", date: addDays(TODAY, alur === "endorse" ? 14 : 4), stage: 0, alur, prioritas: alur === "endorse" ? "tinggi" : "sedang", checklist: checklistAwal("Video"), tenggat });
+  };
   const pilarList = useMemo(
     () => Array.from(new Set([...list.map((k) => k.pilar).filter(Boolean), ...ds.posts.map((p) => p.topic).filter((t) => t.startsWith("#"))] as string[])).slice(0, 20),
     [list, ds],
   );
   const saranJam = bt.best.v > 0 ? `${HARI_PANJANG[bt.best.d]} jam ${bt.blocks[bt.best.b]}` : undefined;
-
-  const ulang = (id: string, iso: string) => setList((l) => l.map((k) => (k.id === id ? jadwalUlang(k, iso) : k)));
-  const active = list.filter((k) => k.stage < 4);
-  const telat = active.filter((k) => telatHari(k) > 0).sort((a, b) => telatHari(b) - telatHari(a));
-  const today = active.filter((k) => dueOf(k) === TODAY);
-  const doneRecent = list.filter((k) => k.stage === 4 && k.date <= TODAY && k.date >= addDays(TODAY, -6)).length;
-  const upcoming = active.filter((k) => dueOf(k) > TODAY).sort((a, b) => dueOf(a).localeCompare(dueOf(b))).slice(0, 6);
+  const telat = list.filter((k) => telatHari(k) > 0).sort((a, b) => telatHari(b) - telatHari(a));
+  const nFu = list.filter((k) => kolomOf(k) === "fu").length;
+  const nHari = list.filter((k) => kolomOf(k) === "hari").length;
 
   return (
     <>
-      <PageHeader title="Tugas" sub="Papan produksi konten: dari ide sampai terbit. Tugas tiap tahap dibuat mundur dari tanggal terbit.">
-        <button className={btnCls} onClick={() => buka(null)}>
-          + Konten baru
-        </button>
+      <PageHeader title="Tugas" sub="Apa yang dikerjakan hari ini, besok, dan siapa brand yang perlu di-follow up. Konten endorse mengikuti alur dari rate card sampai insight.">
+        <div className="flex gap-2">
+          <button className={btnGhost} onClick={() => baru("endorse")}>+ Endorse</button>
+          <button className={btnCls} onClick={() => baru("daily")}>+ Konten</button>
+        </div>
       </PageHeader>
-      <div className="mb-4">
-        <Segmented<Tab> label="Tampilan tugas" value={tab} onChange={setTab} options={[{ value: "papan", label: "Papan" }, { value: "hari", label: "Hari ini" }, { value: "kalender", label: "Kalender" }]} />
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Segmented<Tab> label="Tampilan tugas" value={tab} onChange={setTab} options={[{ value: "papan", label: "Papan" }, { value: "kalender", label: "Kalender" }]} />
+        <p className="text-[12.5px] text-ink-2">
+          <b className="text-ink">{nHari}</b> dikerjakan hari ini{nFu > 0 && <> · <b className="text-ink">{nFu}</b> menunggu brand</>}
+        </p>
       </div>
 
       <AnimatePresence>
-        {telat.length > 0 && tab !== "hari" && (
-          <PeringatanTelat
-            list={telat}
-            onBuka={() => setTab("hari")}
-            onSemua={() => setList((l) => l.map((k) => (telatHari(k) > 0 ? jadwalUlang(k, TODAY) : k)))}
-          />
-        )}
+        {telat.length > 0 && <PeringatanTelat list={telat} onSemua={() => setList((l) => l.map((k) => (telatHari(k) > 0 ? { ...k, tenggat: TODAY } : k)))} />}
       </AnimatePresence>
 
-      <LayoutGroup>
-        {tab === "papan" && <Papan list={list} setStage={setStage} move={move} onOpen={buka} onAdd={(s) => setForm({ open: true, k: { ...emptyAt(s) } })} onUlang={ulang} />}
-
-        {tab === "hari" && (
-          <div className="grid gap-3 lg:grid-cols-12">
-            <Card className="min-w-0 lg:col-span-8">
-              {telat.length > 0 && (
-                <div className="mb-5 rounded-2xl p-3" style={{ background: `color-mix(in oklab, ${MERAH} 8%, var(--card))`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${MERAH} 35%, transparent)` }}>
-                  <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <span className="grid h-7 w-7 place-items-center rounded-full text-white" style={{ background: MERAH }}><Icon name="alarm" className="h-4 w-4" /></span>
-                    <h3 className="flex-1 text-[14px] font-bold">{telat.length} tugas lewat deadline</h3>
-                    <button onClick={() => setList((l) => l.map((k) => (telatHari(k) > 0 ? jadwalUlang(k, TODAY) : k)))} className="rounded-lg px-2.5 py-1 text-[12px] font-semibold text-white" style={{ background: MERAH }}>
-                      Geser semua ke hari ini
-                    </button>
-                  </div>
-                  <ul className="space-y-1.5">
-                    <AnimatePresence initial={false}>
-                      {telat.map((k) => (
-                        <motion.li layout key={k.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 40 }} className="flex flex-wrap items-center gap-2.5 rounded-xl bg-card p-2">
-                          <button type="button" onClick={() => buka(k)} className="flex min-w-0 basis-full items-center gap-2.5 text-left sm:basis-0 sm:flex-1">
-                            <Sampul p={sampulOf(k)} teks={false} className="aspect-[4/5] w-9 shrink-0 rounded-md" />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[13.5px] font-semibold">{STAGES[k.stage]}: {k.title}</span>
-                              <span className="block truncate text-[11.5px] text-ink-2">Tenggat {tglPendek(dueOf(k))} · terbit {tglPendek(k.date)}{k.date < TODAY ? " (sudah lewat)" : ""}</span>
-                            </span>
-                          </button>
-                          <span className="tnum rounded-md px-1.5 py-0.5 text-[11px] font-bold text-white" style={{ background: MERAH }}>{labelTelat(telatHari(k))}</span>
-                          <span className="ml-auto flex gap-1 text-[11.5px] font-semibold">
-                            <button onClick={() => move(k.id, 1)} className="rounded-lg border border-line px-2 py-1 hover:bg-hl-soft">Selesai ✓</button>
-                            <button onClick={() => ulang(k.id, TODAY)} className="rounded-lg border border-line px-2 py-1 hover:bg-hl-soft">Hari ini</button>
-                            <button onClick={() => ulang(k.id, addDays(TODAY, 1))} className="rounded-lg border border-line px-2 py-1 hover:bg-hl-soft">Besok</button>
-                          </span>
-                        </motion.li>
-                      ))}
-                    </AnimatePresence>
-                  </ul>
-                  <p className="mt-2 text-[11.5px] text-ink-2">Geser jadwal memundurkan tanggal terbit, jarak antar tahap tetap sama.</p>
-                </div>
-              )}
-              <CardHead title={`${today.length} tugas untuk hari ini`} sub={`${tgl(TODAY)} · centang kalau tahapnya sudah selesai`} />
-              <ul className="space-y-2">
-                <AnimatePresence initial={false}>
-                  {today.map((k) => (
-                    <motion.li
-                      layout
-                      key={k.id}
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, x: 40 }}
-                      className="flex items-center gap-3 rounded-xl border border-line p-2.5"
-                      style={{ borderLeft: `4px solid ${KOLOM[k.stage].warna}` }}
-                    >
-                      <motion.button whileTap={{ scale: 0.8 }} onClick={() => move(k.id, 1)} aria-label={`Selesaikan ${STAGES[k.stage]} ${k.title}`} className="grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 border-[var(--c1)] hover:bg-[var(--c1)] hover:text-[var(--on-c1)]">
-                        <Icon name="check" className="h-3.5 w-3.5" />
-                      </motion.button>
-                      <button type="button" onClick={() => buka(k)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                        <Sampul p={sampulOf(k)} teks={false} className="aspect-[4/5] w-10 shrink-0 rounded-lg" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[14px] font-semibold">{STAGES[k.stage]}: {k.title}</span>
-                          <span className="block truncate text-[12px] text-ink-2">{PLATFORM_LABEL[k.platform]} · terbit {tglPendek(k.date)}{k.jam ? ` ${k.jam}` : ""}{k.brand ? ` · ${k.brand}` : ""}</span>
-                        </span>
-                      </button>
-                      <span className="hidden sm:block"><Cekbar k={k} /></span>
-                    </motion.li>
-                  ))}
-                </AnimatePresence>
-                {!today.length && <p className="rounded-xl bg-hl-soft p-4 text-center text-[13.5px] text-ink-2">{list.length ? (telat.length ? "Tidak ada tenggat baru hari ini. Bereskan yang telat di atas dulu." : "Semua tugas hari ini selesai.") : "Belum ada konten. Klik + Konten baru untuk mulai."}</p>}
-              </ul>
-              {upcoming.length > 0 && (
-                <>
-                  <h3 className="mb-2 mt-5 text-[13px] font-semibold text-ink-2">Berikutnya</h3>
-                  <ul className="divide-y divide-line">
-                    {upcoming.map((k) => (
-                      <li key={k.id}>
-                        <button type="button" onClick={() => buka(k)} className="flex w-full items-center gap-3 py-2 text-left text-[13px] hover:bg-hl-soft">
-                          <span className="w-16 shrink-0 text-ink-2">{tglPendek(dueOf(k))}</span>
-                          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: KOLOM[k.stage].warna }} />
-                          <span className="min-w-0 flex-1 truncate">{STAGES[k.stage]}: {k.title}</span>
-                          <span className="text-[11.5px] text-ink-2">{PLATFORM_LABEL[k.platform]}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </Card>
-            <Card className="min-w-0 lg:col-span-4">
-              <CardHead title="Isi papan" sub={`${list.length} konten`} />
-              <div className="space-y-1.5">
-                {KOLOM.map((kol, i) => {
-                  const n = list.filter((k) => k.stage === i).length;
-                  return (
-                    <div key={kol.nama} className="flex items-center gap-2 text-[12.5px]">
-                      <span className="w-[92px] shrink-0">{kol.nama}</span>
-                      <span className="h-5 flex-1 overflow-hidden rounded-md" style={{ background: tint(kol.warna, 15) }}>
-                        <motion.span className="block h-full rounded-md" style={{ background: kol.warna }} initial={{ width: 0 }} animate={{ width: `${(n / Math.max(1, list.length)) * 100}%` }} transition={{ type: "spring", stiffness: 120, damping: 18, delay: i * 0.05 }} />
-                      </span>
-                      <span className="tnum w-5 text-right font-bold">{n}</span>
-                    </div>
-                  );
-                })}
-              </div>
-              <Insight>
-                {doneRecent ? <>{doneRecent} konten terbit 7 hari terakhir. </> : null}
-                {saranJam ? <>Jam terbaik posting: <b>{saranJam}</b>.</> : <>Jam terbaik posting muncul setelah kamu impor data.</>}
-              </Insight>
-            </Card>
-          </div>
-        )}
-      </LayoutGroup>
+      <LayoutGroup>{tab === "papan" && <Papan list={list} posts={ds.posts} onOpen={buka} onAdd={(kol) => baru("daily", kol)} act={act} />}</LayoutGroup>
 
       {tab === "kalender" && <Kalender list={list} best={bt.best.v > 0 ? bt.best.d : -1} onOpen={buka} />}
       <KontenForm
@@ -326,13 +398,16 @@ export function TugasView() {
         onDelete={(id) => setList((l) => l.filter((k) => k.id !== id))}
         pilarList={pilarList}
         saranJam={saranJam}
+        deals={deals}
+        posts={ds.posts}
       />
+      <Tanya q={tanya} onClose={() => setTanya(null)} />
     </>
   );
 }
 
 /** Pita peringatan di atas papan/kalender saat ada tugas lewat deadline. */
-function PeringatanTelat({ list, onBuka, onSemua }: { list: Konten[]; onBuka: () => void; onSemua: () => void }) {
+function PeringatanTelat({ list, onSemua }: { list: Konten[]; onSemua: () => void }) {
   const terparah = list[0];
   return (
     <motion.div
@@ -354,20 +429,12 @@ function PeringatanTelat({ list, onBuka, onSemua }: { list: Konten[]; onBuka: ()
       <div className="min-w-[180px] flex-1">
         <p className="text-[14px] font-bold">{list.length} tugas lewat deadline</p>
         <p className="text-[12.5px] text-ink-2">
-          Paling lama: <b className="text-ink">{STAGES[terparah.stage]} “{terparah.title}”</b>, {labelTelat(telatHari(terparah)).toLowerCase()}.
+          Paling lama: <b className="text-ink">{langkahOf(terparah)?.nama} “{terparah.title}”</b>, {labelTelat(telatHari(terparah)).toLowerCase()}.
         </p>
       </div>
-      <div className="flex gap-1.5 text-[12.5px] font-semibold">
-        <button onClick={onBuka} className="rounded-lg border border-line bg-card px-3 py-1.5 hover:bg-hl-soft">Lihat</button>
-        <button onClick={onSemua} className="rounded-lg px-3 py-1.5 text-white" style={{ background: MERAH }}>Geser ke hari ini</button>
-      </div>
+      <button onClick={onSemua} className="rounded-lg px-3 py-1.5 text-[12.5px] font-semibold text-white" style={{ background: MERAH }}>Kerjakan hari ini</button>
     </motion.div>
   );
-}
-
-/** Konten kosong yang langsung masuk kolom tertentu (tombol + Tambah di kolom). */
-function emptyAt(stage: number): Konten {
-  return { id: "", title: "", platform: "tiktok", format: "Video", date: addDays(TODAY, 4), stage, prioritas: "sedang", checklist: checklistAwal("Video") };
 }
 
 function Kalender({ list, best, onOpen }: { list: Konten[]; best: number; onOpen: (k: Konten) => void }) {
@@ -384,7 +451,7 @@ function Kalender({ list, best, onOpen }: { list: Konten[]; best: number; onOpen
     <Card>
       <CardHead
         title={`${BULAN_PANJANG[+month.slice(5, 7) - 1]} ${month.slice(0, 4)}`}
-        sub={best >= 0 ? `Kolom berwarna = ${HARI_PANJANG[best]}, hari dengan rata-rata views tertinggi` : "Tambah konten dengan tombol + Konten baru"}
+        sub={best >= 0 ? `Tanggal posting. Kolom berwarna = ${HARI_PANJANG[best]}, hari dengan rata-rata views tertinggi` : "Tanggal posting tiap konten"}
         right={<Segmented size="sm" label="Bulan" value={month} onChange={setMonth} options={[{ value: prevM, label: label(prevM) }, { value: now, label: label(now) }, { value: nextM, label: label(nextM) }]} />}
       />
       <div className="grid grid-cols-7 gap-1 text-[11px]">
@@ -411,8 +478,8 @@ function Kalender({ list, best, onOpen }: { list: Konten[]; best: number; onOpen
                   type="button"
                   onClick={() => onOpen(k)}
                   className="mt-0.5 flex w-full items-center gap-1 truncate rounded px-1 py-0.5 text-left text-[10.5px] font-semibold"
-                  style={{ background: tint(KOLOM[k.stage].warna, 32), borderLeft: `3px solid ${telatHari(k) > 0 ? MERAH : KOLOM[k.stage].warna}` }}
-                  title={`${k.title} · ${KOLOM[k.stage].nama}${telatHari(k) > 0 ? ` · ${labelTelat(telatHari(k))}` : ""}`}
+                  style={{ background: tint(warnaKolom(k), 32), borderLeft: `3px solid ${telatHari(k) > 0 ? MERAH : warnaKolom(k)}` }}
+                  title={`${k.title} · ${beres(k) ? "Beres" : langkahOf(k)?.nama}${telatHari(k) > 0 ? ` · ${labelTelat(telatHari(k))}` : ""}`}
                 >
                   {telatHari(k) > 0 && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: MERAH }} />}
                   <span className="truncate">{k.title}</span>
@@ -424,8 +491,9 @@ function Kalender({ list, best, onOpen }: { list: Konten[]; best: number; onOpen
       </div>
       <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-ink-2">
         {KOLOM.map((k) => (
-          <span key={k.nama} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: k.warna }} />{k.nama}</span>
+          <span key={k.id} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: k.warna }} />{k.nama}</span>
         ))}
+        <Link href="/cuan" className="ml-auto font-semibold text-link">Kerja sama di Cuan →</Link>
       </div>
     </Card>
   );

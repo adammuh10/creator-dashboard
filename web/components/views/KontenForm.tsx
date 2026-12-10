@@ -1,12 +1,17 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Field, Modal, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Sampul } from "../ui/Sampul";
-import { addDays, TODAY } from "@/lib/cuan";
+import { Icon } from "../ui/Icon";
+import { Segmented } from "../ui/Segmented";
+import { addDays, tgl, TODAY, type Deal } from "@/lib/cuan";
+import { compact, pct } from "@/lib/format";
+import { engagement } from "@/lib/data";
 import { PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
 import { uid } from "@/lib/store";
-import { checklistAwal, KOLOM, type Konten, type Prioritas } from "@/lib/tugas";
-import type { Format, Platform } from "@/lib/types";
+import { ALUR, checklistAwal, postDariLink, type Alur, type Konten, type Prioritas } from "@/lib/tugas";
+import type { Format, Platform, Post } from "@/lib/types";
 
 const FORMAT: Record<Platform, Format[]> = {
   tiktok: ["Video", "Carousel", "Foto"],
@@ -40,7 +45,7 @@ async function kecilkan(file: File, maxW = 360) {
   }
 }
 
-const kosong = (date?: string): Konten => ({ id: "", title: "", platform: "tiktok", format: "Video", date: date ?? addDays(TODAY, 4), stage: 0, prioritas: "sedang", checklist: checklistAwal("Video") });
+const kosong = (date?: string): Konten => ({ id: "", title: "", platform: "tiktok", format: "Video", date: date ?? addDays(TODAY, 4), stage: 0, alur: "daily", prioritas: "sedang", checklist: checklistAwal("Video") });
 
 /** Form lengkap untuk membuat atau mengubah konten. */
 export function KontenForm({
@@ -51,6 +56,8 @@ export function KontenForm({
   awal,
   pilarList,
   saranJam,
+  deals = [],
+  posts = [],
 }: {
   open: boolean;
   onClose: () => void;
@@ -59,21 +66,33 @@ export function KontenForm({
   awal?: Konten | null;
   pilarList: string[];
   saranJam?: string;
+  deals?: Deal[];
+  posts?: Post[];
 }) {
   const [k, setK] = useState<Konten>(awal ?? kosong());
   const [cekBaru, setCekBaru] = useState("");
+  const [fuBaru, setFuBaru] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (open) {
       setK(awal ?? kosong());
       setErr(null);
+      setFuBaru("");
     }
   }, [open, awal]);
   const set = <K extends keyof Konten>(f: K, v: Konten[K]) => setK((x) => ({ ...x, [f]: v }));
   const cek = k.checklist ?? [];
   const selesai = cek.filter((c) => c.ok).length;
   const edit = !!awal?.id;
+  const alur: Alur = k.alur ?? "daily";
+  const langkah = ALUR[alur];
+  const post = postDariLink(posts, k.link);
+  const tambahFu = () => {
+    if (!fuBaru.trim()) return;
+    set("fu", [...(k.fu ?? []), { id: uid(), tgl: TODAY, teks: fuBaru.trim() }]);
+    setFuBaru("");
+  };
 
   return (
     <Modal
@@ -106,10 +125,21 @@ export function KontenForm({
         onSubmit={(e) => {
           e.preventDefault();
           if (!k.title.trim()) return setErr("Judul wajib diisi.");
+          if (alur === "endorse" && !k.brand?.trim()) return setErr("Isi nama brand untuk konten endorse.");
+          if (fuBaru.trim()) k.fu = [...(k.fu ?? []), { id: uid(), tgl: TODAY, teks: fuBaru.trim() }];
           onSave({ ...k, id: k.id || uid(), title: k.title.trim() });
           onClose();
         }}
       >
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <Segmented<Alur>
+            label="Jenis konten"
+            value={alur}
+            onChange={(v) => setK((x) => ({ ...x, alur: v, stage: Math.min(x.stage, ALUR[v].length - 1), menunggu: false, sejak: undefined, tenggat: undefined }))}
+            options={[{ value: "daily", label: "Konten harian" }, { value: "endorse", label: "Endorse" }]}
+          />
+          <p className="text-[12px] text-ink-2">{alur === "endorse" ? "Alur kerja sama: rate card → invoice → storyline → draft → posting → pelunasan → insight." : "Rencana → rekam → edit → posting."}</p>
+        </div>
         <div className="grid gap-4 sm:grid-cols-[170px_1fr]">
           {/* sampul + prioritas */}
           <div className="space-y-3">
@@ -163,13 +193,6 @@ export function KontenForm({
                 ))}
               </div>
             </div>
-            {edit && (
-              <Field label="Tahap">
-                <select className={inputCls} value={k.stage} onChange={(e) => set("stage", Number(e.target.value))}>
-                  {KOLOM.map((c, i) => <option key={c.nama} value={i}>{c.nama}</option>)}
-                </select>
-              </Field>
-            )}
           </div>
 
           {/* identitas */}
@@ -203,7 +226,7 @@ export function KontenForm({
                   {FORMAT[k.platform].map((f) => <option key={f}>{f}</option>)}
                 </select>
               </Field>
-              <Field label="Tanggal terbit">
+              <Field label="Tanggal posting">
                 <input type="date" className={inputCls} value={k.date} onChange={(e) => set("date", e.target.value)} />
               </Field>
               <Field label="Jam unggah">
@@ -216,11 +239,114 @@ export function KontenForm({
                 <input className={inputCls} list="pilar-list" value={k.pilar ?? ""} onChange={(e) => set("pilar", e.target.value || undefined)} placeholder="mis. Seri hair oil" />
                 <datalist id="pilar-list">{pilarList.map((p) => <option key={p} value={p} />)}</datalist>
               </Field>
-              <Field label="Kerja sama brand">
-                <input className={inputCls} value={k.brand ?? ""} onChange={(e) => set("brand", e.target.value || undefined)} placeholder="kosongkan kalau organik" />
-              </Field>
+              {alur === "endorse" && (
+                <Field label="Brand *">
+                  <input className={inputCls} list="brand-list" value={k.brand ?? ""} onChange={(e) => set("brand", e.target.value || undefined)} placeholder="mis. Kopi Kerja" />
+                  <datalist id="brand-list">{Array.from(new Set(deals.map((d) => d.brand))).map((b) => <option key={b} value={b} />)}</datalist>
+                </Field>
+              )}
             </div>
+            {alur === "endorse" && (
+              <Field label="Kerja sama di menu Cuan">
+                <select
+                  className={inputCls}
+                  value={k.dealId ?? ""}
+                  onChange={(e) => {
+                    const d = deals.find((x) => x.id === e.target.value);
+                    setK((x) => ({ ...x, dealId: d?.id, brand: d ? d.brand : x.brand, date: d ? d.postDate : x.date }));
+                  }}
+                >
+                  <option value="">Belum dihubungkan (brand masih nego)</option>
+                  {deals.map((d) => (
+                    <option key={d.id} value={d.id}>{d.brand} · {d.items.map((i) => i.desc).join(", ")} · posting {tgl(d.postDate)}</option>
+                  ))}
+                </select>
+              </Field>
+            )}
           </div>
+        </div>
+
+        {/* progres langkah */}
+        <div className="mt-4 rounded-2xl border border-line p-3">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-[12.5px] font-semibold">Progres</span>
+            {alur === "endorse" && k.dealId ? (
+              <Link href={`/cuan?deal=${k.dealId}`} className="text-[12px] font-semibold text-link">Invoice di Cuan →</Link>
+            ) : (
+              <span className="text-[11.5px] text-ink-2">Ketuk langkah untuk memindah</span>
+            )}
+          </div>
+          <ol className="flex flex-wrap gap-1.5">
+            {[...langkah.map((l) => l.nama), "Beres"].map((nama, i) => {
+              const now = i === k.stage;
+              const done = i < k.stage;
+              return (
+                <li key={nama}>
+                  <button
+                    type="button"
+                    onClick={() => setK((x) => ({ ...x, stage: i, menunggu: false, sejak: undefined, tenggat: undefined }))}
+                    className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-semibold ${now ? "border-transparent bg-[var(--btn)] text-[var(--on-btn)]" : done ? "border-line bg-hl-soft text-ink-2" : "border-line text-ink-2"}`}
+                  >
+                    {done && <span aria-hidden>✓</span>}
+                    {nama}
+                    {now && k.menunggu && <span className="opacity-80">· menunggu brand</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+
+        {/* catatan follow up */}
+        <div className="mt-3 rounded-2xl border border-line p-3">
+          <p className="mb-2 flex items-center gap-1.5 text-[12.5px] font-semibold"><Icon name="chat" className="h-4 w-4" />Catatan & follow up</p>
+          {(k.fu ?? []).length > 0 && (
+            <ul className="mb-2 max-h-44 space-y-1.5 overflow-y-auto">
+              {(k.fu ?? []).map((c) => (
+                <li key={c.id} className="group flex gap-2 rounded-xl bg-hl-soft px-2.5 py-1.5 text-[12.5px]">
+                  <span className="tnum shrink-0 text-ink-2">{tgl(c.tgl).replace(` ${TODAY.slice(0, 4)}`, "")}</span>
+                  <span className="min-w-0 flex-1">{c.teks}</span>
+                  <button type="button" onClick={() => set("fu", (k.fu ?? []).filter((x) => x.id !== c.id))} className="px-1 text-ink-2 opacity-50 hover:opacity-100" aria-label="Hapus catatan">✕</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex gap-2">
+            <input
+              className={inputCls}
+              value={fuBaru}
+              onChange={(e) => setFuBaru(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  tambahFu();
+                }
+              }}
+              placeholder={alur === "endorse" ? "mis. Sudah chat PIC di WA, dibalas besok" : "Tulis catatan, lalu Enter"}
+            />
+            <button type="button" className={btnGhost} onClick={tambahFu}>Catat</button>
+          </div>
+        </div>
+
+        {/* link postingan → data postingan */}
+        <div className="mt-3">
+          <Field label="Link postingan (isi setelah posting)">
+            <input type="url" className={inputCls} value={k.link ?? ""} onChange={(e) => set("link", e.target.value || undefined)} placeholder="https://www.tiktok.com/@kamu/video/…" />
+          </Field>
+          {k.link && (
+            post ? (
+              <div className="mt-2 grid grid-cols-4 gap-2 rounded-2xl bg-hl-soft p-2.5 text-center">
+                {[["Views", compact(post.views)], ["Suka", compact(post.likes)], ["Komentar", compact(post.comments)], ["ER", pct(engagement(post))]].map(([l, v]) => (
+                  <div key={l}>
+                    <p className="tnum text-[15px] font-bold">{v}</p>
+                    <p className="text-[11px] text-ink-2">{l}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-1 text-[11.5px] text-ink-2">Angka views & suka muncul di sini setelah data akun disinkronkan dan postingan ini terbaca.</p>
+            )
+          )}
         </div>
 
         {/* isi */}
@@ -281,7 +407,7 @@ export function KontenForm({
         </div>
 
         {err && <p className="mt-3 rounded-xl border border-line p-2.5 text-[13px]" role="alert">{err}</p>}
-        {!edit && <p className="mt-2 text-[12px] text-ink-2">Tugas tiap tahap dibuat mundur dari tanggal terbit: rencana H-3, rekam H-2, edit H-1.</p>}
+        {!edit && <p className="mt-2 text-[12px] text-ink-2">{alur === "endorse" ? "Tenggat tiap langkah dihitung dari tanggal posting: rate card H-14, storyline H-10, take H-6, draft H-4, kirim draft H-3." : "Tenggat tiap langkah dihitung mundur dari tanggal posting: rencana H-3, rekam H-2, edit H-1."}</p>}
       </form>
     </Modal>
   );

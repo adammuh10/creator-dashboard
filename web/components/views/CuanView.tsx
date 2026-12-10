@@ -1,7 +1,8 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { Card, CardHead } from "../ui/Card";
 import { CountUp } from "../ui/CountUp";
 import { Insight } from "../ui/Insight";
@@ -34,6 +35,8 @@ import { cetak } from "@/lib/cetak";
 import { isoRel } from "@/lib/hari";
 import { PROFILE } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
+import { useData } from "@/lib/data-context";
+import { beres, dariCuan, KONTEN, langkahOf, postDariLink, tugasDariDeal, type Konten } from "@/lib/tugas";
 
 const EMPTY_PENAGIH: Penagih = { nama: "", hp: "", nik: "", npwp: "", bank: "", rek: "", atasNama: "", kota: "", ttd: null };
 
@@ -209,6 +212,10 @@ export function CuanView() {
   const [deals, setDeals] = useLocal<Deal[]>("deals", demo ? DEALS : []);
   const [invs, setInvs] = useLocal<Invoice[]>("invoices", demo ? INV_AWAL : []);
   const [p, setP] = useLocal<Penagih>("penagih", demo ? DEFAULT_PENAGIH : EMPTY_PENAGIH);
+  // tugas endorse yang terhubung ke kerja sama (alur di menu Tugas)
+  const [konten, setKonten] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
+  const { ds } = useData();
+  const tugasOf = (d: Deal) => konten.find((k) => k.dealId === d.id);
   const [edit, setEdit] = useState<Invoice | null>(null);
   const [newDeal, setNewDeal] = useState(false);
   const [filter, setFilter] = useState<"Semua" | Invoice["status"]>("Semua");
@@ -232,11 +239,29 @@ export function CuanView() {
   };
   const simpan = (v: Invoice) => {
     setInvs((l) => (l.some((x) => x.id === v.id) ? l.map((x) => (x.id === v.id ? v : x)) : [v, ...l]));
-    setDeals((l) => l.map((d) => (d.id !== v.dealId ? d : { ...d, bayar: v.status === "Lunas" ? "Lunas" : v.status === "Terkirim" ? "Ditagih" : v.status === "Telat" ? "Telat" : d.bayar, paidDate: v.paidDate ?? d.paidDate })));
+    const ubahDeal = (d: Deal): Deal => ({ ...d, bayar: v.status === "Lunas" ? "Lunas" : v.status === "Terkirim" ? "Ditagih" : v.status === "Telat" ? "Telat" : d.bayar, paidDate: v.paidDate ?? d.paidDate });
+    setDeals((l) => l.map((d) => (d.id !== v.dealId ? d : ubahDeal(d))));
+    const dl = deals.find((d) => d.id === v.dealId);
+    if (dl) setKonten((l) => dariCuan(l, ubahDeal(dl)));
     setEdit(null);
     flash(v.status === "Lunas" ? "Lunas. Kwitansi dibuat." : v.status === "Terkirim" ? "Invoice ditandai terkirim dan dikunci." : "Draft tersimpan");
   };
   const ubahKonten = (id: string, k: StatusKonten) => setDeals((l) => l.map((d) => (d.id === id ? { ...d, konten: k } : d)));
+  const buatTugas = (d: Deal) => {
+    setKonten((l) => (l.some((k) => k.dealId === d.id) ? l : [...l, tugasDariDeal(d, uid())]));
+    flash("Tugas endorse dibuat di menu Tugas");
+  };
+  // dari menu Tugas: /cuan?deal=ID langsung membuka invoice kerja sama itu
+  const dariTugas = useRef(false);
+  useEffect(() => {
+    if (dariTugas.current || !deals.length) return;
+    const id = new URLSearchParams(window.location.search).get("deal");
+    const d = id ? deals.find((x) => x.id === id) : undefined;
+    if (d) {
+      dariTugas.current = true;
+      buatInvoice(d);
+    }
+  }, [deals]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
@@ -318,29 +343,42 @@ export function CuanView() {
                 </Card>
                 <Card className="!p-0 lg:col-span-8">
                   <div className="p-4 pb-2 sm:p-5 sm:pb-2">
-                    <CardHead title={`${deals.length} kerja sama`} sub={deals.length ? "Ubah status konten langsung di tabel" : "Belum ada. Klik + Kerja sama untuk menambah deal pertamamu."} />
+                    <CardHead title={`${deals.length} kerja sama`} sub={deals.length ? "Progres konten mengikuti menu Tugas" : "Belum ada. Klik + Kerja sama untuk menambah deal pertamamu."} />
                   </div>
                   <ul className="border-t border-line">
                     <AnimatePresence initial={false}>
                       {[...deals].sort((a, b) => b.postDate.localeCompare(a.postDate)).map((d) => {
                         const ada = invs.some((v) => v.dealId === d.id);
+                        const t = tugasOf(d);
+                        const post = t ? postDariLink(ds.posts, t.link) : undefined;
                         return (
                           <motion.li layout key={d.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-line/70 px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_104px_118px_106px] sm:px-5">
                             <div className="min-w-0">
                               <p className="truncate text-[14px] font-semibold">{d.brand}</p>
                               <p className="truncate text-[12px] text-ink-2">
                                 {d.items.map((i) => `${i.desc} ×${i.qty}`).join(", ")} · posting {tgl(d.postDate).replace(` ${TODAY.slice(0, 4)}`, "")}
+                                {post && <> · <b className="text-ink">{compact(post.views)}</b> views</>}
                               </p>
                             </div>
                             <div className="text-right sm:order-3">
                               <p className="tnum text-[13.5px] font-bold">{rupiah(subtotal(d.items))}</p>
                               <BayarPill s={d.bayar} />
                             </div>
-                            <select aria-label={`Status konten ${d.brand}`} value={d.konten} onChange={(e) => ubahKonten(d.id, e.target.value as StatusKonten)} className="w-fit rounded-lg sm:w-full border border-line bg-card px-2 py-1 text-[12px] sm:order-2">
-                              {(["Deal", "Draft", "Revisi", "Approved", "Posted"] as const).map((s) => (
-                                <option key={s}>{s}</option>
-                              ))}
-                            </select>
+                            {t ? (
+                              <Link href="/tugas" className="block w-fit min-w-0 rounded-lg border border-line px-2 py-1 text-[11.5px] leading-tight hover:bg-hl-soft sm:order-2 sm:w-full" title="Buka di menu Tugas">
+                                <span className="block truncate font-semibold">{beres(t) ? "Beres" : t.menunggu ? "Followup brand" : langkahOf(t)?.nama}</span>
+                                <span className="block truncate text-ink-2">{beres(t) ? "semua langkah selesai" : t.menunggu ? langkahOf(t)?.tunggu?.replace(/^Tunggu /, "") : "di Tugas"}</span>
+                              </Link>
+                            ) : (
+                              <div className="flex w-fit items-center gap-1 sm:order-2 sm:w-full sm:flex-col sm:items-stretch">
+                                <select aria-label={`Status konten ${d.brand}`} value={d.konten} onChange={(e) => ubahKonten(d.id, e.target.value as StatusKonten)} className="rounded-lg border border-line bg-card px-2 py-1 text-[12px]">
+                                  {(["Deal", "Draft", "Revisi", "Approved", "Posted"] as const).map((s) => (
+                                    <option key={s}>{s}</option>
+                                  ))}
+                                </select>
+                                {d.konten !== "Posted" && <button type="button" onClick={() => buatTugas(d)} className="whitespace-nowrap text-[11.5px] font-semibold text-link">+ Tugas</button>}
+                              </div>
+                            )}
                             <button onClick={() => buatInvoice(d)} className={`justify-self-end whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12px] font-semibold sm:order-4 sm:w-full ${ada ? "border border-line hover:bg-hl-soft" : "bg-[var(--btn)] text-[var(--on-btn)]"}`}>
                               {ada ? "Lihat invoice" : "+ Invoice"}
                             </button>
@@ -398,7 +436,15 @@ export function CuanView() {
       </AnimatePresence>
 
       {edit && <InvoiceEditor inv={edit} p={p} onSave={simpan} onClose={() => setEdit(null)} />}
-      <DealBaru open={newDeal} onClose={() => setNewDeal(false)} onSave={(d) => { setDeals((l) => [d, ...l]); flash("Kerja sama tersimpan"); }} />
+      <DealBaru
+        open={newDeal}
+        onClose={() => setNewDeal(false)}
+        onSave={(d) => {
+          setDeals((l) => [d, ...l]);
+          setKonten((l) => [...l, tugasDariDeal(d, uid())]);
+          flash("Kerja sama tersimpan. Tugasnya ada di menu Tugas.");
+        }}
+      />
       <Toast text={toast} />
     </>
   );
