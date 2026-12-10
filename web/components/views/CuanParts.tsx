@@ -502,7 +502,9 @@ export function RateCardTab({ p }: { p: Penagih }) {
                   ))}
                 </div>
               )}
-              {paket.length > 0 && <p className="dok-lbl !mb-2 !mt-4">Paket bundling</p>}
+              {paket.length > 0 && (
+              <div className="space-y-2">
+              <p className="dok-lbl mb-2 mt-4">Paket bundling</p>
               {paket.map((pk) => {
                 const ph = paketHarga(pk);
                 return (
@@ -512,6 +514,8 @@ export function RateCardTab({ p }: { p: Penagih }) {
                   </div>
                 );
               })}
+              </div>
+              )}
               {syarat.some((x) => x.trim()) && (
                 <div className="dok-blok">
                   <p className="dok-lbl mb-1">Syarat & ketentuan</p>

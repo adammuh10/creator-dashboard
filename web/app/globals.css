@@ -277,5 +277,6 @@ table { color: inherit; font-size: inherit; }
 .pdf-root * { opacity: 1 !important; transform: none !important; animation: none !important; transition: none !important; }
 .pdf-root .print-area, .pdf-root .print-area > .dok, .pdf-root > .dok { border-radius: 0 !important; box-shadow: none !important; }
 /* Halaman PDF pertama terisi penuh oleh dokumen (A4 = 1123px pada 96 dpi) */
-.pdf-root > .print-area { min-height: 1123px; }
-.pdf-root > .print-area.dok, .pdf-root > .print-area > .dok:only-child { min-height: 1123px; }
+.pdf-root > .dok { display: flex; flex-direction: column; }
+.pdf-root > .dok > .dok-isi { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.pdf-root > .dok > .dok-isi > * { margin-top: 0 !important; }
