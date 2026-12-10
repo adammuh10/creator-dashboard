@@ -192,3 +192,11 @@ export function rateOtomatis(tarifPer1000: number) {
     return { label: x.label, median, er, harga: Math.max(150_000, Math.round(raw / 50_000) * 50_000) };
   });
 }
+
+const noInv = (hari: number, n: number) => { const d = isoRel(hari); return `INV/${d.slice(0, 4)}/${d.slice(5, 7)}/00${n}`; };
+/** Invoice contoh untuk akun demo. */
+export const INVOICES: Invoice[] = [
+  { id: "v1", no: noInv(-5, 3), dealId: "d2", date: isoRel(-5), dueDays: 3, items: DEALS[1].items, billTo: DEALS[1].billTo, pajak: "pph21", grossUp: false, view: "rinci", status: "Telat" },
+  { id: "v2", no: noInv(-13, 2), dealId: "d3", date: isoRel(-13), dueDays: 7, items: DEALS[2].items, billTo: DEALS[2].billTo, pajak: "none", grossUp: false, view: "ringkas", status: "Lunas", paidDate: isoRel(-7) },
+  { id: "v3", no: noInv(-22, 1), dealId: "d5", date: isoRel(-22), dueDays: 14, items: DEALS[4].items, billTo: DEALS[4].billTo, pajak: "pph21", grossUp: true, view: "rinci", status: "Lunas", paidDate: isoRel(-12) },
+];

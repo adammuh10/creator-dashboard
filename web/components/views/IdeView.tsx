@@ -160,7 +160,7 @@ export function IdeView() {
     const format = i.platform === "instagram" ? "Reels" : "Video";
     setKonten((l) => [...l, { id: uid(), title: i.text, platform: i.platform, date, stage: 0, format, pilar: i.pilar, prioritas: i.prioritas === "Tinggi" ? "tinggi" : i.prioritas === "Rendah" ? "rendah" : "sedang", checklist: checklistAwal(format) }]);
     setIde((l) => l.filter((x) => x.id !== i.id));
-    flash(`Masuk ke Tugas, terbit ${tglPendek(date)}`);
+    flash(`Masuk ke To-do list, terbit ${tglPendek(date)}`);
   };
 
   const trenUrut = useMemo(() => [...tren.tren].sort((a, b) => Number(cocok(b)) - Number(cocok(a)) || b.angka - a.angka), [tren.tren, kataNiche]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -7,6 +7,22 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.11",
+    tanggal: "2026-12-10",
+    judul: "To-do list: tabel ala Notion, detail ala Trello, dan storyline dari brief",
+    poin: [
+      "Tampilan baru Tabel di To-do list, seperti tabel Notion: brand, status konten, tanggal posting, platform, akun, status bayar, tanggal bayar, fee, dan SOW dalam satu baris. Status, tanggal, platform, akun, dan status bayar bisa diubah langsung di tabel. Baris Total menjumlah fee yang sudah lunas dan yang belum.",
+      "Pilihan “Tayang di”: Akun sendiri, Mirroring (video yang sama diunggah di TikTok dan Instagram), atau Owning (diunggah di akun brand). Konten mirroring muncul di filter TikTok maupun Instagram, dan link postingan kedua platform bisa disimpan.",
+      "Detail tugas dirombak seperti kartu Trello: kolomnya terlihat di atas, label dan tanggal, lalu bagian Progres, Brief dari brand, Storyline, Checklist, Lampiran & ide, dan Info konten. Komentar & aktivitas ada di sisi kanan (di HP: paling bawah).",
+      "Semua perubahan di detail tugas kini tersimpan otomatis. Tidak perlu lagi menekan Simpan.",
+      "Checklist punya garis progres dan tiap item bisa diberi tanggal. Item yang lewat tanggal berwarna merah.",
+      "Brief dari brand bisa diubah dengan tombol Ubah. Dari brief itu, tekan “Buat storyline” untuk dibuatkan storyline oleh AI sesuai niche-mu di Media kit dan gaya naskah-naskah lamamu (pilih naskah mana yang dijadikan contoh). Pakai kunci Gemini gratis milikmu, atau “Salin perintah” untuk ditempel ke ChatGPT, Gemini, atau Claude.",
+      "Storyline + Google Docs: tempel link Google Docs supaya brand bisa merevisi langsung di sana. Tombol “Buat dokumen baru” membuka Google Docs dan ikut menyalin storyline-mu. Saat langkah “Kirim storyline ke brand”, link dokumennya bisa disalin sekali tekan.",
+      "Kegiatan otomatis (rate disetujui, invoice terkirim, revisi diminta) kini dibedakan dari komentar yang kamu tulis sendiri.",
+      "Perbaikan: tombol di bagian bawah popup tidak lagi tertutup menu bawah di HP.",
+    ],
+  },
+  {
     versi: "1.10",
     tanggal: "2026-12-10",
     judul: "Menu Pengaturan, pilihan bahasa, dan dua rekening bank",

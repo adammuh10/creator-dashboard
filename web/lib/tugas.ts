@@ -54,12 +54,21 @@ export interface Cek {
   id: string;
   teks: string;
   ok: boolean;
+  tgl?: string; // tenggat item ini, YYYY-MM-DD
 }
 export interface CatatanFu {
   id: string;
   tgl: string; // YYYY-MM-DD
   teks: string;
+  auto?: boolean; // dicatat otomatis oleh app (aktivitas), bukan komentar pengguna
 }
+/** Di mana konten tayang: kosong = akun sendiri di satu platform. */
+export type Tayang = "mirror" | "owning";
+export const TAYANG: { v: Tayang | "sendiri"; l: string; ket: string }[] = [
+  { v: "sendiri", l: "Akun sendiri", ket: "Diunggah di satu platform." },
+  { v: "mirror", l: "Mirroring", ket: "Video yang sama diunggah di TikTok dan Instagram." },
+  { v: "owning", l: "Owning", ket: "Konten diserahkan ke brand dan diunggah di akun brand." },
+];
 export interface Konten {
   id: string;
   title: string;
@@ -86,6 +95,21 @@ export interface Konten {
   sampul?: string; // gambar kecil (data URL terkompres)
   checklist?: Cek[];
   catatan?: string;
+  tayang?: Tayang;
+  akun?: string; // akun yang mengunggah, mis. @tipscareer
+  docs?: string; // link Google Docs storyline
+  link2?: string; // link postingan Instagram untuk konten mirroring
+}
+
+/** Platform tempat konten tayang. Mirroring = TikTok dan Instagram. */
+export const platformsOf = (k: Konten): Platform[] => (k.tayang === "mirror" ? ["tiktok", "instagram"] : [k.platform]);
+/** Label singkat platform/format untuk kartu dan tabel, mis. "Reels", "TikTok", "Mirroring". */
+export function labelTayang(k: Konten): string {
+  if (k.tayang === "mirror") return "Mirroring";
+  if (k.tayang === "owning") return "Owning";
+  if (k.platform === "instagram") return k.format === "Foto" ? "Foto IG" : (k.format ?? "Reels");
+  if (k.platform === "tiktok") return k.format === "Carousel" || k.format === "Foto" ? `${k.format} TikTok` : "TikTok";
+  return k.format ?? k.platform;
 }
 
 export const alurOf = (k: Konten) => ALUR[k.alur ?? "daily"];
@@ -105,7 +129,7 @@ export function kolomOf(k: Konten): KolomId {
   return d <= TODAY ? "hari" : d === addDays(TODAY, 1) ? "besok" : "nanti";
 }
 
-const catat = (k: Konten, teks: string): CatatanFu[] => [...(k.fu ?? []), { id: Math.random().toString(36).slice(2, 9), tgl: TODAY, teks }];
+const catat = (k: Konten, teks: string): CatatanFu[] => [...(k.fu ?? []), { id: Math.random().toString(36).slice(2, 9), tgl: TODAY, teks, auto: true }];
 
 /** Pindah ke langkah berikutnya; lewati Follow up pelunasan kalau kerja samanya sudah lunas. */
 export function maju(k: Konten, deal?: Deal): Konten {
@@ -192,7 +216,7 @@ const d = (n: number) => addDays(TODAY, n);
 const fu = (n: number, teks: string): CatatanFu => ({ id: `f${n}${teks.length}`, tgl: d(n), teks });
 export const KONTEN: Konten[] = [
   { id: "k1", title: "Cara bikin rate card part 4", platform: "tiktok", date: d(1), stage: 2, format: "Video", jam: "19:00", pilar: "Seri rate card", prioritas: "tinggi", hook: "Rate card pertamaku cuma 1 halaman, ini isinya", deskripsi: "Lanjutan seri: bagian syarat & ketentuan. Tunjukkan contoh 8 poin.", naskah: "Part 4: syarat yang wajib ada di rate card 📄 #ratecard #kontenkreator", checklist: cek("Video", 4), catatan: "Rekam layar dashboard rate card." },
-  { id: "k2", title: "Reels Kreasi Studio", platform: "instagram", date: d(6), stage: 6, alur: "endorse", menunggu: true, sejak: d(-2), dealId: "d1", brand: "Kreasi Studio", format: "Reels", jam: "12:00", pilar: "Kerja sama", prioritas: "tinggi", hook: "Edit 1 video cuma 10 menit pakai template ini", deskripsi: "Brief Kreasi Studio: 30–45 detik, tunjukkan 3 template, CTA kode diskon.", checklist: cek("Reels", 5), referensi: "https://www.instagram.com/", fu: [fu(-12, "Brand setuju dengan rate"), fu(-11, "Invoice terkirim"), fu(-8, "Storyline disetujui brand"), fu(-2, "Kirim draft ke brand: terkirim"), fu(0, "Sudah chat Rina di WA, katanya dicek tim hari ini")] },
+  { id: "k2", title: "Reels Kreasi Studio", platform: "instagram", tayang: "mirror", date: d(6), stage: 6, alur: "endorse", menunggu: true, sejak: d(-2), dealId: "d1", brand: "Kreasi Studio", format: "Reels", jam: "12:00", pilar: "Kerja sama", prioritas: "tinggi", hook: "Edit 1 video cuma 10 menit pakai template ini", deskripsi: "Brief Kreasi Studio: 30–45 detik, tunjukkan 3 template, CTA kode diskon.", checklist: cek("Reels", 5), referensi: "https://www.instagram.com/", fu: [fu(-12, "Brand setuju dengan rate"), fu(-11, "Invoice terkirim"), fu(-8, "Storyline disetujui brand"), fu(-2, "Kirim draft ke brand: terkirim"), fu(0, "Sudah chat Rina di WA, katanya dicek tim hari ini")] },
   { id: "k3", title: "Setup ngonten di kamar kos", platform: "instagram", date: d(1), stage: 1, format: "Carousel", jam: "18:00", pilar: "Gear & setup", prioritas: "sedang", hook: "Modal 300 ribu, kamar kos jadi studio", checklist: cek("Carousel", 1) },
   { id: "k4", title: "3 email pitching yang dibalas brand", platform: "tiktok", date: d(3), stage: 0, format: "Video", jam: "20:00", pilar: "Brand deal BTS", prioritas: "sedang", hook: "Email ini dibalas 4 dari 5 brand", checklist: cek("Video", 0) },
   { id: "k5", title: "Carousel Meja Kreator", platform: "instagram", date: d(9), stage: 3, alur: "endorse", menunggu: true, sejak: d(-1), dealId: "d4", brand: "Meja Kreator", format: "Carousel", pilar: "Kerja sama", prioritas: "tinggi", deskripsi: "6 slide sebelum-sesudah meja kerja, logo di slide terakhir.", checklist: cek("Carousel", 1), fu: [fu(-5, "Brand setuju dengan rate"), fu(-3, "Invoice terkirim"), fu(-1, "Kirim storyline ke brand: terkirim")] },

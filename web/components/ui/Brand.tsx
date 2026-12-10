@@ -13,7 +13,7 @@ export function Cat({ className = "h-7 w-8", alive = false, stroke = "currentCol
         animate={live ? { rotate: [0, -3, 2, 0] } : undefined}
         transition={live ? { duration: 0.9, repeat: Infinity, repeatDelay: 3.6, ease: "easeInOut" } : undefined}
       />
-      {/* kedip: mata menipis di tempat (ry mengecil), bukan bergeser */}
+      {/* kedip: mata menipis di tempat (skala tinggi mengecil), bukan bergeser */}
       {[23, 41].map((cx) => (
         <motion.ellipse
           key={cx}
@@ -23,7 +23,8 @@ export function Cat({ className = "h-7 w-8", alive = false, stroke = "currentCol
           ry={2.4}
           fill={stroke}
           stroke="none"
-          animate={live ? { ry: [2.4, 2.4, 0.35, 2.4, 2.4] } : undefined}
+          style={{ transformBox: "fill-box", transformOrigin: "center" }}
+          animate={live ? { scaleY: [1, 1, 0.15, 1, 1] } : undefined}
           transition={live ? { duration: 3.6, times: [0, 0.9, 0.93, 0.96, 1], repeat: Infinity } : undefined}
         />
       ))}

@@ -1,10 +1,11 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 
 /** Popup. `footer` berisi tombol aksi: selalu terlihat di bawah, tidak ikut di-scroll. */
-export function Modal({ open, onClose, title, children, wide = false, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; footer?: ReactNode }) {
+export function Modal({ open, onClose, title, children, wide = false, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean | "xl"; footer?: ReactNode }) {
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => {
@@ -13,7 +14,11 @@ export function Modal({ open, onClose, title, children, wide = false, footer }: 
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [open, onClose]);
-  return (
+  // dipasang langsung di <body> supaya selalu di atas menu bawah, apa pun induknya
+  const [siap, setSiap] = useState(false);
+  useEffect(() => setSiap(true), []);
+  if (!siap) return null;
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
@@ -22,7 +27,7 @@ export function Modal({ open, onClose, title, children, wide = false, footer }: 
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className={`relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-line bg-card sm:rounded-3xl ${wide ? "sm:w-[720px]" : "sm:w-[480px]"}`}
+            className={`relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-line bg-card sm:rounded-3xl ${wide === "xl" ? "sm:w-[min(980px,94vw)]" : wide ? "sm:w-[720px]" : "sm:w-[480px]"}`}
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
@@ -39,7 +44,8 @@ export function Modal({ open, onClose, title, children, wide = false, footer }: 
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 

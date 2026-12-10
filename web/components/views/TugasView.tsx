@@ -9,7 +9,8 @@ import { Field, Modal, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { PageHeader } from "./PageHeader";
 import { KontenForm, warnaPrio } from "./KontenForm";
-import { addDays, BULAN_PANJANG, DEALS, tgl, TODAY, ymAdd, type Deal } from "@/lib/cuan";
+import { TugasTabel } from "./TugasTabel";
+import { addDays, BULAN_PANJANG, DEALS, INVOICES, tgl, TODAY, ymAdd, type Deal, type Invoice } from "@/lib/cuan";
 import { bestTimes } from "@/lib/data";
 import { useData } from "@/lib/data-context";
 import { saranBasis } from "@/lib/insights";
@@ -29,6 +30,7 @@ import {
   lamaMenunggu,
   langkahOf,
   mintaRevisi,
+  platformsOf,
   postDariLink,
   selesaikan,
   statusDeal,
@@ -40,7 +42,7 @@ import {
 import { useAuth } from "@/lib/auth";
 import type { Platform, Post } from "@/lib/types";
 
-type Tab = "papan" | "kalender";
+type Tab = "papan" | "tabel" | "kalender";
 const tglPendek = (iso: string) => tgl(iso).replace(` ${TODAY.slice(0, 4)}`, "");
 const tint = (c: string, n: number) => `color-mix(in oklab, ${c} ${n}%, var(--card))`;
 const MERAH = "#e5484d";
@@ -106,8 +108,8 @@ function KartuKanban({ k, post, onOpen, onAksi, onSetuju, onRevisi, onMundur, on
           </span>
           {/* baris 3: platform, brand, tanggal, catatan */}
           <span className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] text-ink-2">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: PLATFORM_COLOR[k.platform] }} title={PLATFORM_LABEL[k.platform]} />
-            {k.brand ? <span className="truncate font-semibold text-ink">{k.brand}</span> : <span className="truncate">{PLATFORM_LABEL[k.platform]}</span>}
+            {platformsOf(k).map((p) => <span key={p} className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: PLATFORM_COLOR[p] }} title={PLATFORM_LABEL[p]} />)}
+            {k.brand ? <span className="truncate font-semibold text-ink">{k.brand}</span> : <span className="truncate">{k.tayang === "mirror" ? "Mirroring" : PLATFORM_LABEL[k.platform]}</span>}
             {telat ? (
               <b className="shrink-0" style={{ color: MERAH }}>{labelTelat(nTelat)}</b>
             ) : kol === "besok" || kol === "nanti" ? (
@@ -174,13 +176,13 @@ function Papan({ list, posts, onOpen, onAdd, act }: {
   const [over, setOver] = useState<KolomId | null>(null);
   const [pf, setPf] = useState<Platform | "all" | "endorse">("all");
   const [semuaBeres, setSemuaBeres] = useState(false);
-  const ada = Array.from(new Set(list.map((k) => k.platform)));
+  const ada = Array.from(new Set(list.flatMap(platformsOf)));
   const nEndorse = list.filter((k) => k.alur === "endorse").length;
-  const tampil = list.filter((k) => pf === "all" || (pf === "endorse" ? k.alur === "endorse" : k.platform === pf));
+  const tampil = list.filter((k) => pf === "all" || (pf === "endorse" ? k.alur === "endorse" : platformsOf(k).includes(pf)));
   const filter: [Platform | "all" | "endorse", string, number][] = [
     ["all", "Semua", list.length],
     ...(nEndorse ? [["endorse", "Endorse", nEndorse] as [Platform | "all" | "endorse", string, number]] : []),
-    ...(ada.length > 1 ? ada.map((p) => [p, PLATFORM_LABEL[p], list.filter((k) => k.platform === p).length] as [Platform | "all" | "endorse", string, number]) : []),
+    ...(ada.length > 1 ? ada.map((p) => [p, PLATFORM_LABEL[p], list.filter((k) => platformsOf(k).includes(p)).length] as [Platform | "all" | "endorse", string, number]) : []),
   ];
   return (
     <>
@@ -301,6 +303,7 @@ export function TugasView() {
   const { demo } = useAuth();
   const [list, setList] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
   const [deals, setDeals] = useLocal<Deal[]>("deals", demo ? DEALS : []);
+  const [invoices] = useLocal<Invoice[]>("invoices", demo ? INVOICES : []);
   const [form, setForm] = useState<{ open: boolean; k: Konten | null }>({ open: false, k: null });
   const [tanya, setTanya] = useState<Parameters<typeof Tanya>[0]["q"]>(null);
   const { ds } = useData();
@@ -377,7 +380,7 @@ export function TugasView() {
         </div>
       </PageHeader>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Segmented<Tab> label="Tampilan tugas" value={tab} onChange={setTab} options={[{ value: "papan", label: "Papan" }, { value: "kalender", label: "Kalender" }]} />
+        <Segmented<Tab> label="Tampilan tugas" value={tab} onChange={setTab} options={[{ value: "papan", label: "Papan" }, { value: "tabel", label: "Tabel" }, { value: "kalender", label: "Kalender" }]} />
         <p className="text-[12.5px] text-ink-2">
           <b className="text-ink">{nHari}</b> dikerjakan hari ini{nFu > 0 && <> · <b className="text-ink">{nFu}</b> menunggu brand</>}
         </p>
@@ -389,6 +392,18 @@ export function TugasView() {
 
       <LayoutGroup>{tab === "papan" && <Papan list={list} posts={ds.posts} onOpen={buka} onAdd={(kol) => baru("daily", kol)} act={act} />}</LayoutGroup>
 
+      {tab === "tabel" && (
+        <TugasTabel
+          list={list}
+          deals={deals}
+          invoices={invoices}
+          akunList={Array.from(new Set([...deals.map((d) => d.akun), ...list.map((k) => k.akun)].filter(Boolean) as string[]))}
+          onOpen={buka}
+          onUbah={simpan}
+          onBayar={(id, s) => setDeals((l) => l.map((d) => (d.id === id ? { ...d, bayar: s, paidDate: s === "Lunas" ? d.paidDate ?? TODAY : undefined } : d)))}
+          onBaru={(e) => baru(e ? "endorse" : "daily")}
+        />
+      )}
       {tab === "kalender" && <Kalender list={list} best={bt.best.v > 0 ? bt.best.d : -1} onOpen={buka} />}
       <KontenForm
         open={form.open}
@@ -400,6 +415,7 @@ export function TugasView() {
         saranJam={saranJam}
         deals={deals}
         posts={ds.posts}
+        semua={list}
       />
       <Tanya q={tanya} onClose={() => setTanya(null)} />
     </>

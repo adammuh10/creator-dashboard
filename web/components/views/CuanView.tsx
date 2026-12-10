@@ -16,6 +16,7 @@ import {
   addDays,
   DEALS,
   DEFAULT_PENAGIH,
+  INVOICES,
   hitung,
   incomeByMonth,
   PAJAK,
@@ -44,12 +45,6 @@ const EMPTY_PENAGIH: Penagih = { nama: "", hp: "", nik: "", npwp: "", bank: "", 
 
 type Tab = "deal" | "invoice" | "rate" | "penagih";
 
-const noInv = (hari: number, n: number) => { const d = isoRel(hari); return `INV/${d.slice(0, 4)}/${d.slice(5, 7)}/00${n}`; };
-const INV_AWAL: Invoice[] = [
-  { id: "v1", no: noInv(-5, 3), dealId: "d2", date: isoRel(-5), dueDays: 3, items: DEALS[1].items, billTo: DEALS[1].billTo, pajak: "pph21", grossUp: false, view: "rinci", status: "Telat" },
-  { id: "v2", no: noInv(-13, 2), dealId: "d3", date: isoRel(-13), dueDays: 7, items: DEALS[2].items, billTo: DEALS[2].billTo, pajak: "none", grossUp: false, view: "ringkas", status: "Lunas", paidDate: isoRel(-7) },
-  { id: "v3", no: noInv(-22, 1), dealId: "d5", date: isoRel(-22), dueDays: 14, items: DEALS[4].items, billTo: DEALS[4].billTo, pajak: "pph21", grossUp: true, view: "rinci", status: "Lunas", paidDate: isoRel(-12) },
-];
 
 const BayarPill = StatusPill;
 const selisihHari = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
@@ -225,9 +220,9 @@ export function CuanView() {
   const [tab, setTab] = useState<Tab>("deal");
   const { demo } = useAuth();
   const [deals, setDeals] = useLocal<Deal[]>("deals", demo ? DEALS : []);
-  const [invs, setInvs] = useLocal<Invoice[]>("invoices", demo ? INV_AWAL : []);
+  const [invs, setInvs] = useLocal<Invoice[]>("invoices", demo ? INVOICES : []);
   const [p, setP] = useLocal<Penagih>("penagih", demo ? DEFAULT_PENAGIH : EMPTY_PENAGIH);
-  // tugas endorse yang terhubung ke kerja sama (alur di menu Tugas)
+  // tugas endorse yang terhubung ke kerja sama (alur di menu To-do list)
   const [konten, setKonten] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
   const { ds } = useData();
   const tugasOf = (d: Deal) => konten.find((k) => k.dealId === d.id);
@@ -265,9 +260,9 @@ export function CuanView() {
   const ubahKonten = (id: string, k: StatusKonten) => setDeals((l) => l.map((d) => (d.id === id ? { ...d, konten: k } : d)));
   const buatTugas = (d: Deal) => {
     setKonten((l) => (l.some((k) => k.dealId === d.id) ? l : [...l, tugasDariDeal(d, uid())]));
-    flash("Tugas endorse dibuat di menu Tugas");
+    flash("Tugas endorse dibuat di menu To-do list");
   };
-  // dari menu Tugas: /cuan?deal=ID langsung membuka invoice kerja sama itu
+  // dari menu To-do list: /cuan?deal=ID langsung membuka invoice kerja sama itu
   const dariTugas = useRef(false);
   useEffect(() => {
     if (dariTugas.current || !deals.length) return;
@@ -359,7 +354,7 @@ export function CuanView() {
                 </Card>
                 <Card className="!p-0 lg:col-span-8">
                   <div className="p-4 pb-2 sm:p-5 sm:pb-2">
-                    <CardHead title={`${deals.length} kerja sama`} sub={deals.length ? "Progres konten mengikuti menu Tugas" : "Belum ada. Klik + Kerja sama untuk menambah deal pertamamu."} />
+                    <CardHead title={`${deals.length} kerja sama`} sub={deals.length ? "Progres konten mengikuti menu To-do list" : "Belum ada. Klik + Kerja sama untuk menambah deal pertamamu."} />
                   </div>
                   <ul className="border-t border-line">
                     <AnimatePresence initial={false}>
@@ -381,7 +376,7 @@ export function CuanView() {
                               <BayarPill s={d.bayar} />
                             </div>
                             {t ? (
-                              <Link href="/tugas" className="block w-fit min-w-0 rounded-lg border border-line px-2 py-1 text-[11.5px] leading-tight hover:bg-hl-soft sm:order-2 sm:w-full" title="Buka di menu Tugas">
+                              <Link href="/tugas" className="block w-fit min-w-0 rounded-lg border border-line px-2 py-1 text-[11.5px] leading-tight hover:bg-hl-soft sm:order-2 sm:w-full" title="Buka di menu To-do list">
                                 <span className="block truncate font-semibold">{beres(t) ? "Beres" : t.menunggu ? "Followup brand" : langkahOf(t)?.nama}</span>
                                 <span className="block truncate text-ink-2">{beres(t) ? "semua langkah selesai" : t.menunggu ? langkahOf(t)?.tunggu?.replace(/^Tunggu /, "") : "di Tugas"}</span>
                               </Link>
@@ -480,7 +475,7 @@ export function CuanView() {
         onSave={(d) => {
           setDeals((l) => [d, ...l]);
           setKonten((l) => [...l, tugasDariDeal(d, uid())]);
-          flash("Kerja sama tersimpan. Tugasnya ada di menu Tugas.");
+          flash("Kerja sama tersimpan. Tugasnya ada di menu To-do list.");
         }}
       />
       <Toast text={toast} />

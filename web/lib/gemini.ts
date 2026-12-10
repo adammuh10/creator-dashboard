@@ -119,3 +119,23 @@ export async function bacaGemini(files: File[], today: string, progres: (t: stri
   }
   return out;
 }
+
+/** Minta Gemini menulis teks bebas (mis. storyline) dengan kunci milik pengguna. */
+export async function tulisGemini(perintah: string): Promise<string> {
+  const kunci = kunciGemini();
+  if (!kunci) throw new Gagal("Kunci Gemini belum disetel.");
+  const body = { contents: [{ role: "user", parts: [{ text: perintah }] }], generationConfig: { temperature: 0.8 } };
+  let akhir: Error = new Gagal("Gemini belum bisa menulis. Coba lagi.");
+  for (const m of MODEL) {
+    try {
+      const j = await minta(`models/${m}:generateContent`, kunci, body);
+      const out = (j?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
+      if (!out) throw new Gagal("Gemini tidak membalas apa pun. Coba lagi.");
+      return out;
+    } catch (e) {
+      akhir = e instanceof Error ? e : akhir;
+      if (!(e instanceof Gagal && e.lanjut)) break;
+    }
+  }
+  throw akhir;
+}

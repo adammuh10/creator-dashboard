@@ -79,9 +79,9 @@ export function SaranView() {
   };
   const keTugas = (items: { title: string; platform: Platform; format: Format; date: string; jam?: string; pilar?: string; deskripsi?: string }[]) => {
     const baru = items.filter((i) => !diTugas(i.title));
-    if (!baru.length) return kabari("Sudah ada di Tugas");
+    if (!baru.length) return kabari("Sudah ada di To-do list");
     setKonten((l) => [...l, ...baru.map((i): Konten => ({ id: uid(), title: i.title, platform: i.platform, date: i.date, stage: 0, format: i.format, jam: i.jam, pilar: i.pilar, prioritas: "sedang", deskripsi: i.deskripsi, checklist: checklistAwal(i.format) }))]);
-    kabari(`${baru.length} konten masuk ke Tugas, kolom Ide & rencana`);
+    kabari(`${baru.length} konten masuk ke To-do list`);
   };
   const slotKe = (s: Slot) => ({ title: s.judul, platform: s.platform, format: s.format, date: s.date, jam: s.jam, pilar: s.pilar, deskripsi: s.alasan });
   const tglNanti = (n: number) => addDays(TODAY, n);
@@ -135,7 +135,7 @@ export function SaranView() {
           <div className="mt-2 space-y-2.5 text-[12.5px]">
             {[
               ["Saran prioritas", doneCount, S.all.length],
-              ["Rencana minggu ini di Tugas", S.plan.filter((s) => diTugas(s.judul)).length, S.plan.length],
+              ["Rencana minggu ini di To-do list", S.plan.filter((s) => diTugas(s.judul)).length, S.plan.length],
               ["Eksperimen selesai", S.eks.filter((e) => eksSt[e.id] === "selesai").length, S.eks.length],
             ].map(([l, a, b]) => (
               <div key={l as string}>
@@ -159,7 +159,7 @@ export function SaranView() {
             <CardHead
               title="Rencana unggah 7 hari ke depan"
               sub={S.plan.length ? `${S.plan.length} konten, ${tgl(tglNanti(1))} – ${tgl(tglNanti(7))}. Hari dan jam dari aktivitas followers-mu.` : "Butuh minimal 3 postingan untuk menyusun rencana."}
-              right={S.plan.length > 0 && <button className={btnCls} onClick={() => keTugas(S.plan.map(slotKe))}>Kirim semua ke Tugas</button>}
+              right={S.plan.length > 0 && <button className={btnCls} onClick={() => keTugas(S.plan.map(slotKe))}>Kirim semua ke To-do list</button>}
             />
             <div className="mb-3 flex flex-wrap gap-3 text-[11.5px] text-ink-2">
               {(Object.keys(WARNA_JENIS) as Slot["jenis"][]).map((j) => (
@@ -211,7 +211,7 @@ export function SaranView() {
                           disabled={ada}
                           className={`shrink-0 self-start rounded-full px-3.5 py-2 text-[12.5px] font-semibold transition active:scale-95 sm:self-center ${ada ? "bg-hl-soft text-ink-2" : "bg-[var(--btn)] text-[var(--on-btn)] hover:opacity-90"}`}
                         >
-                          {ada ? "✓ Ada di Tugas" : "+ Ke Tugas"}
+                          {ada ? "✓ Ada di To-do list" : "+ Ke To-do list"}
                         </button>
                       </div>
                     ) : (
@@ -282,7 +282,7 @@ export function SaranView() {
                     <p className="mt-3 rounded-xl bg-hl-soft p-2.5 text-[12.5px]">{s.saran}</p>
                     {s.status !== "Turun" && (
                       <button onClick={() => keTugas([{ title: judul, platform: s.platform, format: s.posts.at(-1)!.format, date: S.plan.find((x) => x.judul === judul)?.date ?? tglNanti(2), pilar: s.posts.at(-1)!.topic, deskripsi: s.saran }])} disabled={diTugas(judul)} className="mt-2 text-[12.5px] font-semibold text-link disabled:text-ink-2">
-                        {diTugas(judul) ? "✓ Bagian berikutnya ada di Tugas" : `+ Bagian ${s.posts.length + 1} ke Tugas`}
+                        {diTugas(judul) ? "✓ Bagian berikutnya ada di To-do list" : `+ Bagian ${s.posts.length + 1} ke To-do list`}
                       </button>
                     )}
                   </Card>
@@ -308,7 +308,7 @@ export function SaranView() {
                         const t = d.post.title.replace(/\s*\(carousel\)/i, "");
                         const ada = konten.some((k) => k.title === t && k.platform === p);
                         return (
-                          <button key={p} disabled={ada} onClick={() => { setKonten((l) => [...l, { id: uid(), title: t, platform: p, date: tglNanti(2), stage: 0, format: formatTujuan(p), pilar: d.post.topic, prioritas: "tinggi", deskripsi: `Daur ulang dari ${PLATFORM_LABEL[d.post.platform]} (${kali(d.r)} median). Sesuaikan rasio, teks, dan audio.`, checklist: checklistAwal(formatTujuan(p)) }]); kabari(`Masuk ke Tugas untuk ${PLATFORM_LABEL[p]}`); }} className={`rounded-full border px-2.5 py-1 text-[12px] font-semibold ${ada ? "border-line text-ink-2" : "border-accent text-link hover:bg-accent-soft"}`}>
+                          <button key={p} disabled={ada} onClick={() => { setKonten((l) => [...l, { id: uid(), title: t, platform: p, date: tglNanti(2), stage: 0, format: formatTujuan(p), pilar: d.post.topic, prioritas: "tinggi", deskripsi: `Daur ulang dari ${PLATFORM_LABEL[d.post.platform]} (${kali(d.r)} median). Sesuaikan rasio, teks, dan audio.`, checklist: checklistAwal(formatTujuan(p)) }]); kabari(`Masuk ke To-do list untuk ${PLATFORM_LABEL[p]}`); }} className={`rounded-full border px-2.5 py-1 text-[12px] font-semibold ${ada ? "border-line text-ink-2" : "border-accent text-link hover:bg-accent-soft"}`}>
                             {ada ? `✓ ${PLATFORM_LABEL[p]}` : `→ ${PLATFORM_LABEL[p]} ${formatTujuan(p)}`}
                           </button>
                         );
@@ -412,7 +412,7 @@ export function SaranView() {
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <Segmented<EksStatus> size="sm" label={`Status ${e.judul}`} value={st} onChange={(v) => setEksSt({ ...eksSt, [e.id]: v })} options={[{ value: "belum", label: "Belum" }, { value: "jalan", label: "Berjalan" }, { value: "selesai", label: "Selesai" }]} />
                       <button onClick={() => keTugas([{ title: judul, platform: e.platform, format: formatTujuan(e.platform), date: S.plan.find((x) => x.judul === judul)?.date ?? tglNanti(3), jam: e.jam != null ? `${String(e.jam).padStart(2, "0")}:00` : undefined, pilar: "Eksperimen", deskripsi: `${e.hipotesis}\n\nCaranya: ${e.cara}\nTarget: ≥ ${compact(e.target)} views.` }])} disabled={diTugas(judul)} className="text-[12.5px] font-semibold text-link disabled:text-ink-2">
-                        {diTugas(judul) ? "✓ Ada di Tugas" : "+ Tugas"}
+                        {diTugas(judul) ? "✓ Ada di To-do list" : "+ To-do list"}
                       </button>
                     </div>
                   </Card>
@@ -424,7 +424,7 @@ export function SaranView() {
       </motion.div>
 
       <p className="mt-4 text-[12px] text-ink-2">
-        Semua saran dihitung dari pola di datamu, jadi tiap angkanya bisa dicek. Hasil tiap konten tetap bisa berbeda. Rencana yang dikirim muncul di <Link href="/tugas" className="font-semibold text-link">Tugas</Link>.
+        Semua saran dihitung dari pola di datamu, jadi tiap angkanya bisa dicek. Hasil tiap konten tetap bisa berbeda. Rencana yang dikirim muncul di <Link href="/tugas" className="font-semibold text-link">To-do list</Link>.
         {S.week.er > 0 && ` Engagement minggu ini ${pct(S.week.er)}.`}
       </p>
       <Toast text={toast} />

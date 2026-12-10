@@ -104,7 +104,7 @@ function PostDetail({ p, onClose }: { p: Post; onClose: () => void }) {
             {tugas && (
               <Link href="/tugas" className="mt-1.5 flex w-fit max-w-full items-center gap-1.5 rounded-full bg-hl-soft px-2.5 py-1 text-[11.5px] font-semibold">
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--c1)]" />
-                <span className="truncate">{tugas.alur === "endorse" ? `Endorse ${tugas.brand}` : "Dari Tugas"} · {tugas.title}</span>
+                <span className="truncate">{tugas.alur === "endorse" ? `Endorse ${tugas.brand}` : "Dari To-do list"} · {tugas.title}</span>
               </Link>
             )}
           </div>
