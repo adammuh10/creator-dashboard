@@ -27,7 +27,7 @@ export function simpanKunciGemini(k: string | null) {
 }
 
 class Gagal extends Error {
-  constructor(m: string, readonly lanjut = false) {
+  constructor(m: string, readonly lanjut = false, readonly kode = 0) {
     super(m);
   }
 }
@@ -49,8 +49,59 @@ async function minta(path: string, kunci: string, body?: unknown) {
   if (r.status === 400 && /api key/i.test(pesan)) throw new Gagal("Kunci Gemini tidak valid. Salin ulang dari Google AI Studio.");
   if (r.status === 403) throw new Gagal("Kunci ini belum bisa memakai Gemini API. Buat kunci baru di Google AI Studio.");
   if (r.status === 429) throw new Gagal("Kuota gratis Gemini-mu untuk saat ini habis. Coba lagi nanti, atau pakai cara salin-tempel.");
-  if (r.status === 404 || r.status === 503 || r.status === 500) throw new Gagal("Model Gemini sedang tidak tersedia.", true);
+  if (r.status === 404) throw new Gagal("Model Gemini ini sudah tidak ada di kuncimu.", true, 404);
+  if (r.status === 503 || r.status === 500 || r.status === 502 || r.status === 504) throw new Gagal("Server Gemini sedang penuh karena banyak yang memakai. Coba lagi 1–2 menit lagi.", true, 503);
   throw new Gagal(pesan ? `Gemini menolak: ${pesan.slice(0, 140)}` : "Gemini belum bisa membaca screenshot. Coba lagi.");
+}
+
+const jeda = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let daftarModel: string[] | null = null;
+/** Model Flash yang benar-benar aktif untuk kunci ini (nama model Google berganti dari waktu ke waktu). */
+async function modelAktif(kunci: string): Promise<string[]> {
+  if (daftarModel) return daftarModel;
+  try {
+    const j = await minta("models?pageSize=1000", kunci);
+    const versi = (n: string) => Number(n.match(/gemini-(\d+(?:\.\d+)?)/)?.[1] ?? 0);
+    daftarModel = ((j?.models ?? []) as { name: string; supportedGenerationMethods?: string[] }[])
+      .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
+      .map((m) => m.name.replace(/^models\//, ""))
+      .filter((n) => /flash/.test(n) && !/image|tts|audio|live|embedding|exp|preview-\d{2}-\d{2}/.test(n))
+      .sort((a, b) => Number(b.includes("latest")) - Number(a.includes("latest")) || versi(b) - versi(a) || Number(a.includes("lite")) - Number(b.includes("lite")));
+  } catch {
+    daftarModel = [];
+  }
+  return daftarModel;
+}
+
+/** Kirim ke model pertama yang bisa; server penuh dicoba ulang sekali, model hilang diganti model aktif lain. */
+async function jalankan(kunci: string, body: unknown): Promise<string> {
+  const calon = Array.from(new Set([...MODEL, ...(await modelAktif(kunci).catch(() => []))])).slice(0, 6);
+  let akhir: Error = new Gagal("Gemini belum bisa dipakai. Coba lagi.");
+  let penuh = false;
+  for (const m of calon) {
+    for (let coba = 0; coba < 2; coba++) {
+      try {
+        const j = await minta(`models/${m}:generateContent`, kunci, body);
+        const out = (j?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
+        if (!out) throw new Gagal("Gemini tidak membalas apa pun. Coba lagi.");
+        return out;
+      } catch (e) {
+        akhir = e instanceof Error ? e : akhir;
+        if (e instanceof Gagal && e.kode === 503) {
+          penuh = true;
+          if (coba === 0) {
+            await jeda(1500);
+            continue;
+          }
+        }
+        if (!(e instanceof Gagal && e.lanjut)) throw akhir;
+        break;
+      }
+    }
+  }
+  // semua model gagal: sebut penyebab yang paling mungkin
+  if (penuh) throw new Gagal("Server Gemini sedang penuh karena banyak yang memakai. Coba lagi 1–2 menit lagi, atau pakai cara salin-tempel.");
+  throw new Gagal("Kuncimu tidak bisa memakai model Gemini Flash. Buat kunci baru di Google AI Studio, lalu tempel lagi.");
 }
 
 /** Cek kunci sebelum disimpan. Mengembalikan pesan kesalahan, atau null kalau kunci bisa dipakai. */
@@ -71,19 +122,7 @@ async function kirim(kunci: string, gambar: { data: string; mediaType: string }[
     contents: [{ role: "user", parts: [{ text: teks }, ...gambar.map((g) => ({ inlineData: { mimeType: g.mediaType, data: g.data } }))] }],
     generationConfig: { responseMimeType: "application/json", temperature: 0 },
   };
-  let akhir: Error = new Gagal("Gemini belum bisa membaca screenshot.");
-  for (const m of MODEL) {
-    try {
-      const j = await minta(`models/${m}:generateContent`, kunci, body);
-      const out = (j?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
-      if (!out) throw new Gagal("Gemini tidak membalas apa pun. Coba lagi.");
-      return dariTeksAI(out);
-    } catch (e) {
-      akhir = e instanceof Error ? e : akhir;
-      if (!(e instanceof Gagal && e.lanjut)) break;
-    }
-  }
-  throw akhir;
+  return dariTeksAI(await jalankan(kunci, body));
 }
 
 /** Baca semua screenshot (per 6 gambar sekali kirim supaya hemat kuota). Hasil urut sesuai file. */
@@ -125,17 +164,5 @@ export async function tulisGemini(perintah: string): Promise<string> {
   const kunci = kunciGemini();
   if (!kunci) throw new Gagal("Kunci Gemini belum disetel.");
   const body = { contents: [{ role: "user", parts: [{ text: perintah }] }], generationConfig: { temperature: 0.8 } };
-  let akhir: Error = new Gagal("Gemini belum bisa menulis. Coba lagi.");
-  for (const m of MODEL) {
-    try {
-      const j = await minta(`models/${m}:generateContent`, kunci, body);
-      const out = (j?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
-      if (!out) throw new Gagal("Gemini tidak membalas apa pun. Coba lagi.");
-      return out;
-    } catch (e) {
-      akhir = e instanceof Error ? e : akhir;
-      if (!(e instanceof Gagal && e.lanjut)) break;
-    }
-  }
-  throw akhir;
+  return jalankan(kunci, body);
 }

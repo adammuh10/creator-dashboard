@@ -14,6 +14,7 @@ export const RILIS: Rilis[] = [
       "Pengguna baru disambut tur singkat yang berpindah ke setiap menu dan menjelaskan isinya, dari Impor data sampai Pengaturan. Menu yang sedang dijelaskan ditandai di samping.",
       "Tur bisa dilewati kapan saja, dan diputar lagi dari Pengaturan → Tur fitur.",
       "Teman yang kamu undang kini bisa mendaftar sendiri lewat link daftar khusus, lalu mengonfirmasi lewat email. Nama panggilan yang diisi saat daftar langsung dipakai untuk menyapa.",
+      "Perbaikan Gemini (baca screenshot dan storyline AI): kalau model lama sudah tidak ada, aplikasi otomatis mencari model Gemini Flash yang aktif di kuncimu. Kalau server Gemini sedang penuh, aplikasi mencoba ulang dulu, dan pesannya kini menyebut penyebab yang sebenarnya, bukan lagi “Model Gemini sedang tidak tersedia”.",
     ],
   },
   {
