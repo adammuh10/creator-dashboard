@@ -35,7 +35,7 @@ function KartuPost({ p, r, onOpen, besar, rank }: { p: Post; r: number; onOpen: 
       <Sampul p={p} className={`aspect-[4/5] rounded-xl transition group-hover:-translate-y-0.5 group-hover:shadow-md ${besar ? "rounded-2xl" : ""}`}>
         <Lencana r={r} />
         {rank !== undefined && (
-          <span className="font-display absolute bottom-1 left-2 text-[34px] font-bold leading-none text-white" style={{ textShadow: "0 2px 6px rgba(0,0,0,.45)" }}>
+          <span className="font-display absolute bottom-1.5 left-1.5 grid h-8 min-w-8 place-items-center rounded-full bg-[#1d1d1f] px-2 text-[16px] font-bold leading-none text-white ring-2 ring-white/70">
             {rank}
           </span>
         )}

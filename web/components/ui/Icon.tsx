@@ -16,6 +16,8 @@ const P: Record<string, string> = {
   moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
   monitor: "M3 4h18v12H3zM8 20h8M12 16v4",
   arrow: "M5 12h14M13 6l6 6-6 6",
+  alarm: "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M4 4 2 6M20 4l2 2",
+  calendar: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
 };
 
 export function Icon({ name, className = "h-[18px] w-[18px]" }: { name: keyof typeof P | string; className?: string }) {

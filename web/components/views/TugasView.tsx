@@ -25,6 +25,13 @@ type Tab = "hari" | "papan" | "kalender";
 const dueOf = (k: Konten) => addDays(k.date, OFFSET[Math.min(3, k.stage)]);
 const tglPendek = (iso: string) => tgl(iso).replace(` ${TODAY.slice(0, 4)}`, "");
 const tint = (c: string, n: number) => `color-mix(in oklab, ${c} ${n}%, var(--card))`;
+/** Tugas lewat deadline: tahap yang sedang dikerjakan sudah lewat jatuh temponya. */
+const MERAH = "#e5484d";
+const selisih = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+export const telatHari = (k: Konten) => (k.stage < 4 ? Math.max(0, selisih(dueOf(k), TODAY)) : 0);
+/** Geser tanggal terbit supaya tahap sekarang jatuh tempo di `iso` (jarak antar tahap tetap). */
+const jadwalUlang = (k: Konten, iso: string): Konten => ({ ...k, date: addDays(iso, -OFFSET[Math.min(3, k.stage)]) });
+const labelTelat = (n: number) => (n === 1 ? "Telat 1 hari" : `Telat ${n} hari`);
 const sampulOf = (k: Konten) => ({ title: k.title, topic: k.pilar || k.title, format: k.format ?? "Video", platform: k.platform, cover: k.sampul });
 
 function Cekbar({ k }: { k: Konten }) {
@@ -42,8 +49,9 @@ function Cekbar({ k }: { k: Konten }) {
   );
 }
 
-function KartuKanban({ k, onOpen, onMove }: { k: Konten; onOpen: () => void; onMove: (dir: 1 | -1) => void }) {
-  const telat = k.stage < 4 && dueOf(k) < TODAY;
+function KartuKanban({ k, onOpen, onMove, onUlang }: { k: Konten; onOpen: () => void; onMove: (dir: 1 | -1) => void; onUlang: (iso: string) => void }) {
+  const nTelat = telatHari(k);
+  const telat = nTelat > 0;
   return (
     <motion.li layoutId={`k-${k.id}`} transition={{ type: "spring", stiffness: 400, damping: 34 }} className="list-none">
       <div
@@ -52,8 +60,15 @@ function KartuKanban({ k, onOpen, onMove }: { k: Konten; onOpen: () => void; onM
           e.dataTransfer.setData("text/plain", k.id);
           e.dataTransfer.effectAllowed = "move";
         }}
-        className="group cursor-grab overflow-hidden rounded-xl border border-line bg-card shadow-[0_1px_0_rgba(0,0,0,.04)] transition hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing"
+        className={`group cursor-grab overflow-hidden rounded-xl border bg-card shadow-[0_1px_0_rgba(0,0,0,.04)] transition hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing ${telat ? "border-transparent" : "border-line"}`}
+        style={telat ? { boxShadow: `0 0 0 1.5px ${MERAH}` } : undefined}
       >
+        {telat && (
+          <div className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-white" style={{ background: MERAH }}>
+            <Icon name="alarm" className="h-3.5 w-3.5" />
+            {labelTelat(nTelat)} · {STAGES[k.stage]}
+          </div>
+        )}
         <button type="button" onClick={onOpen} className="block w-full text-left">
           <Sampul p={sampulOf(k)} fs={9.5} className="aspect-[16/9]" />
           <div className="p-2.5">
@@ -69,8 +84,8 @@ function KartuKanban({ k, onOpen, onMove }: { k: Konten; onOpen: () => void; onM
             <p className="text-[13px] font-semibold leading-snug">{k.title}</p>
             {k.hook && <p className="mt-0.5 line-clamp-2 text-[11.5px] italic text-ink-2">“{k.hook}”</p>}
             <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
-              <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${telat ? "bg-ink text-card" : "bg-hl-soft"}`}>
-                {k.stage === 4 ? `Terbit ${tglPendek(k.date)}` : telat ? `Lewat · ${STAGES[k.stage]}` : `${tglPendek(k.date)}${k.jam ? ` · ${k.jam}` : ""}`}
+              <span className="rounded-md px-1.5 py-0.5 text-[11px] font-semibold" style={{ background: telat ? `color-mix(in oklab, ${MERAH} 14%, var(--card))` : "var(--hl-soft)", color: telat ? MERAH : undefined }}>
+                {k.stage === 4 ? `Terbit ${tglPendek(k.date)}` : telat ? `Tenggat ${tglPendek(dueOf(k))}` : `${tglPendek(k.date)}${k.jam ? ` · ${k.jam}` : ""}`}
               </span>
               <Cekbar k={k} />
             </div>
@@ -82,6 +97,12 @@ function KartuKanban({ k, onOpen, onMove }: { k: Konten; onOpen: () => void; onM
             )}
           </div>
         </button>
+        {telat && (
+          <div className="flex border-t border-line text-[11.5px] font-semibold" style={{ background: `color-mix(in oklab, ${MERAH} 6%, var(--card))` }}>
+            <button type="button" onClick={() => onUlang(TODAY)} className="flex-1 py-1.5 hover:bg-hl-soft" style={{ color: MERAH }}>Kerjakan hari ini</button>
+            <button type="button" onClick={() => onUlang(addDays(TODAY, 1))} className="flex-1 border-l border-line py-1.5 hover:bg-hl-soft" style={{ color: MERAH }}>Besok</button>
+          </div>
+        )}
         <div className="flex border-t border-line text-[11.5px]">
           <button type="button" onClick={() => onMove(-1)} disabled={k.stage === 0} className="flex-1 py-1.5 text-ink-2 hover:bg-hl-soft disabled:opacity-30" aria-label="Mundur satu tahap">‹ Mundur</button>
           <button type="button" onClick={() => onMove(1)} disabled={k.stage === 4} className="flex-1 border-l border-line py-1.5 font-semibold hover:bg-hl-soft disabled:opacity-30" aria-label="Maju satu tahap">{k.stage === 3 ? "Terbit ✓" : "Maju ›"}</button>
@@ -91,7 +112,7 @@ function KartuKanban({ k, onOpen, onMove }: { k: Konten; onOpen: () => void; onM
   );
 }
 
-function Papan({ list, setStage, move, onOpen, onAdd }: { list: Konten[]; setStage: (id: string, s: number) => void; move: (id: string, d: 1 | -1) => void; onOpen: (k: Konten) => void; onAdd: (stage: number) => void }) {
+function Papan({ list, setStage, move, onOpen, onAdd, onUlang }: { list: Konten[]; setStage: (id: string, s: number) => void; move: (id: string, d: 1 | -1) => void; onOpen: (k: Konten) => void; onAdd: (stage: number) => void; onUlang: (id: string, iso: string) => void }) {
   const [over, setOver] = useState<number | null>(null);
   const [pf, setPf] = useState<Platform | "all">("all");
   const ada = Array.from(new Set(list.map((k) => k.platform)));
@@ -109,7 +130,9 @@ function Papan({ list, setStage, move, onOpen, onAdd }: { list: Konten[]; setSta
       )}
       <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0">
         {KOLOM.map((kol, si) => {
-          const isi = tampil.filter((k) => k.stage === si).sort((a, b) => a.date.localeCompare(b.date));
+          // yang telat paling atas, lalu urut tanggal
+          const isi = tampil.filter((k) => k.stage === si).sort((a, b) => telatHari(b) - telatHari(a) || a.date.localeCompare(b.date));
+          const nTelat = isi.filter((k) => telatHari(k) > 0).length;
           return (
             <section
               key={kol.nama}
@@ -131,11 +154,12 @@ function Papan({ list, setStage, move, onOpen, onAdd }: { list: Konten[]; setSta
               <div className="mb-2.5 flex items-center gap-2 px-0.5">
                 <span className="h-3 w-3 rounded-full" style={{ background: kol.warna }} />
                 <h3 className="flex-1 text-[13.5px] font-bold">{kol.nama}</h3>
+                {nTelat > 0 && <span className="tnum rounded-full px-1.5 py-0.5 text-[10.5px] font-bold text-white" style={{ background: MERAH }} title={`${nTelat} lewat deadline`}>{nTelat} telat</span>}
                 <span className="tnum rounded-full bg-card px-2 py-0.5 text-[11.5px] font-bold">{isi.length}</span>
               </div>
               <ul className="min-h-24 space-y-2.5">
                 {isi.map((k) => (
-                  <KartuKanban key={k.id} k={k} onOpen={() => onOpen(k)} onMove={(d) => move(k.id, d)} />
+                  <KartuKanban key={k.id} k={k} onOpen={() => onOpen(k)} onMove={(d) => move(k.id, d)} onUlang={(iso) => onUlang(k.id, iso)} />
                 ))}
                 {!isi.length && <li className="list-none rounded-xl border-2 border-dashed border-line/80 p-4 text-center text-[12px] text-ink-2">Seret kartu ke sini</li>}
               </ul>
@@ -170,8 +194,10 @@ export function TugasView() {
   );
   const saranJam = bt.best.v > 0 ? `${HARI_PANJANG[bt.best.d]} jam ${bt.blocks[bt.best.b]}` : undefined;
 
+  const ulang = (id: string, iso: string) => setList((l) => l.map((k) => (k.id === id ? jadwalUlang(k, iso) : k)));
   const active = list.filter((k) => k.stage < 4);
-  const today = active.filter((k) => dueOf(k) <= TODAY).sort((a, b) => dueOf(a).localeCompare(dueOf(b)));
+  const telat = active.filter((k) => telatHari(k) > 0).sort((a, b) => telatHari(b) - telatHari(a));
+  const today = active.filter((k) => dueOf(k) === TODAY);
   const doneRecent = list.filter((k) => k.stage === 4 && k.date <= TODAY && k.date >= addDays(TODAY, -6)).length;
   const upcoming = active.filter((k) => dueOf(k) > TODAY).sort((a, b) => dueOf(a).localeCompare(dueOf(b))).slice(0, 6);
 
@@ -186,12 +212,55 @@ export function TugasView() {
         <Segmented<Tab> label="Tampilan tugas" value={tab} onChange={setTab} options={[{ value: "papan", label: "Papan" }, { value: "hari", label: "Hari ini" }, { value: "kalender", label: "Kalender" }]} />
       </div>
 
+      <AnimatePresence>
+        {telat.length > 0 && tab !== "hari" && (
+          <PeringatanTelat
+            list={telat}
+            onBuka={() => setTab("hari")}
+            onSemua={() => setList((l) => l.map((k) => (telatHari(k) > 0 ? jadwalUlang(k, TODAY) : k)))}
+          />
+        )}
+      </AnimatePresence>
+
       <LayoutGroup>
-        {tab === "papan" && <Papan list={list} setStage={setStage} move={move} onOpen={buka} onAdd={(s) => setForm({ open: true, k: { ...emptyAt(s) } })} />}
+        {tab === "papan" && <Papan list={list} setStage={setStage} move={move} onOpen={buka} onAdd={(s) => setForm({ open: true, k: { ...emptyAt(s) } })} onUlang={ulang} />}
 
         {tab === "hari" && (
           <div className="grid gap-3 lg:grid-cols-12">
-            <Card className="lg:col-span-8">
+            <Card className="min-w-0 lg:col-span-8">
+              {telat.length > 0 && (
+                <div className="mb-5 rounded-2xl p-3" style={{ background: `color-mix(in oklab, ${MERAH} 8%, var(--card))`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${MERAH} 35%, transparent)` }}>
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <span className="grid h-7 w-7 place-items-center rounded-full text-white" style={{ background: MERAH }}><Icon name="alarm" className="h-4 w-4" /></span>
+                    <h3 className="flex-1 text-[14px] font-bold">{telat.length} tugas lewat deadline</h3>
+                    <button onClick={() => setList((l) => l.map((k) => (telatHari(k) > 0 ? jadwalUlang(k, TODAY) : k)))} className="rounded-lg px-2.5 py-1 text-[12px] font-semibold text-white" style={{ background: MERAH }}>
+                      Geser semua ke hari ini
+                    </button>
+                  </div>
+                  <ul className="space-y-1.5">
+                    <AnimatePresence initial={false}>
+                      {telat.map((k) => (
+                        <motion.li layout key={k.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 40 }} className="flex flex-wrap items-center gap-2.5 rounded-xl bg-card p-2">
+                          <button type="button" onClick={() => buka(k)} className="flex min-w-0 basis-full items-center gap-2.5 text-left sm:basis-0 sm:flex-1">
+                            <Sampul p={sampulOf(k)} teks={false} className="aspect-[4/5] w-9 shrink-0 rounded-md" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[13.5px] font-semibold">{STAGES[k.stage]}: {k.title}</span>
+                              <span className="block truncate text-[11.5px] text-ink-2">Tenggat {tglPendek(dueOf(k))} · terbit {tglPendek(k.date)}{k.date < TODAY ? " (sudah lewat)" : ""}</span>
+                            </span>
+                          </button>
+                          <span className="tnum rounded-md px-1.5 py-0.5 text-[11px] font-bold text-white" style={{ background: MERAH }}>{labelTelat(telatHari(k))}</span>
+                          <span className="ml-auto flex gap-1 text-[11.5px] font-semibold">
+                            <button onClick={() => move(k.id, 1)} className="rounded-lg border border-line px-2 py-1 hover:bg-hl-soft">Selesai ✓</button>
+                            <button onClick={() => ulang(k.id, TODAY)} className="rounded-lg border border-line px-2 py-1 hover:bg-hl-soft">Hari ini</button>
+                            <button onClick={() => ulang(k.id, addDays(TODAY, 1))} className="rounded-lg border border-line px-2 py-1 hover:bg-hl-soft">Besok</button>
+                          </span>
+                        </motion.li>
+                      ))}
+                    </AnimatePresence>
+                  </ul>
+                  <p className="mt-2 text-[11.5px] text-ink-2">Geser jadwal memundurkan tanggal terbit, jarak antar tahap tetap sama.</p>
+                </div>
+              )}
               <CardHead title={`${today.length} tugas untuk hari ini`} sub={`${tgl(TODAY)} · centang kalau tahapnya sudah selesai`} />
               <ul className="space-y-2">
                 <AnimatePresence initial={false}>
@@ -216,11 +285,10 @@ export function TugasView() {
                         </span>
                       </button>
                       <span className="hidden sm:block"><Cekbar k={k} /></span>
-                      {dueOf(k) < TODAY && <span className="rounded-md bg-ink px-1.5 py-0.5 text-[11px] font-semibold text-card">Lewat</span>}
                     </motion.li>
                   ))}
                 </AnimatePresence>
-                {!today.length && <p className="rounded-xl bg-hl-soft p-4 text-center text-[13.5px] text-ink-2">{list.length ? "Semua tugas hari ini selesai." : "Belum ada konten. Klik + Konten baru untuk mulai."}</p>}
+                {!today.length && <p className="rounded-xl bg-hl-soft p-4 text-center text-[13.5px] text-ink-2">{list.length ? (telat.length ? "Tidak ada tenggat baru hari ini. Bereskan yang telat di atas dulu." : "Semua tugas hari ini selesai.") : "Belum ada konten. Klik + Konten baru untuk mulai."}</p>}
               </ul>
               {upcoming.length > 0 && (
                 <>
@@ -240,7 +308,7 @@ export function TugasView() {
                 </>
               )}
             </Card>
-            <Card className="lg:col-span-4">
+            <Card className="min-w-0 lg:col-span-4">
               <CardHead title="Isi papan" sub={`${list.length} konten`} />
               <div className="space-y-1.5">
                 {KOLOM.map((kol, i) => {
@@ -276,6 +344,40 @@ export function TugasView() {
         saranJam={saranJam}
       />
     </>
+  );
+}
+
+/** Pita peringatan di atas papan/kalender saat ada tugas lewat deadline. */
+function PeringatanTelat({ list, onBuka, onSemua }: { list: Konten[]; onBuka: () => void; onSemua: () => void }) {
+  const terparah = list[0];
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+      className="mb-4 flex flex-wrap items-center gap-3 overflow-hidden rounded-2xl px-3.5 py-3"
+      style={{ background: `color-mix(in oklab, ${MERAH} 9%, var(--card))`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${MERAH} 35%, transparent)` }}
+      role="status"
+    >
+      <motion.span
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-white"
+        style={{ background: MERAH }}
+        animate={{ rotate: [0, -12, 12, -8, 8, 0] }}
+        transition={{ duration: 0.9, repeat: Infinity, repeatDelay: 3.5 }}
+      >
+        <Icon name="alarm" className="h-5 w-5" />
+      </motion.span>
+      <div className="min-w-[180px] flex-1">
+        <p className="text-[14px] font-bold">{list.length} tugas lewat deadline</p>
+        <p className="text-[12.5px] text-ink-2">
+          Paling lama: <b className="text-ink">{STAGES[terparah.stage]} “{terparah.title}”</b>, {labelTelat(telatHari(terparah)).toLowerCase()}.
+        </p>
+      </div>
+      <div className="flex gap-1.5 text-[12.5px] font-semibold">
+        <button onClick={onBuka} className="rounded-lg border border-line bg-card px-3 py-1.5 hover:bg-hl-soft">Lihat</button>
+        <button onClick={onSemua} className="rounded-lg px-3 py-1.5 text-white" style={{ background: MERAH }}>Geser ke hari ini</button>
+      </div>
+    </motion.div>
   );
 }
 
@@ -325,9 +427,10 @@ function Kalender({ list, best, onOpen }: { list: Konten[]; best: number; onOpen
                   type="button"
                   onClick={() => onOpen(k)}
                   className="mt-0.5 flex w-full items-center gap-1 truncate rounded px-1 py-0.5 text-left text-[10.5px] font-semibold"
-                  style={{ background: tint(KOLOM[k.stage].warna, 32), borderLeft: `3px solid ${KOLOM[k.stage].warna}` }}
-                  title={`${k.title} · ${KOLOM[k.stage].nama}`}
+                  style={{ background: tint(KOLOM[k.stage].warna, 32), borderLeft: `3px solid ${telatHari(k) > 0 ? MERAH : KOLOM[k.stage].warna}` }}
+                  title={`${k.title} · ${KOLOM[k.stage].nama}${telatHari(k) > 0 ? ` · ${labelTelat(telatHari(k))}` : ""}`}
                 >
+                  {telatHari(k) > 0 && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: MERAH }} />}
                   <span className="truncate">{k.title}</span>
                 </button>
               ))}
