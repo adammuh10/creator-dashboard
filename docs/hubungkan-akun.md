@@ -22,15 +22,18 @@ Alamat website: `https://creator-dashboard-web.vercel.app` (ganti kalau pakai do
 
 Syarat: akun Instagram harus **Kreator** atau **Bisnis** (Pengaturan Instagram → Jenis akun dan alat).
 
-1. Buka developers.facebook.com → **My Apps → Create app**. Pilih use case Instagram (**Manage messaging & content on Instagram** atau yang sejenis), tipe **Business**.
-2. Di menu **Instagram → API setup with Instagram login**:
-   - catat **Instagram app ID** dan **Instagram app secret** (bukan Facebook App ID);
-   - di **Set up Instagram business login → Business login settings**, isi OAuth redirect URI:
-     `https://creator-dashboard-web.vercel.app/api/connect/instagram/callback`
-3. Permission yang dipakai: `instagram_business_basic` dan `instagram_business_manage_insights`.
-4. **App settings → Basic:** isi Privacy Policy URL (`/privasi`), Terms URL (`/syarat`), User data deletion URL (`https://creator-dashboard-web.vercel.app/hapus-akun`), ikon, kategori.
-5. **Sebelum review:** di **App roles → Roles**, tambahkan akun Instagram kamu dan Feby sebagai **Instagram Tester**, lalu terima undangannya di Instagram (Pengaturan → Situs web dan aplikasi → Undangan tester). Akun tester sudah bisa menghubungkan selama aplikasi masih mode Development.
-6. **Untuk publik:** **App Review → Permissions and features**, minta **Advanced Access** untuk dua permission di atas (perlu video demo dan penjelasan pemakaian), selesaikan **Business Verification**, lalu ubah aplikasi ke mode **Live**.
+Aplikasi Meta yang dibuat sejak akhir Oktober 2026 tidak lagi punya "API setup with Instagram login". Yang tersedia **API setup with Unified login** (login Terpadu, lewat Facebook Login for Business + konfigurasi). Website mendukung keduanya: kalau `INSTAGRAM_CONFIG_ID` diisi, website memakai login Terpadu.
+
+1. developers.facebook.com → **Create app** → use case **Manage messaging & content on Instagram**.
+2. **Use cases → Customize → API setup with Unified login → Buat konfigurasi**:
+   - variasi login Umum, aset **Akun Instagram**;
+   - izin: `instagram_basic` dan `instagram_manage_insights` (yang lain tidak perlu);
+   - catat **Configuration ID**.
+3. **Facebook Login for Business → Settings → Valid OAuth Redirect URIs**:
+   `https://creator-dashboard-web.vercel.app/api/connect/instagram/callback`
+4. **App settings → Basic**: catat **App ID** dan **App Secret** (aplikasi Meta/Facebook).
+5. Selama mode Development, akun Facebook yang login harus punya peran di aplikasi (**App roles → Roles**).
+6. Saat menghubungkan, pengguna masuk dengan Facebook, lalu memilih akun Instagram-nya di jendela izin Meta.
 
 ## 3. Isi kunci di Vercel
 
@@ -40,8 +43,9 @@ Vercel → project creator-dashboard-web → **Settings → Environment Variable
 |---|---|
 | `TIKTOK_CLIENT_KEY` | Client key TikTok |
 | `TIKTOK_CLIENT_SECRET` | Client secret TikTok |
-| `INSTAGRAM_APP_ID` | Instagram app ID |
-| `INSTAGRAM_APP_SECRET` | Instagram app secret |
+| `INSTAGRAM_APP_ID` | App ID (login Terpadu) atau Instagram app ID (aplikasi lama) |
+| `INSTAGRAM_APP_SECRET` | App Secret (login Terpadu) atau Instagram app secret (aplikasi lama) |
+| `INSTAGRAM_CONFIG_ID` | Configuration ID login Terpadu (kosongkan untuk aplikasi lama) |
 
 `CONNECT_SECRET` (kunci enkripsi token) sudah diisi. Jangan diganti: kalau diganti, semua akun harus menghubungkan ulang.
 

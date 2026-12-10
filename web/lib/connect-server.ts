@@ -14,6 +14,8 @@ const SB_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.N
 const IG_V = process.env.INSTAGRAM_GRAPH_VERSION || "v24.0";
 // Trim spaces, newlines and quotes that sneak in when keys are pasted into the dashboard.
 const env = (k: string) => (process.env[k] ?? "").trim().replace(/^["']|["']$/g, "").trim();
+/** Aplikasi Meta baru wajib pakai login Terpadu; aktif kalau INSTAGRAM_CONFIG_ID diisi. */
+const TERPADU = () => Boolean(env("INSTAGRAM_CONFIG_ID"));
 
 /** Platform aktif kalau kunci aplikasinya sudah diisi di environment. */
 export function enabled(p: Prov) {
@@ -70,6 +72,8 @@ export interface Secret {
   refreshExpiresAt?: number;
   accountId: string;
   issuedAt: number;
+  /** true = login Terpadu Meta (graph.facebook.com), untuk aplikasi Meta yang dibuat sejak akhir 2026. */
+  fb?: boolean;
 }
 export interface ConnValue {
   username: string;
@@ -109,6 +113,19 @@ export function authUrl(p: Prov, req: Request, state: string) {
       state,
     }).toString();
     return u.toString();
+  }
+  if (TERPADU()) {
+    // Login Terpadu: izin diatur di konfigurasi Meta (config_id), bukan lewat scope.
+    const f = new URL(`https://www.facebook.com/${IG_V}/dialog/oauth`);
+    f.search = new URLSearchParams({
+      client_id: env("INSTAGRAM_APP_ID"),
+      redirect_uri: redirectUri(req, p),
+      response_type: "code",
+      config_id: env("INSTAGRAM_CONFIG_ID"),
+      override_default_response_type: "true",
+      state,
+    }).toString();
+    return f.toString();
   }
   const u = new URL("https://www.instagram.com/oauth/authorize");
   u.search = new URLSearchParams({
@@ -222,7 +239,10 @@ async function ttFetch(s: Secret, first: boolean): Promise<TikTokData> {
  * Instagram: API with Instagram Login (akun Kreator/Bisnis)
  * ===================================================================== */
 async function ig(path: string, s: Secret, params: Record<string, string> = {}) {
-  const u = new URL(path.startsWith("http") ? path : `https://graph.instagram.com/${IG_V}/${path}`);
+  const host = s.fb ? "graph.facebook.com" : "graph.instagram.com";
+  // "me" di API lama = akun Instagram; di login Terpadu harus pakai ID akun Instagram-nya
+  const p = s.fb ? path.replace(/^me(?=\/|$)/, s.accountId) : path;
+  const u = new URL(p.startsWith("http") ? p : `https://${host}/${IG_V}/${p}`);
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
   if (!path.startsWith("http")) u.searchParams.set("access_token", s.token);
   const r = await fetch(u, { cache: "no-store" });
@@ -244,7 +264,35 @@ const soft = async <T>(f: () => Promise<T>) => {
   }
 };
 
+async function fbToken(code: string, req: Request): Promise<Secret> {
+  const G = `https://graph.facebook.com/${IG_V}`;
+  const u = new URL(`${G}/oauth/access_token`);
+  u.search = new URLSearchParams({ client_id: env("INSTAGRAM_APP_ID"), client_secret: env("INSTAGRAM_APP_SECRET"), redirect_uri: redirectUri(req, "instagram"), code }).toString();
+  const r = await fetch(u, { cache: "no-store" });
+  const j = await json(r);
+  if (!j.access_token) throw new ConnErr(`Meta menolak login (${j.error?.message || r.status}).`, 401);
+  const token = String(j.access_token);
+  // masa berlaku: 0 = tidak kedaluwarsa (token pengguna sistem)
+  const d = new URL(`${G}/debug_token`);
+  d.search = new URLSearchParams({ input_token: token, access_token: `${env("INSTAGRAM_APP_ID")}|${env("INSTAGRAM_APP_SECRET")}` }).toString();
+  const dj = await json(await fetch(d, { cache: "no-store" }));
+  const exp = Number(dj.data?.expires_at) || 0;
+  const now = Date.now();
+  const s: Secret = { token, expiresAt: exp ? exp * 1000 : now + 10 * 365 * 86400 * 1000, accountId: "", issuedAt: now, fb: true };
+  // akun Instagram yang dipilih di jendela izin Meta
+  const a = await soft(() => ig(`${G}/me/assigned_instagram_accounts?fields=id,username&access_token=${encodeURIComponent(token)}`, s));
+  let id = a?.data?.[0]?.id;
+  if (!id) {
+    const pg = await soft(() => ig(`${G}/me/accounts?fields=instagram_business_account&access_token=${encodeURIComponent(token)}`, s));
+    id = (pg?.data ?? []).map((x: any) => x.instagram_business_account?.id).find(Boolean);
+  }
+  if (!id) throw new ConnErr("Tidak ada akun Instagram yang dipilih. Hubungkan lagi dan centang akun Instagram-mu di jendela izin Meta.");
+  s.accountId = String(id);
+  return s;
+}
+
 async function igToken(code: string, req: Request): Promise<Secret> {
+  if (TERPADU()) return fbToken(code, req);
   const r = await fetch("https://api.instagram.com/oauth/access_token", {
     method: "POST",
     body: new URLSearchParams({
@@ -281,7 +329,7 @@ async function igRefresh(s: Secret): Promise<Secret> {
   return { ...s, token: j.access_token, expiresAt: Date.now() + (Number(j.expires_in) || 5184000) * 1000, issuedAt: Date.now() };
 }
 async function igProfile(s: Secret) {
-  const me = await ig("me", s, { fields: "user_id,username,name,profile_picture_url,followers_count,media_count,account_type" });
+  const me = await ig("me", s, { fields: s.fb ? "id,username,name,profile_picture_url,followers_count,media_count" : "user_id,username,name,profile_picture_url,followers_count,media_count,account_type" });
   return { username: me.username || me.name || "akun Instagram", avatar: me.profile_picture_url as string | undefined, raw: me };
 }
 
@@ -409,7 +457,7 @@ export async function fresh(p: Prov, s: Secret): Promise<Secret> {
   }
   if (left <= 0) throw new ConnErr("Izin Instagram sudah habis. Hubungkan ulang akunmu.", 401);
   // token Instagram bisa diperpanjang setelah berumur 24 jam; perpanjang kalau sisa < 20 hari
-  if (left < 20 * 86400 * 1000 && Date.now() - s.issuedAt > 86400 * 1000) return igRefresh(s);
+  if (!s.fb && left < 20 * 86400 * 1000 && Date.now() - s.issuedAt > 86400 * 1000) return igRefresh(s);
   return s;
 }
 
