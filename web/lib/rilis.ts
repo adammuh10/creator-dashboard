@@ -19,6 +19,7 @@ export const RILIS: Rilis[] = [
       "Tombol “Batalkan impor ini” mengembalikan data ke sebelum impor terakhir.",
       "Daftar “Perlu diperbarui” menunjukkan data yang basi atau belum ada, beserta langkah memperbaikinya.",
       "Halaman Apa yang baru ini.",
+      "Perbaikan: kunci Gemini format baru (diawali “AQ.”) sekarang diterima.",
     ],
   },
   {

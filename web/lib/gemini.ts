@@ -55,7 +55,8 @@ async function minta(path: string, kunci: string, body?: unknown) {
 
 /** Cek kunci sebelum disimpan. Mengembalikan pesan kesalahan, atau null kalau kunci bisa dipakai. */
 export async function tesKunciGemini(k: string): Promise<string | null> {
-  if (!/^[\w-]{20,}$/.test(k.trim())) return "Itu bukan kunci API. Kunci Gemini biasanya diawali “AIza”.";
+  // format baru diawali "AQ." (ada titik), format lama "AIza…"
+  if (!/^[\w.-]{20,512}$/.test(k.trim())) return "Itu bukan kunci API. Kunci Gemini diawali “AQ.” atau “AIza”, tanpa spasi.";
   try {
     await minta("models?pageSize=1", k.trim());
     return null;

@@ -601,7 +601,7 @@ function AturGemini({ kunci, tunda, onKunci, onSalinTempel }: { kunci: string; t
                 <input
                   value={isi}
                   onChange={(e) => setIsi(e.target.value)}
-                  placeholder="AIza…"
+                  placeholder="AQ.… atau AIza…"
                   autoComplete="off"
                   spellCheck={false}
                   className="min-w-0 flex-1 rounded-xl border border-line bg-card px-3 py-2 font-mono text-[13px] outline-none focus:border-accent"
