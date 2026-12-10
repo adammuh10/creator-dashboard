@@ -1,5 +1,6 @@
 "use client";
 
+import { DataPeriode } from "./DataPeriode";
 import { IlUnggah } from "../ui/Ilustrasi";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -553,6 +554,7 @@ export function ImporView() {
           )}
         </Card>
       </div>
+      <DataPeriode />
       <Toast text={toast} />
     </>
   );

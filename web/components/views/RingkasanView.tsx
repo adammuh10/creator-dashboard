@@ -420,6 +420,9 @@ export function RingkasanView() {
               delta={D.prevPosts.length ? <span className="block text-[10.5px] text-ink-2">{hari} sebelumnya {D.prevPosts.length}</span> : undefined}
             />
           </div>
+          <Link href="/impor#data-periode" className="relative mb-3 self-start text-[12.5px] font-semibold underline decoration-on-hero/40 underline-offset-2 hover:decoration-on-hero">
+            Lihat dan ubah semua angka per periode →
+          </Link>
           {D.saran[0] && (
             <Link href="/saran" className="relative flex items-center lg:mt-auto gap-3 rounded-2xl border-2 border-on-hero/30 px-4 py-3 text-on-hero transition hover:bg-on-hero/10">
               <Icon name="spark" className="h-5 w-5 shrink-0" />

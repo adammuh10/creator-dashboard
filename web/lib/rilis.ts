@@ -21,6 +21,7 @@ export const RILIS: Rilis[] = [
       "Target kini disesuaikan dengan periode (target bulanan × panjang periode) dan memakai angka yang sama dengan kotak di sebelahnya. Followers yang minus dihitung 0: lingkarannya tidak lagi berputar mundur.",
       "Bahasa lebih sederhana: “median” diganti “biasanya”, dan temuan seperti ritme posting kini dijelaskan dengan kalimat biasa (mis. “Video yang diunggah sehari setelah video sebelumnya dapat 2,5× views dari biasanya”).",
       "Perbandingan dengan periode sebelumnya hanya muncul kalau angkanya benar-benar sebanding.",
+      "Baru di Impor data: tabel “Data per periode”. Isinya semua angka per periode (7 hari sampai 1 tahun) dan per hari, sama persis dengan yang dipakai Ringkasan. Sel kosong bisa diisi, angka yang salah bisa diubah, dan tiap angka diberi tanda asalnya.",
     ],
   },
   {

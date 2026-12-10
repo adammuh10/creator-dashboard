@@ -58,7 +58,8 @@ const fmt = (s: string) => new Date(s + "T00:00:00Z").toLocaleDateString("id-ID"
 const BLN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 const tglPendek = (s: string) => `${Number(s.slice(8, 10))} ${BLN[Number(s.slice(5, 7)) - 1]}`;
 /** "3 Des – 9 Des" */
-export const rentangPendek = (p: { start: string; end: string }) => `${tglPendek(p.start)} – ${tglPendek(p.end)}`;
+export const rentangPendek = (p: { start: string; end: string }) =>
+  p.start.slice(0, 4) === p.end.slice(0, 4) ? `${tglPendek(p.start)} – ${tglPendek(p.end)}` : `${tglPendek(p.start)} ${p.start.slice(0, 4)} – ${tglPendek(p.end)} ${p.end.slice(0, 4)}`;
 export const labelPeriode = (p: { start: string; end: string; days: number }) => `${fmt(p.start)} – ${fmt(p.end)} (${p.days} hari)`;
 const angka = (n: number) => n.toLocaleString("id-ID");
 

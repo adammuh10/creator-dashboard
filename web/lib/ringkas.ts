@@ -42,7 +42,7 @@ const kemarin = () => new Date(Date.now() - D).toLocaleDateString("sv-SE");
  * "N hari terakhir" untuk satu platform = N hari yang berakhir di data TERBARU platform itu:
  * 1. tanggal akhir angka akun N hari (screenshot / isian sendiri), kalau ada;
  * 2. kalau tidak, hari terakhir yang punya views per hari (mis. file TikTok yang diekspor 3 Des berisi sampai 1 Des);
- * 3. kalau tidak, tanggal data terakhir.
+ * 3. kalau tidak, kemarin (seperti Insight dan TikTok Studio), atau tanggal data terakhir kalau lebih awal.
  * Jadi angka tidak pernah kosong hanya karena data terbaru belum diimpor; rentangnya selalu ditulis.
  */
 export function jendelaPlatform(platform: Platform, days: number, list: Periode[]): JendelaHari {
@@ -51,7 +51,7 @@ export function jendelaPlatform(platform: Platform, days: number, list: Periode[
   if (p) return rentangDari(Math.min(akhirDS, akhirDS - selisihHari(iso(akhirDS), p.end)), days);
   const sb = DS.sumber?.[platform]?.views;
   if (sb?.jenis === "harian" && sb.hari.size) return rentangDari(Math.min(akhirDS, Math.max(...sb.hari)), days);
-  return rentangDari(akhirDS, days);
+  return rentangDari(Math.min(akhirDS, akhirDS - selisihHari(iso(akhirDS), kemarin())), days);
 }
 
 /** Angka akun yang rentangnya sama: jumlah hari sama, tanggal akhir sama atau selisih sehari. */
