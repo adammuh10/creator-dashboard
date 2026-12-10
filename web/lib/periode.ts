@@ -19,10 +19,14 @@ export const AKUN = {
   interactions: "interaksi",
   profileVisits: "kunjungan profil",
   linkTaps: "klik link bio",
+  likes: "suka",
+  comments: "komentar",
+  shares: "dibagikan",
+  saves: "disimpan",
 } as const;
 export type AkunKey = keyof typeof AKUN;
 /** Angka yang bertambah seiring panjang rentang (boleh dibandingkan antar rentang). */
-const AKUMULASI: AkunKey[] = ["follows", "unfollows", "views", "followerViews", "nonFollowerViews", "interactions", "profileVisits", "linkTaps"];
+export const AKUMULASI: AkunKey[] = ["follows", "unfollows", "views", "followerViews", "nonFollowerViews", "interactions", "profileVisits", "linkTaps", "likes", "comments", "shares", "saves"];
 
 export interface Periode {
   id: string;
@@ -34,6 +38,8 @@ export interface Periode {
   akun: Partial<Record<AkunKey, number>>;
   viewsByType?: Record<string, number>;
   interactionsByType?: Record<string, number>;
+  /** angka yang diisi atau diubah sendiri oleh pengguna (bukan dari screenshot) */
+  manual?: AkunKey[];
 }
 
 export interface AudMeta {
@@ -49,6 +55,10 @@ const t = (s: string) => new Date(s + "T00:00:00Z").getTime();
 export const tambahHari = (s: string, n: number) => new Date(t(s) + n * D).toISOString().slice(0, 10);
 export const selisihHari = (a: string, b: string) => Math.round((t(a) - t(b)) / D);
 const fmt = (s: string) => new Date(s + "T00:00:00Z").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const BLN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const tglPendek = (s: string) => `${Number(s.slice(8, 10))} ${BLN[Number(s.slice(5, 7)) - 1]}`;
+/** "3 Des – 9 Des" */
+export const rentangPendek = (p: { start: string; end: string }) => `${tglPendek(p.start)} – ${tglPendek(p.end)}`;
 export const labelPeriode = (p: { start: string; end: string; days: number }) => `${fmt(p.start)} – ${fmt(p.end)} (${p.days} hari)`;
 const angka = (n: number) => n.toLocaleString("id-ID");
 

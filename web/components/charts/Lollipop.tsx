@@ -5,7 +5,7 @@ import { useState } from "react";
 export type LollipopItem = { id: string; label: string; sub: string; ratio: number; tag?: string };
 
 const L = 2; // batas skala log2: ¼× sampai 4×
-const GRID: [number, string][] = [[4, "4×"], [2, "2×"], [1, "median"], [0.5, "½×"], [0.25, "¼×"]];
+const GRID: [number, string][] = [[4, "4×"], [2, "2×"], [1, "biasanya"], [0.5, "½×"], [0.25, "¼×"]];
 /** 2,3× · 12× · 0,4× */
 export const kali = (r: number) => (r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1).replace(".", ",")}×`);
 /** posisi vertikal (persen dari atas): median di tengah */
@@ -40,7 +40,7 @@ export function Lollipop({ items, animKey = "" }: { items: LollipopItem[]; animK
               <button
                 key={`${animKey}-${it.id}`}
                 type="button"
-                aria-label={`${it.label}: ${kali(it.ratio)} median`}
+                aria-label={`${it.label}: ${kali(it.ratio)} dari biasanya`}
                 className="relative h-full flex-1 rounded-lg transition-colors hover:bg-[var(--grid)]/40 focus-visible:outline-2"
                 onMouseEnter={() => setSel(i)}
                 onFocus={() => setSel(i)}
@@ -84,8 +84,8 @@ export function Lollipop({ items, animKey = "" }: { items: LollipopItem[]; animK
         ))}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-ink-2">
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[var(--c1)]" />Di atas median</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[var(--c2)]" />Di bawah median</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[var(--c1)]" />Di atas biasanya</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[var(--c2)]" />Di bawah biasanya</span>
         <span>Lama → baru</span>
       </div>
       <p className="mt-2 min-h-[2.8em] rounded-lg bg-hl-soft px-2.5 py-1.5 text-[12.5px] leading-snug" aria-live="polite">
@@ -93,7 +93,7 @@ export function Lollipop({ items, animKey = "" }: { items: LollipopItem[]; animK
           <>
             <b>{aktif.label.slice(0, 80)}</b>
             <span className="text-ink-2"> · {aktif.sub} · </span>
-            <b>{kali(aktif.ratio)}</b> median
+            <b>{kali(aktif.ratio)}</b> dari biasanya
           </>
         ) : (
           "Arahkan atau ketuk tiap tangkai untuk melihat postingannya."

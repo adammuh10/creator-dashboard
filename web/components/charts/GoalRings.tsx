@@ -9,11 +9,12 @@ export function GoalRings({ goals, animKey = "" }: { goals: { label: string; val
   const sw = 11;
   return (
     <div className="flex flex-wrap items-center gap-5">
-      <svg width={size} height={size} className="-rotate-90 shrink-0" role="img" aria-label={goals.map((g) => `${g.label} ${pct(g.value / g.target, 0)}`).join(", ")}>
+      <svg width={size} height={size} className="-rotate-90 shrink-0" role="img" aria-label={goals.map((g) => `${g.label} ${pct(Math.max(0, g.value) / Math.max(1, g.target), 0)}`).join(", ")}>
         {goals.map((g, i) => {
           const r = size / 2 - sw / 2 - i * (sw + 5);
           const c = 2 * Math.PI * r;
-          const p = Math.min(1, g.value / g.target);
+          // minus (mis. followers berkurang) = belum ada kemajuan: cincin diam di 0, tidak berputar mundur
+          const p = Math.max(0, Math.min(1, g.value / Math.max(1, g.target)));
           return (
             <g key={g.label}>
               <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth={sw} />
@@ -41,7 +42,7 @@ export function GoalRings({ goals, animKey = "" }: { goals: { label: string; val
             <div className="flex items-center gap-2 text-[12.5px]">
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: g.color }} />
               <span className="flex-1 text-ink-2">{g.label}</span>
-              <span className="tnum font-semibold">{pct(g.value / g.target, 0)}</span>
+              <span className="tnum font-semibold">{pct(Math.max(0, g.value) / Math.max(1, g.target), 0)}</span>
             </div>
             <p className="tnum pl-[18px] text-[12px]">{g.display}</p>
           </li>

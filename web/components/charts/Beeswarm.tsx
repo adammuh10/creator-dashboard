@@ -7,7 +7,7 @@ export type SwarmPoint = { id: string; ratio: number; color: string; title: stri
 
 const LO = -3; // 1/8× median
 const kali = (r: number) => (r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1).replace(".", ",")}×`);
-const label = (t: number) => (t === 0 ? "median" : t === -1 ? "½×" : t === -2 ? "¼×" : t === -3 ? "⅛×" : `${2 ** t}×`);
+const label = (t: number) => (t === 0 ? "biasanya" : t === -1 ? "½×" : t === -2 ? "¼×" : t === -3 ? "⅛×" : `${2 ** t}×`);
 
 /** Tiap titik satu postingan, posisinya = views dibanding median kamu sendiri (skala log). */
 export function Beeswarm({ points, animKey = "" }: { points: SwarmPoint[]; animKey?: string }) {
@@ -42,7 +42,7 @@ export function Beeswarm({ points, animKey = "" }: { points: SwarmPoint[]; animK
 
   return (
     <div ref={ref} className="relative w-full">
-      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full touch-manipulation" role="img" aria-label="Sebaran views tiap postingan dibanding median" onMouseLeave={() => setHov(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full touch-manipulation" role="img" aria-label="Sebaran views tiap postingan dibanding views biasanya" onMouseLeave={() => setHov(null)}>
         <rect x={x(2)} y={0} width={W - pad - x(2)} height={H - 22} rx={10} fill="var(--accent-soft)" />
         <text x={x(2) + 6} y={14} fontSize={11} fontWeight={700} fill="var(--ink-2)">ZONA HIT ≥ 2×</text>
         {TICKS.map((t) => (
@@ -71,11 +71,11 @@ export function Beeswarm({ points, animKey = "" }: { points: SwarmPoint[]; animK
       <p className="mt-1 min-h-[2.6em] rounded-lg bg-hl-soft px-2.5 py-1.5 text-[12.5px]" aria-live="polite">
         {aktif ? (
           <>
-            <b>{aktif.p.title.slice(0, 70)}</b> · {aktif.p.sub} · <b>{kali(aktif.p.ratio)}</b> median
+            <b>{aktif.p.title.slice(0, 70)}</b> · {aktif.p.sub} · <b>{kali(aktif.p.ratio)}</b> dari biasanya
           </>
         ) : top && top.p.ratio >= 2 ? (
           <>
-            Tertinggi (bergaris): <b>{top.p.title.slice(0, 60)}</b> · <b>{kali(top.p.ratio)}</b> median. Arahkan atau ketuk titik lain.
+            Tertinggi (bergaris): <b>{top.p.title.slice(0, 60)}</b> · <b>{kali(top.p.ratio)}</b> dari biasanya. Arahkan atau ketuk titik lain.
           </>
         ) : (
           "Arahkan atau ketuk titik untuk melihat postingannya."

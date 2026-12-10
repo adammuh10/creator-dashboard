@@ -6,19 +6,20 @@ import type { Audience, Daily, Period, Platform, PlatformFilter, Post, Share } f
 
 export const platformsOf = (f: PlatformFilter): Platform[] => (f === "all" ? DS.platforms : [f]);
 
-export function range(period: Period, offset = 0) {
-  const end = DS.days - 1 - offset * period;
+/** Rentang `period` hari yang berakhir di hari `akhir` (bawaan: hari data terakhir); offset 1 = rentang sebelumnya. */
+export function range(period: Period, offset = 0, akhir = DS.days - 1) {
+  const end = akhir - offset * period;
   return { start: end - period + 1, end };
 }
 
-export function dailyIn(period: Period, f: PlatformFilter, offset = 0): Daily[] {
-  const { start, end } = range(period, offset);
+export function dailyIn(period: Period, f: PlatformFilter, offset = 0, akhir?: number): Daily[] {
+  const { start, end } = range(period, offset, akhir);
   const ps = platformsOf(f);
   return DS.daily.filter((d) => d.day >= start && d.day <= end && ps.includes(d.platform));
 }
 
-export function postsIn(period: Period, f: PlatformFilter, offset = 0): Post[] {
-  const { start, end } = range(period, offset);
+export function postsIn(period: Period, f: PlatformFilter, offset = 0, akhir?: number): Post[] {
+  const { start, end } = range(period, offset, akhir);
   const ps = platformsOf(f);
   return DS.posts.filter((p) => p.day >= start && p.day <= end && ps.includes(p.platform));
 }
@@ -48,10 +49,10 @@ const METRIK: Metrik[] = ["views", "reach", "interactions", "profileVisits", "fo
 const tglY = (day: number) => dateOf(day).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** Dari mana angka satu metrik di satu periode berasal, dan apakah lengkap. */
-export function cakupan(m: Metrik, period: Period, f: PlatformFilter, offset = 0): Cakupan {
+export function cakupan(m: Metrik, period: Period, f: PlatformFilter, offset = 0, akhir?: number): Cakupan {
   const ps = platformsOf(f);
   if (!DS.sumber) return { status: "penuh", ikut: ps, catatan: [] };
-  const { start, end } = range(period, offset);
+  const { start, end } = range(period, offset, akhir);
   const ada = ps.flatMap((p) => (DS.sumber![p]?.[m] ? [[p, DS.sumber![p]![m]!] as const] : []));
   const catatan: string[] = [];
   // follow tanpa unfollow (mis. Instagram lewat login): followers bersih tidak bisa dihitung
@@ -123,8 +124,8 @@ export function totals(period: Period, f: PlatformFilter, offset = 0) {
 }
 
 /** Deret harian per platform, untuk grafik garis. */
-export function seriesByDay(period: Period, f: PlatformFilter, key: keyof Daily = "views") {
-  const { start, end } = range(period);
+export function seriesByDay(period: Period, f: PlatformFilter, key: keyof Daily = "views", akhir?: number) {
+  const { start, end } = range(period, 0, akhir);
   const labels: string[] = [];
   for (let d = start; d <= end; d++) labels.push(shortDate(dateOf(d)));
   const m: Metrik | undefined = ({ views: "views", reach: "reach", interactions: "interactions", profileVisits: "profileVisits", follows: "follows", unfollows: "net" } as Partial<Record<keyof Daily, Metrik>>)[key];
@@ -251,11 +252,11 @@ export function funnel(period: Period, f: PlatformFilter) {
 }
 
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-export function calendarDays(f: PlatformFilter) {
+export function calendarDays(f: PlatformFilter, hari = 365, akhir = DS.days - 1) {
   const ps = platformsOf(f);
-  const n = Math.min(DS.days, 365);
+  const n = Math.min(akhir + 1, hari);
   return Array.from({ length: n }, (_, i) => {
-    const day = DS.days - n + i;
+    const day = akhir - n + 1 + i;
     const posts = DS.posts.filter((p) => p.day === day && ps.includes(p.platform));
     const d = dateOf(day);
     return { label: shortDate(d), weekday: weekday(day), month: BULAN[d.getUTCMonth()], posts: posts.length, views: sum(posts, (p) => p.views) };
@@ -278,11 +279,11 @@ export function median(a: number[]) {
 }
 
 /** n postingan terakhir (lama → baru) dibanding median views platformnya sendiri. Median tidak terseret satu video viral. */
-export function vsMedian(f: PlatformFilter, n = 10) {
+export function vsMedian(f: PlatformFilter, n = 10, hari = DS.days, akhir = DS.days - 1) {
   const med = {} as Record<Platform, number>;
   for (const p of DS.platforms) med[p] = median(DS.posts.filter((x) => x.platform === p).map((x) => x.views));
   const ps = DS.posts
-    .filter((p) => platformsOf(f).includes(p.platform))
+    .filter((p) => platformsOf(f).includes(p.platform) && p.day > akhir - hari && p.day <= akhir)
     .sort((a, b) => a.day - b.day || a.hour - b.hour)
     .slice(-n);
   return ps.map((p) => ({ post: p, ratio: p.views / Math.max(1, med[p.platform]) }));
@@ -364,9 +365,9 @@ export function monthGoals(f: PlatformFilter) {
 export const weeklyTarget = (f: PlatformFilter) => (DS.demo && !DS.target?.posts ? (f === "all" ? PROFILE.weeklyTarget : Math.ceil(PROFILE.weeklyTarget / 2)) : Math.max(1, Math.round(goalTargets(f).posts / 4.3)));
 
 /** Puncak views harian beserta postingan penyebabnya (untuk anotasi grafik). */
-export function peaks(period: Period, f: PlatformFilter, k = 2) {
-  const { start } = range(period);
-  const { series } = seriesByDay(period, f);
+export function peaks(period: Period, f: PlatformFilter, k = 2, akhir?: number) {
+  const { start } = range(period, 0, akhir);
+  const { series } = seriesByDay(period, f, "views", akhir);
   if (!series.length) return [];
   const tot = series[0].values.map((_, i) => series.reduce((a, s) => a + s.values[i], 0));
   const idx = tot.map((v, i) => ({ v, i })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);

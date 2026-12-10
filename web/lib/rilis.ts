@@ -7,6 +7,23 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.9",
+    tanggal: "2026-12-10",
+    judul: "Ringkasan ikut periode yang kamu pilih, dan angka kosong bisa langsung diisi",
+    poin: [
+      "Pilih 7, 30, 90 hari atau 1 tahun: SEMUA bagian di Ringkasan ikut berubah, termasuk kotak paling atas (dulu selalu “Minggu ini”), target, temuan, jam unggah terbaik, postingan teratas, dan kalender.",
+      "Pilihan periode sama dengan aplikasinya: TikTok 7/28/60 hari/1 tahun, Instagram 7/14/30/60/90 hari/1 tahun. Pilihan “Semua” dihapus dari Ringkasan.",
+      "Baru: pilihan Gabungan untuk melihat TikTok + Instagram sekaligus. Kalau tanggal data terbaru kedua platform berbeda, tanggal masing-masing ditulis.",
+      "Kartu “Angka akun dari screenshot” dihapus. Angkanya kini masuk ke tempatnya: views, followers baru, engagement, dan kunjungan profil di kotak atas, plus kartu baru “Dari mana views-mu” (followers vs belum follow, views per jenis konten).",
+      "Engagement Instagram kini terisi dari interaksi per jenis konten di screenshot Insight (mis. Story + Reels + Foto).",
+      "Angka yang belum ada bisa langsung diisi: tekan “+ Isi angka” di kotaknya. Angka yang salah bisa diganti lewat “Ubah”. Setiap angka menulis asalnya: dari screenshot, dari data per hari, dihitung, atau diisi sendiri.",
+      "Kalau data terbarumu belum sampai hari ini (mis. file TikTok berisi sampai 1 Des), “28 hari terakhir” memakai 28 hari terakhir yang ada datanya, dan tanggalnya ditulis. Angka tidak lagi kosong hanya karena beberapa hari terakhir belum diimpor.",
+      "Target kini disesuaikan dengan periode (target bulanan × panjang periode) dan memakai angka yang sama dengan kotak di sebelahnya. Followers yang minus dihitung 0: lingkarannya tidak lagi berputar mundur.",
+      "Bahasa lebih sederhana: “median” diganti “biasanya”, dan temuan seperti ritme posting kini dijelaskan dengan kalimat biasa (mis. “Video yang diunggah sehari setelah video sebelumnya dapat 2,5× views dari biasanya”).",
+      "Perbandingan dengan periode sebelumnya hanya muncul kalau angkanya benar-benar sebanding.",
+    ],
+  },
+  {
     versi: "1.8",
     tanggal: "2026-12-10",
     judul: "Angka akun dari screenshot kini tampil, dan periodenya bisa kamu pilih",

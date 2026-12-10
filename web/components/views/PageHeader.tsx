@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from "react";
 import { PLATFORM_LABEL } from "@/lib/platforms";
 import { useData } from "@/lib/data-context";
 import { platformsOf, totals } from "@/lib/data";
+import { labelHari, periodeUntuk } from "@/lib/ringkas";
 import { dateOf } from "@/lib/dataset";
 import { dateY } from "@/lib/format";
 import { usePrefs } from "@/lib/prefs";
@@ -35,30 +36,31 @@ export function PageHeader({ title, sub, children }: { title: string; sub?: Reac
 
 /** Filter global: satu baris di atas semua grafik. Satu platform sekali lihat (TikTok atau
  *  Instagram; YouTube hanya muncul kalau ada datanya), supaya isi kartu bisa spesifik. */
-export function Filters({ period = true }: { period?: boolean }) {
+export function Filters({ period = true, ringkasan = false }: { period?: boolean; /** Ringkasan: ada pilihan Gabungan, periode mengikuti aplikasinya, tanpa "Semua" */ ringkasan?: boolean }) {
   const { period: p, setPeriod, autoPeriod, periodPicked, platform, setPlatform } = usePrefs();
   const { ds } = useData();
   const URUT: Platform[] = ["tiktok", "instagram", "youtube"];
   const list = URUT.filter((x) => ds.platforms.includes(x));
+  const gabung = ringkasan && list.length > 1;
+  // periode sama dengan pilihan di TikTok Studio / Instagram Insights, supaya angka screenshot langsung cocok
   const periods: { value: Period; label: string }[] = [
-    { value: 7, label: "7 hari" },
-    { value: 30, label: "30 hari" },
-    { value: 90, label: "90 hari" },
-    ...(ds.days >= 365 ? [{ value: 365, label: "1 tahun" }] : []),
-    ...(ds.days > 90 && ds.days !== 365 ? [{ value: ds.days, label: "Semua" }] : []),
+    ...periodeUntuk(platform).map((n) => ({ value: n, label: labelHari(n) })),
+    ...(!ringkasan && ds.days > 365 ? [{ value: ds.days, label: "Semua" }] : []),
   ];
   const valid = periods.some((o) => o.value === p);
   useEffect(() => {
-    if (list.length && (platform === "all" || !list.includes(platform))) setPlatform(list[0]);
-    if (!valid) autoPeriod(p > 365 && ds.days > 365 ? ds.days : Math.min(90, ds.days));
-  }, [platform, list, setPlatform, p, valid, ds.days, autoPeriod]);
+    if (list.length && ((platform === "all" && !gabung) || (platform !== "all" && !list.includes(platform)))) setPlatform(list[0]);
+    // periode tidak ada di platform ini (mis. 28 hari saat pindah ke Instagram): pakai yang terdekat
+    if (!valid) autoPeriod(periods.reduce((a, o) => (Math.abs(o.value - p) < Math.abs(a.value - p) ? o : a), periods[0]).value);
+  }, [platform, list, setPlatform, p, valid, autoPeriod, gabung, periods]);
   const opts: { value: PlatformFilter; label: string }[] = [
     ...list.map((x) => ({ value: x, label: PLATFORM_LABEL[x] })),
+    ...(gabung ? [{ value: "all" as PlatformFilter, label: "Gabungan" }] : []),
   ];
 
   // Periode yang dipilih kosong padahal ada data lebih lama: beri tahu dan tawarkan periode yang pas
   let kosong: { last: string; ago: number; to: { value: Period; label: string } } | null = null;
-  if (period && valid && !ds.demo && totals(p, platform).views === 0) {
+  if (period && !ringkasan && valid && !ds.demo && totals(p, platform).views === 0) {
     const ps = platformsOf(platform);
     const lastDay = Math.max(-1, ...ds.posts.filter((x) => ps.includes(x.platform)).map((x) => x.day));
     if (lastDay >= 0) {
@@ -79,7 +81,7 @@ export function Filters({ period = true }: { period?: boolean }) {
     <div className="mb-4 lg:mb-5">
       <div className="scroll-x -mx-4 flex gap-2 px-4 sm:mx-0 sm:px-0">
         {opts.length > 1 && <Segmented<PlatformFilter> label="Platform" value={opts.some((o) => o.value === platform) ? platform : opts[0].value} onChange={setPlatform} options={opts} />}
-        {period && <Segmented<Period> label="Periode" value={valid ? p : periods[2].value} onChange={setPeriod} options={periods} />}
+        {period && <Segmented<Period> label="Periode" value={valid ? p : periods[0].value} onChange={setPeriod} options={periods} />}
       </div>
       {kosong && (
         <div role="status" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-card px-3 py-2.5 text-[13px]">

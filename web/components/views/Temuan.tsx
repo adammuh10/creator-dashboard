@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { DS, dateOf } from "@/lib/dataset";
 import { engagement, followersNow, platformsOf, postsIn } from "@/lib/data";
 import { HARI, compact, num, pct, shortDate } from "@/lib/format";
+import { labelHari } from "@/lib/ringkas";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import type { PlatformFilter, Post } from "@/lib/types";
 import { Card } from "../ui/Card";
@@ -21,7 +22,7 @@ type Bar = { label: string; v: number; n: number };
 type Temu = { key: string; kicker: string; judul: ReactNode; detail: string; viz: ReactNode };
 
 /** Batang kecil dengan garis 1× (= median kamu). */
-function MiniBars({ bars, best, semua, garis = "median" }: { bars: Bar[]; best: number; semua?: boolean; garis?: string }) {
+function MiniBars({ bars, best, semua, garis = "biasanya" }: { bars: Bar[]; best: number; semua?: boolean; garis?: string }) {
   const reduce = useReducedMotion();
   const max = Math.max(1.2, ...bars.map((b) => b.v)) * 1.18;
   return (
@@ -66,9 +67,11 @@ function kelompok(posts: (Post & { r: number })[], keyOf: (p: Post) => number, l
   return { bars, best };
 }
 
-export function hitungTemuan(f: PlatformFilter): { temuan: Temu[]; n: number; sejak: string } {
-  const all = postsIn(DS.days, f);
-  const medPf = new Map(platformsOf(f).map((p) => [p, med(all.filter((x) => x.platform === p).map((x) => x.views))]));
+/** Pola dari postingan di periode yang dipilih. "Biasanya" = median views semua postinganmu di platform itu. */
+export function hitungTemuan(f: PlatformFilter, days: number = DS.days, akhir?: number): { temuan: Temu[]; n: number; sejak: string } {
+  const all = postsIn(days, f, 0, akhir);
+  const dasar = postsIn(DS.days, f);
+  const medPf = new Map(platformsOf(f).map((p) => [p, med(dasar.filter((x) => x.platform === p).map((x) => x.views))]));
   const posts = all.map((p) => ({ ...p, r: p.views / Math.max(1, medPf.get(p.platform) ?? 1) }));
   const out: Temu[] = [];
   if (posts.length < 6) return { temuan: out, n: posts.length, sejak: "" };
@@ -79,9 +82,9 @@ export function hitungTemuan(f: PlatformFilter): { temuan: Temu[]; n: number; se
   if (jam.best >= 0 && jam.bars[jam.best].v >= 1.15)
     out.push({
       key: "jam",
-      kicker: "Jam posting yang terbukti",
-      judul: <>Naik jam <b>{String(jam.best * 3).padStart(2, "0")}.00–{String(jam.best * 3 + 3).padStart(2, "0")}.00</b>: {kali(jam.bars[jam.best].v)} views biasanya</>,
-      detail: `Dari ${jam.bars[jam.best].n} postingan di jam itu. TikTok Studio hanya menunjukkan kapan followers online, bukan jam unggah mana yang benar-benar menghasilkan.`,
+      kicker: "Jam unggah terbaik",
+      judul: <>Unggah jam <b>{String(jam.best * 3).padStart(2, "0")}.00–{String(jam.best * 3 + 3).padStart(2, "0")}.00</b>: views-nya <b>{kali(jam.bars[jam.best].v)}</b> dari biasanya</>,
+      detail: `Dari ${jam.bars[jam.best].n} postingan yang kamu unggah di jam itu. Ini jam unggah yang terbukti dapat views, bukan sekadar jam followers online.`,
       viz: <MiniBars {...jam} />,
     });
 
@@ -94,9 +97,9 @@ export function hitungTemuan(f: PlatformFilter): { temuan: Temu[]; n: number; se
     if (dur.best >= 0 && dur.bars[dur.best].v >= 1.15 && dur.bars.filter((b) => b.n >= MIN).length >= 2)
       out.push({
         key: "durasi",
-        kicker: "Durasi paling efektif",
-        judul: <>Video <b>{durL[dur.best]}{dur.best > 0 && dur.best < 4 ? " dtk" : ""}</b> dapat {kali(dur.bars[dur.best].v)} views biasanya</>,
-        detail: `Dibanding median semua videomu. Kelompok dengan kurang dari ${MIN} video diberi warna pudar.`,
+        kicker: "Durasi video terbaik",
+        judul: <>Video berdurasi <b>{durL[dur.best]}{dur.best > 0 && dur.best < 4 ? " dtk" : ""}</b> dapat <b>{kali(dur.bars[dur.best].v)}</b> views dari biasanya</>,
+        detail: `Bandingkan tiap batang dengan garis “biasanya”. Batang pudar = kurang dari ${MIN} video, belum bisa disimpulkan.`,
         viz: <MiniBars {...dur} />,
       });
   }
@@ -106,9 +109,9 @@ export function hitungTemuan(f: PlatformFilter): { temuan: Temu[]; n: number; se
   if (hari.best >= 0 && hari.bars[hari.best].v >= 1.15)
     out.push({
       key: "hari",
-      kicker: "Hari terbaik untuk unggah",
-      judul: <>Postingan hari <b>{HARI[hari.best]}</b> dapat {kali(hari.bars[hari.best].v)} views biasanya</>,
-      detail: `Dari ${hari.bars[hari.best].n} postingan. Simpan ide terkuatmu untuk hari ini.`,
+      kicker: "Hari unggah terbaik",
+      judul: <>Postingan hari <b>{HARI[hari.best]}</b> dapat <b>{kali(hari.bars[hari.best].v)}</b> views dari biasanya</>,
+      detail: `Dari ${hari.bars[hari.best].n} postingan di hari itu. Unggah ide terbaikmu di hari ini.`,
       viz: <MiniBars {...hari} />,
     });
 
@@ -124,11 +127,18 @@ export function hitungTemuan(f: PlatformFilter): { temuan: Temu[]; n: number; se
   if (jd.best >= 0 && jd.bars[jd.best].v >= 1.15 && jd.bars.filter((b) => b.n >= MIN).length >= 2)
     out.push({
       key: "jeda",
-      kicker: "Ritme posting",
-      judul: <>Jeda <b>{jedaL[jd.best].toLowerCase()}</b> dari postingan sebelumnya: {kali(jd.bars[jd.best].v)} views biasanya</>,
-      detail: jd.best <= 1
-        ? `Posting rapat tidak menurunkan views-mu. Ritme cepat aman untuk dilanjutkan.`
-        : `Postingan yang terlalu rapat cenderung dapat views lebih rendah di datamu. Beri jeda supaya tiap video sempat didorong.`,
+      kicker: "Seberapa sering sebaiknya posting",
+      judul:
+        jd.best === 0
+          ? <>Video yang diunggah <b>di hari yang sama</b> dengan video sebelumnya tetap dapat <b>{kali(jd.bars[jd.best].v)}</b> views dari biasanya</>
+          : jd.best === 1
+            ? <>Video yang diunggah <b>sehari setelah</b> video sebelumnya dapat <b>{kali(jd.bars[jd.best].v)}</b> views dari biasanya</>
+            : <>Video yang diberi jeda <b>{jedaL[jd.best]}</b> dari video sebelumnya dapat <b>{kali(jd.bars[jd.best].v)}</b> views dari biasanya</>,
+      detail: jd.best === 0
+        ? "Artinya: posting lebih dari sekali sehari tidak membuat views-mu turun. Kamu aman posting sesering ini."
+        : jd.best === 1
+          ? "Artinya: posting setiap hari cocok untukmu dan tidak membuat views turun."
+          : `Artinya: video yang diunggah terlalu berdekatan dapat views lebih sedikit. Beri jeda ${jedaL[jd.best]} antar video.`,
       viz: <MiniBars {...jd} />,
     });
 
@@ -140,9 +150,9 @@ export function hitungTemuan(f: PlatformFilter): { temuan: Temu[]; n: number; se
     const x = k1k(tanya) / k1k(lain);
     out.push({
       key: "tanya",
-      kicker: "Pemancing komentar",
-      judul: <>Caption yang bertanya dapat <b>{kali(x)} komentar</b> per views</>,
-      detail: `${tanya.length} postingan dengan tanda tanya di caption: ${k1k(tanya).toFixed(1).replace(".", ",")} komentar per 1.000 views, sisanya ${k1k(lain).toFixed(1).replace(".", ",")}. Akhiri caption dengan pertanyaan yang gampang dijawab.`,
+      kicker: "Cara memancing komentar",
+      judul: <>Caption yang diakhiri <b>pertanyaan</b> dapat <b>{kali(x)}</b> lebih banyak komentar</>,
+      detail: `Caption bertanya (${tanya.length} postingan): ${k1k(tanya).toFixed(1).replace(".", ",")} komentar tiap 1.000 views. Caption biasa: ${k1k(lain).toFixed(1).replace(".", ",")}. Tutup caption dengan pertanyaan yang gampang dijawab.`,
       viz: (
         <MiniBars
           bars={[
@@ -169,31 +179,32 @@ export function hitungTemuan(f: PlatformFilter): { temuan: Temu[]; n: number; se
     if (fm.length >= 2 && rata > 0 && fm.at(-1)!.s > 0 && fm[0].s / fm.at(-1)!.s >= 1.3)
       out.push({
         key: "simpan",
-        kicker: "Paling sering disimpan",
-        judul: <><b>{fm[0].label}</b> disimpan {kali(fm[0].s / fm.at(-1)!.s)} lebih sering dari {fm.at(-1)!.label}</>,
-        detail: `${fm[0].s.toFixed(1).replace(".", ",")} simpan per 1.000 views. Simpanan tanda kontenmu dianggap berguna untuk dibuka lagi; ubah tips terbaik jadi ${fm[0].label.toLowerCase()}.`,
+        kicker: "Paling sering disimpan (Instagram)",
+        judul: <><b>{fm[0].label}</b> disimpan <b>{kali(fm[0].s / fm.at(-1)!.s)}</b> lebih sering dari {fm.at(-1)!.label}</>,
+        detail: `${fm[0].label}: ${fm[0].s.toFixed(1).replace(".", ",")} simpanan tiap 1.000 views. Orang menyimpan konten yang ingin dibuka lagi, jadi tips terbaikmu cocok dibuat ${fm[0].label}.`,
         viz: <MiniBars bars={fm.map((x) => ({ label: x.label, v: x.s / rata, n: x.n }))} best={0} semua garis="rata-rata IG" />,
       });
   }
 
-  // 4. Momentum per postingan (tidak terpengaruh seberapa sering kamu posting).
+  // 4. Periode ini vs periode sebelumnya, per postingan (tidak terpengaruh seberapa sering kamu posting)
   const last = DS.days - 1;
-  const baru = posts.filter((p) => p.day > last - 30);
-  const lama = posts.filter((p) => p.day <= last - 30 && p.day > last - 60);
+  const n = Math.min(days, 365);
+  const baru = posts;
+  const lama = postsIn(n, f, 1, akhir).map((p) => ({ ...p, r: p.views / Math.max(1, medPf.get(p.platform) ?? 1) }));
   if (baru.length >= MIN && lama.length >= MIN) {
     const a = med(lama.map((p) => p.r));
     const b = med(baru.map((p) => p.r));
     const d = b / Math.max(0.001, a) - 1;
     out.push({
       key: "momentum",
-      kicker: "Momentum per postingan",
-      judul: Math.abs(d) < 0.08 ? <>Views per postingan <b>stabil</b> dibanding bulan lalu</> : <>Views per postingan <b>{d > 0 ? "naik" : "turun"} {pct(Math.abs(d), 0)}</b> dibanding bulan lalu</>,
-      detail: `Median ${baru.length} postingan 30 hari terakhir vs ${lama.length} postingan 30 hari sebelumnya. Ini mengukur kualitas, bukan jumlah unggahan.`,
+      kicker: "Dibanding periode sebelumnya",
+      judul: Math.abs(d) < 0.08 ? <>Views per postingan <b>stabil</b> dibanding {labelHari(n)} sebelumnya</> : <>Views per postingan <b>{d > 0 ? "naik" : "turun"} {pct(Math.abs(d), 0)}</b> dibanding {labelHari(n)} sebelumnya</>,
+      detail: `${baru.length} postingan di ${labelHari(n)} terakhir dibanding ${lama.length} postingan di ${labelHari(n)} sebelumnya. Yang dibandingkan views tiap postingan, bukan jumlah postingan.`,
       viz: (
         <MiniBars
           bars={[
-            { label: "30 hari sebelumnya", v: a, n: lama.length },
-            { label: "30 hari terakhir", v: b, n: baru.length },
+            { label: "Sebelumnya", v: a, n: lama.length },
+            { label: "Periode ini", v: b, n: baru.length },
           ]}
           best={1}
           semua
@@ -212,8 +223,8 @@ export function hitungTemuan(f: PlatformFilter): { temuan: Temu[]; n: number; se
     const erTop = [...rows].sort((x, y) => y.er - x.er)[0];
     out.push({
       key: "platform",
-      kicker: "Lintas platform",
-      judul: <>Per postingan, <b>{PLATFORM_LABEL[rows[0].p]}</b> dapat {kali(rows[0].v / Math.max(1, rows.at(-1)!.v))} views {PLATFORM_LABEL[rows.at(-1)!.p]}</>,
+      kicker: "TikTok vs Instagram",
+      judul: <>Satu postingan <b>{PLATFORM_LABEL[rows[0].p]}</b> biasanya dapat <b>{kali(rows[0].v / Math.max(1, rows.at(-1)!.v))}</b> views postingan {PLATFORM_LABEL[rows.at(-1)!.p]}</>,
       detail: erTop.p === rows[0].p ? `${PLATFORM_LABEL[erTop.p]} juga paling tinggi engagement-nya (${pct(erTop.er)}).` : `Tapi engagement tertinggi di ${PLATFORM_LABEL[erTop.p]} (${pct(erTop.er)}): penontonnya lebih terlibat.`,
       viz: (
         <ul className="mt-3 space-y-2">
@@ -248,9 +259,9 @@ export function hitungTemuan(f: PlatformFilter): { temuan: Temu[]; n: number; se
     const tgl = hariLagi !== null ? new Date(DS.last + hariLagi * 864e5) : null;
     out.push({
       key: "prediksi",
-      kicker: "Prediksi followers",
+      kicker: "Kapan tembus followers berikutnya",
       judul: tgl && hariLagi! <= 730 ? <><b>{compact(target)} followers</b> sekitar {shortDate(tgl)} {tgl.getUTCFullYear()}</> : <>Followers {laju > 0 ? "tumbuh pelan" : "belum bertambah"} bulan ini</>,
-      detail: `Laju 30 hari terakhir: ${laju >= 0 ? "+" : ""}${num(Math.round(laju))} per hari. ${hariLagi ? `${num(target - now)} lagi menuju ${compact(target)}.` : "Coba ulangi format yang tembus 2× median."}`,
+      detail: `Followers-mu ${laju >= 0 ? "bertambah" : "berkurang"} sekitar ${num(Math.abs(Math.round(laju)))} per hari dalam 30 hari terakhir. ${hariLagi ? `Butuh ${num(target - now)} lagi menuju ${compact(target)}.` : "Ulangi jenis konten yang dapat views 2× dari biasanya."}`,
       viz: (
         <Proyeksi
           hist={Array.from({ length: 30 }, (_, i) => platformsOf(f).reduce((a, p) => a + (DS.daily.find((x) => x.platform === p && x.day === last - 29 + i)?.followers ?? 0), 0))}
@@ -271,17 +282,22 @@ const NADA = ["bg-[var(--c1)] text-[var(--on-c1)]", "bg-ink text-card", "bg-[var
 
 const MAKS = 6;
 
-export function Temuan({ f }: { f: PlatformFilter }) {
-  const { temuan, n, sejak } = hitungTemuan(f);
+export function Temuan({ f, days, akhir }: { f: PlatformFilter; days?: number; akhir?: number }) {
+  const { temuan, n } = hitungTemuan(f, days, akhir);
   const [semua, setSemua] = useState(false);
-  if (!temuan.length) return null;
+  if (!temuan.length)
+    return days ? (
+      <p className="mt-3 rounded-2xl border border-line bg-card px-4 py-3 text-[13px] text-ink-2">
+        <b className="text-ink">Temuan dari datamu</b> muncul kalau ada minimal 6 postingan di periode ini (sekarang {n}). Pilih periode yang lebih panjang untuk melihat pola.
+      </p>
+    ) : null;
   const tampil = semua ? temuan : temuan.slice(0, MAKS);
   return (
     <section className="mt-3" aria-labelledby="temuan-judul">
       <div className="mb-2 flex flex-wrap items-end justify-between gap-2 px-1">
         <div>
           <h2 id="temuan-judul" className="font-display text-[22px] font-bold leading-tight text-on-page">Temuan dari datamu</h2>
-          <p className="text-[12.5px] text-on-page-2">Pola dari {n} postingan sejak {sejak}, lintas platform. Ini tidak ada di TikTok Studio maupun Instagram Insights.</p>
+          <p className="text-[12.5px] text-on-page-2">Pola dari {n} postingan {days ? `dalam ${labelHari(days)} terakhir` : "yang tersimpan"}. “Biasanya” = views postinganmu yang paling umum (nilai tengah), jadi satu video viral tidak membuat angkanya menipu.</p>
         </div>
       </div>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
