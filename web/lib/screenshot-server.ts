@@ -13,46 +13,49 @@ const shares = {
   items: { type: "object", properties: { label: { type: "string" }, pct: { type: "number" } }, required: ["label", "pct"], additionalProperties: false },
 };
 const VIDEO = ["caption", "postedDate", "durationSec", "views", "likes", "comments", "shares", "saves", "reach", "profileVisits", "newFollowers", "avgWatchSec", "completionPct"] as const;
-const AUD = ["gender", "age", "countries", "cities", "newViewersPct", "activeHours"] as const;
+const AUD = ["gender", "age", "countries", "cities", "newViewersPct", "activeHours", "activeDay", "utcOffset"] as const;
+
+const nn = (keys: readonly string[], strs: string[] = []) => ({
+  type: "object",
+  additionalProperties: false,
+  required: [...keys],
+  properties: Object.fromEntries(keys.map((k) => [k, strs.includes(k) ? s : n])),
+});
+const POST = ["caption", "postedDate", "views", "likes", "comments", "shares", "saves"] as const;
+const AKUN = ["followers", "netFollowers", "follows", "unfollows", "views", "viewers", "followerViews", "nonFollowerViews", "interactions", "profileVisits", "linkTaps"] as const;
+const tipe = { type: "array", items: { type: "object", properties: { label: { type: "string" }, value: { type: "number" } }, required: ["label", "value"], additionalProperties: false } };
 
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["kind", "platform", "video", "audience", "reason"],
+  required: ["kind", "platform", "period", "video", "posts", "account", "audience", "reason"],
   properties: {
-    kind: { type: "string", enum: ["video", "followers", "viewers", "other"] },
+    kind: { type: "string", enum: ["video", "posts", "account", "followers", "viewers", "other"] },
     platform: { type: "string", enum: ["tiktok", "instagram", "youtube", "facebook", "unknown"] },
-    video: {
+    period: nn(["days", "start", "end"], ["start", "end"]),
+    video: nn(VIDEO, ["caption", "postedDate"]),
+    posts: { type: "array", items: nn(POST, ["caption", "postedDate"]) },
+    account: {
       type: "object",
       additionalProperties: false,
-      required: [...VIDEO],
-      properties: Object.fromEntries(VIDEO.map((k) => [k, k === "caption" || k === "postedDate" ? s : n])),
+      required: [...AKUN, "viewsByType", "interactionsByType"],
+      properties: { ...Object.fromEntries(AKUN.map((k) => [k, n])), viewsByType: tipe, interactionsByType: tipe },
     },
     audience: {
       type: "object",
       additionalProperties: false,
       required: [...AUD],
-      properties: { gender: shares, age: shares, countries: shares, cities: shares, newViewersPct: n, activeHours: { type: "array", items: { type: "number" } } },
+      properties: { gender: shares, age: shares, countries: shares, cities: shares, newViewersPct: n, activeHours: { type: "array", items: { type: "number" } }, activeDay: s, utcOffset: n },
     },
     reason: { type: "string" },
   },
-};
-
-
-
-export type Ekstrak = {
-  kind: "video" | "followers" | "viewers" | "other";
-  platform: "tiktok" | "instagram" | "youtube" | "facebook" | "unknown";
-  video: Record<(typeof VIDEO)[number], number | string | null>;
-  audience: { gender: { label: string; pct: number }[]; age: { label: string; pct: number }[]; countries: { label: string; pct: number }[]; cities: { label: string; pct: number }[]; newViewersPct: number | null; activeHours: number[] };
-  reason: string;
 };
 
 const MEDIA = ["image/jpeg", "image/png", "image/webp"] as const;
 type Media = (typeof MEDIA)[number];
 export const isMedia = (m: unknown): m is Media => MEDIA.includes(m as Media);
 
-export async function bacaScreenshot(data: string, mediaType: Media, today: string): Promise<Ekstrak> {
+export async function bacaScreenshot(data: string, mediaType: Media, today: string): Promise<unknown> {
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY!.trim() });
   let res;
   try {
@@ -83,7 +86,7 @@ export async function bacaScreenshot(data: string, mediaType: Media, today: stri
   if (res.stop_reason === "refusal") throw new ConnErr("Screenshot ini tidak bisa diproses.", 422);
   const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
   try {
-    return JSON.parse(text) as Ekstrak;
+    return JSON.parse(text);
   } catch {
     throw new ConnErr("Screenshot belum bisa dibaca. Coba lagi.", 502);
   }

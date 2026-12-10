@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useMemo } from "react";
 import { useAuth } from "./auth";
 import { DEMO, setDataset, type Dataset, type Target } from "./dataset";
 import { buildDataset, mergeDaily, mergePosts, type AudPart, type ImpAud, type ImpDaily, type ImpPost } from "./importer";
+import type { AudMeta, Periode } from "./periode";
 import { useLocal } from "./store";
 import type { Platform } from "./types";
 
@@ -28,6 +29,11 @@ interface DataCtx {
   setDaily: (f: (p: ImpDaily[]) => ImpDaily[]) => void;
   setAud: (f: (p: ImpAud) => ImpAud) => void;
   setLog: (f: (p: ImpLog[]) => ImpLog[]) => void;
+  /** angka total akun per rentang tanggal (dari screenshot) */
+  periode: Periode[];
+  setPeriode: (f: (p: Periode[]) => Periode[]) => void;
+  audMeta: Partial<Record<Platform, AudMeta>>;
+  setAudMeta: (f: (p: Partial<Record<Platform, AudMeta>>) => Partial<Record<Platform, AudMeta>>) => void;
   target: Target;
   setTarget: (t: Target) => void;
   /** gabungkan data dari akun terhubung atau file ke penyimpanan */
@@ -42,6 +48,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [daily, setDaily, r2] = useLocal<ImpDaily[]>("imp-daily", []);
   const [aud, setAud, r3] = useLocal<ImpAud>("imp-aud", {});
   const [log, setLog] = useLocal<ImpLog[]>("imp-log", []);
+  const [periode, setPeriode] = useLocal<Periode[]>("imp-periode", []);
+  const [audMeta, setAudMeta] = useLocal<Partial<Record<Platform, AudMeta>>>("imp-aud-meta", {});
   const [target, setTarget] = useLocal<Target>("target", {});
   const ds = useMemo(() => (demo ? { ...DEMO, target } : { ...buildDataset(posts, daily, aud), target }), [demo, posts, daily, aud, target]);
   setDataset(ds); // dipakai fungsi di lib/data.ts selama render anak-anaknya
@@ -55,7 +63,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   );
   const empty = !ds.posts.length && !ds.daily.some((d) => d.views || d.followers || d.follows);
   return (
-    <Ctx.Provider value={{ ds, ready: demo || (r1 && r2 && r3), empty, posts, daily, aud, log, setPosts, setDaily, setAud, setLog, target, setTarget, gabung }}>{children}</Ctx.Provider>
+    <Ctx.Provider value={{ ds, ready: demo || (r1 && r2 && r3), empty, posts, daily, aud, log, setPosts, setDaily, setAud, setLog, periode, setPeriode, audMeta, setAudMeta, target, setTarget, gabung }}>{children}</Ctx.Provider>
   );
 }
 

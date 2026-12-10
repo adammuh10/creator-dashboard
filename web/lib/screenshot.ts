@@ -1,19 +1,27 @@
 "use client";
 // Baca screenshot insight (TikTok Studio, dll.) lewat /api/screenshot, lalu
 // cocokkan hasilnya ke data yang sudah ada di dashboard.
-import type { AudPart, ImpPost } from "./importer";
+import type { AudPart, ImpAud, ImpDaily, ImpPost } from "./importer";
+import { AKUN, labelPeriode, rapikanRentang, simpanAudiens, simpanPeriode, tambahHari, type AkunKey, type AudMeta, type Periode } from "./periode";
 import { supabase } from "./supabase";
 import type { Platform } from "./types";
 
+type Num = number | null;
 export type Ekstrak = {
-  kind: "video" | "followers" | "viewers" | "other";
+  kind: "video" | "posts" | "account" | "followers" | "viewers" | "other";
   platform: Platform | "unknown";
+  /** rentang data yang tertulis di layar ("30 hari", "10 Nov – 9 Des") */
+  period: { days: Num; start: string | null; end: string | null; diwarisi?: boolean };
   video: {
-    caption: string | null; postedDate: string | null; durationSec: number | null; views: number | null; likes: number | null;
-    comments: number | null; shares: number | null; saves: number | null; reach: number | null; profileVisits: number | null;
-    newFollowers: number | null; avgWatchSec: number | null; completionPct: number | null;
+    caption: string | null; postedDate: string | null; durationSec: Num; views: Num; likes: Num;
+    comments: Num; shares: Num; saves: Num; reach: Num; profileVisits: Num;
+    newFollowers: Num; avgWatchSec: Num; completionPct: Num;
   };
-  audience: { gender: Sh[]; age: Sh[]; countries: Sh[]; cities: Sh[]; newViewersPct: number | null; activeHours: number[] };
+  /** daftar postingan (tab Konten) */
+  posts: { caption: string | null; postedDate: string | null; views: Num; likes: Num; comments: Num; shares: Num; saves: Num }[];
+  /** angka total akun untuk rentang di atas */
+  account: Record<AkunKey, Num> & { viewsByType: { label: string; value: number }[]; interactionsByType: { label: string; value: number }[] };
+  audience: { gender: Sh[]; age: Sh[]; countries: Sh[]; cities: Sh[]; newViewersPct: Num; activeHours: number[]; activeDay: string | null; utcOffset: Num };
   reason: string;
 };
 type Sh = { label: string; pct: number };
@@ -58,7 +66,7 @@ export async function bacaSS(f: File): Promise<Ekstrak> {
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || "Screenshot belum bisa dibaca. Coba lagi.");
-  return j as Ekstrak;
+  return rapikan(j);
 }
 
 /* ---------- Cocokkan ke data ---------- */
@@ -94,50 +102,218 @@ const pctShares = (x: Sh[], age = false) => {
   const t = sum > 0 && sum <= 1.05 ? 1 : sum > 1.05 && sum <= 105 ? 100 : sum || 1;
   return x.filter((s) => s.label && s.pct > 0).map((s) => ({ label: age ? s.label.replace(/\s*-\s*/, "–") : s.label.trim(), pct: s.pct / t }));
 };
+const GENDER = (l: string) => (/^(pria|laki|male|men|man|cowo|m$)/i.test(l.trim()) ? "Laki-laki" : /^(wanita|perempuan|female|women|woman|cewe|f$|w$)/i.test(l.trim()) ? "Perempuan" : "Lainnya");
+const HARI: [RegExp, number][] = [[/^(mo|m$|sen)/i, 0], [/^(tu|sel)/i, 1], [/^(we|w$|rab)/i, 2], [/^(th|kam)/i, 3], [/^(fr|f$|jum)/i, 4], [/^(sa|sab)/i, 5], [/^(su|min|ahad)/i, 6]];
 
-export type Terapan = { platform: Platform; post?: ImpPost; aud?: AudPart; ringkas: string } | { gagal: string };
+/** Jam aktif dari layar (8 batang per 3 jam atau 24 batang) ke 24 jam zona waktu pengguna, 0..1. */
+function jamLokal(vals: number[], utcOffset: Num): number[] | null {
+  if (vals.length !== 24 && !(vals.length >= 4 && 24 % vals.length === 0)) return null;
+  const per = 24 / vals.length;
+  const x = Array.from({ length: 24 }, (_, h) => vals[Math.floor(h / per)] ?? 0);
+  const m = Math.max(...x) || 1;
+  const geser = utcOffset === null ? 0 : Math.round(-new Date().getTimezoneOffset() / 60 - utcOffset);
+  const out = new Array(24).fill(0);
+  x.forEach((v, h) => (out[(((h + geser) % 24) + 24) % 24] = Math.max(0, Math.min(1, v / m))));
+  return out;
+}
 
-/** Ubah hasil baca menjadi perubahan data. Tidak mengubah apa pun sendiri. */
-export function terapkan(e: Ekstrak, posts: ImpPost[]): Terapan {
+export interface Konteks {
+  posts: ImpPost[];
+  daily: ImpDaily[];
+  aud: ImpAud;
+  audMeta: Partial<Record<Platform, AudMeta>>;
+  periode: Periode[];
+  today: string;
+}
+export type Terapan =
+  | { gagal: string }
+  | { platform: Platform; status: "tersimpan" | "dilewati"; ringkas: string; catatan: string[]; posts?: ImpPost[]; aud?: AudPart; audMeta?: AudMeta; periode?: Periode[] };
+
+const KUMULATIF = ["views", "likes", "comments", "shares", "saves", "reach", "profileVisits", "newFollowers"] as const;
+
+/** Tempel angka baru ke postingan. Angka kumulatif yang lebih kecil dari data tersimpan dianggap salah baca/lebih lama. */
+function tempel(p: ImpPost, v: Partial<Record<(typeof KUMULATIF)[number] | "avgWatchSec" | "completion" | "durationSec", number | undefined>>, catatan: string[]) {
+  const out: ImpPost = { ...p };
+  for (const [k, x] of Object.entries(v) as [keyof typeof v, number | undefined][]) {
+    if (x === undefined || !Number.isFinite(x) || x < 0) continue;
+    const lama = (p as unknown as Record<string, number | undefined>)[k];
+    if ((KUMULATIF as readonly string[]).includes(k) && lama !== undefined && lama > x * 1.02 + 1) {
+      catatan.push(`"${p.title.slice(0, 30)}": ${k} ${x.toLocaleString("id-ID")} lebih kecil dari yang tersimpan (${lama.toLocaleString("id-ID")}), tetap memakai yang tersimpan.`);
+      continue;
+    }
+    (out as unknown as Record<string, number>)[k] = x;
+  }
+  return out;
+}
+
+/** Ubah hasil baca menjadi perubahan data, setelah dicek dengan data yang sudah ada. Tidak mengubah apa pun sendiri. */
+export function terapkan(e: Ekstrak, k: Konteks): Terapan {
   if (e.kind === "other") return { gagal: `Bukan halaman analitik yang dikenali${e.reason ? `: ${e.reason}` : ""}.` };
   const platform: Platform = e.platform === "unknown" ? "tiktok" : e.platform;
   const nama = platform === "tiktok" ? "TikTok" : platform[0].toUpperCase() + platform.slice(1);
+  const rentang = rapikanRentang(e.period, k.today);
+  const catatan: string[] = [...(rentang?.catatan ?? [])];
+  if (rentang && e.period.diwarisi) catatan.push(`Rentang tidak terlihat di screenshot ini (terpotong saat scroll), jadi dipakai rentang screenshot sebelumnya: ${labelPeriode(rentang)}. Pastikan keduanya dari tab dan pilihan hari yang sama.`);
+  const bagian: string[] = [];
+  let simpan = false;
+  const out: Extract<Terapan, { platform: Platform }> = { platform, status: "dilewati", ringkas: "", catatan };
+  const ok = (x: Num) => (x !== null && Number.isFinite(x) && x >= 0 ? x : undefined);
+  const milik = k.posts.filter((x) => x.platform === platform);
 
-  if (e.kind === "video") {
-    const p = cocokkan(e.video, posts.filter((x) => x.platform === platform));
-    if (!p) return { gagal: `Video ${nama} ini${e.video.caption ? ` ("${e.video.caption.slice(0, 40)}")` : ""} belum ada di dashboard. Hubungkan akun atau impor daftar konten dulu, lalu upload lagi.` };
-    const v = e.video;
-    const ok = (x: number | null) => (x !== null && Number.isFinite(x) && x >= 0 ? x : undefined);
-    const patch: Partial<ImpPost> = {
-      views: ok(v.views), likes: ok(v.likes), comments: ok(v.comments), shares: ok(v.shares), saves: ok(v.saves),
-      reach: ok(v.reach), profileVisits: ok(v.profileVisits), newFollowers: ok(v.newFollowers), avgWatchSec: ok(v.avgWatchSec),
-      completion: ok(v.completionPct) !== undefined ? v.completionPct! / 100 : undefined, durationSec: ok(v.durationSec),
-    };
-    const isi = LABEL_VIDEO.filter(([k]) => ok(v[k] as number | null) !== undefined).map(([, l]) => l);
-    if (!isi.length) return { gagal: `Angka di screenshot video ini tidak terbaca. Screenshot bagian atas halaman analitik videonya.` };
-    return { platform, post: { ...p, ...Object.fromEntries(Object.entries(patch).filter(([, x]) => x !== undefined)) } as ImpPost, ringkas: `Video "${p.title.slice(0, 36)}" (${p.date}): ${isi.slice(0, 5).join(", ")}` };
+  // 1. Postingan: satu video, atau daftar di tab Konten
+  const daftar = e.kind === "video" ? [{ ...e.video }] : e.posts;
+  if (daftar.length) {
+    const ubah: ImpPost[] = [];
+    const tak: string[] = [];
+    let sama = 0;
+    for (const v of daftar) {
+      const vv = { ...e.video, ...v } as Ekstrak["video"];
+      const p = cocokkan(vv, milik.map((x) => ubah.find((u) => u.k === x.k) ?? x));
+      if (!p) { tak.push(v.caption ? `"${v.caption.slice(0, 30)}"` : "satu postingan"); continue; }
+      const patch = tempel(p, {
+        views: ok(vv.views), likes: ok(vv.likes), comments: ok(vv.comments), shares: ok(vv.shares), saves: ok(vv.saves), reach: ok(vv.reach),
+        profileVisits: ok(vv.profileVisits), newFollowers: ok(vv.newFollowers), avgWatchSec: ok(vv.avgWatchSec),
+        completion: ok(vv.completionPct) !== undefined ? vv.completionPct! / 100 : undefined, durationSec: ok(vv.durationSec),
+      }, catatan);
+      const isi = LABEL_VIDEO.filter(([f]) => ok(vv[f] as Num) !== undefined).map(([, l]) => l);
+      if (!isi.length) continue;
+      if (JSON.stringify(patch) === JSON.stringify(p)) { sama++; continue; }
+      ubah.push(patch);
+      if (e.kind === "video") bagian.push(`Video "${p.title.slice(0, 36)}" (${p.date}): ${isi.slice(0, 5).join(", ")}`);
+    }
+    if (e.kind === "posts" && ubah.length) bagian.push(`${ubah.length} postingan diperbarui`);
+    if (sama) bagian.push(`${sama} postingan sudah sama dengan yang tersimpan`);
+    if (tak.length) catatan.push(`${tak.join(", ")} belum ada di dashboard. Hubungkan akun atau impor daftar konten dulu.`);
+    if (ubah.length) { out.posts = ubah; simpan = true; }
+    else if (e.kind === "video" || e.kind === "posts") {
+      if (tak.length && !sama) return { gagal: `Postingan ${nama} di screenshot ini belum ada di dashboard. Hubungkan akun atau impor daftar konten dulu, lalu upload lagi.` };
+    }
   }
 
+  // 2. Angka total akun untuk satu rentang
+  const akun: Periode["akun"] = {};
+  for (const key of Object.keys(AKUN) as AkunKey[]) {
+    const x = e.account[key];
+    if (x !== null && Number.isFinite(x)) akun[key] = key === "unfollows" ? Math.abs(x) : x;
+  }
+  const tipe = (l: { label: string; value: number }[]) => (l.length ? Object.fromEntries(l.map((x) => [x.label, x.value])) : undefined);
+  const vbt = tipe(e.account.viewsByType);
+  const ibt = tipe(e.account.interactionsByType);
+  if (Object.keys(akun).length || vbt || ibt) {
+    if (!rentang) catatan.push("Angka total akun tidak disimpan karena rentang tanggalnya tidak terlihat. Screenshot bagian atas yang ada tulisan \"30 hari\" atau tanggalnya.");
+    else {
+      const inc: Periode = { id: `${platform}|${rentang.start}|${rentang.end}`, platform, ...rentang, savedAt: k.today, akun, viewsByType: vbt, interactionsByType: ibt };
+      delete (inc as Partial<{ catatan: string[] }>).catatan;
+      const h = simpanPeriode(k.periode, inc, k.daily);
+      catatan.push(...h.catatan);
+      if (h.status !== "sama") { out.periode = h.list; simpan = true; }
+      const apa = [...Object.keys(akun).map((x) => AKUN[x as AkunKey]), ...(vbt ? ["views per jenis konten"] : []), ...(ibt ? ["interaksi per jenis konten"] : [])];
+      bagian.push(`Akun ${labelPeriode(rentang)}: ${apa.slice(0, 4).join(", ")}${h.status === "sama" ? " (sudah ada)" : h.status === "diperbarui" ? " (diperbarui)" : h.status === "dilengkapi" ? " (dilengkapi)" : ""}`);
+    }
+  }
+
+  // 3. Audiens: potret per tanggal akhir rentang
   const a = e.audience;
-  const aud: AudPart = {};
-  const isi: string[] = [];
-  if (a.gender.length) {
-    const g = (l: string) => (/^(pria|laki|male|men|man|cowo|m$)/i.test(l.trim()) ? "Laki-laki" : /^(wanita|perempuan|female|women|woman|cewe|f$|w$)/i.test(l.trim()) ? "Perempuan" : "Lainnya");
-    aud.gender = pctShares(a.gender.map((x) => ({ ...x, label: g(x.label) })));
-    isi.push("gender");
+  const inc: AudPart = {};
+  if (a.gender.length) inc.gender = pctShares(a.gender.map((x) => ({ ...x, label: GENDER(x.label) })));
+  if (a.age.length) inc.age = pctShares(a.age, true);
+  if (a.countries.length) inc.countries = pctShares(a.countries);
+  if (a.cities.length) inc.cities = pctShares(a.cities);
+  if (a.newViewersPct !== null && a.newViewersPct >= 0 && a.newViewersPct <= 100) inc.newViewers = a.newViewersPct / 100;
+  const jam = a.activeHours.length ? jamLokal(a.activeHours, a.utcOffset) : null;
+  const day = a.activeDay ? HARI.find(([r]) => r.test(a.activeDay!.trim()))?.[1] : undefined;
+  if (jam && day === undefined) inc.active = Array.from({ length: 7 }, () => [...jam]);
+  if (Object.keys(inc).length || (jam && day !== undefined)) {
+    const asOf = rentang?.end ?? tambahHari(k.today, -1);
+    const h = simpanAudiens(k.aud[platform], k.audMeta[platform], inc, asOf, jam && day !== undefined ? { day, vals: jam } : null);
+    catatan.push(...h.catatan);
+    if (h.aud) { out.aud = h.aud; out.audMeta = h.meta; simpan = true; }
+    bagian.push(`Audiens ${nama}: ${h.isi.length ? h.isi.join(", ") : "tidak berubah"}`);
   }
-  if (a.age.length) { aud.age = pctShares(a.age, true); isi.push("umur"); }
-  if (a.countries.length) { aud.countries = pctShares(a.countries); isi.push("negara"); }
-  if (a.cities.length) { aud.cities = pctShares(a.cities); isi.push("kota"); }
-  if (a.activeHours.length === 24) {
-    const m = Math.max(...a.activeHours) || 1;
-    const row = a.activeHours.map((x) => Math.max(0, Math.min(1, x / m)));
-    aud.active = Array.from({ length: 7 }, () => [...row]);
-    isi.push("jam aktif");
-  }
-  if (a.newViewersPct !== null && a.newViewersPct >= 0 && a.newViewersPct <= 100) { aud.newViewers = a.newViewersPct / 100; isi.push("penonton baru"); }
-  if (!isi.length) return { gagal: `Halaman ${e.kind === "followers" ? "Pengikut" : "Penonton"} terbaca, tapi angkanya tidak terlihat. Scroll sampai grafiknya kelihatan, lalu screenshot lagi.` };
-  return { platform, aud, ringkas: `${e.kind === "followers" ? "Pengikut" : "Penonton"} ${nama}: ${isi.join(", ")}` };
+
+  if (!bagian.length && !catatan.length)
+    return { gagal: e.kind === "video" ? "Angka di screenshot video ini tidak terbaca. Screenshot bagian atas halaman analitik videonya." : `Halaman ${nama} terbaca, tapi angkanya tidak terlihat. Scroll sampai angkanya kelihatan, lalu screenshot lagi.` };
+  out.status = simpan ? "tersimpan" : "dilewati";
+  out.ringkas = bagian.join(" · ") || "Tidak ada data baru";
+  return out;
+}
+
+/** Rapikan hasil baca (dari server atau dari AI pengguna) ke bentuk Ekstrak, apa pun format angkanya. */
+export function rapikan(x0: unknown): Ekstrak {
+  const x = (x0 ?? {}) as Record<string, unknown>;
+  const v = (x.video ?? {}) as Record<string, unknown>;
+  const u = (x.audience ?? {}) as Record<string, unknown>;
+  const ac = (x.account ?? {}) as Record<string, unknown>;
+  const pr = (x.period ?? {}) as Record<string, unknown>;
+  const kind = ["video", "posts", "account", "followers", "viewers"].includes(x.kind as string) ? (x.kind as Ekstrak["kind"]) : "other";
+  const nilai = (l: unknown) => (Array.isArray(l) ? l.flatMap((y) => { const o = (y ?? {}) as Record<string, unknown>; const n = num(o.value ?? o.views ?? o.count); const lb = str(o.label ?? o.type ?? o.name); return lb && n !== null ? [{ label: lb, value: n }] : []; }) : []);
+  const vid = (o: Record<string, unknown>) => ({
+    caption: str(o.caption), postedDate: str(o.postedDate), durationSec: num(o.durationSec), views: num(o.views), likes: num(o.likes),
+    comments: num(o.comments), shares: num(o.shares), saves: num(o.saves), reach: num(o.reach), profileVisits: num(o.profileVisits),
+    newFollowers: num(o.newFollowers), avgWatchSec: num(o.avgWatchSec), completionPct: num(o.completionPct),
+  });
+  return {
+    kind,
+    platform: ["tiktok", "instagram", "youtube", "facebook"].includes(x.platform as string) ? (x.platform as Platform) : "unknown",
+    period: { days: num(pr.days), start: str(pr.start), end: str(pr.end) },
+    video: vid(v),
+    posts: Array.isArray(x.posts) ? x.posts.map((p) => { const o = vid((p ?? {}) as Record<string, unknown>); return { caption: o.caption, postedDate: o.postedDate, views: o.views, likes: o.likes, comments: o.comments, shares: o.shares, saves: o.saves }; }) : [],
+    account: {
+      ...(Object.fromEntries((Object.keys(AKUN) as AkunKey[]).map((key) => [key, num(ac[key])])) as Record<AkunKey, Num>),
+      viewsByType: nilai(ac.viewsByType), interactionsByType: nilai(ac.interactionsByType),
+    },
+    audience: {
+      gender: sh(u.gender), age: sh(u.age), countries: sh(u.countries), cities: sh(u.cities), newViewersPct: num(u.newViewersPct),
+      activeHours: Array.isArray(u.activeHours) ? u.activeHours.map((h) => num(h) ?? 0) : [], activeDay: str(u.activeDay), utcOffset: num(u.utcOffset),
+    },
+    reason: str(x.reason) ?? "",
+  };
+}
+
+// angka bisa datang sebagai teks: "12,3%", "1.234", "45 %", "-292", "4,1K"
+function num(v: unknown): number | null {
+  if (typeof v === "number") return isFinite(v) ? v : null;
+  if (typeof v !== "string") return null;
+  let t = v.replace(/[%\s+]/g, "");
+  const kali = /(rb|k)$/i.test(t) ? 1e3 : /(jt|m)$/i.test(t) ? 1e6 : 1;
+  t = t.replace(/(rb|k|jt|m)$/i, "");
+  if (/^-?\d{1,3}([.,]\d{3})+$/.test(t) && kali === 1) t = t.replace(/[.,]/g, "");
+  t = t.replace(",", ".");
+  return t && isFinite(+t) ? +t * kali : null;
+}
+const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+// persentase audiens: terima [{label,pct}], {label: pct}, ["Jakarta 12,3%"], dan nama kunci lain
+function sh(v: unknown): Sh[] {
+  const satu = (x: unknown): Sh[] => {
+    if (typeof x === "string") {
+      const m = x.match(/^(.*?)[\s:=-]+([\d.,]+)\s*%?$/);
+      return m && num(m[2]) !== null ? [{ label: m[1].trim(), pct: num(m[2])! }] : [];
+    }
+    if (!x || typeof x !== "object") return [];
+    const o = x as Record<string, unknown>;
+    const label = str(o.label) ?? str(o.name) ?? str(o.city) ?? str(o.country) ?? str(o.age) ?? str(o.range) ?? str(o.gender);
+    const pct = num(o.pct ?? o.percent ?? o.percentage ?? o.share ?? o.value);
+    return label && pct !== null ? [{ label, pct }] : [];
+  };
+  if (Array.isArray(v)) return v.flatMap(satu);
+  if (v && typeof v === "object") return Object.entries(v).flatMap(([k, x]) => (num(x) !== null ? [{ label: k, pct: num(x)! }] : []));
+  return [];
+}
+
+/**
+ * Screenshot hasil scroll sering tidak memuat pilihan rentang ("30 hari"). Pakai rentang dari screenshot
+ * sebelumnya di batch yang sama, asal platformnya sama dan sama-sama halaman akun/audiens (bukan daftar postingan).
+ */
+export function warisiRentang(list: Ekstrak[]): Ekstrak[] {
+  let akhir: Ekstrak | null = null;
+  return list.map((e) => {
+    const ada = e.period.days !== null || e.period.start !== null || e.period.end !== null;
+    const halamanAkun = e.kind === "account" || e.kind === "followers" || e.kind === "viewers";
+    if (!halamanAkun) { if (e.kind !== "other") akhir = null; return e; }
+    if (ada) { akhir = e; return e; }
+    if (akhir && akhir.platform === e.platform) return { ...e, period: { ...akhir.period, diwarisi: true } };
+    return e;
+  });
 }
 
 /** Ubah balasan AI pengguna (teks berisi JSON) jadi daftar Ekstrak. */
@@ -152,59 +328,5 @@ export function dariTeksAI(teks: string): Ekstrak[] {
   } catch {
     throw new Error("Balasan AI terpotong atau rusak. Salin ulang seluruh balasannya.");
   }
-  const list = (Array.isArray(j) ? j : [j]) as Record<string, unknown>[];
-  // angka bisa datang sebagai teks: "12,3%", "1.234", "45 %"
-  const num = (v: unknown): number | null => {
-    if (typeof v === "number") return isFinite(v) ? v : null;
-    if (typeof v !== "string") return null;
-    let t = v.replace(/[%\s]/g, "");
-    if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
-    t = t.replace(",", ".");
-    return t && isFinite(+t) ? +t : null;
-  };
-  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
-  // persentase audiens: terima [{label,pct}], {label: pct}, ["Jakarta 12,3%"], dan nama kunci lain
-  const sh = (v: unknown): Sh[] => {
-    const satu = (x: unknown): Sh[] => {
-      if (typeof x === "string") {
-        const m = x.match(/^(.*?)[\s:=-]+([\d.,]+)\s*%?$/);
-        return m && num(m[2]) !== null ? [{ label: m[1].trim(), pct: num(m[2])! }] : [];
-      }
-      if (!x || typeof x !== "object") return [];
-      const o = x as Record<string, unknown>;
-      const label = str(o.label) ?? str(o.name) ?? str(o.city) ?? str(o.country) ?? str(o.age) ?? str(o.range) ?? str(o.gender);
-      const pct = num(o.pct ?? o.percent ?? o.percentage ?? o.share ?? o.value);
-      return label && pct !== null ? [{ label, pct }] : [];
-    };
-    if (Array.isArray(v)) return v.flatMap(satu);
-    if (v && typeof v === "object") return Object.entries(v).flatMap(([k, x]) => (num(x) !== null ? [{ label: k, pct: num(x)! }] : []));
-    return [];
-  };
-  // jam aktif: 24 nilai, atau lebih sedikit (mis. Instagram per 3 jam = 8 nilai) lalu direntangkan ke 24 jam
-  const jam = (v: unknown): number[] => {
-    if (!Array.isArray(v)) return [];
-    const x = v.map((h) => num(h) ?? 0);
-    if (x.length === 24) return x;
-    if (x.length >= 4 && x.length < 24 && 24 % x.length === 0) return Array.from({ length: 24 }, (_, i) => x[Math.floor(i / (24 / x.length))]);
-    return [];
-  };
-  return list.map((x) => {
-    const v = (x.video ?? {}) as Record<string, unknown>;
-    const u = (x.audience ?? {}) as Record<string, unknown>;
-    const kind = ["video", "followers", "viewers"].includes(x.kind as string) ? (x.kind as Ekstrak["kind"]) : "other";
-    return {
-      kind,
-      platform: ["tiktok", "instagram", "youtube", "facebook"].includes(x.platform as string) ? (x.platform as Platform) : "unknown",
-      video: {
-        caption: str(v.caption), postedDate: str(v.postedDate), durationSec: num(v.durationSec), views: num(v.views), likes: num(v.likes),
-        comments: num(v.comments), shares: num(v.shares), saves: num(v.saves), reach: num(v.reach), profileVisits: num(v.profileVisits),
-        newFollowers: num(v.newFollowers), avgWatchSec: num(v.avgWatchSec), completionPct: num(v.completionPct),
-      },
-      audience: {
-        gender: sh(u.gender), age: sh(u.age), countries: sh(u.countries), cities: sh(u.cities), newViewersPct: num(u.newViewersPct),
-        activeHours: jam(u.activeHours),
-      },
-      reason: str(x.reason) ?? "",
-    };
-  });
+  return warisiRentang((Array.isArray(j) ? j : [j]).map(rapikan));
 }

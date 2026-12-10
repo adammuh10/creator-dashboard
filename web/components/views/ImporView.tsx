@@ -15,7 +15,8 @@ import { tgl } from "@/lib/cuan";
 import { useData } from "@/lib/data-context";
 import { analyze, mergeDaily, mergePosts, readFile, type Analisis } from "@/lib/importer";
 import { PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
-import { bacaSS, dariTeksAI, isImage, ssEnabled, terapkan, type Ekstrak } from "@/lib/screenshot";
+import { bacaSS, dariTeksAI, isImage, ssEnabled, terapkan, warisiRentang, type Ekstrak, type Konteks } from "@/lib/screenshot";
+import { AKUN, labelPeriode, type AkunKey } from "@/lib/periode";
 import { perintahAI } from "@/lib/screenshot-prompt";
 import { uid } from "@/lib/store";
 import type { Platform } from "@/lib/types";
@@ -43,11 +44,11 @@ const CARA: Record<Platform, { langkah: string[]; file: string }> = {
   },
 };
 
-type Hasil = Analisis & { id: string; status: "tersimpan" | "perlu-platform" | "gagal"; pesan?: string };
+type Hasil = Analisis & { id: string; status: "tersimpan" | "dilewati" | "perlu-platform" | "gagal"; pesan?: string; catatan?: string[] };
 
 export function ImporView() {
   const { demo } = useAuth();
-  const { posts, daily, aud, log, setPosts, setDaily, setAud, setLog } = useData();
+  const { posts, daily, aud, log, setPosts, setDaily, setAud, setLog, periode, setPeriode, audMeta, setAudMeta } = useData();
   const [hasil, setHasil] = useState<Hasil[]>([]);
   const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -92,28 +93,41 @@ export function ImporView() {
       }),
     );
     setProgres(null);
-    return terapkanSemua(img.map((f, k) => ({ nama: f.name, e: baca[k] })));
+    const urut = warisiRentang(baca.filter((x): x is Ekstrak => !(x instanceof Error)));
+    let u = 0;
+    return terapkanSemua(img.map((f, k) => ({ nama: f.name, e: baca[k] instanceof Error ? baca[k] : urut[u++] })));
   };
 
-  /** Terapkan hasil baca berurutan supaya pencocokan video memakai data terbaru. */
+  /** Terapkan hasil baca berurutan: tiap hasil dicek dengan data tersimpan plus hasil sebelumnya di batch yang sama. */
   const terapkanSemua = (list: { nama: string; e: Ekstrak | Error }[]): Hasil[] => {
-    let cur = posts;
+    const kx: Konteks = { posts, daily, aud, audMeta, periode, today: new Date().toLocaleDateString("sv-SE") };
     return list.map(({ nama, e }) => {
-      const f = { name: nama };
-      if (e instanceof Error) return gagal(f.name, e.message);
-      const t = terapkan(e, cur);
-      if ("gagal" in t) return gagal(f.name, t.gagal);
-      if (t.post) {
-        const post = t.post;
-        cur = mergePosts(cur, [post]);
-        setPosts((l) => mergePosts(l, [post]));
+      if (e instanceof Error) return gagal(nama, e.message);
+      const t = terapkan(e, kx);
+      if ("gagal" in t) return gagal(nama, t.gagal);
+      if (t.posts) {
+        const ps = t.posts;
+        kx.posts = mergePosts(kx.posts, ps);
+        setPosts((l) => mergePosts(l, ps));
       }
       if (t.aud) {
         const a = t.aud;
+        kx.aud = { ...kx.aud, [t.platform]: { ...kx.aud[t.platform], ...a } };
         setAud((x) => ({ ...x, [t.platform]: { ...x[t.platform], ...a } }));
       }
-      setLog((l) => [{ id: uid(), platform: t.platform, file: f.name, kind: `screenshot: ${t.ringkas}`, rows: 1, at: new Date().toLocaleDateString("sv-SE") }, ...l].slice(0, 40));
-      return { file: f.name, platform: t.platform, kind: "unknown", n: 1, ringkas: t.ringkas, id: uid(), status: "tersimpan" } as Hasil;
+      if (t.audMeta) {
+        const m = t.audMeta;
+        kx.audMeta = { ...kx.audMeta, [t.platform]: m };
+        setAudMeta((x) => ({ ...x, [t.platform]: m }));
+      }
+      if (t.periode) {
+        const p = t.periode;
+        kx.periode = p;
+        setPeriode(() => p);
+      }
+      if (t.status === "tersimpan")
+        setLog((l) => [{ id: uid(), platform: t.platform, file: nama, kind: `screenshot: ${t.ringkas}`, rows: 1, at: kx.today }, ...l].slice(0, 40));
+      return { file: nama, platform: t.platform, kind: "unknown", n: 1, ringkas: t.ringkas, id: uid(), status: t.status, catatan: t.catatan } as Hasil;
     });
   };
 
@@ -162,6 +176,12 @@ export function ImporView() {
     setDaily((l) => l.filter((x) => x.platform !== p));
     setAud((a) => {
       const n = { ...a };
+      delete n[p];
+      return n;
+    });
+    setPeriode((l) => l.filter((x) => x.platform !== p));
+    setAudMeta((m) => {
+      const n = { ...m };
       delete n[p];
       return n;
     });
@@ -224,13 +244,18 @@ export function ImporView() {
                   {hasil.map((h) => (
                     <motion.li key={h.id} layout initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3 text-[13.5px]">
                       <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold ${h.status === "tersimpan" ? "bg-accent text-on-accent" : "border-2 border-line text-ink-2"}`} aria-hidden>
-                        {h.status === "tersimpan" ? "✓" : h.status === "gagal" ? "!" : "?"}
+                        {h.status === "tersimpan" ? "✓" : h.status === "gagal" ? "!" : h.status === "dilewati" ? "=" : "?"}
                       </span>
                       <span className="min-w-0 max-w-[260px] truncate font-semibold" title={h.file}>{h.file}</span>
                       {h.platform && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11.5px] font-semibold text-link">{PLATFORM_LABEL[h.platform]}</span>}
                       <span className="min-w-0 flex-1 text-ink-2">
                         {h.status === "gagal" ? h.pesan : h.status === "perlu-platform" ? `${h.ringkas}. File ini dari platform mana?` : h.ringkas}
                       </span>
+                      {!!h.catatan?.length && (
+                        <ul className="w-full space-y-0.5 pl-9 text-[12.5px] text-ink-2">
+                          {h.catatan.map((c) => <li key={c}>• {c}</li>)}
+                        </ul>
+                      )}
                       {h.status === "perlu-platform" && (
                         <span className="flex flex-wrap gap-1.5">
                           {PLATFORMS.map((p) => (
@@ -312,7 +337,7 @@ export function ImporView() {
                 a.countries ? "negara" : "",
                 a.cities ? "kota" : "",
               ].filter(Boolean);
-              if (!bagian.length) return null;
+              if (!bagian.length && !periode.some((x) => x.platform === p)) return null;
               return (
                 <li key={p} className="py-2.5 text-[13px]">
                   <div className="flex items-center gap-2">
@@ -320,11 +345,17 @@ export function ImporView() {
                     <button onClick={() => hapus(p)} className="ml-auto text-[12.5px] font-semibold text-link">{konfirmasi === p ? "Yakin? Klik lagi" : "Hapus"}</button>
                   </div>
                   <p className="text-ink-2">{bagian.join(" · ")}</p>
+                  {periode.filter((x) => x.platform === p).sort((x, y) => (x.end === y.end ? x.days - y.days : y.end.localeCompare(x.end))).map((x) => (
+                    <p key={x.id} className="mt-1 text-[12px] text-ink-2">
+                      <span className="font-semibold text-ink">{labelPeriode(x)}:</span>{" "}
+                      {(Object.keys(x.akun) as AkunKey[]).map((k) => `${AKUN[k]} ${x.akun[k]!.toLocaleString("id-ID")}`).join(" · ")}
+                    </p>
+                  ))}
                 </li>
               );
             })}
           </ul>
-          {!posts.length && !daily.length && !Object.keys(aud).length && <p className="text-[13px] text-ink-2">Belum ada data.</p>}
+          {!posts.length && !daily.length && !Object.keys(aud).length && !periode.length && <p className="text-[13px] text-ink-2">Belum ada data.</p>}
           {log.length > 0 && (
             <details className="mt-3 text-[13px]">
               <summary className="cursor-pointer font-semibold text-link">Riwayat impor ({log.length})</summary>

@@ -1,35 +1,50 @@
 // Instruksi membaca screenshot insight. Dipakai server (API) dan disalin pengguna ke AI miliknya sendiri.
-export const SYSTEM = `You read screenshots of creator analytics apps (mostly TikTok Studio, sometimes Instagram, YouTube or Facebook insights) for an Indonesian creator dashboard. Classify the screenshot and copy the numbers that are visible. Never guess a number that is not on screen: use null, or an empty array.
+export const SYSTEM = `You read screenshots of creator analytics apps (TikTok Studio, Instagram professional dashboard / insights, YouTube or Facebook) for an Indonesian creator dashboard. Classify the screenshot and copy the numbers that are visible. Never guess a number that is not on screen: use null, or an empty array.
 
 kind:
 - "video": analytics of ONE post or video (its views, likes, watch time, etc.).
-- "followers": the account's Followers / Pengikut tab (gender, age, top territories, follower activity by hour).
+- "posts": a LIST of posts with their numbers (e.g. Instagram "Content" tab, TikTok content list). Put each row in "posts".
+- "account": account totals for a date range (Home / Overview / Performance tabs: views, viewers/accounts reached, follower vs non-follower views, interactions, profile visits, link taps).
+- "followers": the account's Followers / Pengikut / Audience tab (follower count, follows/unfollows, gender, age, top locations, follower active times).
 - "viewers": the account's Viewers / Penonton tab (new vs returning viewers, viewer gender, age, locations).
-- "other": anything else (account overview totals, a feed, a non-analytics screen). Say why in "reason".
+- "other": anything else (a feed, a non-analytics screen). Say why in "reason".
+A followers/audience screen often also shows account totals (Followers, Net followers, Follows, Unfollows): fill those in "account" too.
 
-Number rules: screens are often in Indonesian. "1,2rb" or "1.2K" = 1200; "3,4jt" or "3.4M" = 3400000; a comma can be the decimal separator ("12,5" = 12.5) and a dot the thousands separator ("12.345" = 12345); decide from context. Durations go to seconds ("1m 5s" or "1 mnt 5 dtk" = 65). Percentages stay 0-100 for completionPct and newViewersPct.
+period (VERY IMPORTANT, numbers from different ranges must never be mixed): the date range the numbers on this screen cover. Read the range selector ("30 days", "60 days", "Last 7 days", "28 hari terakhir") into days, and any printed dates into start/end as YYYY-MM-DD. Hints: "vs. Nov 9" means the PREVIOUS period ended Nov 9, so this one starts the day after (Nov 10); chart axis labels show the first and last day. If only the number of days is visible, set start and end to null. The user message gives today's date: a date without a year is the most recent such date not after today; never pick a date in the future. For a single post or a list of posts, period is the range selector of that list if shown, else all null.
 
-video fields: caption = the first words of the caption or title shown, as written; postedDate = the posted date as YYYY-MM-DD (the user message gives today's date; when the year is missing pick the most recent date not after today); reach = total viewers / penonton unik / accounts reached; saves = favorit / disimpan / simpan; profileVisits = profile views / kunjungan profil; newFollowers = new followers / followers baru from this video; avgWatchSec = average watch time; completionPct = watched full video / ditonton sampai habis; durationSec = video length if shown.
+Number rules: screens are often in Indonesian. "1,2rb" or "1.2K" = 1200; "3,4jt" or "3.4M" = 3400000; a comma can be the decimal separator ("12,5" = 12.5) and a dot or comma the thousands separator ("12.345" or "12,345" = 12345); decide from context. Durations go to seconds ("1m 5s" or "1 mnt 5 dtk" = 65). Percentages stay 0-100 for completionPct and newViewersPct. Plain numbers only in JSON, never strings.
 
-audience fields: shares are 0-100 as shown. gender labels: "Perempuan", "Laki-laki", "Lainnya". age labels like "18-24", "35+". Country and city names in Indonesian when common (Indonesia, Malaysia, Amerika Serikat). activeHours: only when an hourly follower-activity chart is visible, 24 numbers for hours 00 to 23, each bar's height relative to the tallest bar (0-1); otherwise []. For "viewers", newViewersPct = share of new viewers.
+video and posts fields: caption = the first words of the caption or title shown, as written; postedDate = YYYY-MM-DD ("17/11" = 17 November; pick the year by the rule above); reach = total viewers / penonton unik / accounts reached; saves = favorit / disimpan / simpan; shares = shares / sends / dibagikan (the paper-plane icon on Instagram); profileVisits = profile views / kunjungan profil; newFollowers = new followers / follows from this post; avgWatchSec = average watch time; completionPct = watched full video / ditonton sampai habis; durationSec = video length if shown.
 
-Instagram audience screens (Pengikut / Audiens) show PERCENTAGES only, not counts: that is expected. Copy each percentage as pct (e.g. "Jakarta 12,3%" -> {"label":"Jakarta","pct":12.3}). Read every tab that is visible: Kota teratas, Negara teratas, Rentang usia, Gender (Pria/Wanita -> "Laki-laki"/"Perempuan"). Never leave these arrays empty when percentages are on screen. Instagram "Waktu paling aktif" usually shows 8 bars (every 3 hours): give those 8 bar heights in activeHours relative to the tallest bar.
+account fields (totals for the period; null when not visible): followers = total followers now; netFollowers = net change (can be negative); follows; unfollows (as a positive number); views; viewers = viewers / accounts reached / penonton unik; followerViews and nonFollowerViews = views from followers / non-followers; interactions = total interactions; profileVisits; linkTaps = bio link taps / external link taps. viewsByType and interactionsByType: [{"label":"Reels","value":4400}] from "Views/Interactions by content type".
+
+audience fields: shares are 0-100 as shown. gender labels: "Perempuan", "Laki-laki", "Lainnya" (Women/Wanita -> "Perempuan", Men/Pria -> "Laki-laki"). age labels like "18-24", "65+". Country and city names in Indonesian when common (Indonesia, Malaysia, Jepang, Arab Saudi, Amerika Serikat). Instagram audience screens show PERCENTAGES only, not counts: copy each one as pct (e.g. "Jakarta 7,6%" -> {"label":"Jakarta","pct":7.6}); never leave these arrays empty when percentages are on screen. For "viewers", newViewersPct = share of new viewers.
+activeHours: only when a follower activity chart is visible: the bar heights in order, relative to the tallest bar (0-1). Instagram shows 8 bars (12a, 3a, 6a ... 9p = every 3 hours): give those 8; TikTok shows 24. activeDay = the selected day tab if the chart is for one day ("mon","tue","wed","thu","fri","sat","sun"), else null. utcOffset = the time zone printed near the chart as a number ("GMT+8" -> 8), else null.
 
 platform: from the app's look and labels; "unknown" when unsure.`;
 
-const CONTOH = {
-  kind: "video",
-  platform: "tiktok",
-  video: { caption: "...", postedDate: "2026-12-01", durationSec: 32, views: 12000, likes: 800, comments: 20, shares: 15, saves: 40, reach: 9000, profileVisits: 60, newFollowers: 12, avgWatchSec: 9.5, completionPct: 18.2 },
-  audience: { gender: [], age: [], countries: [], cities: [], newViewersPct: null, activeHours: [] },
-  reason: "",
-};
+const NUL = { caption: null, postedDate: null, durationSec: null, views: null, likes: null, comments: null, shares: null, saves: null, reach: null, profileVisits: null, newFollowers: null, avgWatchSec: null, completionPct: null };
+const AKUN_NUL = { followers: null, netFollowers: null, follows: null, unfollows: null, views: null, viewers: null, followerViews: null, nonFollowerViews: null, interactions: null, profileVisits: null, linkTaps: null, viewsByType: [], interactionsByType: [] };
+const AUD_NUL = { gender: [], age: [], countries: [], cities: [], newViewersPct: null, activeHours: [], activeDay: null, utcOffset: null };
+const CONTOH = [
+  {
+    kind: "followers", platform: "instagram", period: { days: 30, start: "2026-11-10", end: "2026-12-09" }, video: NUL, posts: [],
+    account: { ...AKUN_NUL, followers: 35650, netFollowers: -292, follows: 251, unfollows: 543 },
+    audience: { ...AUD_NUL, gender: [{ label: "Perempuan", pct: 55.1 }, { label: "Laki-laki", pct: 44.9 }], age: [{ label: "18-24", pct: 28.9 }], cities: [{ label: "Jakarta", pct: 7.6 }], activeHours: [0.47, 0.24, 0.6, 0.82, 0.88, 0.9, 1, 0.9], activeDay: "sun", utcOffset: 8 },
+    reason: "",
+  },
+  {
+    kind: "posts", platform: "instagram", period: { days: 180, start: null, end: null }, video: NUL,
+    posts: [{ caption: "Setelah resign, pemasu", postedDate: "2026-11-17", views: 4100, likes: 83, comments: 4, shares: 5, saves: null }],
+    account: AKUN_NUL, audience: AUD_NUL, reason: "",
+  },
+];
 
 /** Perintah lengkap untuk ChatGPT / Gemini / Claude versi gratis. */
 export function perintahAI(today: string) {
   return `${SYSTEM}
 
-Today is ${today}. I will attach one or more screenshots. Read EACH screenshot and reply with ONLY a JSON array (no explanation, no markdown), one object per screenshot, in this exact shape (use null or [] for anything not visible). Percentages go in "pct" as plain numbers without the % sign. Example for a followers screenshot: {"kind":"followers","platform":"instagram","video":{...all null},"audience":{"gender":[{"label":"Perempuan","pct":58.2},{"label":"Laki-laki","pct":41.8}],"age":[{"label":"18-24","pct":40.1}],"countries":[],"cities":[{"label":"Jakarta","pct":12.3}],"newViewersPct":null,"activeHours":[]},"reason":""}. Example for a video screenshot:
+Today is ${today}. I will attach one or more screenshots. Read EACH screenshot and reply with ONLY a JSON array (no explanation, no markdown), one object per screenshot, every object with all of these keys: kind, platform, period, video, posts, account, audience, reason. Use null or [] for anything not visible. Example of the shape (the numbers are only an example):
 
-${JSON.stringify([CONTOH])}`;
+${JSON.stringify(CONTOH)}`;
 }
