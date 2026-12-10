@@ -10,7 +10,7 @@ import { num, plusNum } from "@/lib/format";
 import type { ImpDaily } from "@/lib/importer";
 import { rentangPendek, tambahHari, type AkunKey } from "@/lib/periode";
 import { PLATFORM_LABEL } from "@/lib/platforms";
-import { ASAL_LABEL, PERIODE_PLATFORM, angkaPlatform, isiManual, jendelaPlatform, labelHari, type Asal } from "@/lib/ringkas";
+import { ASAL_LABEL, PERIODE_PLATFORM, aturAkhir, angkaPlatform, isiManual, jendelaPlatform, labelHari, type Asal } from "@/lib/ringkas";
 import type { Platform } from "@/lib/types";
 import { Card, CardHead } from "../ui/Card";
 import { Segmented } from "../ui/Segmented";
@@ -172,7 +172,7 @@ export function DataPeriode() {
     <Card>
       <CardHead
         title="Data per periode"
-        sub={demo ? "Mode demo: hanya bisa dilihat." : "Semua angka yang dipakai Ringkasan. Ada yang kosong? Ketuk “+ isi”. Ada yang salah? Ketuk angkanya."}
+        sub={demo ? "Mode demo: hanya bisa dilihat." : "Semua angka yang dipakai Ringkasan. Ada yang kosong? Ketuk “+ isi”. Ada yang salah? Ketuk angkanya. Tanggal tidak sesuai? Ketuk tanggal di atas kolom."}
       />
       <div className="mb-3 flex flex-wrap gap-2">
         {pilihan.length > 1 && <Segmented label="Platform data" value={platform} onChange={(v) => setPf(v)} options={pilihan.map((p) => ({ value: p, label: PLATFORM_LABEL[p] }))} />}
@@ -197,7 +197,18 @@ export function DataPeriode() {
                   {kolom.map((c) => (
                     <th key={c.days} className="min-w-[92px] pb-2 pl-3 text-right align-bottom">
                       <span className="block text-[12.5px] font-semibold">{labelHari(c.days)}</span>
-                      <span className="block whitespace-nowrap text-[10.5px] font-normal text-ink-2">{rentangPendek(c.w)}</span>
+                      <label className="relative block cursor-pointer whitespace-nowrap text-[10.5px] font-normal text-ink-2 underline decoration-dotted underline-offset-2" title="Ubah tanggal sesuai screenshot">
+                        {rentangPendek(c.w)} ✎
+                        {!demo && (
+                          <input
+                            type="date"
+                            aria-label={`Tanggal akhir ${labelHari(c.days)}`}
+                            value={c.w.end}
+                            onChange={(e) => e.target.value && setPeriode((l) => aturAkhir(l, platform as Platform, c.w, e.target.value))}
+                            className="absolute inset-0 opacity-0"
+                          />
+                        )}
+                      </label>
                     </th>
                   ))}
                 </tr>

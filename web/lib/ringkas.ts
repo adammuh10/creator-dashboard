@@ -48,7 +48,7 @@ const kemarin = () => new Date(Date.now() - D).toLocaleDateString("sv-SE");
 export function jendelaPlatform(platform: Platform, days: number, list: Periode[]): JendelaHari {
   const akhirDS = DS.days - 1;
   const p = list.filter((x) => x.platform === platform && x.days === days).sort((a, b) => b.end.localeCompare(a.end))[0];
-  if (p) return rentangDari(Math.min(akhirDS, akhirDS - selisihHari(iso(akhirDS), p.end)), days);
+  if (p) return rentangDari(akhirDS - selisihHari(iso(akhirDS), p.end), days); // tanggal pengguna/screenshot menang
   const sb = DS.sumber?.[platform]?.views;
   if (sb?.jenis === "harian" && sb.hari.size) return rentangDari(Math.min(akhirDS, Math.max(...sb.hari)), days);
   return rentangDari(Math.min(akhirDS, akhirDS - selisihHari(iso(akhirDS), kemarin())), days);
@@ -148,10 +148,20 @@ export function isiManual(list: Periode[], platform: Platform, w: Jendela, key: 
     return list.map((p) => (p.id === ada.id ? { ...p, akun, manual, savedAt: today } : p)).filter((p) => Object.keys(p.akun).length || p.viewsByType || p.interactionsByType);
   }
   if (v === null) return list;
-  // rentang baru: berakhir kemarin, seperti Insight dan TikTok Studio
-  const end = kemarin() <= w.end ? kemarin() : w.end;
+  // rentang baru: pakai tanggal kolom apa adanya (bisa diubah pengguna)
+  const end = w.end;
   const start = tambahHari(end, 1 - w.days);
   return [...list, { id: `${platform}|${start}|${end}`, platform, start, end, days: w.days, savedAt: today, akun: { [key]: v }, manual: [key] }];
+}
+
+/** Pengguna menentukan tanggal akhir kolom sendiri (mis. sesuai screenshot). */
+export function aturAkhir(list: Periode[], platform: Platform, w: Jendela, end: string): Periode[] {
+  const start = tambahHari(end, 1 - w.days);
+  const ada = periodeCocok(list, platform, w);
+  const today = new Date().toLocaleDateString("sv-SE");
+  const lain = list.filter((p) => p !== ada && !(p.platform === platform && p.days === w.days && p.end === end));
+  const baru: Periode = ada ? { ...ada, id: `${platform}|${start}|${end}`, start, end, savedAt: today } : { id: `${platform}|${start}|${end}`, platform, start, end, days: w.days, savedAt: today, akun: {} };
+  return [...lain, baru];
 }
 
 export const ASAL_LABEL: Record<Asal, string> = { manual: "diisi sendiri", screenshot: "dari screenshot", harian: "dari data per hari", turunan: "dihitung" };

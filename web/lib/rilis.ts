@@ -15,6 +15,7 @@ export const RILIS: Rilis[] = [
       "Tur bisa dilewati kapan saja, dan diputar lagi dari Pengaturan → Tur fitur.",
       "Teman yang kamu undang kini bisa mendaftar sendiri lewat link daftar khusus, lalu mengonfirmasi lewat email. Nama panggilan yang diisi saat daftar langsung dipakai untuk menyapa.",
       "Perbaikan Gemini (baca screenshot dan storyline AI): kalau model lama sudah tidak ada, aplikasi otomatis mencari model Gemini Flash yang aktif di kuncimu. Kalau server Gemini sedang penuh, aplikasi mencoba ulang dulu, dan pesannya kini menyebut penyebab yang sebenarnya, bukan lagi “Model Gemini sedang tidak tersedia”.",
+      "Data per periode: tanggal tiap kolom kini kamu yang tentukan. Ketuk tanggal di atas kolom (mis. 7 hari) lalu pilih tanggal akhirnya sesuai screenshot, misalnya 8 Des untuk periode 2–8 Des. Angka yang kamu isi ikut pindah ke tanggal itu, dan Ringkasan memakai tanggal yang sama.",
     ],
   },
   {
