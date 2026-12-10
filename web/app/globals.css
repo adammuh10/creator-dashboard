@@ -271,3 +271,8 @@ table { color: inherit; font-size: inherit; }
   -webkit-mask-image: radial-gradient(120% 100% at 0% 0%, #000 20%, transparent 75%);
   mask-image: radial-gradient(120% 100% at 0% 0%, #000 20%, transparent 75%);
 }
+
+/* Salinan dokumen untuk Unduh PDF (lib/cetak.ts) */
+.pdf-root .print-area { box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; margin: 0 !important; }
+.pdf-root * { opacity: 1 !important; transform: none !important; animation: none !important; transition: none !important; }
+.pdf-root .print-area, .pdf-root .print-area > .dok, .pdf-root > .dok { border-radius: 0 !important; box-shadow: none !important; }

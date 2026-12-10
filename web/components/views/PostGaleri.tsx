@@ -34,19 +34,10 @@ function KartuPost({ p, r, onOpen, besar, rank }: { p: Post; r: number; onOpen: 
     <button type="button" onClick={onOpen} className="group flex w-full flex-col justify-start text-left">
       <Sampul p={p} className={`aspect-[4/5] rounded-xl transition group-hover:-translate-y-0.5 group-hover:shadow-md ${besar ? "rounded-2xl" : ""}`}>
         <Lencana r={r} />
-        {rank !== undefined && (
-          <span className="font-display absolute bottom-1.5 left-1.5 grid h-8 min-w-8 place-items-center rounded-full bg-[#1d1d1f] px-2 text-[16px] font-bold leading-none text-white ring-2 ring-white/70">
-            {rank}
-          </span>
-        )}
-        {p.durationSec ? <span className="tnum absolute bottom-1.5 right-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-[10.5px] font-semibold text-white">{duration(p.durationSec)}</span> : null}
       </Sampul>
       <p className="mt-1.5 line-clamp-2 text-[12.5px] font-semibold leading-snug group-hover:underline">{p.title}</p>
-      <p className="mt-0.5 truncate text-[11px] text-ink-2">
-        {PLATFORM_LABEL[p.platform]} · {p.format} · {dateY(dateOf(p.day))}
-      </p>
-      <p className="tnum mt-0.5 text-[11.5px]">
-        <b>{compact(p.views)}</b> views · ER {pct(engagement(p))}
+      <p className="tnum mt-0.5 truncate text-[11.5px] text-ink-2">
+        <b className="text-ink">{compact(p.views)}</b> views · {dateY(dateOf(p.day))}
       </p>
     </button>
   );

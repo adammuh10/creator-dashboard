@@ -88,19 +88,10 @@ export function Sampul({ p, className = "", children, teks = true }: { p: Pick<P
         <img src={p.cover} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setRusak(true)} className="absolute inset-0 h-full w-full object-cover" />
       ) : (
         <>
-          {/* pola titik halus + dua bentuk dekoratif */}
-          <span aria-hidden className="absolute inset-0 opacity-[0.22]" style={{ backgroundImage: `radial-gradient(${n.ik} 0.8px, transparent 0.9px)`, backgroundSize: "9px 9px" }} />
-          <span aria-hidden className="absolute -right-[22%] -top-[14%] aspect-square w-[72%] rounded-full bg-white/45" />
-          <span aria-hidden className="absolute -bottom-[16%] -left-[18%] aspect-square w-[52%] rounded-[38%] bg-white/30 rotate-12" />
-          <span aria-hidden className="absolute left-1/2 top-1/2 grid aspect-square w-[42%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-[30%] bg-white/80 p-[9%] shadow-[0_6px_18px_-8px_rgba(0,0,0,.35)]">
+          {/* sampul cadangan: warna lembut + satu ikon samar, sengaja tenang */}
+          <span aria-hidden className="absolute left-1/2 top-1/2 aspect-square w-[34%] -translate-x-1/2 -translate-y-1/2 opacity-60">
             <Piktogram n={ikonDari(kunci) === "kilau" ? ikonDari(p.title) : ikonDari(kunci)} warna={n.ik} />
           </span>
-          {teks && (
-            <span className="absolute left-[7%] top-[7%] hidden max-w-[62%] items-center gap-1 rounded-full bg-white/80 px-[0.6em] py-[0.25em] text-[clamp(8px,6.4cqw,11px)] font-semibold leading-tight @min-[84px]:flex">
-              <Format format={p.format} warna={n.ik} />
-              <span className="truncate">{p.topic || p.format}</span>
-            </span>
-          )}
         </>
       )}
       {pakaiGambar && <span className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent" aria-hidden />}

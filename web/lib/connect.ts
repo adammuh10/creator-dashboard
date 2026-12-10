@@ -82,7 +82,7 @@ export function dariTikTok(d: TikTokData): Hasil {
       };
     });
   const daily: ImpDaily[] = d.profile.followers ? [{ platform: "tiktok", date: hariIni(), views: 0, followers: d.profile.followers }] : [];
-  return { posts, daily, ringkas: `${posts.length} video${d.profile.followers ? ` · ${d.profile.followers.toLocaleString("id-ID")} followers` : ""}` };
+  return { posts, daily, ringkas: `${d.profile.videos && d.profile.videos > posts.length ? `${posts.length} dari ${d.profile.videos} video (sisanya privat/draft)` : `${posts.length} video`}${d.profile.followers ? ` · ${d.profile.followers.toLocaleString("id-ID")} followers` : ""}` };
 }
 
 const IG_FORMAT = (mediaType: string, product?: string): Format =>

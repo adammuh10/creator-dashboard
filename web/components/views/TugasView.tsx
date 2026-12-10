@@ -34,7 +34,7 @@ const jadwalUlang = (k: Konten, iso: string): Konten => ({ ...k, date: addDays(i
 const labelTelat = (n: number) => (n === 1 ? "Telat 1 hari" : `Telat ${n} hari`);
 const sampulOf = (k: Konten) => ({ title: k.title, topic: k.pilar || k.title, format: k.format ?? "Video", platform: k.platform, cover: k.sampul });
 
-function Cekbar({ k }: { k: Konten }) {
+function Cekbar({ k, ringkas }: { k: Konten; ringkas?: boolean }) {
   const c = k.checklist ?? [];
   if (!c.length) return null;
   const ok = c.filter((x) => x.ok).length;
@@ -42,9 +42,11 @@ function Cekbar({ k }: { k: Konten }) {
     <span className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-2" title="Checklist">
       <Icon name="check" className="h-3.5 w-3.5" />
       <span className="tnum">{ok}/{c.length}</span>
-      <span className="h-1 w-10 overflow-hidden rounded-full bg-[var(--grid)]">
-        <span className="block h-full rounded-full bg-[var(--c1)]" style={{ width: `${(ok / c.length) * 100}%` }} />
-      </span>
+      {!ringkas && (
+        <span className="h-1 w-10 overflow-hidden rounded-full bg-[var(--grid)]">
+          <span className="block h-full rounded-full bg-[var(--c1)]" style={{ width: `${(ok / c.length) * 100}%` }} />
+        </span>
+      )}
     </span>
   );
 }
@@ -63,49 +65,31 @@ function KartuKanban({ k, onOpen, onMove, onUlang }: { k: Konten; onOpen: () => 
         className={`group cursor-grab overflow-hidden rounded-xl border bg-card shadow-[0_1px_0_rgba(0,0,0,.04)] transition hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing ${telat ? "border-transparent" : "border-line"}`}
         style={telat ? { boxShadow: `0 0 0 1.5px ${MERAH}` } : undefined}
       >
-        {telat && (
-          <div className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-white" style={{ background: MERAH }}>
-            <Icon name="alarm" className="h-3.5 w-3.5" />
-            {labelTelat(nTelat)} · {STAGES[k.stage]}
-          </div>
-        )}
-        <button type="button" onClick={onOpen} className="block w-full text-left">
-          <Sampul p={sampulOf(k)} fs={9.5} className="aspect-[16/9]" />
-          <div className="p-2.5">
-            <div className="mb-1 flex flex-wrap gap-1">
-              <span className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold" style={{ background: tint(PLATFORM_COLOR[k.platform], 18) }}>
-                <span className="h-1.5 w-1.5 rounded-full" style={{ background: PLATFORM_COLOR[k.platform] }} />
-                {PLATFORM_LABEL[k.platform]}
-                {k.format ? ` · ${k.format}` : ""}
-              </span>
-              {k.pilar && <span className="rounded-full bg-hl-soft px-1.5 py-0.5 text-[10.5px] font-semibold">{k.pilar}</span>}
-              {k.brand && <span className="rounded-full border border-line px-1.5 py-0.5 text-[10.5px] font-semibold">{k.brand}</span>}
-            </div>
-            <p className="text-[13px] font-semibold leading-snug">{k.title}</p>
-            {k.hook && <p className="mt-0.5 line-clamp-2 text-[11.5px] italic text-ink-2">“{k.hook}”</p>}
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
-              <span className="rounded-md px-1.5 py-0.5 text-[11px] font-semibold" style={{ background: telat ? `color-mix(in oklab, ${MERAH} 14%, var(--card))` : "var(--hl-soft)", color: telat ? MERAH : undefined }}>
-                {k.stage === 4 ? `Terbit ${tglPendek(k.date)}` : telat ? `Tenggat ${tglPendek(dueOf(k))}` : `${tglPendek(k.date)}${k.jam ? ` · ${k.jam}` : ""}`}
-              </span>
-              <Cekbar k={k} />
-            </div>
-            {k.stage < 4 && (
-              <p className="mt-1.5 flex items-center gap-1 text-[10.5px] font-semibold text-ink-2">
-                <span className="h-2 w-2 rounded-full ring-1 ring-[var(--grid)]" style={{ background: warnaPrio(k.prioritas) }} />
-                Prioritas {k.prioritas ?? "sedang"}
-              </p>
-            )}
-          </div>
+        <button type="button" onClick={onOpen} className="flex w-full p-2.5 text-left">
+          <span className="min-w-0 flex-1">
+            <span className="line-clamp-2 text-[13px] font-semibold leading-snug">
+              {k.prioritas === "tinggi" && k.stage < 4 && <span className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: warnaPrio("tinggi") }} title="Prioritas tinggi" />}
+              {k.title}
+            </span>
+            <span className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-[11px] text-ink-2">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: PLATFORM_COLOR[k.platform] }} title={PLATFORM_LABEL[k.platform]} />
+              {telat ? (
+                <b className="truncate" style={{ color: MERAH }}>{labelTelat(nTelat)}</b>
+              ) : (
+                <span className="truncate">{k.stage === 4 ? `Terbit ${tglPendek(k.date)}` : `${tglPendek(k.date)}${k.jam ? ` · ${k.jam}` : ""}`}</span>
+              )}
+              <span className="ml-auto shrink-0"><Cekbar k={k} ringkas /></span>
+            </span>
+          </span>
         </button>
-        {telat && (
-          <div className="flex border-t border-line text-[11.5px] font-semibold" style={{ background: `color-mix(in oklab, ${MERAH} 6%, var(--card))` }}>
-            <button type="button" onClick={() => onUlang(TODAY)} className="flex-1 py-1.5 hover:bg-hl-soft" style={{ color: MERAH }}>Kerjakan hari ini</button>
-            <button type="button" onClick={() => onUlang(addDays(TODAY, 1))} className="flex-1 border-l border-line py-1.5 hover:bg-hl-soft" style={{ color: MERAH }}>Besok</button>
-          </div>
-        )}
         <div className="flex border-t border-line text-[11.5px]">
-          <button type="button" onClick={() => onMove(-1)} disabled={k.stage === 0} className="flex-1 py-1.5 text-ink-2 hover:bg-hl-soft disabled:opacity-30" aria-label="Mundur satu tahap">‹ Mundur</button>
-          <button type="button" onClick={() => onMove(1)} disabled={k.stage === 4} className="flex-1 border-l border-line py-1.5 font-semibold hover:bg-hl-soft disabled:opacity-30" aria-label="Maju satu tahap">{k.stage === 3 ? "Terbit ✓" : "Maju ›"}</button>
+          <button type="button" onClick={() => onMove(-1)} disabled={k.stage === 0} className="w-9 py-1.5 text-ink-2 hover:bg-hl-soft disabled:opacity-30" aria-label="Mundur satu tahap">‹</button>
+          {telat ? (
+            <button type="button" onClick={() => onUlang(TODAY)} className="flex-1 border-l border-line py-1.5 font-semibold hover:bg-hl-soft" style={{ color: MERAH }}>Hari ini</button>
+          ) : (
+            <span className="flex-1 border-l border-line" />
+          )}
+          <button type="button" onClick={() => onMove(1)} disabled={k.stage === 4} className="border-l border-line px-3 py-1.5 font-semibold hover:bg-hl-soft disabled:opacity-30" aria-label="Maju satu tahap">{k.stage === 3 ? "Terbit ✓" : "Maju ›"}</button>
         </div>
       </div>
     </motion.li>

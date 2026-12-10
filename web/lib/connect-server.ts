@@ -160,7 +160,7 @@ async function tt(path: string, s: Secret, init?: RequestInit) {
   if (!r.ok || (code && code !== "ok")) throw new ConnErr(`TikTok: ${j.error?.message || r.status}`, 502);
   return j.data ?? {};
 }
-const TT_USER = "open_id,avatar_url,display_name,username,follower_count,following_count,likes_count,video_count";
+const TT_USER = "open_id,avatar_url,display_name,username,bio_description,is_verified,profile_deep_link,follower_count,following_count,likes_count,video_count";
 const TT_VIDEO = "id,title,video_description,create_time,cover_image_url,share_url,duration,view_count,like_count,comment_count,share_count";
 
 async function ttProfile(s: Secret) {
@@ -172,14 +172,16 @@ async function ttProfile(s: Secret) {
 export interface TikTokData {
   platform: "tiktok";
   at: string;
-  profile: { username: string; followers?: number; likes?: number; videos?: number };
+  profile: { username: string; name?: string; bio?: string; avatar?: string; verified?: boolean; link?: string; followers?: number; following?: number; likes?: number; videos?: number };
   videos: { id: string; caption: string; createTime: number; duration?: number; views: number; likes: number; comments: number; shares: number; url?: string; cover?: string }[];
 }
 async function ttFetch(s: Secret, first: boolean): Promise<TikTokData> {
   const p = await ttProfile(s);
   const videos: TikTokData["videos"] = [];
   let cursor: number | undefined;
-  for (let page = 0; page < (first ? 10 : 3); page++) {
+  // ambil semua video (20 per halaman) supaya angka video lama ikut diperbarui; berhenti sebelum batas waktu fungsi
+  const mulai = Date.now();
+  for (let page = 0; page < (first ? 100 : 50) && Date.now() - mulai < 45_000; page++) {
     const d = await tt(`/video/list/?fields=${TT_VIDEO}`, s, { method: "POST", body: JSON.stringify(cursor ? { max_count: 20, cursor } : { max_count: 20 }) });
     for (const v of d.videos ?? [])
       videos.push({
@@ -200,7 +202,18 @@ async function ttFetch(s: Secret, first: boolean): Promise<TikTokData> {
   return {
     platform: "tiktok",
     at: new Date().toISOString(),
-    profile: { username: p.username, followers: p.raw.follower_count, likes: p.raw.likes_count, videos: p.raw.video_count },
+    profile: {
+      username: p.username,
+      name: p.raw.display_name,
+      bio: p.raw.bio_description,
+      avatar: p.raw.avatar_url,
+      verified: p.raw.is_verified,
+      link: p.raw.profile_deep_link,
+      followers: p.raw.follower_count,
+      following: p.raw.following_count,
+      likes: p.raw.likes_count,
+      videos: p.raw.video_count,
+    },
     videos,
   };
 }

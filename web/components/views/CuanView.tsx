@@ -260,47 +260,78 @@ export function CuanView() {
                     ))}
                   </div>
                   <Insight>Rata-rata {rupiah(income.reduce((a, m) => a + m.value, 0) / income.length)} per bulan. Belum dibayar {rupiah(unpaid)}.</Insight>
+                  {(() => {
+                    const tunggu = deals.filter((d) => d.bayar !== "Lunas").sort((a, b) => Number(b.bayar === "Telat") - Number(a.bayar === "Telat") || a.postDate.localeCompare(b.postDate));
+                    const brand = Object.entries(deals.filter((d) => d.bayar === "Lunas").reduce<Record<string, number>>((m, d) => ({ ...m, [d.brand]: (m[d.brand] ?? 0) + subtotal(d.items) }), {})).sort((a, b) => b[1] - a[1]).slice(0, 3);
+                    const bmax = brand[0]?.[1] ?? 1;
+                    return (
+                      <>
+                        {tunggu.length > 0 && (
+                          <div className="mt-4">
+                            <p className="mb-2 text-[12.5px] font-semibold">Uang yang akan masuk</p>
+                            <ul className="space-y-1.5">
+                              {tunggu.slice(0, 4).map((d) => (
+                                <li key={d.id} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${d.bayar === "Telat" ? "bg-[color-mix(in_oklab,#e5484d_10%,var(--card))]" : "bg-hl-soft"}`}>
+                                  <span className={`h-2 w-2 shrink-0 rounded-full ${d.bayar === "Telat" ? "bg-[#e5484d]" : "bg-[var(--c3)]"}`} />
+                                  <span className="min-w-0 flex-1 truncate text-[12.5px]">{d.brand}</span>
+                                  <span className="tnum text-[12.5px] font-semibold">{compact(subtotal(d.items))}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {brand.length > 0 && (
+                          <div className="mt-4">
+                            <p className="mb-2 text-[12.5px] font-semibold">Brand penyumbang terbesar</p>
+                            <ul className="space-y-2">
+                              {brand.map(([b, v], i) => (
+                                <li key={b}>
+                                  <div className="flex justify-between text-[12px]"><span>{b}</span><span className="tnum font-semibold">{compact(v)}</span></div>
+                                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-hl-soft">
+                                    <motion.div className="h-full rounded-full bg-[var(--d-blue)]" initial={{ width: 0 }} animate={{ width: `${(v / bmax) * 100}%` }} transition={{ duration: 0.6, delay: i * 0.1 }} />
+                                  </div>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
                 </Card>
                 <Card className="!p-0 lg:col-span-8">
                   <div className="p-4 pb-2 sm:p-5 sm:pb-2">
                     <CardHead title={`${deals.length} kerja sama`} sub={deals.length ? "Ubah status konten langsung di tabel" : "Belum ada. Klik + Kerja sama untuk menambah deal pertamamu."} />
                   </div>
-                  <div className="scroll-x">
-                    <table className="w-full min-w-[760px] text-[12.5px]">
-                      <thead>
-                        <tr className="border-y border-line text-ink-2">
-                          {["Brand", "SOW", "Posting", "Konten", "Fee", "Bayar", ""].map((h, i) => (
-                            <th key={i} className={`px-3 py-2 font-medium ${h === "Fee" ? "text-right" : "text-left"} ${i === 0 ? "pl-4 sm:pl-5" : ""}`}>{h}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <AnimatePresence initial={false}>
-                          {[...deals].sort((a, b) => b.postDate.localeCompare(a.postDate)).map((d) => (
-                            <motion.tr layout key={d.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="border-b border-line/70">
-                              <td className="px-3 py-2 pl-4 font-semibold sm:pl-5">{d.brand}</td>
-                              <td className="px-3 py-2 text-ink-2">{d.items.map((i) => `${i.desc} ×${i.qty}`).join(", ")}</td>
-                              <td className="whitespace-nowrap px-3 py-2">{tgl(d.postDate).replace(" 2026", "")}</td>
-                              <td className="px-3 py-2">
-                                <select aria-label={`Status konten ${d.brand}`} value={d.konten} onChange={(e) => ubahKonten(d.id, e.target.value as StatusKonten)} className="rounded-lg border border-line bg-card px-2 py-1 text-[12px]">
-                                  {(["Deal", "Draft", "Revisi", "Approved", "Posted"] as const).map((s) => (
-                                    <option key={s}>{s}</option>
-                                  ))}
-                                </select>
-                              </td>
-                              <td className="tnum whitespace-nowrap px-3 py-2 text-right font-semibold">{rupiah(subtotal(d.items))}</td>
-                              <td className="px-3 py-2"><BayarPill s={d.bayar} /></td>
-                              <td className="px-3 py-2 text-right">
-                                <button onClick={() => buatInvoice(d)} className="whitespace-nowrap rounded-lg px-2 py-1 text-[12px] font-semibold text-link hover:bg-accent-soft">
-                                  {invs.some((v) => v.dealId === d.id) ? "Lihat invoice" : "Buat invoice"}
-                                </button>
-                              </td>
-                            </motion.tr>
-                          ))}
-                        </AnimatePresence>
-                      </tbody>
-                    </table>
-                  </div>
+                  <ul className="border-t border-line">
+                    <AnimatePresence initial={false}>
+                      {[...deals].sort((a, b) => b.postDate.localeCompare(a.postDate)).map((d) => {
+                        const ada = invs.some((v) => v.dealId === d.id);
+                        return (
+                          <motion.li layout key={d.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-line/70 px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_104px_118px_106px] sm:px-5">
+                            <div className="min-w-0">
+                              <p className="truncate text-[14px] font-semibold">{d.brand}</p>
+                              <p className="truncate text-[12px] text-ink-2">
+                                {d.items.map((i) => `${i.desc} ×${i.qty}`).join(", ")} · posting {tgl(d.postDate).replace(` ${TODAY.slice(0, 4)}`, "")}
+                              </p>
+                            </div>
+                            <div className="text-right sm:order-3">
+                              <p className="tnum text-[13.5px] font-bold">{rupiah(subtotal(d.items))}</p>
+                              <BayarPill s={d.bayar} />
+                            </div>
+                            <select aria-label={`Status konten ${d.brand}`} value={d.konten} onChange={(e) => ubahKonten(d.id, e.target.value as StatusKonten)} className="w-fit rounded-lg sm:w-full border border-line bg-card px-2 py-1 text-[12px] sm:order-2">
+                              {(["Deal", "Draft", "Revisi", "Approved", "Posted"] as const).map((s) => (
+                                <option key={s}>{s}</option>
+                              ))}
+                            </select>
+                            <button onClick={() => buatInvoice(d)} className={`justify-self-end whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12px] font-semibold sm:order-4 sm:w-full ${ada ? "border border-line hover:bg-hl-soft" : "bg-[var(--btn)] text-[var(--on-btn)]"}`}>
+                              {ada ? "Lihat invoice" : "+ Invoice"}
+                            </button>
+                          </motion.li>
+                        );
+                      })}
+                    </AnimatePresence>
+                  </ul>
                 </Card>
               </div>
             </>

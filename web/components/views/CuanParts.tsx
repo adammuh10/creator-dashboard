@@ -499,7 +499,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
                   ))}
                 </div>
               )}
-              {paket.length > 0 && <p className="dok-lbl !mb-[-4px]">Paket bundling</p>}
+              {paket.length > 0 && <p className="dok-lbl !mb-2 !mt-4">Paket bundling</p>}
               {paket.map((pk) => {
                 const ph = paketHarga(pk);
                 return (
