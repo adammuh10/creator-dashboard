@@ -76,8 +76,33 @@ export function KontenForm({
   const edit = !!awal?.id;
 
   return (
-    <Modal open={open} onClose={onClose} title={edit ? "Ubah konten" : "Konten baru"} wide>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={edit ? "Ubah konten" : "Konten baru"}
+      wide
+      footer={
+        <>
+          <button className={btnCls} type="submit" form="form-konten">{edit ? "Simpan perubahan" : "Simpan konten"}</button>
+          {edit && onDelete && (
+            <button
+              type="button"
+              className={btnGhost}
+              onClick={() => {
+                if (confirm(`Hapus "${k.title}"?`)) {
+                  onDelete(k.id);
+                  onClose();
+                }
+              }}
+            >
+              Hapus
+            </button>
+          )}
+        </>
+      }
+    >
       <form
+        id="form-konten"
         onSubmit={(e) => {
           e.preventDefault();
           if (!k.title.trim()) return setErr("Judul wajib diisi.");
@@ -256,23 +281,6 @@ export function KontenForm({
         </div>
 
         {err && <p className="mt-3 rounded-xl border border-line p-2.5 text-[13px]" role="alert">{err}</p>}
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button className={`${btnCls} flex-1`} type="submit">{edit ? "Simpan perubahan" : "Simpan konten"}</button>
-          {edit && onDelete && (
-            <button
-              type="button"
-              className={btnGhost}
-              onClick={() => {
-                if (confirm(`Hapus "${k.title}"?`)) {
-                  onDelete(k.id);
-                  onClose();
-                }
-              }}
-            >
-              Hapus
-            </button>
-          )}
-        </div>
         {!edit && <p className="mt-2 text-[12px] text-ink-2">Tugas tiap tahap dibuat mundur dari tanggal terbit: rencana H-3, rekam H-2, edit H-1.</p>}
       </form>
     </Modal>

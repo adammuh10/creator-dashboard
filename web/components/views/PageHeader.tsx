@@ -45,7 +45,7 @@ export function Filters({ period = true }: { period?: boolean }) {
     { value: 30, label: "30 hari" },
     { value: 90, label: "90 hari" },
     ...(ds.days >= 365 ? [{ value: 365, label: "1 tahun" }] : []),
-    ...(ds.days > 365 ? [{ value: ds.days, label: "Semua" }] : []),
+    ...(ds.days > 90 && ds.days !== 365 ? [{ value: ds.days, label: "Semua" }] : []),
   ];
   const valid = periods.some((o) => o.value === p);
   useEffect(() => {

@@ -221,7 +221,7 @@ export function IdeView() {
               { l: momenDekat ? `${momenDekat.nama}` : "Momen terdekat", v: momenDekat ? (sisaHari(momenDekat.tgl) === 0 ? "Hari ini" : `H-${sisaHari(momenDekat.tgl)}`) : "–", on: () => setTab("momen") },
               { l: "Bank ide", v: String(ide.length), on: () => setTab("bank") },
             ].map((k) => (
-              <button key={k.l} onClick={k.on} className="rounded-2xl bg-[color-mix(in_oklab,var(--on-hero)_12%,transparent)] p-2.5 text-left transition hover:bg-[color-mix(in_oklab,var(--on-hero)_20%,transparent)]">
+              <button key={k.l} onClick={k.on} className="rounded-2xl relative bg-[color-mix(in_oklab,var(--on-hero)_12%,var(--hero))] p-2.5 text-left transition hover:bg-[color-mix(in_oklab,var(--on-hero)_20%,var(--hero))]">
                 <span className="block truncate text-[11px] opacity-80">{k.l}</span>
                 <span className="tnum block text-[20px] font-bold leading-tight">{k.v}</span>
               </button>

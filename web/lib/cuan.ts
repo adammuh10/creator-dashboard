@@ -44,7 +44,17 @@ export interface Penagih {
   atasNama: string;
   kota: string;
   ttd: string | null;
+  ig?: string;
+  tiktok?: string;
 }
+
+/** 081324424488 → 0813-2442-4488 */
+export const fmtHp = (hp: string) => {
+  const d = hp.replace(/\D/g, "").replace(/^62/, "0");
+  return d.length >= 9 ? (d.match(/.{1,4}/g) ?? [d]).join("-") : hp;
+};
+const akun = (h?: string) => (h ? `@${h.trim().replace(/^@/, "")}` : "");
+export const akunPenagih = (p: Penagih) => [akun(p.ig), akun(p.tiktok)].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" · ");
 
 export const PAJAK: Record<Pajak, { label: string; rate: number }> = {
   none: { label: "Tidak dipotong", rate: 0 },
@@ -71,6 +81,8 @@ export const DEALS: Deal[] = [
 
 export const DEFAULT_PENAGIH: Penagih = {
   nama: PROFILE.full,
+  ig: PROFILE.handle,
+  tiktok: PROFILE.handle,
   hp: "0812 0000 7788",
   nik: "3174 0000 0000 0012",
   npwp: "3174 0000 0000 0012",

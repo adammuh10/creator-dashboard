@@ -36,7 +36,18 @@ function Rincian({ open, onClose }: { open: boolean; onClose: () => void }) {
     if (open) ssEnabled().then(setSs);
   }, [open]);
   return (
-    <Modal open={open} onClose={onClose} title="Kelengkapan data TikTok" wide>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Kelengkapan data TikTok"
+      wide
+      footer={
+        <>
+          <button className={btnGhost} onClick={onClose}>Tutup</button>
+          {c.kurang.length > 0 && <Link href="/impor" className={btnCls} onClick={onClose}>{ss ? "Upload screenshot atau file" : "Upload file ekspor"}</Link>}
+        </>
+      }
+    >
       <p className="text-[13.5px] text-ink-2">
         <b className="text-ink">{c.ada} dari {c.items.length}</b> data terbaca
         {c.kira.length ? `, ${c.kira.length} sebagian` : ""}, {c.kurang.length} belum ada.
@@ -79,10 +90,6 @@ function Rincian({ open, onClose }: { open: boolean; onClose: () => void }) {
           <p className="mt-2 text-[12px] text-ink-2">{ss ? "File ekspor juga mengisi views dan followers per hari, yang tidak ada di screenshot." : "Segera: upload screenshot dari HP, atau hubungkan Akun Bisnis TikTok supaya data ini masuk otomatis."}</p>
         </div>
       )}
-      <div className="mt-4 flex flex-wrap justify-end gap-2">
-        <button className={btnGhost} onClick={onClose}>Tutup</button>
-        {c.kurang.length > 0 && <Link href="/impor" className={btnCls} onClick={onClose}>{ss ? "Upload screenshot atau file" : "Upload file ekspor"}</Link>}
-      </div>
     </Modal>
   );
 }

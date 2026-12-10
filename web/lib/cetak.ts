@@ -9,16 +9,26 @@ export async function cetak(judul = "Dokumen") {
   const LEBAR = 794; // A4 pada 96 dpi
   const wadah = document.createElement("div");
   wadah.className = "pdf-root";
-  wadah.style.cssText = `position:fixed;left:-20000px;top:0;width:${LEBAR}px;background:#fff;padding:0 49px;`;
+  wadah.style.cssText = `position:fixed;left:-20000px;top:0;width:${LEBAR}px;`;
   wadah.appendChild(src.cloneNode(true));
   document.body.appendChild(wadah);
   document.body.style.cursor = "progress";
   try {
     const [{ toCanvas }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
     await document.fonts.ready;
+    // warna latar dokumen dipakai untuk mengisi seluruh kertas, supaya tidak ada sisa putih
+    const dok = wadah.querySelector<HTMLElement>(".dok") ?? (wadah.firstElementChild as HTMLElement);
+    const bgDok = getComputedStyle(dok).backgroundColor;
+    const latar = !bgDok || bgDok === "rgba(0, 0, 0, 0)" || bgDok === "transparent" ? "#ffffff" : bgDok;
+    wadah.style.background = latar;
+    // warna CSS apa pun (oklch, color-mix) → hex lewat kanvas 1 piksel
+    const c1 = document.createElement("canvas").getContext("2d")!;
+    c1.fillStyle = latar;
+    c1.fillRect(0, 0, 1, 1);
+    const hex = `#${Array.from(c1.getImageData(0, 0, 1, 1).data.slice(0, 3), (x) => x.toString(16).padStart(2, "0")).join("")}`;
     const kanvas = await toCanvas(wadah, {
       pixelRatio: 2,
-      backgroundColor: "#ffffff",
+      backgroundColor: latar,
       width: LEBAR,
       style: { position: "static", left: "0", top: "0" },
       cacheBust: false,
@@ -27,9 +37,8 @@ export async function cetak(judul = "Dokumen") {
     });
 
     const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
-    const M = 12; // margin atas & bawah (mm)
     const pxPerMm = LEBAR / 210;
-    const tinggiHal = Math.floor((297 - M * 2) * pxPerMm); // tinggi isi per halaman, px CSS
+    const M = 10; // jarak atas/bawah untuk halaman lanjutan (mm); halaman pertama penuh tanpa tepi
     const atasWadah = wadah.getBoundingClientRect().top;
     const batas = Array.from(wadah.querySelectorAll<HTMLElement>(".dok-blok, tr, li, figure, section, h2, h3, p"))
       .map((el) => Math.round(el.getBoundingClientRect().top - atasWadah))
@@ -38,9 +47,12 @@ export async function cetak(judul = "Dokumen") {
     const total = wadah.scrollHeight;
     const skala = kanvas.width / LEBAR;
 
+    const satuHal = total <= Math.ceil(297 * pxPerMm) + 2;
     let mulai = 0;
     let hal = 0;
     while (mulai < total - 2) {
+      const atas = hal ? M : 0;
+      const tinggiHal = Math.floor((satuHal ? 297 : 297 - atas - M) * pxPerMm);
       let akhir = Math.min(total, mulai + tinggiHal);
       if (akhir < total) {
         const pas = batas.filter((y) => y > mulai + tinggiHal * 0.55 && y <= akhir).pop();
@@ -51,7 +63,9 @@ export async function cetak(judul = "Dokumen") {
       potong.height = Math.ceil((akhir - mulai) * skala);
       potong.getContext("2d")!.drawImage(kanvas, 0, Math.floor(mulai * skala), kanvas.width, potong.height, 0, 0, kanvas.width, potong.height);
       if (hal) pdf.addPage();
-      pdf.addImage(potong.toDataURL("image/jpeg", 0.92), "JPEG", 0, M, 210, (akhir - mulai) / pxPerMm);
+      pdf.setFillColor(hex);
+      pdf.rect(0, 0, 210, 297, "F");
+      pdf.addImage(potong.toDataURL("image/jpeg", 0.92), "JPEG", 0, atas, 210, (akhir - mulai) / pxPerMm);
       mulai = akhir;
       hal++;
     }

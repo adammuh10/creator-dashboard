@@ -3,7 +3,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 
-export function Modal({ open, onClose, title, children, wide = false }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
+/** Popup. `footer` berisi tombol aksi: selalu terlihat di bawah, tidak ikut di-scroll. */
+export function Modal({ open, onClose, title, children, wide = false, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; footer?: ReactNode }) {
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => {
@@ -21,19 +22,20 @@ export function Modal({ open, onClose, title, children, wide = false }: { open: 
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className={`relative max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-line bg-card p-5 pb-8 sm:rounded-3xl sm:pb-6 ${wide ? "sm:w-[720px]" : "sm:w-[480px]"}`}
+            className={`relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-line bg-card sm:rounded-3xl ${wide ? "sm:w-[720px]" : "sm:w-[480px]"}`}
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", stiffness: 380, damping: 38 }}
           >
-            <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-5">
               <h2 className="font-display text-[20px] font-bold">{title}</h2>
               <button onClick={onClose} aria-label="Tutup" className="grid h-8 w-8 place-items-center rounded-lg hover:bg-hl-soft">
                 <Icon name="x" />
               </button>
             </div>
-            {children}
+            <div className={`min-h-0 flex-1 overflow-y-auto px-5 ${footer ? "pb-4" : "pb-8 sm:pb-6"}`}>{children}</div>
+            {footer && <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-card px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">{footer}</div>}
           </motion.div>
         </div>
       )}

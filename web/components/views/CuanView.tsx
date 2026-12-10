@@ -58,7 +58,26 @@ function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; 
   const locked = d.status !== "Draft";
   const setItem = (i: number, patch: Partial<Item>) => setD((x) => ({ ...x, items: x.items.map((it, k) => (k === i ? { ...it, ...patch } : it)) }));
   return (
-    <Modal open onClose={onClose} title={locked ? `${d.no} · ${d.status}` : "Buat invoice"} wide>
+    <Modal
+      open
+      onClose={onClose}
+      title={locked ? `${d.no} · ${d.status}` : "Buat invoice"}
+      wide
+      footer={
+        <>
+          <button className={`${btnGhost} mr-auto`} onClick={() => cetak(`${d.status === "Lunas" ? "Kwitansi" : "Invoice"} ${d.no} ${d.billTo.name}`)}>Unduh PDF</button>
+          {d.status === "Draft" && (
+            <>
+              <button className={btnGhost} onClick={() => onSave(d)}>Simpan draft</button>
+              <button className={btnCls} onClick={() => onSave({ ...d, status: "Terkirim" })}>Tandai terkirim</button>
+            </>
+          )}
+          {(d.status === "Terkirim" || d.status === "Telat") && (
+            <button className={btnCls} onClick={() => onSave({ ...d, status: "Lunas", paidDate: TODAY })}>Tandai lunas + buat kwitansi</button>
+          )}
+        </>
+      }
+    >
       <div className="grid gap-4 lg:grid-cols-2">
         <fieldset disabled={locked} className="space-y-3 disabled:opacity-60">
           <div className="grid grid-cols-2 gap-2">
@@ -123,18 +142,6 @@ function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; 
             </div>
           </details>
           <Paper inv={d} p={p} kwitansi={d.status === "Lunas"} gaya={t.gaya} warna={t.warna} />
-          <div className="mt-3 flex flex-wrap gap-2">
-            {d.status === "Draft" && (
-              <>
-                <button className={btnGhost} onClick={() => onSave(d)}>Simpan draft</button>
-                <button className={btnCls} onClick={() => onSave({ ...d, status: "Terkirim" })}>Tandai terkirim</button>
-              </>
-            )}
-            {(d.status === "Terkirim" || d.status === "Telat") && (
-              <button className={btnCls} onClick={() => onSave({ ...d, status: "Lunas", paidDate: TODAY })}>Tandai lunas + buat kwitansi</button>
-            )}
-            <button className={btnGhost} onClick={() => cetak(`${d.status === "Lunas" ? "Kwitansi" : "Invoice"} ${d.no} ${d.billTo.name}`)}>Unduh PDF</button>
-          </div>
           {!p.ttd && <p className="mt-2 text-[12px] text-ink-2">Tanda tangan belum ada. Isi di tab Data penagih.</p>}
         </div>
       </div>
@@ -148,8 +155,19 @@ function DealBaru({ open, onClose, onSave }: { open: boolean; onClose: () => voi
   const blank = (): Deal => ({ id: "", brand: "", akun: demo ? PROFILE.handle : "", items: [{ desc: "Reels IG", qty: 1, price: 1_200_000 }], postDate: addDays(TODAY, 7), konten: "Deal", bayar: "Belum", billTo: { name: "", address: "", pic: "", email: "" } });
   const [d, setD] = useState<Deal>(blank);
   return (
-    <Modal open={open} onClose={onClose} title="Kerja sama baru">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Kerja sama baru"
+      footer={
+        <>
+          <span className="mr-auto text-[12.5px] text-ink-2">Fee <b className="text-ink">{rupiah(subtotal(d.items))}</b></span>
+          <button className={btnCls} type="submit" form="form-deal" disabled={!d.brand.trim()}>Simpan</button>
+        </>
+      }
+    >
       <form
+        id="form-deal"
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
@@ -179,8 +197,7 @@ function DealBaru({ open, onClose, onSave }: { open: boolean; onClose: () => voi
           <Field label="Nama perusahaan (bill to)"><input id="deal-pt" className={inputCls} value={d.billTo.name} onChange={(e) => setD({ ...d, billTo: { ...d.billTo, name: e.target.value } })} /></Field>
           <Field label="PIC"><input id="deal-pic" className={inputCls} value={d.billTo.pic} onChange={(e) => setD({ ...d, billTo: { ...d.billTo, pic: e.target.value } })} /></Field>
         </div>
-        <p className="text-[12.5px] text-ink-2">Fee: <b className="text-ink">{rupiah(subtotal(d.items))}</b>. Baris SOW otomatis jadi item invoice.</p>
-        <button className={`${btnCls} w-full`} disabled={!d.brand.trim()}>Simpan</button>
+        <p className="text-[12.5px] text-ink-2">Baris SOW otomatis jadi item invoice.</p>
       </form>
     </Modal>
   );

@@ -7,7 +7,7 @@ import { Insight } from "../ui/Insight";
 import { Field, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { Dok, GayaWarnaPicker, useGayaDok, type Gaya, type Warna } from "../ui/Gaya";
-import { addDays, BULAN_PANJANG, hitung, invPrefix, PAJAK, rateOtomatis, terbilangRupiah, tgl, TODAY, type Invoice, type Penagih } from "@/lib/cuan";
+import { akunPenagih, fmtHp, addDays, BULAN_PANJANG, hitung, invPrefix, PAJAK, rateOtomatis, terbilangRupiah, tgl, TODAY, type Invoice, type Penagih } from "@/lib/cuan";
 import { useAuth } from "@/lib/auth";
 import { DS } from "@/lib/dataset";
 import { compact, num, rupiah } from "@/lib/format";
@@ -40,10 +40,11 @@ export function Paper({ inv, p, kwitansi = false, gaya = "minimalis", warna = "m
         <div className="grid grid-cols-2 gap-3">
           <div className="dok-blok">
             <p className="dok-lbl">Dari</p>
-            <p className="font-semibold">{p.nama}</p>
-            <p>NIK {p.nik}</p>
-            <p>NPWP {p.npwp}</p>
-            <p>HP {p.hp}</p>
+            <p className="font-semibold uppercase">{p.nama}</p>
+            {p.nik && <p>NIK: {p.nik}</p>}
+            {akunPenagih(p) && <p>{akunPenagih(p)}</p>}
+            {p.hp && <p>{fmtHp(p.hp)}</p>}
+            {p.npwp && <p className="mt-2">NPWP: {p.npwp}</p>}
           </div>
           <div className="dok-blok text-right">
             <p className="dok-lbl">{kwitansi ? "Diterima dari" : "Ditagihkan ke"}</p>
@@ -226,6 +227,8 @@ export function PenagihTab({ p, setP }: { p: Penagih; setP: (fn: (x: Penagih) =>
           <Field label="Nama sesuai rekening"><input {...f("nama")} /></Field>
           <Field label="No HP / WA"><input {...f("hp")} inputMode="tel" /></Field>
           <Field label="NIK"><input {...f("nik")} inputMode="numeric" /></Field>
+          <Field label="Username Instagram"><input {...f("ig")} placeholder="@username" /></Field>
+          <Field label="Username TikTok"><input {...f("tiktok")} placeholder="@username" /></Field>
           <Field label="NPWP (otomatis dari NIK, bisa diubah)"><input {...f("npwp")} inputMode="numeric" /></Field>
           <Field label="Bank"><input {...f("bank")} /></Field>
           <Field label="No rekening"><input {...f("rek")} inputMode="numeric" /></Field>

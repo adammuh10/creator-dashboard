@@ -184,8 +184,19 @@ function TargetEditor({ open, onClose }: { open: boolean; onClose: () => void })
     { k: "posts", label: "Postingan per bulan", ph: auto.posts },
   ];
   return (
-    <Modal open={open} onClose={onClose} title="Target bulanan">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Target bulanan"
+      footer={
+        <>
+          <button type="button" className={btnGhost} onClick={() => setV({ views: "", followers: "", posts: "" })}>Pakai otomatis</button>
+          <button className={btnCls} type="submit" form="form-target">Simpan</button>
+        </>
+      }
+    >
       <form
+        id="form-target"
         onSubmit={(e) => {
           e.preventDefault();
           setTarget({ views: n(v.views) || undefined, followers: n(v.followers) || undefined, posts: n(v.posts) || undefined });
@@ -199,10 +210,6 @@ function TargetEditor({ open, onClose }: { open: boolean; onClose: () => void })
             <input inputMode="numeric" className={inputCls} placeholder={`Otomatis: ${num(r.ph)}`} value={v[r.k]} onChange={(e) => setV({ ...v, [r.k]: e.target.value.replace(/[^\d.]/g, "") })} />
           </Field>
         ))}
-        <div className="flex justify-end gap-2 pt-1">
-          <button type="button" className={btnGhost} onClick={() => setV({ views: "", followers: "", posts: "" })}>Pakai otomatis</button>
-          <button className={btnCls}>Simpan</button>
-        </div>
       </form>
     </Modal>
   );

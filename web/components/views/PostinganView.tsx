@@ -152,10 +152,11 @@ function PostDetail({ p, onClose }: { p: Post; onClose: () => void }) {
 }
 
 export function PostinganView() {
-  const { period, platform } = usePrefs();
+  const { period, platform, setPeriod } = usePrefs();
   const k = `${period}-${platform}`;
   const { ds } = useData();
   const posts = useMemo(() => postsIn(period, platform), [period, platform, ds]);
+  const semua = useMemo(() => postsIn(ds.days, platform).length, [platform, ds]);
   const [open, setOpen] = useState<Post | null>(null);
   // Kolom yang tidak ada di file mana pun tidak ditampilkan (mis. TikTok Content.csv tanpa jangkauan/simpan/durasi)
   const ALWAYS = new Set(["views", "likes", "comments", "shares", "er"]);
@@ -231,6 +232,14 @@ export function PostinganView() {
     <>
       <PageHeader title="Postingan" sub="Semua postinganmu dengan sampul, kalender, dan tabel. Ketuk satu postingan untuk melihat detailnya." />
       <Filters />
+      {semua > posts.length && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-card px-4 py-2.5 text-[13px]">
+          <span>
+            Menampilkan <b>{posts.length}</b> postingan dalam {period} hari terakhir. Ada <b>{semua - posts.length}</b> postingan lebih lama.
+          </span>
+          <button onClick={() => setPeriod(ds.days > 90 && ds.days !== 365 ? ds.days : ds.days > 30 ? (ds.days > 90 ? 365 : 90) : 30)} className="ml-auto rounded-lg bg-[var(--btn)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--on-btn)]">Tampilkan semua ({semua})</button>
+        </div>
+      )}
       <KelengkapanBanner />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
