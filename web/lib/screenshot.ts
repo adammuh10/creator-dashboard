@@ -133,3 +133,40 @@ export function terapkan(e: Ekstrak, posts: ImpPost[]): Terapan {
   if (!isi.length) return { gagal: `Halaman ${e.kind === "followers" ? "Pengikut" : "Penonton"} terbaca, tapi angkanya tidak terlihat. Scroll sampai grafiknya kelihatan, lalu screenshot lagi.` };
   return { platform, aud, ringkas: `${e.kind === "followers" ? "Pengikut" : "Penonton"} ${nama}: ${isi.join(", ")}` };
 }
+
+/** Ubah balasan AI pengguna (teks berisi JSON) jadi daftar Ekstrak. */
+export function dariTeksAI(teks: string): Ekstrak[] {
+  const t = teks.replace(/```(?:json)?/gi, "");
+  const a = t.search(/[[{]/);
+  const b = Math.max(t.lastIndexOf("]"), t.lastIndexOf("}"));
+  if (a < 0 || b <= a) throw new Error("Balasan AI tidak berisi data. Pastikan kamu menempel seluruh balasannya.");
+  let j: unknown;
+  try {
+    j = JSON.parse(t.slice(a, b + 1));
+  } catch {
+    throw new Error("Balasan AI terpotong atau rusak. Salin ulang seluruh balasannya.");
+  }
+  const list = (Array.isArray(j) ? j : [j]) as Record<string, unknown>[];
+  const num = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : typeof v === "string" && v.trim() && isFinite(+v) ? +v : null);
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+  const sh = (v: unknown): Sh[] => (Array.isArray(v) ? v.flatMap((x) => (x && typeof x.label === "string" && num(x.pct) !== null ? [{ label: x.label, pct: num(x.pct)! }] : [])) : []);
+  return list.map((x) => {
+    const v = (x.video ?? {}) as Record<string, unknown>;
+    const u = (x.audience ?? {}) as Record<string, unknown>;
+    const kind = ["video", "followers", "viewers"].includes(x.kind as string) ? (x.kind as Ekstrak["kind"]) : "other";
+    return {
+      kind,
+      platform: ["tiktok", "instagram", "youtube", "facebook"].includes(x.platform as string) ? (x.platform as Platform) : "unknown",
+      video: {
+        caption: str(v.caption), postedDate: str(v.postedDate), durationSec: num(v.durationSec), views: num(v.views), likes: num(v.likes),
+        comments: num(v.comments), shares: num(v.shares), saves: num(v.saves), reach: num(v.reach), profileVisits: num(v.profileVisits),
+        newFollowers: num(v.newFollowers), avgWatchSec: num(v.avgWatchSec), completionPct: num(v.completionPct),
+      },
+      audience: {
+        gender: sh(u.gender), age: sh(u.age), countries: sh(u.countries), cities: sh(u.cities), newViewersPct: num(u.newViewersPct),
+        activeHours: Array.isArray(u.activeHours) && u.activeHours.length === 24 ? u.activeHours.map((h) => num(h) ?? 0) : [],
+      },
+      reason: str(x.reason) ?? "",
+    };
+  });
+}

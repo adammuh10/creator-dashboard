@@ -48,7 +48,7 @@ function Rincian({ open, onClose, p = "tiktok" }: { open: boolean; onClose: () =
       footer={
         <>
           <button className={btnGhost} onClick={onClose}>Tutup</button>
-          {c.kurang.length > 0 && <Link href="/impor" className={btnCls} onClick={onClose}>{ss ? "Upload screenshot atau file" : "Upload file ekspor"}</Link>}
+          {c.kurang.length > 0 && <Link href={ss ? "/impor" : "/impor#pakai-ai"} className={btnCls} onClick={onClose}>Lengkapi dengan screenshot</Link>}
         </>
       }
     >
@@ -76,22 +76,22 @@ function Rincian({ open, onClose, p = "tiktok" }: { open: boolean; onClose: () =
           </div>
         ))}
       </div>
-      {c.kurang.length > 0 && ss && shots.length > 0 && (
+      {c.kurang.length > 0 && shots.length > 0 && (
         <div className="mt-5">
           <p className="text-[13.5px] font-semibold">Cara tercepat: screenshot dari HP</p>
-          <p className="mb-2 text-[12.5px] text-ink-2">Ambil screenshot ini di aplikasi TikTok, lalu upload semuanya sekaligus di Impor data. Angkanya dibaca otomatis.</p>
+          <p className="mb-2 text-[12.5px] text-ink-2">Ambil screenshot ini di aplikasi TikTok. {ss ? "Upload semuanya sekaligus di Impor data, angkanya dibaca otomatis." : "Di Impor data, baca semuanya sekaligus pakai ChatGPT, Gemini, atau Claude gratismu."}</p>
           <PanduanScreenshot keys={shots.map((x) => x.key)} />
         </div>
       )}
       {c.kurang.length > 0 && (
         <div className="mt-4 rounded-2xl bg-hl-soft p-4 text-[13px]">
-          <p className="font-semibold">{ss ? "Atau file ekspor dari laptop" : "Cara melengkapi"}</p>
+          <p className="font-semibold">Atau file ekspor dari laptop</p>
           <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-ink-2">
             <li>Buka TikTok Studio di laptop (tiktok.com/tiktokstudio) → Analitik.</li>
             <li>Di tab {tabs.join(", ")}, klik <b>Unduh data</b> dengan rentang terpanjang.</li>
             <li>Upload semua file sekaligus di Impor data. Sinkron berikutnya tidak menghapusnya.</li>
           </ol>
-          <p className="mt-2 text-[12px] text-ink-2">{ss ? "File ekspor juga mengisi views dan followers per hari, yang tidak ada di screenshot." : "Segera: upload screenshot dari HP, atau hubungkan Akun Bisnis TikTok supaya data ini masuk otomatis."}</p>
+          <p className="mt-2 text-[12px] text-ink-2">File ekspor juga mengisi views dan followers per hari, yang tidak ada di screenshot.</p>
         </div>
       )}
     </Modal>

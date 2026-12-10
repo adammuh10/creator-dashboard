@@ -15,7 +15,8 @@ import { tgl } from "@/lib/cuan";
 import { useData } from "@/lib/data-context";
 import { analyze, mergeDaily, mergePosts, readFile, type Analisis } from "@/lib/importer";
 import { PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
-import { bacaSS, isImage, ssEnabled, terapkan, type Ekstrak } from "@/lib/screenshot";
+import { bacaSS, dariTeksAI, isImage, ssEnabled, terapkan, type Ekstrak } from "@/lib/screenshot";
+import { perintahAI } from "@/lib/screenshot-prompt";
 import { uid } from "@/lib/store";
 import type { Platform } from "@/lib/types";
 
@@ -76,7 +77,7 @@ export function ImporView() {
   /** Screenshot dibaca paralel (3 sekaligus), lalu diterapkan berurutan supaya pencocokan video memakai data terbaru. */
   const prosesGambar = async (img: File[]): Promise<Hasil[]> => {
     if (demo) return img.map((f) => gagal(f.name, "Mode demo: screenshot tidak dibaca. Masuk dengan akunmu untuk memakai fitur ini."));
-    if (!ssOn) return img.map((f) => gagal(f.name, "Membaca screenshot belum aktif. Pakai file ekspor dulu."));
+    if (!ssOn) return img.map((f) => gagal(f.name, "Screenshot dibaca lewat AI-mu sendiri: pakai kotak “Baca screenshot pakai AI-mu” di bawah."));
     const baca: (Ekstrak | Error)[] = new Array(img.length);
     let selesai = 0;
     setProgres(`Membaca screenshot 0 dari ${img.length}…`);
@@ -91,9 +92,14 @@ export function ImporView() {
       }),
     );
     setProgres(null);
+    return terapkanSemua(img.map((f, k) => ({ nama: f.name, e: baca[k] })));
+  };
+
+  /** Terapkan hasil baca berurutan supaya pencocokan video memakai data terbaru. */
+  const terapkanSemua = (list: { nama: string; e: Ekstrak | Error }[]): Hasil[] => {
     let cur = posts;
-    return img.map((f, k) => {
-      const e = baca[k];
+    return list.map(({ nama, e }) => {
+      const f = { name: nama };
       if (e instanceof Error) return gagal(f.name, e.message);
       const t = terapkan(e, cur);
       if ("gagal" in t) return gagal(f.name, t.gagal);
@@ -249,6 +255,24 @@ export function ImporView() {
           <PanduanScreenshot />
         </Card>
       )}
+      {!ssOn && !demo && (
+        <BacaPakaiAI
+          onSimpan={(teks) => {
+            let list: Ekstrak[];
+            try {
+              list = dariTeksAI(teks);
+            } catch (e) {
+              setHasil((h) => [gagal("Balasan AI", e instanceof Error ? e.message : "Tidak terbaca"), ...h]);
+              return false;
+            }
+            const out = terapkanSemua(list.map((e, i) => ({ nama: `Screenshot ${i + 1} (via AI-mu)`, e })));
+            setHasil((h) => [...out, ...h]);
+            const ok = out.filter((x) => x.status === "tersimpan").length;
+            if (ok) flash(`${ok} screenshot tersimpan. Dashboard sudah diperbarui.`);
+            return ok > 0;
+          }}
+        />
+      )}
 
       <div className="mt-3 grid gap-3 lg:grid-cols-12">
         <Card className="lg:col-span-7">
@@ -318,5 +342,77 @@ export function ImporView() {
       </div>
       <Toast text={toast} />
     </>
+  );
+}
+
+const AI_GRATIS = [
+  { nama: "ChatGPT", url: "https://chatgpt.com/" },
+  { nama: "Gemini", url: "https://gemini.google.com/app" },
+  { nama: "Claude", url: "https://claude.ai/new" },
+];
+
+/** Baca screenshot gratis: pengguna memakai AI miliknya sendiri lewat salin–tempel. */
+function BacaPakaiAI({ onSimpan }: { onSimpan: (teks: string) => boolean }) {
+  const [teks, setTeks] = useState("");
+  const [disalin, setDisalin] = useState(false);
+  const salin = async () => {
+    const p = perintahAI(new Date().toLocaleDateString("sv-SE"));
+    try {
+      await navigator.clipboard.writeText(p);
+    } catch {
+      const t = document.createElement("textarea");
+      t.value = p;
+      document.body.appendChild(t);
+      t.select();
+      document.execCommand("copy");
+      t.remove();
+    }
+    setDisalin(true);
+    setTimeout(() => setDisalin(false), 2500);
+  };
+  const no = (n: number) => <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-bold text-on-accent">{n}</span>;
+  return (
+    <div id="pakai-ai" className="scroll-mt-4"><Card className="mt-3">
+      <CardHead title="Baca screenshot pakai AI-mu (gratis)" sub="Untuk data yang tidak ada di login akun atau file ekspor. Bisa dari HP, pakai ChatGPT, Gemini, atau Claude versi gratis." />
+      <ol className="space-y-4 text-[14px]">
+        <li className="flex gap-3">
+          {no(1)}
+          <div className="min-w-0 flex-1">
+            <p>Screenshot halaman analitik di aplikasi TikTok atau Instagram.</p>
+            <details className="mt-1 text-[13px]">
+              <summary className="cursor-pointer font-semibold text-link">Halaman mana saja yang perlu di-screenshot?</summary>
+              <div className="mt-2"><PanduanScreenshot /></div>
+            </details>
+          </div>
+        </li>
+        <li className="flex gap-3">
+          {no(2)}
+          <div className="min-w-0 flex-1">
+            <p>Salin perintah, buka AI-mu, tempel perintahnya, lampirkan semua screenshot, lalu kirim.</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" className={btnCls} onClick={salin}>{disalin ? "Tersalin ✓" : "Salin perintah"}</button>
+              {AI_GRATIS.map((a) => (
+                <a key={a.nama} href={a.url} target="_blank" rel="noopener noreferrer" className={btnGhost}>Buka {a.nama} ↗</a>
+              ))}
+            </div>
+          </div>
+        </li>
+        <li className="flex gap-3">
+          {no(3)}
+          <div className="min-w-0 flex-1">
+            <p>Salin seluruh balasan AI, tempel di sini.</p>
+            <textarea
+              value={teks}
+              onChange={(e) => setTeks(e.target.value)}
+              rows={4}
+              placeholder='[{"kind":"video","platform":"tiktok", ...}]'
+              className="mt-2 w-full rounded-xl border border-line bg-card px-3 py-2 font-mono text-[12.5px] outline-none focus:border-accent"
+            />
+            <button type="button" className={`${btnCls} mt-2`} disabled={!teks.trim()} onClick={() => onSimpan(teks) && setTeks("")}>Simpan ke dashboard</button>
+          </div>
+        </li>
+      </ol>
+      <p className="mt-4 rounded-xl bg-hl-soft p-3 text-[12.5px] text-ink-2">AI hanya menyalin angka yang terlihat di screenshot. Cek sekilas hasilnya di Postingan atau Audiens setelah disimpan.</p>
+    </Card></div>
   );
 }
