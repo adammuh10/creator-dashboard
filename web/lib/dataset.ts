@@ -36,7 +36,7 @@ export const DEMO: Dataset = {
   revenue: YT_REVENUE,
   days: DAYS,
   last: LAST_DATE_UTC,
-  platforms: ["tiktok", "instagram", "youtube"],
+  platforms: ["tiktok", "instagram"],
   demo: true,
 };
 

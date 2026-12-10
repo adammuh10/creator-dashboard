@@ -37,7 +37,7 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
     setPicked(true);
     setPeriodState(p);
   }, []);
-  const [platform, setPlatform] = useState<PlatformFilter>("all");
+  const [platform, setPlatform] = useState<PlatformFilter>("tiktok");
 
   useEffect(() => {
     const t = document.documentElement.getAttribute("data-palette") as ThemeName | null;

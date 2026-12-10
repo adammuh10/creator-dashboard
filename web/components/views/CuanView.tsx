@@ -31,16 +31,19 @@ import {
 import { compact, num, rupiah } from "@/lib/format";
 import { uid, useLocal } from "@/lib/store";
 import { cetak } from "@/lib/cetak";
+import { isoRel } from "@/lib/hari";
+import { PROFILE } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
 
 const EMPTY_PENAGIH: Penagih = { nama: "", hp: "", nik: "", npwp: "", bank: "", rek: "", atasNama: "", kota: "", ttd: null };
 
 type Tab = "deal" | "invoice" | "rate" | "penagih";
 
+const noInv = (hari: number, n: number) => { const d = isoRel(hari); return `INV/${d.slice(0, 4)}/${d.slice(5, 7)}/00${n}`; };
 const INV_AWAL: Invoice[] = [
-  { id: "v1", no: "INV/2026/11/003", dealId: "d2", date: "2026-11-21", dueDays: 3, items: DEALS[1].items, billTo: DEALS[1].billTo, pajak: "pph21", grossUp: false, view: "rinci", status: "Telat" },
-  { id: "v2", no: "INV/2026/11/002", dealId: "d3", date: "2026-11-13", dueDays: 7, items: DEALS[2].items, billTo: DEALS[2].billTo, pajak: "none", grossUp: false, view: "ringkas", status: "Lunas", paidDate: "2026-11-19" },
-  { id: "v3", no: "INV/2026/11/001", dealId: "d5", date: "2026-11-04", dueDays: 14, items: DEALS[4].items, billTo: DEALS[4].billTo, pajak: "pph21", grossUp: true, view: "rinci", status: "Lunas", paidDate: "2026-11-14" },
+  { id: "v1", no: noInv(-5, 3), dealId: "d2", date: isoRel(-5), dueDays: 3, items: DEALS[1].items, billTo: DEALS[1].billTo, pajak: "pph21", grossUp: false, view: "rinci", status: "Telat" },
+  { id: "v2", no: noInv(-13, 2), dealId: "d3", date: isoRel(-13), dueDays: 7, items: DEALS[2].items, billTo: DEALS[2].billTo, pajak: "none", grossUp: false, view: "ringkas", status: "Lunas", paidDate: isoRel(-7) },
+  { id: "v3", no: noInv(-22, 1), dealId: "d5", date: isoRel(-22), dueDays: 14, items: DEALS[4].items, billTo: DEALS[4].billTo, pajak: "pph21", grossUp: true, view: "rinci", status: "Lunas", paidDate: isoRel(-12) },
 ];
 
 function BayarPill({ s }: { s: string }) {
@@ -141,7 +144,8 @@ function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; 
 
 /* ---------- Kerja sama baru ---------- */
 function DealBaru({ open, onClose, onSave }: { open: boolean; onClose: () => void; onSave: (d: Deal) => void }) {
-  const blank = (): Deal => ({ id: "", brand: "", akun: "@sarita", items: [{ desc: "Reels IG", qty: 1, price: 1_200_000 }], postDate: addDays(TODAY, 7), konten: "Deal", bayar: "Belum", billTo: { name: "", address: "", pic: "", email: "" } });
+  const { demo } = useAuth();
+  const blank = (): Deal => ({ id: "", brand: "", akun: demo ? PROFILE.handle : "", items: [{ desc: "Reels IG", qty: 1, price: 1_200_000 }], postDate: addDays(TODAY, 7), konten: "Deal", bayar: "Belum", billTo: { name: "", address: "", pic: "", email: "" } });
   const [d, setD] = useState<Deal>(blank);
   return (
     <Modal open={open} onClose={onClose} title="Kerja sama baru">

@@ -27,7 +27,7 @@ export function LaporanKampanye() {
   const { demo } = useAuth();
   const [deals] = useLocal<Deal[]>("deals", demo ? DEALS : []);
   const [profil] = useLocal("profil", { nama: demo ? PROFILE.name : "", email: "" });
-  const [mk] = useLocal("mediakit", { nama: demo ? "Sarita Dewi" : "", user: demo ? "@sarita" : "", kontak: demo ? "sarita@email.com · 0812 0000 7788" : "" } as { nama: string; user: string; kontak: string });
+  const [mk] = useLocal("mediakit", { nama: demo ? PROFILE.full : "", user: demo ? PROFILE.handle : "", kontak: demo ? `${PROFILE.email} · 0812 0000 7788` : "" } as { nama: string; user: string; kontak: string });
   const tg = useGayaDok("kampanye", "minimalis");
   const [kp, setKp] = useLocal<KP>("kampanye", { deal: "", pilih: {}, catatan: {} });
 

@@ -6,7 +6,7 @@ import { platformsOf, totals } from "@/lib/data";
 import { dateOf } from "@/lib/dataset";
 import { dateY } from "@/lib/format";
 import { usePrefs } from "@/lib/prefs";
-import type { Period, PlatformFilter } from "@/lib/types";
+import type { Period, Platform, PlatformFilter } from "@/lib/types";
 import { Segmented } from "../ui/Segmented";
 
 export function PageHeader({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) {
@@ -21,11 +21,13 @@ export function PageHeader({ title, sub, children }: { title: string; sub?: Reac
   );
 }
 
-/** Filter global: satu baris di atas semua grafik. */
-export function Filters({ period = true, all = true }: { period?: boolean; all?: boolean }) {
+/** Filter global: satu baris di atas semua grafik. Satu platform sekali lihat (TikTok atau
+ *  Instagram; YouTube hanya muncul kalau ada datanya), supaya isi kartu bisa spesifik. */
+export function Filters({ period = true }: { period?: boolean }) {
   const { period: p, setPeriod, autoPeriod, periodPicked, platform, setPlatform } = usePrefs();
   const { ds } = useData();
-  const list = ds.platforms;
+  const URUT: Platform[] = ["tiktok", "instagram", "youtube"];
+  const list = URUT.filter((x) => ds.platforms.includes(x));
   const periods: { value: Period; label: string }[] = [
     { value: 7, label: "7 hari" },
     { value: 30, label: "30 hari" },
@@ -35,11 +37,10 @@ export function Filters({ period = true, all = true }: { period?: boolean; all?:
   ];
   const valid = periods.some((o) => o.value === p);
   useEffect(() => {
-    if (platform !== "all" && !list.includes(platform)) setPlatform("all");
+    if (list.length && (platform === "all" || !list.includes(platform))) setPlatform(list[0]);
     if (!valid) autoPeriod(p > 365 && ds.days > 365 ? ds.days : Math.min(90, ds.days));
   }, [platform, list, setPlatform, p, valid, ds.days, autoPeriod]);
   const opts: { value: PlatformFilter; label: string }[] = [
-    ...(all && list.length !== 1 ? [{ value: "all" as const, label: "Semua" }] : []),
     ...list.map((x) => ({ value: x, label: PLATFORM_LABEL[x] })),
   ];
 

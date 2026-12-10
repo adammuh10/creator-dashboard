@@ -1,5 +1,6 @@
 import { DS } from "./dataset";
-import { supabaseReady } from "./supabase";
+import { PROFILE } from "./demo";
+import { isoRel, TODAY } from "./hari";
 import { engagement } from "./data";
 import type { Platform } from "./types";
 
@@ -54,26 +55,28 @@ export const PAJAK: Record<Pajak, { label: string; rate: number }> = {
 
 const bill = (name: string, address: string, pic: string, email: string): BillTo => ({ name, address, pic, email });
 
+// Kerja sama contoh. Tanggal relatif ke hari ini (angka = selisih hari), jadi akun demo selalu segar.
+const H = PROFILE.handle;
 export const DEALS: Deal[] = [
-  { id: "d1", brand: "GlowLab", akun: "@sarita", items: [{ desc: "Reels IG", qty: 1, price: 1_200_000 }, { desc: "Mirroring TikTok", qty: 1, price: 300_000 }], postDate: "2026-12-02", konten: "Draft", bayar: "Belum", billTo: bill("PT Glow Lab Indonesia", "Jl. Kemang Raya 12, Jakarta", "Rina", "rina@glowlab.id") },
-  { id: "d2", brand: "Sunny Co", akun: "@sarita", items: [{ desc: "Video TikTok", qty: 1, price: 1_000_000 }], postDate: "2026-11-20", konten: "Posted", bayar: "Telat", billTo: bill("CV Sunny Kreasi", "Jl. Dago 88, Bandung", "Andi", "andi@sunnyco.id") },
-  { id: "d3", brand: "Kopi Pagi", akun: "@sarita", items: [{ desc: "Video TikTok", qty: 1, price: 800_000 }], postDate: "2026-11-12", konten: "Posted", bayar: "Lunas", paidDate: "2026-11-19", billTo: bill("PT Kopi Pagi Nusantara", "Jl. Panglima Polim 5, Jakarta", "Dita", "dita@kopipagi.id") },
-  { id: "d4", brand: "Rumah Rapi", akun: "@sarita", items: [{ desc: "Carousel IG", qty: 1, price: 700_000 }], postDate: "2026-12-05", konten: "Deal", bayar: "Belum", billTo: bill("Rumah Rapi", "Surabaya", "Yoga", "halo@rumahrapi.id") },
-  { id: "d5", brand: "Lumi Skin", akun: "@sarita", items: [{ desc: "Reels IG", qty: 2, price: 1_100_000 }, { desc: "IG Story", qty: 3, price: 150_000 }], postDate: "2026-11-03", konten: "Posted", bayar: "Lunas", paidDate: "2026-11-14", billTo: bill("PT Lumi Kosmetika", "Jl. Sudirman 21, Jakarta", "Maya", "maya@lumiskin.id") },
-  { id: "d6", brand: "Teh Senja", akun: "@sarita", items: [{ desc: "Video TikTok", qty: 2, price: 900_000 }], postDate: "2026-10-18", konten: "Posted", bayar: "Lunas", paidDate: "2026-10-30", billTo: bill("PT Senja Rasa", "Bandung", "Fikri", "fikri@tehsenja.id") },
-  { id: "d7", brand: "GlowLab", akun: "@sarita", items: [{ desc: "Reels IG", qty: 1, price: 1_100_000 }], postDate: "2026-09-22", konten: "Posted", bayar: "Lunas", paidDate: "2026-10-04", billTo: bill("PT Glow Lab Indonesia", "Jl. Kemang Raya 12, Jakarta", "Rina", "rina@glowlab.id") },
-  { id: "d8", brand: "Hijab Hana", akun: "@sarita", items: [{ desc: "Video TikTok", qty: 1, price: 850_000 }, { desc: "Hak pakai 1 bulan", qty: 1, price: 250_000 }], postDate: "2026-09-08", konten: "Posted", bayar: "Lunas", paidDate: "2026-09-20", billTo: bill("Hana Moslem Wear", "Yogyakarta", "Hana", "hana@hijabhana.id") },
-  { id: "d9", brand: "Sampo Segar", akun: "@sarita", items: [{ desc: "Reels IG", qty: 1, price: 950_000 }], postDate: "2026-08-15", konten: "Posted", bayar: "Lunas", paidDate: "2026-08-29", billTo: bill("PT Segar Abadi", "Tangerang", "Rudi", "rudi@segar.id") },
+  { id: "d1", brand: "Kreasi Studio", akun: H, items: [{ desc: "Reels IG", qty: 1, price: 1_200_000 }, { desc: "Mirroring TikTok", qty: 1, price: 300_000 }], postDate: isoRel(6), konten: "Draft", bayar: "Belum", billTo: bill("PT Kreasi Studio Digital", "Jl. Kemang Raya 12, Jakarta Selatan", "Rina", "rina@kreasistudio.id") },
+  { id: "d2", brand: "Ringlite", akun: H, items: [{ desc: "Video TikTok", qty: 1, price: 1_000_000 }], postDate: isoRel(-6), konten: "Posted", bayar: "Telat", billTo: bill("CV Ringlite Kreasi", "Jl. Dago 88, Bandung", "Andi", "andi@ringlite.id") },
+  { id: "d3", brand: "Kopi Kerja", akun: H, items: [{ desc: "Video TikTok", qty: 1, price: 800_000 }], postDate: isoRel(-14), konten: "Posted", bayar: "Lunas", paidDate: isoRel(-7), billTo: bill("PT Kopi Kerja Nusantara", "Jl. Panglima Polim 5, Jakarta", "Dita", "dita@kopikerja.id") },
+  { id: "d4", brand: "Meja Kreator", akun: H, items: [{ desc: "Carousel IG", qty: 1, price: 700_000 }], postDate: isoRel(9), konten: "Deal", bayar: "Belum", billTo: bill("Meja Kreator", "Surabaya", "Yoga", "halo@mejakreator.id") },
+  { id: "d5", brand: "Dompet Kita", akun: H, items: [{ desc: "Reels IG", qty: 2, price: 1_100_000 }, { desc: "IG Story", qty: 3, price: 150_000 }], postDate: isoRel(-23), konten: "Posted", bayar: "Lunas", paidDate: isoRel(-12), billTo: bill("PT Dompet Kita Finansial", "Jl. Sudirman 21, Jakarta", "Maya", "maya@dompetkita.id") },
+  { id: "d6", brand: "Mic Jernih", akun: H, items: [{ desc: "Video TikTok", qty: 2, price: 900_000 }], postDate: isoRel(-39), konten: "Posted", bayar: "Lunas", paidDate: isoRel(-27), billTo: bill("PT Jernih Audio", "Bandung", "Fikri", "fikri@micjernih.id") },
+  { id: "d7", brand: "Kreasi Studio", akun: H, items: [{ desc: "Reels IG", qty: 1, price: 1_100_000 }], postDate: isoRel(-65), konten: "Posted", bayar: "Lunas", paidDate: isoRel(-53), billTo: bill("PT Kreasi Studio Digital", "Jl. Kemang Raya 12, Jakarta Selatan", "Rina", "rina@kreasistudio.id") },
+  { id: "d8", brand: "Kelas Konten", akun: H, items: [{ desc: "Video TikTok", qty: 1, price: 850_000 }, { desc: "Hak pakai 1 bulan", qty: 1, price: 250_000 }], postDate: isoRel(-79), konten: "Posted", bayar: "Lunas", paidDate: isoRel(-67), billTo: bill("Kelas Konten Indonesia", "Yogyakarta", "Hana", "hana@kelaskonten.id") },
+  { id: "d9", brand: "Ransel Rekam", akun: H, items: [{ desc: "Reels IG", qty: 1, price: 950_000 }], postDate: isoRel(-103), konten: "Posted", bayar: "Lunas", paidDate: isoRel(-89), billTo: bill("PT Ransel Rekam Abadi", "Tangerang", "Rudi", "rudi@ranselrekam.id") },
 ];
 
 export const DEFAULT_PENAGIH: Penagih = {
-  nama: "Sarita Dewi",
+  nama: PROFILE.full,
   hp: "0812 0000 7788",
   nik: "3174 0000 0000 0012",
   npwp: "3174 0000 0000 0012",
   bank: "BCA",
   rek: "123 000 7890",
-  atasNama: "Sarita Dewi",
+  atasNama: PROFILE.full,
   kota: "Jakarta",
   ttd: null,
 };
@@ -131,8 +134,7 @@ export const addDays = (iso: string, days: number) => {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 };
-/** Hari ini: tanggal asli untuk pengguna; tanggal tetap untuk mode demo (data contoh). */
-export const TODAY = supabaseReady ? new Date().toLocaleDateString("sv-SE") : "2026-11-26";
+export { TODAY };
 export const BULAN_PANJANG = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 export const ymAdd = (ym: string, n: number) => {
   const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1));
@@ -156,7 +158,7 @@ export function rateOtomatis(tarifPer1000: number) {
     { platform: "instagram", format: "Carousel", label: "Carousel IG", f: 0.7 },
     { platform: "youtube", format: "Shorts", label: "YouTube Shorts", f: 0.9 },
   ];
-  return fmt.map((x) => {
+  return fmt.filter((x) => DS.platforms.includes(x.platform)).map((x) => {
     const ps = DS.posts.filter((p) => p.platform === x.platform && (p.format === x.format || (x.format === "Carousel" && p.format === "Carousel"))).map((p) => p.views).sort((a, b) => a - b);
     const ers = DS.posts.filter((p) => p.platform === x.platform).map(engagement);
     const median = ps.length ? ps[Math.floor(ps.length / 2)] : 0;

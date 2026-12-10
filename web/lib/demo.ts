@@ -10,10 +10,13 @@ import type {
   Story,
   YtRevenue,
 } from "./types";
+import { TODAY } from "./hari";
 
 export const DAYS = 90;
-// 26 Nov 2026 = hari terakhir data (indeks DAYS - 1)
-export const LAST_DATE_UTC = Date.UTC(2026, 10, 26);
+// Kemarin = hari terakhir data (indeks DAYS - 1); data contoh ikut bergeser setiap hari.
+export const LAST_DATE_UTC = Date.UTC(+TODAY.slice(0, 4), +TODAY.slice(5, 7) - 1, +TODAY.slice(8, 10) - 1);
+/** Indeks hari untuk n hari sebelum hari ini (1 = kemarin). */
+const hariLalu = (n: number) => DAYS - n;
 
 function rng(seed: number) {
   return () => {
@@ -38,13 +41,14 @@ export function dateOf(day: number) {
   return new Date(LAST_DATE_UTC - (DAYS - 1 - day) * 86400000);
 }
 
+// Niche contoh: creator economy & brand content (tips kreator, rate card, kerja sama brand).
 const TOPICS: Record<string, { f: number; titles: string[] }> = {
-  "Hair oil": { f: 1.9, titles: ["Hair oil part 1", "Hair oil part 2", "Hair oil part 3", "Hair oil vs serum", "Hair oil untuk rambut kering"] },
-  "Rambut rontok": { f: 1.6, titles: ["3 penyebab rambut rontok", "Rambut rontok setelah begadang", "Sampo anti rontok murah"] },
-  Skincare: { f: 1.1, titles: ["Skincare pagi 5 menit", "Skincare malam", "Urutan skincare yang benar", "Sunscreen di bawah 50 ribu"] },
-  OOTD: { f: 0.8, titles: ["OOTD kampus", "OOTD hujan", "Mix and match 3 outfit"] },
-  Review: { f: 0.75, titles: ["Review sampo viral", "Review masker rambut", "Haul skincare Shopee"] },
-  "Day in my life": { f: 0.65, titles: ["Day in my life mahasiswa", "Vlog belanja bulanan", "Ngonten seharian"] },
+  "Rate card & nego": { f: 1.9, titles: ["Cara bikin rate card part 1", "Cara bikin rate card part 2", "Cara bikin rate card part 3", "Nego fee sama brand", "Berapa harga 1 video TikTok?"] },
+  "Tips pemula": { f: 1.6, titles: ["3 kesalahan kreator pemula", "Mulai ngonten dari 0 followers", "Hook 3 detik biar ditonton habis"] },
+  "Brand deal BTS": { f: 1.1, titles: ["Behind the scene konten brand", "Isi brief brand pertamaku", "Cara pitching ke brand lewat email", "Revisi dari brand, harus gimana?"] },
+  "Gear & setup": { f: 0.8, titles: ["Setup ngonten di kamar kos", "Lighting murah di bawah 200 ribu", "Mic murah vs mahal"] },
+  "Tips editing": { f: 0.75, titles: ["Template edit buat video review", "Edit video 10 menit selesai", "Subtitle otomatis yang rapi"] },
+  "Day in my life": { f: 0.65, titles: ["Day in my life full-time kreator", "Sehari bikin 4 konten", "Ngonten sambil kerja di kafe"] },
 };
 const TOPIC_KEYS = Object.keys(TOPICS);
 const HOURS = [7, 9, 12, 16, 19, 20, 21];
@@ -88,8 +92,7 @@ function makePosts(): Post[] {
   const used = new Map<string, number>();
   const plan: { p: Platform; n: number; base: number }[] = [
     { p: "tiktok", n: 34, base: 9500 },
-    { p: "instagram", n: 26, base: 5200 },
-    { p: "youtube", n: 12, base: 2600 },
+    { p: "instagram", n: 28, base: 5200 },
   ];
   for (const { p, n, base } of plan) {
     for (let i = 0; i < n; i++) {
@@ -119,7 +122,7 @@ function makePosts(): Post[] {
       const completion = isVideo
         ? Math.max(0.06, Math.min(0.72, (format === "Video panjang" ? 0.28 : 0.62) - (durationSec! / (format === "Video panjang" ? 4000 : 220)) + (0.3 - hook) * 0.5))
         : undefined;
-      const saveRate = format === "Carousel" ? between(0.03, 0.055) : between(0.006, 0.02) * (topic === "Hair oil" || topic === "Rambut rontok" ? 1.6 : 1);
+      const saveRate = format === "Carousel" ? between(0.03, 0.055) : between(0.006, 0.02) * (topic === "Rate card & nego" || topic === "Tips pemula" ? 1.6 : 1);
       const pickedTitle = pick(t.titles);
       const seen = (used.get(`${p}${pickedTitle}`) ?? 0) + 1;
       used.set(`${p}${pickedTitle}`, seen);
@@ -163,22 +166,22 @@ function makePosts(): Post[] {
   return posts.sort((a, b) => a.day - b.day || a.hour - b.hour);
 }
 
-/** Postingan berbayar di data contoh, cocok dengan kerja sama di menu Cuan (nama brand ada di judul). */
-const SPONSOR: [string, Platform, string, string, number][] = [
-  ["2026-11-20", "tiktok", "Sunscreen Sunny Co, worth it?", "Skincare", 1.7],
-  ["2026-11-12", "tiktok", "Kopi Pagi sebelum skincare-an", "Day in my life", 1.25],
-  ["2026-11-03", "instagram", "Rutinitas malam bareng Lumi Skin", "Skincare", 2.1],
-  ["2026-11-06", "instagram", "Serum Lumi Skin: 2 minggu pemakaian", "Review", 1.5],
-  ["2026-10-18", "tiktok", "Teh Senja buat begadang ngonten", "Day in my life", 1.35],
-  ["2026-10-21", "tiktok", "Teh Senja part 2: rasa baru", "Day in my life", 1.1],
-  ["2026-09-22", "instagram", "GlowLab hair mist, review jujur", "Hair oil", 2.4],
-  ["2026-09-08", "tiktok", "3 gaya Hijab Hana untuk kampus", "OOTD", 1.6],
+/** Postingan berbayar di data contoh, cocok dengan kerja sama di menu Cuan (nama brand ada di judul).
+ *  Angka pertama = berapa hari sebelum hari ini. */
+const SPONSOR: [number, Platform, string, string, number][] = [
+  [6, "tiktok", "Ring light Ringlite buat ngonten di kamar", "Gear & setup", 1.7],
+  [14, "tiktok", "Kopi Kerja nemenin editing malam", "Day in my life", 1.25],
+  [23, "instagram", "Catat cuan endorse pakai Dompet Kita", "Rate card & nego", 2.1],
+  [20, "instagram", "Dompet Kita: 2 minggu catat pemasukan", "Rate card & nego", 1.5],
+  [39, "tiktok", "Mic Jernih: tes suara di luar ruangan", "Gear & setup", 1.35],
+  [36, "tiktok", "Mic Jernih part 2: tes di kafe", "Gear & setup", 1.1],
+  [65, "instagram", "Kreasi Studio, template edit gratis", "Tips editing", 2.4],
+  [79, "tiktok", "Kelas Konten: worth it buat pemula?", "Tips pemula", 1.6],
 ];
 function tandaiSponsor(posts: Post[]) {
   const dipakai = new Set<string>();
-  for (const [iso, pf, title, topic, k] of SPONSOR) {
-    const [y, m, d] = iso.split("-").map(Number);
-    const day = DAYS - 1 - Math.round((LAST_DATE_UTC - Date.UTC(y, m - 1, d)) / 86400000);
+  for (const [lalu, pf, title, topic, k] of SPONSOR) {
+    const day = hariLalu(lalu);
     const pool = posts.filter((p) => p.platform === pf && (pf !== "instagram" || p.format === "Reels"));
     const sorted = pool.map((p) => p.views).sort((a, b) => a - b);
     const med = sorted[Math.floor(sorted.length / 2)] ?? 1;
@@ -193,13 +196,13 @@ function tandaiSponsor(posts: Post[]) {
   }
 }
 
-const START_FOLLOWERS: Record<string, number> = { tiktok: 29400, instagram: 16900, youtube: 3900 };
-const BASELINE: Record<string, number> = { tiktok: 1400, instagram: 900, youtube: 380 };
+const START_FOLLOWERS: Record<string, number> = { tiktok: 29400, instagram: 16900 };
+const BASELINE: Record<string, number> = { tiktok: 1400, instagram: 900 };
 
 function makeDaily(posts: Post[]): Daily[] {
   const out: Daily[] = [];
   const decay = [0.46, 0.24, 0.12, 0.07, 0.04, 0.03, 0.02, 0.02];
-  for (const p of ["tiktok", "instagram", "youtube"] as Platform[]) {
+  for (const p of ["tiktok", "instagram"] as Platform[]) {
     const views = new Array(DAYS).fill(0);
     const follows = new Array(DAYS).fill(0);
     const visits = new Array(DAYS).fill(0);
@@ -240,7 +243,7 @@ function makeDaily(posts: Post[]): Daily[] {
 }
 
 function makeStories(): Story[] {
-  const titles = ["Polling: hair oil favorit", "Behind the scene syuting", "Q&A rambut rontok", "Link produk di bio", "Repost Reels baru", "Hari ini pakai apa?"];
+  const titles = ["Polling: fee video pertamamu?", "Behind the scene syuting brand", "Q&A rate card", "Link template di bio", "Repost Reels baru", "Lagi ngedit apa hari ini?"];
   const out: Story[] = [];
   for (let i = 0; i < 24; i++) {
     const views = round(between(900, 1700));
@@ -264,9 +267,9 @@ function makeStories(): Story[] {
 
 function makeLives(): Live[] {
   return [
-    { id: "lv-1", day: DAYS - 62, title: "Live: tanya jawab rambut", durationMin: 48, views: 3120, uniqueViewers: 1840, peak: 212, avgWatchMin: 3.1, newFollowers: 96, comments: 640, gifters: 23, diamonds: 1480 },
-    { id: "lv-2", day: DAYS - 33, title: "Live: unboxing haul", durationMin: 62, views: 4280, uniqueViewers: 2510, peak: 305, avgWatchMin: 3.8, newFollowers: 141, comments: 910, gifters: 37, diamonds: 2650 },
-    { id: "lv-3", day: DAYS - 6, title: "Live: skincare malam bareng", durationMin: 55, views: 5030, uniqueViewers: 2970, peak: 364, avgWatchMin: 4.2, newFollowers: 188, comments: 1120, gifters: 41, diamonds: 3020 },
+    { id: "lv-1", day: DAYS - 62, title: "Live: tanya jawab rate card", durationMin: 48, views: 3120, uniqueViewers: 1840, peak: 212, avgWatchMin: 3.1, newFollowers: 96, comments: 640, gifters: 23, diamonds: 1480 },
+    { id: "lv-2", day: DAYS - 33, title: "Live: bedah brief brand", durationMin: 62, views: 4280, uniqueViewers: 2510, peak: 305, avgWatchMin: 3.8, newFollowers: 141, comments: 910, gifters: 37, diamonds: 2650 },
+    { id: "lv-3", day: DAYS - 6, title: "Live: ngedit bareng", durationMin: 55, views: 5030, uniqueViewers: 2970, peak: 364, avgWatchMin: 4.2, newFollowers: 188, comments: 1120, gifters: 41, diamonds: 3020 },
   ];
 }
 
@@ -299,35 +302,23 @@ function makeAudience(daily: Daily[]): Partial<Record<Platform, Audience>> {
     tiktok: {
       platform: "tiktok",
       followers: last("tiktok"),
-      gender: share([["Perempuan", 78], ["Laki-laki", 21], ["Lainnya", 1]]),
+      gender: share([["Perempuan", 66], ["Laki-laki", 33], ["Lainnya", 1]]),
       age: share([["18–24", 46], ["25–34", 31], ["35–44", 13], ["45–54", 6], ["55+", 4]]),
       countries: share([["Indonesia", 92], ["Malaysia", 4], ["Singapura", 1.5], ["Lainnya", 2.5]]),
       cities: share([["Jakarta", 21], ["Surabaya", 9], ["Bandung", 8], ["Bekasi", 6], ["Medan", 5], ["Lainnya", 51]]),
       active: activeGrid([12, 20, 22], 1.12),
       newViewers: 0.71,
-      interests: ["Kecantikan", "Perawatan rambut", "Fashion", "Kuliner", "Kampus"],
+      interests: ["Konten kreator", "Bisnis online", "Fotografi", "Teknologi", "Karier"],
     },
     instagram: {
       platform: "instagram",
       followers: last("instagram"),
-      gender: share([["Perempuan", 84], ["Laki-laki", 16]]),
+      gender: share([["Perempuan", 72], ["Laki-laki", 28]]),
       age: share([["13–17", 3], ["18–24", 41], ["25–34", 38], ["35–44", 12], ["45–54", 4], ["55+", 2]]),
       countries: share([["Indonesia", 95], ["Malaysia", 2], ["Lainnya", 3]]),
       cities: share([["Jakarta", 24], ["Bandung", 9], ["Surabaya", 8], ["Tangerang", 6], ["Depok", 5], ["Lainnya", 48]]),
       active: activeGrid([8, 13, 20], 1.05),
       newViewers: 0.58,
-    },
-    youtube: {
-      platform: "youtube",
-      followers: last("youtube"),
-      gender: share([["Perempuan", 69], ["Laki-laki", 31]]),
-      age: share([["13–17", 4], ["18–24", 38], ["25–34", 35], ["35–44", 15], ["45–54", 6], ["55+", 2]]),
-      countries: share([["Indonesia", 89], ["Malaysia", 5], ["Amerika Serikat", 2], ["Lainnya", 4]]),
-      cities: share([["Jakarta", 19], ["Surabaya", 8], ["Bandung", 7], ["Medan", 5], ["Lainnya", 61]]),
-      active: activeGrid([19, 21], 1.2),
-      newViewers: 0.66,
-      languages: share([["Indonesia", 88], ["Inggris", 9], ["Lainnya", 3]]),
-      subscriberWatch: 0.24,
     },
   };
 }
@@ -337,5 +328,15 @@ export const DAILY: Daily[] = makeDaily(POSTS);
 export const STORIES: Story[] = makeStories();
 export const LIVES: Live[] = makeLives();
 export const AUDIENCE: Partial<Record<Platform, Audience>> = makeAudience(DAILY);
-export const YT_REVENUE: YtRevenue = { revenue: 1_240_000, rpm: 9_800, cpm: 21_500, premium: 86_000 };
-export const PROFILE = { name: "Sarita", niche: "Beauty & haircare", weeklyTarget: 6, monthlyViews: 420_000, monthlyFollowers: 2_600, monthlyPosts: 24 };
+export const YT_REVENUE: YtRevenue | null = null;
+export const PROFILE = {
+  name: "Nayla",
+  full: "Nayla Putri",
+  handle: "@nayla.kreator",
+  email: "nayla.kreator@email.com",
+  niche: "Creator economy & brand content",
+  weeklyTarget: 6,
+  monthlyViews: 420_000,
+  monthlyFollowers: 2_600,
+  monthlyPosts: 24,
+};

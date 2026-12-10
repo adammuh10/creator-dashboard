@@ -11,6 +11,7 @@ import { PageHeader } from "./PageHeader";
 import { useLocal } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { PROFILE } from "@/lib/demo";
 
 type Tab = "profil" | "langganan" | "privasi" | "notif";
 
@@ -31,7 +32,7 @@ function Toggle({ on, onChange, label, sub }: { on: boolean; onChange: (v: boole
 export function AkunView() {
   const [tab, setTab] = useState<Tab>("profil");
   const { demo, session } = useAuth();
-  const [prof, setProf] = useLocal("profil", { nama: demo ? "Sarita" : "", email: demo ? "sarita@email.com" : "" });
+  const [prof, setProf] = useLocal("profil", { nama: demo ? PROFILE.name : "", email: demo ? PROFILE.email : "" });
   const email = session?.user.email ?? prof.email;
   const [sandi, setSandi] = useState("");
   const [izin, setIzin] = useLocal("izin", { ai: true, promo: false, ringkasan: true });

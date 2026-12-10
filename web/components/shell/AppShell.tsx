@@ -14,6 +14,7 @@ import { Icon } from "../ui/Icon";
 import { NAV } from "./nav";
 import { ThemeButton, ThemePicker } from "./ThemePicker";
 import { AutoSync } from "../views/HubungkanAkun";
+import { PROFILE } from "@/lib/demo";
 
 const MOBILE_TABS = [
   { href: "/ringkasan", label: "Ringkasan", icon: "home" },
@@ -23,8 +24,8 @@ const MOBILE_TABS = [
 ];
 
 function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
-  const { session, demo, signOut, keluarDemo } = useAuth();
-  const [profil] = useLocal("profil", { nama: demo ? "Sarita" : "", email: "" });
+  const { session, demo, signOut } = useAuth();
+  const [profil] = useLocal("profil", { nama: demo ? PROFILE.name : "", email: "" });
   const nama = profil.nama || session?.user.email?.split("@")[0] || "Kreator";
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-side px-3 py-5 text-on-side lg:flex">
@@ -62,7 +63,7 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-semibold">{nama}</p>
           <p className="truncate text-[11px] text-ink-2">{demo ? "Akun demo" : session?.user.email}</p>
-          <button onClick={demo ? keluarDemo : signOut} className="text-[11px] font-semibold text-link">{demo ? "Keluar demo" : "Keluar"}</button>
+          <button onClick={signOut} className="text-[11px] font-semibold text-link">Keluar</button>
         </div>
         <ThemeButton onClick={onTheme} />
       </div>
@@ -172,7 +173,7 @@ function Gate({ children }: { children: ReactNode }) {
 }
 
 function Shell({ children }: { children: ReactNode }) {
-  const { demo, akunAsli, keluarDemo } = useAuth();
+  const { demo, session } = useAuth();
   const { ready } = useData();
   const path = usePathname() ?? "";
   const [themeOpen, setThemeOpen] = useState(false);
@@ -196,19 +197,16 @@ function Shell({ children }: { children: ReactNode }) {
           <main className="mx-auto w-full max-w-[1240px] px-4 pb-28 pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">
             {demo && (
               <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-card px-3 py-2 text-[12.5px] text-ink">
-                <p className="min-w-[200px] flex-1"><b>Akun demo.</b> Semua angka adalah data contoh. Isianmu (tugas, invoice, ide) hanya tersimpan di browser ini.</p>
+                <p className="min-w-[200px] flex-1"><b>Akun demo.</b> Semua angka adalah data contoh, isiannya boleh diubah-ubah.</p>
                 <button
                   className="rounded-lg px-2 py-1 font-semibold text-link hover:bg-accent-soft"
-                  onClick={() => {
-                    if (!confirm("Kembalikan semua isian demo ke data contoh awal?")) return;
-                    resetDemo();
+                  onClick={async () => {
+                    if (!confirm("Kembalikan semua isian akun demo ke data contoh awal?")) return;
+                    await resetDemo(session);
                     window.location.reload();
                   }}
                 >
                   Reset data contoh
-                </button>
-                <button className="rounded-lg bg-[var(--btn)] px-2.5 py-1 font-semibold text-[var(--on-btn)]" onClick={keluarDemo}>
-                  {akunAsli ? "Kembali ke akunku" : "Keluar demo"}
                 </button>
               </div>
             )}

@@ -42,11 +42,11 @@ export function MediaKit() {
   const [deals] = useLocal<Deal[]>("deals", demo ? DEALS : []);
   const t = useGayaDok("mediakit", "tema");
   const [mk, setMk] = useLocal<MK>("mediakit", {
-    nama: demo ? "Sarita Dewi" : "",
-    user: demo ? "@sarita" : "",
+    nama: demo ? PROFILE.full : "",
+    user: demo ? PROFILE.handle : "",
     niche: demo ? PROFILE.niche : "",
     bio: demo ? "Review jujur skincare dan haircare untuk kulit sawo matang. Tips praktis tanpa gimik, dari kamar mandi sendiri." : "",
-    kontak: demo ? "sarita@email.com · 0812 0000 7788" : "",
+    kontak: demo ? `${PROFILE.email} · 0812 0000 7788` : "",
     show: { audiens: true, konten: true, rate: true, brand: true },
   });
   const rc = useRateCard();

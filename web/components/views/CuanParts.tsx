@@ -13,6 +13,7 @@ import { DS } from "@/lib/dataset";
 import { compact, num, rupiah } from "@/lib/format";
 import { uid, useLocal } from "@/lib/store";
 import { cetak } from "@/lib/cetak";
+import { PROFILE } from "@/lib/demo";
 
 /* ---------- Kertas invoice / kwitansi, mengikuti gaya dokumen pilihan pengguna ---------- */
 export function Paper({ inv, p, kwitansi = false, gaya = "minimalis", warna = "monokrom" }: { inv: Invoice; p: Penagih; kwitansi?: boolean; gaya?: Gaya; warna?: Warna }) {
@@ -312,7 +313,7 @@ export function useRateCard() {
 
 export function RateCardTab({ p }: { p: Penagih }) {
   const { demo } = useAuth();
-  const [profil] = useLocal("profil", { nama: demo ? "Sarita" : "", email: "" });
+  const [profil] = useLocal("profil", { nama: demo ? PROFILE.name : "", email: "" });
   const { cara, setCara, manual, setManual, addon, setAddon, tarif, setTarif, override, setOverride, paket, setPaket, syarat, setSyarat, auto, rows, paketHarga } = useRateCard();
   const tRc = useGayaDok("ratecard", "tema");
   const editRow = (set: typeof setManual, id: string, patch: Partial<Row>) => set((l) => l.map((r) => (r.id === id ? { ...r, ...patch } : r)));

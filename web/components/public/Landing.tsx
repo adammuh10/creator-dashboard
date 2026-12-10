@@ -47,7 +47,6 @@ export function Landing() {
           </motion.p>
           <motion.div initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="mt-6 flex flex-wrap gap-3">
             <Link href="/daftar" className="rounded-xl bg-[var(--btn)] px-5 py-3 text-[15px] font-semibold text-[var(--on-btn)]">Daftar gratis</Link>
-            <Link href="/demo" className="rounded-xl border border-line bg-card px-5 py-3 text-[15px] font-semibold text-ink">Coba akun demo</Link>
           </motion.div>
           <p className="mt-3 text-[13px] text-on-page-2">Gratis untuk 1 platform. Tanpa kartu kredit.</p>
         </div>
