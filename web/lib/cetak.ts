@@ -1,4 +1,4 @@
-/** Unduh satu dokumen (.print-area) sebagai file PDF A4, tanpa dialog cetak browser.
+/** Unduh satu dokumen (.print-area) sebagai file PDF, tanpa dialog cetak browser.
  *  Dokumen disalin ke wadah selebar A4 di luar layar, difoto, lalu dipotong per halaman
  *  di batas blok supaya baris tidak terbelah. `judul` menjadi nama file. */
 export async function cetak(judul = "Dokumen") {
@@ -6,9 +6,8 @@ export async function cetak(judul = "Dokumen") {
   const src = document.querySelector<HTMLElement>('[role="dialog"] .print-area') ?? semua.find((el) => el.offsetParent !== null) ?? semua[0];
   if (!src) return;
 
-  // dokumen (invoice, rate card, media kit) difoto lebih sempit lalu diperbesar ke A4: teks lebih besar, halaman lebih padat
   const isDok = src.classList.contains("dok");
-  let LEBAR = isDok ? 500 : 794;
+  const LEBAR = isDok ? 560 : 794;
   const wadah = document.createElement("div");
   wadah.className = "pdf-root";
   wadah.style.cssText = `position:fixed;left:-20000px;top:0;width:${LEBAR}px;`;
@@ -23,16 +22,6 @@ export async function cetak(judul = "Dokumen") {
     const bgDok = getComputedStyle(dok).backgroundColor;
     const latar = !bgDok || bgDok === "rgba(0, 0, 0, 0)" || bgDok === "transparent" ? "#ffffff" : bgDok;
     wadah.style.background = latar;
-    // dokumen satu lembar: cari lebar terkecil yang membuat isinya muat satu halaman A4,
-    // lalu bentang setinggi halaman supaya blok terakhir (rekening, tanda tangan, kontak) jatuh di dasar kertas
-    if (isDok) {
-      for (const w of [500, 530, 560, 600, 640, 700, 760, 794]) {
-        LEBAR = w;
-        wadah.style.width = `${w}px`;
-        if (dok.scrollHeight <= (w * 297) / 210) break;
-      }
-      dok.style.minHeight = `${Math.round((LEBAR * 297) / 210)}px`;
-    }
     // warna CSS apa pun (oklch, color-mix) → hex lewat kanvas 1 piksel
     const c1 = document.createElement("canvas").getContext("2d")!;
     c1.fillStyle = latar;
@@ -48,8 +37,16 @@ export async function cetak(judul = "Dokumen") {
       imagePlaceholder: "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==",
     });
 
-    const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
     const pxPerMm = LEBAR / 210;
+    // dokumen (invoice, rate card) jadi satu lembar selebar A4 dengan panjang mengikuti isinya, persis seperti pratinjau
+    if (isDok) {
+      const tinggi = kanvas.height / (kanvas.width / 210);
+      const pdf = new jsPDF({ unit: "mm", format: [210, tinggi], orientation: "portrait", compress: true });
+      pdf.addImage(kanvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, tinggi);
+      pdf.save(`${judul.replace(/[\\/:*?"<>|]+/g, "-")}.pdf`);
+      return;
+    }
+    const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
     const M = 10; // jarak atas/bawah untuk halaman lanjutan (mm); halaman pertama penuh tanpa tepi
     const atasWadah = wadah.getBoundingClientRect().top;
     const batas = Array.from(wadah.querySelectorAll<HTMLElement>(".dok-blok, tr, li, figure, section, h2, h3, p"))
