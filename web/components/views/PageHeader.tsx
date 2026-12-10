@@ -8,13 +8,25 @@ import { dateY } from "@/lib/format";
 import { usePrefs } from "@/lib/prefs";
 import type { Period, Platform, PlatformFilter } from "@/lib/types";
 import { Segmented } from "../ui/Segmented";
+import { Coretan, Lambang, type JenisLambang } from "../ui/Lambang";
+import { usePathname } from "next/navigation";
+
+const LAMBANG: JenisLambang[] = ["ringkasan", "saran", "postingan", "audiens", "tugas", "ide", "cuan", "laporan", "impor", "akun"];
 
 export function PageHeader({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) {
+  const seg = usePathname().split("/")[1] as JenisLambang;
+  const j = LAMBANG.includes(seg) ? seg : null;
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3 lg:mb-5">
-      <div className="min-w-0">
-        <h1 className="font-display text-[26px] font-bold leading-tight sm:text-[32px]">{title}</h1>
-        {sub && <p className="mt-1 max-w-2xl text-[13.5px] text-on-page-2">{sub}</p>}
+      <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+        {j && <Lambang j={j} className="mt-0.5 h-12 w-12 sm:h-14 sm:w-14" />}
+        <div className="min-w-0">
+          <h1 className="font-display relative w-fit text-[26px] font-bold leading-tight sm:text-[32px]">
+            {title}
+            <Coretan className="absolute -bottom-1.5 left-0 h-2.5 w-[min(100%,140px)]" />
+          </h1>
+          {sub && <p className="mt-2 max-w-2xl text-[13.5px] text-on-page-2">{sub}</p>}
+        </div>
       </div>
       {children}
     </div>

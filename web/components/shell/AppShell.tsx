@@ -194,7 +194,7 @@ function Shell({ children }: { children: ReactNode }) {
             </Link>
             <ThemeButton onClick={() => setThemeOpen(true)} />
           </header>
-          <main className="mx-auto w-full max-w-[1240px] px-4 pb-28 pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">
+          <main className="latar-atas mx-auto w-full max-w-[1240px] px-4 pb-28 pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">
             {demo && (
               <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-card px-3 py-2 text-[12.5px] text-ink">
                 <p className="min-w-[200px] flex-1"><b>Akun demo.</b> Semua angka adalah data contoh, isiannya boleh diubah-ubah.</p>

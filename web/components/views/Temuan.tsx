@@ -188,12 +188,13 @@ export function hitungTemuan(f: PlatformFilter): { temuan: Temu[]; n: number; se
       judul: tgl && hariLagi! <= 730 ? <><b>{compact(target)} followers</b> sekitar {shortDate(tgl)} {tgl.getUTCFullYear()}</> : <>Followers {laju > 0 ? "tumbuh pelan" : "belum bertambah"} bulan ini</>,
       detail: `Laju 30 hari terakhir: ${laju >= 0 ? "+" : ""}${num(Math.round(laju))} per hari. ${hariLagi ? `${num(target - now)} lagi menuju ${compact(target)}.` : "Coba ulangi format yang tembus 2× median."}`,
       viz: (
-        <div className="mt-3">
-          <div className="relative h-3 overflow-hidden rounded-full bg-hl-soft">
-            <motion.span className="absolute inset-y-0 left-0 rounded-full bg-[var(--c1)]" initial={{ width: 0 }} animate={{ width: `${Math.min(100, ((now - (target - step)) / step) * 100)}%` }} transition={{ duration: 0.8 }} />
-          </div>
-          <p className="mt-1 flex justify-between text-[11px] text-ink-2"><span>{compact(target - step)}</span><span className="font-semibold text-ink">sekarang {compact(now)}</span><span>{compact(target)}</span></p>
-        </div>
+        <Proyeksi
+          hist={Array.from({ length: 30 }, (_, i) => platformsOf(f).reduce((a, p) => a + (DS.daily.find((x) => x.platform === p && x.day === last - 29 + i)?.followers ?? 0), 0))}
+          now={now}
+          laju={laju}
+          target={target}
+          hariLagi={hariLagi}
+        />
       ),
     });
   }
@@ -226,5 +227,58 @@ export function Temuan({ f }: { f: PlatformFilter }) {
         ))}
       </div>
     </section>
+  );
+}
+
+/** 30 hari terakhir (garis penuh) + proyeksi laju sekarang (putus-putus) menuju target. */
+function Proyeksi({ hist, now, laju, target, hariLagi }: { hist: number[]; now: number; laju: number; target: number; hariLagi: number | null }) {
+  const reduce = useReducedMotion();
+  const H = Math.min(Math.max(Math.ceil((hariLagi ?? 30) * 1.15), 14), 90);
+  const akhir = now + Math.max(0, laju) * H;
+  const pts = hist.map((v, i) => ({ x: i - 29, v })).filter((p) => p.v > 0);
+  const lo = Math.min(...pts.map((p) => p.v), now);
+  const hi = Math.max(target, akhir, now);
+  const pad = (hi - lo) * 0.12 || 1;
+  const W = 300, T = 14, B = 72;
+  const X = (d: number) => 6 + ((d + 29) / (29 + H)) * (W - 12);
+  const Y = (v: number) => B - ((v - lo + pad) / (hi - lo + pad * 2)) * (B - T);
+  const garis = pts.map((p, i) => `${i ? "L" : "M"}${X(p.x).toFixed(1)} ${Y(p.v).toFixed(1)}`).join("");
+  const sampai = hariLagi !== null && hariLagi <= H;
+  return (
+    <svg viewBox={`0 0 ${W} 92`} className="mt-3 w-full" role="img" aria-label={`Followers sekarang ${compact(now)}, proyeksi ${compact(akhir)} dalam ${H} hari`}>
+      <defs>
+        <linearGradient id="proy-g" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="var(--c1)" stopOpacity={0.28} />
+          <stop offset="1" stopColor="var(--c1)" stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <line x1={6} x2={W - 6} y1={Y(target)} y2={Y(target)} stroke="var(--line)" strokeDasharray="3 4" />
+      <text x={6} y={Y(target) - 4} fontSize={10} fill="var(--ink-2)">target {compact(target)}</text>
+      {garis && <path d={`${garis}L${X(0)} ${B}L${X(pts[0].x)} ${B}Z`} fill="url(#proy-g)" />}
+      <motion.path d={garis} fill="none" stroke="var(--c1)" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9 }} />
+      <motion.path
+        d={`M${X(0)} ${Y(now)}L${X(H)} ${Y(akhir)}`}
+        fill="none"
+        stroke="var(--c1)"
+        strokeWidth={2.5}
+        strokeDasharray="5 5"
+        strokeLinecap="round"
+        initial={reduce ? false : { opacity: 0 }}
+        animate={{ opacity: 1, strokeDashoffset: reduce ? 0 : [0, -20] }}
+        transition={{ opacity: { delay: 0.8 }, strokeDashoffset: { duration: 1.2, repeat: Infinity, ease: "linear" } }}
+      />
+      <line x1={X(0)} x2={X(0)} y1={T - 4} y2={B} stroke="var(--line)" />
+      <circle cx={X(0)} cy={Y(now)} r={4.5} fill="var(--card)" stroke="var(--c1)" strokeWidth={2.5} />
+      {sampai && (
+        <motion.g initial={reduce ? false : { scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.1, type: "spring" }} style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}>
+          <path d={`M${X(hariLagi!)} ${Y(target)}V${Y(target) - 16}`} stroke="var(--ink)" strokeWidth={1.6} />
+          <path d={`M${X(hariLagi!)} ${Y(target) - 16}h10l-3 3.5 3 3.5h-10z`} fill="var(--c1)" />
+          <circle cx={X(hariLagi!)} cy={Y(target)} r={3.5} fill="var(--c1)" />
+        </motion.g>
+      )}
+      {X(0) > 130 && <text x={6} y={88} fontSize={10} fill="var(--ink-2)">30 hari lalu</text>}
+      <text x={X(0)} y={88} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--ink)">hari ini · {compact(now)}</text>
+      <text x={W - 6} y={88} textAnchor="end" fontSize={10} fill="var(--ink-2)">+{H} hari</text>
+    </svg>
   );
 }

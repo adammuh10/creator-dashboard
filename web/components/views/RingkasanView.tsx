@@ -3,7 +3,7 @@ import { IlTren } from "../ui/Ilustrasi";
 import { Temuan } from "./Temuan";
 import { KelengkapanBanner } from "./Kelengkapan";
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Bubble } from "../charts/Bubble";
@@ -52,7 +52,7 @@ import {
   weeklyTarget,
 } from "@/lib/data";
 import { PROFILE } from "@/lib/demo";
-import { dateOf, hasData } from "@/lib/dataset";
+import { DS, dateOf, hasData } from "@/lib/dataset";
 import { useData } from "@/lib/data-context";
 import { useAuth } from "@/lib/auth";
 import { useLocal } from "@/lib/store";
@@ -62,7 +62,8 @@ import { HARI, HARI_PANJANG, compact, duration, num, pct, shortDate, dateY, plus
 import { ringkasanMinggu, saranMingguIni } from "@/lib/insights";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
-import type { Daily } from "@/lib/types";
+import type { Daily, Post } from "@/lib/types";
+import { Sampul } from "../ui/Sampul";
 import type { Target } from "@/lib/dataset";
 
 type Metric = "views" | "reach" | "interactions";
@@ -85,6 +86,87 @@ function Kpi({ label, value, format, d, spark, k, note }: { label: string; value
 }
 
 /** Ubah target bulanan. Kosong = otomatis (rata-rata 3 bulan sebelumnya + 10%). */
+/** Api streak: menyala kalau streak berjalan, abu-abu kalau putus. */
+function Nyala({ on }: { on: boolean }) {
+  const reduce = useReducedMotion();
+  return (
+    <svg viewBox="0 0 48 56" className="h-12 w-10 shrink-0" aria-hidden>
+      <ellipse cx={24} cy={52} rx={13} ry={2.5} fill="var(--line)" />
+      <motion.g style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }} animate={on && !reduce ? { scaleY: [1, 1.08, 0.96, 1], rotate: [0, -2, 2, 0] } : undefined} transition={{ duration: 1.6, repeat: Infinity }}>
+        <path d="M24 4c2 8 12 13 12 26a12 12 0 0 1-24 0c0-6 3-10 6-13 0 5 2 8 5 9-2-8 0-15 1-22z" fill={on ? "var(--il-a)" : "var(--hl-soft)"} stroke="var(--il-c)" strokeWidth={2.2} strokeLinejoin="round" />
+        <path d="M24 27c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3-1-3 0-5 1-8z" fill={on ? "var(--il-b)" : "var(--card)"} stroke="var(--il-c)" strokeWidth={1.8} strokeLinejoin="round" />
+      </motion.g>
+    </svg>
+  );
+}
+
+/** Hero: views 7 hari terakhir, batang = minggu ini, garis putus = minggu lalu. */
+function MingguBar({ data, k }: { data: { d: number; v: number; lalu: number }[]; k: string }) {
+  const max = Math.max(1, ...data.flatMap((x) => [x.v, x.lalu]));
+  const best = data.reduce((a, b) => (b.v > a.v ? b : a), data[0]);
+  const h = (v: number) => `${(v / max) * 78}%`;
+  return (
+    <div className="rounded-2xl bg-on-hero/10 p-3">
+      <div className="mb-1 flex items-center justify-between gap-2 text-[11.5px]">
+        <span className="font-semibold">Views per hari</span>
+        <span className="flex items-center gap-1.5 opacity-80">
+          <span className="h-2.5 w-2.5 rounded-[3px] border border-dashed border-on-hero" />
+          minggu lalu
+        </span>
+      </div>
+      <div className="flex h-[96px] items-end gap-1.5" role="img" aria-label={`Views 7 hari: ${data.map((x) => `${HARI[(dateOf(x.d).getUTCDay() + 6) % 7]} ${compact(x.v)}`).join(", ")}`}>
+        {data.map((x, i) => (
+          <div key={x.d} className="relative flex h-full flex-1 items-end justify-center" title={`${shortDate(dateOf(x.d))}: ${num(x.v)} views (minggu lalu ${num(x.lalu)})`}>
+            <span className="absolute bottom-0 w-full rounded-md border border-dashed border-on-hero/50" style={{ height: h(x.lalu) }} />
+            <motion.span
+              key={k}
+              className={`relative w-[60%] rounded-md ${x === best ? "bg-on-hero" : "bg-on-hero/55"}`}
+              style={{ height: h(x.v), transformOrigin: "bottom" }}
+              initial={{ scaleY: 0 }}
+              animate={{ scaleY: 1 }}
+              transition={{ type: "spring", stiffness: 160, damping: 18, delay: 0.25 + i * 0.06 }}
+            />
+            {x === best && x.v > 0 && (
+              <span className="tnum absolute whitespace-nowrap rounded-md bg-on-hero px-1 text-[10.5px] font-bold text-hero" style={{ bottom: `calc(${h(x.v)} + 4px)` }}>
+                {compact(x.v)}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex gap-1.5 text-center text-[10.5px] opacity-80">
+        {data.map((x) => (
+          <span key={x.d} className={`flex-1 ${x === best ? "font-bold opacity-100" : ""}`}>{HARI[(dateOf(x.d).getUTCDay() + 6) % 7]}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TopMinggu({ posts }: { posts: Post[] }) {
+  return (
+    <div className="rounded-2xl bg-on-hero/10 p-3">
+      <p className="mb-2 text-[11.5px] font-semibold">Terbaik minggu ini</p>
+      {posts.length ? (
+        <ol className="space-y-2">
+          {posts.map((p, i) => (
+            <motion.li key={p.id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.08 }} className="flex items-center gap-2.5">
+              <span className="relative shrink-0">
+                <Sampul p={p} teks={false} className="h-11 w-9 rounded-lg ring-2 ring-on-hero/40" />
+                <span className="tnum absolute -left-1.5 -top-1.5 grid h-4 w-4 place-items-center rounded-full bg-on-hero text-[9.5px] font-bold text-hero">{i + 1}</span>
+              </span>
+              <p className="line-clamp-2 min-w-0 flex-1 text-[12.5px] font-semibold leading-snug">{p.title}</p>
+              <span className="tnum shrink-0 text-[12.5px] font-bold">{compact(p.views)}</span>
+            </motion.li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-[12.5px] opacity-80">Belum ada postingan minggu ini. Unggah satu untuk menjaga ritme.</p>
+      )}
+    </div>
+  );
+}
+
 function TargetEditor({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { target, setTarget } = useData();
   const auto = goalTargets("all", false);
@@ -183,6 +265,12 @@ export function RingkasanView() {
       above: vs.filter((v) => v.ratio >= 1).length,
       miles: milestones(platform),
       top: [...posts].sort((a, b) => b.views - a.views).slice(0, 6),
+      mg: (() => {
+        const psf = platformsOf(platform);
+        const hv = (d: number) => sum(DS.daily.filter((x) => x.day === d && psf.includes(x.platform)), (x) => x.views);
+        return Array.from({ length: 7 }, (_, i) => ({ d: ds.days - 7 + i, v: hv(ds.days - 7 + i), lalu: hv(ds.days - 14 + i) }));
+      })(),
+      topMg: [...postsIn(7, platform)].sort((a, b) => b.views - a.views).slice(0, 3),
     };
   }, [period, platform, ds]);
 
@@ -255,6 +343,10 @@ export function RingkasanView() {
                 {s.d !== undefined && <Delta value={s.d} label="vs minggu lalu" />}
               </div>
             ))}
+          </div>
+          <div className="relative mt-3 grid gap-3 sm:grid-cols-[1.2fr_1fr]">
+            <MingguBar data={D.mg} k={k} />
+            <TopMinggu posts={D.topMg} />
           </div>
           {D.saran[0] && (
             <Link href="/saran" className="relative mt-3 flex items-center gap-3 rounded-2xl border-2 border-on-hero/30 px-4 py-3 text-on-hero transition hover:bg-on-hero/10">
@@ -528,11 +620,14 @@ export function RingkasanView() {
                   })}
                 </ol>
                 <div className="mt-1 flex justify-between text-[10.5px] text-ink-2"><span>8 mgg lalu</span><span>minggu ini</span></div>
-                <p className="mt-3 text-[12px] text-ink-2">
+                <div className="mt-4 flex items-center gap-3 rounded-xl bg-hl-soft p-2.5">
+                <Nyala on={streak > 0} />
+                <p className="text-[12px] text-ink-2">
                   {w[w.length - 1].posts >= D.target
                     ? "Target minggu ini sudah tercapai."
                     : `Kurang ${D.target - w[w.length - 1].posts} post lagi minggu ini untuk menjaga streak.`}
                 </p>
+                </div>
               </>
             );
           })()}

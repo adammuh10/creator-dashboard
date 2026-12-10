@@ -118,7 +118,7 @@
   --s-tiktok: #0a2947; --s-instagram: #8b5e3c; --s-youtube: color-mix(in oklab, #d3d4c0 50%, #0a2947); --s-facebook: rgba(10, 41, 71, 0.3);
   --c1: #0a2947; --c2: #8b5e3c; --c3: rgba(10, 41, 71, 0.35); --c4: #d3d4c0; --on-c1: #f3e4c9;
   --map-0: rgba(10, 41, 71, 0.07); --bubble: #f3e4c9;
-  --il-a: #0a2947; --il-b: #8b5e3c; --il-c: #0a2947; --il-paper: #ffffff; --il-hero: #8b5e3c;
+  --il-a: #0a2947; --il-b: #8b5e3c; --il-c: #0a2947; --il-paper: #ffffff; --il-hero: #8b5e3c; --lb-bg: #d3d4c0;
 }
 
 @layer base {
@@ -260,4 +260,14 @@ table { color: inherit; font-size: inherit; }
   body:not(.mencetak) .print-area { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; }
   /* Margin 0 menghilangkan kepala/kaki halaman bawaan browser (tanggal, URL). */
   @page { size: A4; margin: 0; }
+}
+
+/* Latar atas halaman: pola titik halus yang memudar ke bawah */
+.latar-atas { position: relative; isolation: isolate; }
+.latar-atas::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 320px; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(color-mix(in oklab, var(--on-page) 24%, transparent) 1px, transparent 1.6px);
+  background-size: 16px 16px;
+  -webkit-mask-image: radial-gradient(120% 100% at 0% 0%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(120% 100% at 0% 0%, #000 20%, transparent 75%);
 }
