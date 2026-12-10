@@ -10,7 +10,9 @@ kind:
 - "other": anything else (a feed, a non-analytics screen). Say why in "reason".
 A followers/audience screen often also shows account totals (Followers, Net followers, Follows, Unfollows): fill those in "account" too.
 
-period (VERY IMPORTANT, numbers from different ranges must never be mixed): the date range the numbers on this screen cover. Read the range selector ("30 days", "60 days", "Last 7 days", "28 hari terakhir") into days, and any printed dates into start/end as YYYY-MM-DD. Hints: "vs. Nov 9" means the PREVIOUS period ended Nov 9, so this one starts the day after (Nov 10); chart axis labels show the first and last day. If only the number of days is visible, set start and end to null. The user message gives today's date: a date without a year is the most recent such date not after today; never pick a date in the future. For a single post or a list of posts, period is the range selector of that list if shown, else all null.
+period (VERY IMPORTANT, numbers from different ranges must never be mixed): the date range the numbers on this screen cover. Read the range selector ("30 days", "60 days", "Last 7 days", "28 hari terakhir") into days, and any printed dates into start/end as YYYY-MM-DD. Hints: "vs. Nov 9" means the PREVIOUS period ended Nov 9, so this one starts the day after (Nov 10); chart axis labels show the first and last day. If only the number of days is visible, set start and end to null. The user message gives today's date: a date without a year is the most recent such date not after today; never pick a date in the future. For a single post or a list of posts, period is the range selector of that list if shown, else all null. Use ONLY what is visible on this screenshot, never a range seen on another screenshot.
+
+dateTexts (VERY IMPORTANT, the app checks the period with these): copy EVERY date-related text visible on this screenshot exactly as written, one string each, without translating, completing or correcting it: the range selector ("Last 60 days", "30 hari"), any printed range ("Oct 11 - Dec 9"), comparison texts ("-1.6% vs. Oct 10"), and every chart axis label ("Oct 11", "Nov 9", "Dec 8"). Use [] when there is none. Do not copy post dates from a list of posts here.
 
 Number rules: screens are often in Indonesian. "1,2rb" or "1.2K" = 1200; "3,4jt" or "3.4M" = 3400000; a comma can be the decimal separator ("12,5" = 12.5) and a dot or comma the thousands separator ("12.345" or "12,345" = 12345); decide from context. Durations go to seconds ("1m 5s" or "1 mnt 5 dtk" = 65). Percentages stay 0-100 for completionPct and newViewersPct. Plain numbers only in JSON, never strings.
 
@@ -28,13 +30,13 @@ const AKUN_NUL = { followers: null, netFollowers: null, follows: null, unfollows
 const AUD_NUL = { gender: [], age: [], countries: [], cities: [], newViewersPct: null, activeHours: [], activeDay: null, utcOffset: null };
 const CONTOH = [
   {
-    kind: "followers", platform: "instagram", period: { days: 30, start: "2026-11-10", end: "2026-12-09" }, video: NUL, posts: [],
+    n: 1, kind: "followers", platform: "instagram", period: { days: 30, start: "2026-11-10", end: "2026-12-09" }, dateTexts: ["Last 30 days", "Nov 10 - Dec 9"], video: NUL, posts: [],
     account: { ...AKUN_NUL, followers: 35650, netFollowers: -292, follows: 251, unfollows: 543 },
     audience: { ...AUD_NUL, gender: [{ label: "Perempuan", pct: 55.1 }, { label: "Laki-laki", pct: 44.9 }], age: [{ label: "18-24", pct: 28.9 }], cities: [{ label: "Jakarta", pct: 7.6 }], activeHours: [0.47, 0.24, 0.6, 0.82, 0.88, 0.9, 1, 0.9], activeDay: "sun", utcOffset: 8 },
     reason: "",
   },
   {
-    kind: "posts", platform: "instagram", period: { days: 180, start: null, end: null }, video: NUL,
+    n: 2, kind: "posts", platform: "instagram", period: { days: 180, start: null, end: null }, dateTexts: ["Last 180 days"], video: NUL,
     posts: [{ caption: "Setelah resign, pemasu", postedDate: "2026-11-17", views: 4100, likes: 83, comments: 4, shares: 5, saves: null }],
     account: AKUN_NUL, audience: AUD_NUL, reason: "",
   },
@@ -44,7 +46,7 @@ const CONTOH = [
 export function perintahAI(today: string) {
   return `${SYSTEM}
 
-Today is ${today}. I will attach one or more screenshots. Read EACH screenshot and reply with ONLY a JSON array (no explanation, no markdown), one object per screenshot, every object with all of these keys: kind, platform, period, video, posts, account, audience, reason. Use null or [] for anything not visible. Example of the shape (the numbers are only an example):
+Today is ${today}. I will attach one or more screenshots. Read EACH screenshot on its own and reply with ONLY a JSON array (no explanation, no markdown), one object per screenshot in the order attached, every object with all of these keys: n (1 for the first screenshot, 2 for the second, ...), kind, platform, period, dateTexts, video, posts, account, audience, reason. Use null or [] for anything not visible. Example of the shape (the numbers are only an example):
 
 ${JSON.stringify(CONTOH)}`;
 }

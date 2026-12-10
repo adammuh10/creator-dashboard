@@ -85,10 +85,10 @@ function cekDalam(p: Periode): string[] {
   const a = p.akun;
   const c: string[] = [];
   if (a.netFollowers !== undefined && a.follows !== undefined && a.unfollows !== undefined && beda(a.follows - Math.abs(a.unfollows), a.netFollowers, 0.01))
-    c.push(`Net followers (${angka(a.netFollowers)}) tidak sama dengan follows − unfollows (${angka(a.follows - Math.abs(a.unfollows))}). Cek lagi angkanya.`);
+    c.push(`⚠ Net followers (${angka(a.netFollowers)}) tidak sama dengan follows − unfollows (${angka(a.follows - Math.abs(a.unfollows))}). Cek lagi angkanya.`);
   if (a.views !== undefined && a.followerViews !== undefined && a.nonFollowerViews !== undefined && beda(a.followerViews + a.nonFollowerViews, a.views, 0.02))
-    c.push(`Views dari followers + non-followers (${angka(a.followerViews + a.nonFollowerViews)}) jauh dari total views (${angka(a.views)}).`);
-  if (a.viewers !== undefined && a.views !== undefined && a.viewers > a.views * 1.01) c.push(`Penonton unik lebih besar dari views. Kemungkinan salah baca.`);
+    c.push(`⚠ Views dari followers + non-followers (${angka(a.followerViews + a.nonFollowerViews)}) jauh dari total views (${angka(a.views)}).`);
+  if (a.viewers !== undefined && a.views !== undefined && a.viewers > a.views * 1.01) c.push(`⚠ Penonton unik lebih besar dari views. Kemungkinan salah baca.`);
   return c;
 }
 
@@ -103,22 +103,26 @@ function cekSilang(p: Periode, lain: Periode[], daily: ImpDaily[]): string[] {
         const x = kecil.akun[k];
         const y = besar.akun[k];
         if (x !== undefined && y !== undefined && Math.abs(x) > Math.abs(y) * 1.01 + 1)
-          c.push(`${AKUN[k]} ${kecil.days} hari (${angka(x)}) lebih besar dari ${besar.days} hari (${angka(y)}), padahal rentangnya lebih pendek. Salah satu screenshot keliru.`);
+          c.push(`⚠ ${AKUN[k]} ${kecil.days} hari (${angka(x)}) lebih besar dari ${besar.days} hari (${angka(y)}), padahal rentangnya lebih pendek. Salah satu screenshot keliru.`);
       }
     }
     if (p.akun.followers !== undefined && q.akun.followers !== undefined && Math.abs(selisihHari(p.end, q.end)) <= 1 && beda(p.akun.followers, q.akun.followers, 0.005))
-      c.push(`Total followers per ${fmt(p.end)} berbeda dengan screenshot ${q.days} hari (${angka(q.akun.followers)}).`);
+      c.push(`⚠ Total followers per ${fmt(p.end)} berbeda dengan screenshot ${q.days} hari (${angka(q.akun.followers)}).`);
   }
   const api = daily.filter((d) => d.platform === p.platform && d.followers && Math.abs(selisihHari(d.date, p.end)) <= 1).map((d) => d.followers!);
   if (p.akun.followers !== undefined && api.length && api.every((f) => beda(f, p.akun.followers!, 0.01)))
-    c.push(`Total followers (${angka(p.akun.followers)}) berbeda dengan data akun terhubung (${angka(api[0])}).`);
+    c.push(`⚠ Total followers (${angka(p.akun.followers)}) berbeda dengan data akun terhubung (${angka(api[0])}).`);
   return c;
 }
 
-export type HasilPeriode = { list: Periode[]; status: "baru" | "sama" | "diperbarui" | "dilengkapi"; catatan: string[] };
+export type HasilPeriode = { list: Periode[]; status: "baru" | "sama" | "diperbarui" | "dilengkapi" | "konflik"; catatan: string[]; beda?: string[] };
 
-/** Masukkan satu rentang ke daftar tanpa menimpa rentang lain. */
-export function simpanPeriode(list: Periode[], inc: Periode, daily: ImpDaily[]): HasilPeriode {
+/**
+ * Masukkan satu rentang ke daftar tanpa menimpa rentang lain.
+ * Kalau rentang yang sama sudah ada dengan angka berbeda, tidak ada yang diubah sebelum pengguna memilih:
+ * `pilih` = "ganti" (pakai angka baru) atau "biarkan" (angka lama tetap, hanya yang kosong diisi).
+ */
+export function simpanPeriode(list: Periode[], inc: Periode, daily: ImpDaily[], pilih?: "ganti" | "biarkan"): HasilPeriode {
   const i = list.findIndex((q) => q.platform === inc.platform && samaRentang(q, inc));
   const catatan = cekDalam(inc);
   if (i < 0) {
@@ -138,16 +142,20 @@ export function simpanPeriode(list: Periode[], inc: Periode, daily: ImpDaily[]):
   const tipeBaru = (x?: Record<string, number>, y?: Record<string, number>) => !!y && Object.entries(y).some(([k, v]) => x?.[k] !== v);
   const tipe = tipeBaru(lama.viewsByType, inc.viewsByType) || tipeBaru(lama.interactionsByType, inc.interactionsByType);
   if (!ubah.length && !tambah && !tipe) return { list, status: "sama", catatan: ["Rentang ini sudah tersimpan dengan angka yang sama. Dilewati."] };
+  const bentrok = ubah.length > 0 || (tipe && !!(lama.viewsByType || lama.interactionsByType));
+  if (bentrok && !pilih) return { list, status: "konflik", catatan, beda: ubah.length ? ubah : ["angka per jenis konten berbeda"] };
+  const ganti = pilih !== "biarkan";
   const gabung: Periode = {
     ...lama,
     savedAt: inc.savedAt,
-    akun: { ...lama.akun, ...inc.akun },
-    viewsByType: inc.viewsByType ?? lama.viewsByType,
-    interactionsByType: inc.interactionsByType ?? lama.interactionsByType,
+    akun: ganti ? { ...lama.akun, ...inc.akun } : { ...inc.akun, ...lama.akun },
+    viewsByType: ganti ? (inc.viewsByType ?? lama.viewsByType) : (lama.viewsByType ?? inc.viewsByType),
+    interactionsByType: ganti ? (inc.interactionsByType ?? lama.interactionsByType) : (lama.interactionsByType ?? inc.interactionsByType),
   };
-  if (ubah.length) catatan.push(`Diperbarui dari screenshot sebelumnya: ${ubah.join(", ")}. Instagram kadang merevisi angka beberapa hari terakhir.`);
+  if (!ganti && !tambah) return { list, status: "sama", catatan: ["Angka lama dipertahankan."] };
+  if (ubah.length && ganti) catatan.push(`Diganti dengan angka baru: ${ubah.join(", ")}.`);
   const next = list.map((q, k) => (k === i ? gabung : q));
-  return { list: next, status: ubah.length ? "diperbarui" : "dilengkapi", catatan: [...catatan, ...cekSilang(gabung, next.filter((_, k) => k !== i), daily)] };
+  return { list: next, status: ubah.length && ganti ? "diperbarui" : "dilengkapi", catatan: [...catatan, ...cekSilang(gabung, next.filter((_, k) => k !== i), daily)] };
 }
 
 /* ---------- Audiens ---------- */

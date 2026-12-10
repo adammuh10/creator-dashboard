@@ -28,11 +28,12 @@ const tipe = { type: "array", items: { type: "object", properties: { label: { ty
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["kind", "platform", "period", "video", "posts", "account", "audience", "reason"],
+  required: ["kind", "platform", "period", "dateTexts", "video", "posts", "account", "audience", "reason"],
   properties: {
     kind: { type: "string", enum: ["video", "posts", "account", "followers", "viewers", "other"] },
     platform: { type: "string", enum: ["tiktok", "instagram", "youtube", "facebook", "unknown"] },
     period: nn(["days", "start", "end"], ["start", "end"]),
+    dateTexts: { type: "array", items: { type: "string" } },
     video: nn(VIDEO, ["caption", "postedDate"]),
     posts: { type: "array", items: nn(POST, ["caption", "postedDate"]) },
     account: {

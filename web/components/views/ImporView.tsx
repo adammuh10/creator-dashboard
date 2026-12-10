@@ -3,7 +3,7 @@
 import { IlUnggah } from "../ui/Ilustrasi";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardHead } from "../ui/Card";
 import { Toast, btnCls, btnGhost } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
@@ -12,14 +12,17 @@ import { PanduanScreenshot } from "./Kelengkapan";
 import { PageHeader } from "./PageHeader";
 import { useAuth } from "@/lib/auth";
 import { tgl } from "@/lib/cuan";
-import { useData } from "@/lib/data-context";
-import { analyze, mergeDaily, mergePosts, readFile, type Analisis } from "@/lib/importer";
+import { useData, type ImpLog } from "@/lib/data-context";
+import { AI_STUDIO, bacaGemini, kunciGemini, simpanKunciGemini, tesKunciGemini } from "@/lib/gemini";
+import { analyze, mergeDaily, mergePosts, readFile, type Analisis, type ImpAud, type ImpDaily, type ImpPost } from "@/lib/importer";
+import { AKUN, labelPeriode, selisihHari, type AkunKey, type AudMeta, type Periode } from "@/lib/periode";
 import { PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
-import { bacaSS, dariTeksAI, isImage, ssEnabled, terapkan, warisiRentang, type Ekstrak, type Konteks } from "@/lib/screenshot";
-import { AKUN, labelPeriode, type AkunKey } from "@/lib/periode";
+import { bacaSS, dariTeksAI, isImage, ssEnabled, tentukanPeriode, terapkan, type Ekstrak, type Konteks, type Terapan } from "@/lib/screenshot";
 import { perintahAI } from "@/lib/screenshot-prompt";
 import { uid } from "@/lib/store";
 import type { Platform } from "@/lib/types";
+
+const TIKTOK_STUDIO = "https://www.tiktok.com/tiktokstudio/analytics";
 
 const CARA: Record<Platform, { langkah: string[]; file: string }> = {
   tiktok: {
@@ -45,9 +48,65 @@ const CARA: Record<Platform, { langkah: string[]; file: string }> = {
 };
 
 type Hasil = Analisis & { id: string; status: "tersimpan" | "dilewati" | "perlu-platform" | "gagal"; pesan?: string; catatan?: string[] };
+/** Satu screenshot yang menunggu dicek. */
+type Item = { id: string; nama: string; url?: string; e: Ekstrak | Error; ikut: boolean };
+type Cek = { items: Item[]; pilihan: Record<string, "ganti" | "biarkan"> };
+type Isi = { posts: ImpPost[]; daily: ImpDaily[]; aud: ImpAud; audMeta: Partial<Record<Platform, AudMeta>>; periode: Periode[]; log: ImpLog[] };
+type Cadangan = { user: string; label: string; at: string; d: Isi };
+
+const UNDO = "cd-impor-undo";
+const today = () => new Date().toLocaleDateString("sv-SE");
+const JENIS: Record<Ekstrak["kind"], string> = { video: "Analitik satu video", posts: "Daftar postingan", account: "Angka akun", followers: "Followers & audiens", viewers: "Penonton", other: "Tidak dikenali" };
+
+/** Jalankan semua screenshot berurutan tanpa menyimpan apa pun: hasilnya untuk layar cek dan untuk disimpan. */
+function rencanakan(cek: Cek, base: Konteks) {
+  const kx: Konteks = { ...base, pilihan: cek.pilihan };
+  const baris = cek.items.map((it) => {
+    if (it.e instanceof Error) return { it, t: { gagal: it.e.message } as Terapan };
+    if (!it.ikut) return { it, t: null };
+    const t = terapkan(it.e, kx);
+    if (!("gagal" in t)) {
+      if (t.posts) kx.posts = mergePosts(kx.posts, t.posts);
+      if (t.aud) kx.aud = { ...kx.aud, [t.platform]: { ...kx.aud[t.platform], ...t.aud } };
+      if (t.audMeta) kx.audMeta = { ...kx.audMeta, [t.platform]: t.audMeta };
+      if (t.periode) kx.periode = t.periode;
+    }
+    return { it, t };
+  });
+  return { baris, akhir: kx };
+}
+
+/** Data yang sudah basi atau belum ada, dengan satu langkah untuk memperbaikinya. */
+function perluDiperbarui(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud, audMeta: Partial<Record<Platform, AudMeta>>, periode: Periode[], hariIni: string) {
+  const out: { key: string; teks: string; sub: string; href?: string; ss?: boolean }[] = [];
+  const ada = (p: Platform) => posts.some((x) => x.platform === p) || daily.some((x) => x.platform === p);
+  if (ada("tiktok")) {
+    const harian = daily.filter((d) => d.platform === "tiktok" && (d.views > 0 || d.interactions !== undefined)).map((d) => d.date).sort();
+    const akhir = harian.at(-1);
+    const telat = akhir ? selisihHari(hariIni, akhir) - 1 : 0;
+    const pilih = [7, 28, 60, 365].find((n) => n >= telat + 1) ?? 365;
+    if (!akhir)
+      out.push({ key: "tt-harian", teks: "TikTok: belum ada angka views per hari", sub: "Unduh file Overview dan FollowerHistory dari TikTok Studio di laptop, rentang 60 hari, lalu upload di sini.", href: TIKTOK_STUDIO });
+    else if (telat >= 3)
+      out.push({ key: "tt-harian", teks: `TikTok: data harian berhenti di ${tgl(akhir)}`, sub: `${telat} hari terakhir masih kosong. Unduh Overview dan FollowerHistory dari TikTok Studio, pilih ${pilih} hari, lalu upload di sini.`, href: TIKTOK_STUDIO });
+  }
+  if (ada("instagram") || periode.some((p) => p.platform === "instagram")) {
+    const m = audMeta.instagram;
+    if (!m && !aud.instagram?.age?.length)
+      out.push({ key: "ig-aud", teks: "Instagram: umur, gender, dan kota followers belum ada", sub: "Screenshot tab Audiens di Insight Instagram (HP), lalu upload di sini.", ss: true });
+    else if (m && selisihHari(hariIni, m.asOf) > 30)
+      out.push({ key: "ig-aud", teks: `Instagram: data audiens per ${tgl(m.asOf)}`, sub: "Sudah lebih dari sebulan. Screenshot ulang tab Audiens supaya terbaru.", ss: true });
+    const akhir = periode.filter((p) => p.platform === "instagram").map((p) => p.end).sort().at(-1);
+    if (!akhir)
+      out.push({ key: "ig-akun", teks: "Instagram: angka total akun belum ada", sub: "Views, kunjungan profil, dan followers bersih. Screenshot halaman Insight → 30 hari terakhir, bagian atas yang ada tanggalnya ikut.", ss: true });
+    else if (selisihHari(hariIni, akhir) > 14)
+      out.push({ key: "ig-akun", teks: `Instagram: angka total akun terakhir sampai ${tgl(akhir)}`, sub: "Screenshot ulang Insight → 30 hari terakhir, bagian atas yang ada tanggalnya ikut.", ss: true });
+  }
+  return out;
+}
 
 export function ImporView() {
-  const { demo } = useAuth();
+  const { demo, session } = useAuth();
   const { posts, daily, aud, log, setPosts, setDaily, setAud, setLog, periode, setPeriode, audMeta, setAudMeta } = useData();
   const [hasil, setHasil] = useState<Hasil[]>([]);
   const [drag, setDrag] = useState(false);
@@ -56,79 +115,111 @@ export function ImporView() {
   const [konfirmasi, setKonfirmasi] = useState<Platform | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [ssOn, setSsOn] = useState(false);
+  const [gemini, setGemini] = useState("");
   const [progres, setProgres] = useState<string | null>(null);
+  const [cek, setCek] = useState<Cek | null>(null);
+  /** screenshot yang menunggu cara baca (belum ada kunci Gemini) */
+  const [tunda, setTunda] = useState<File[]>([]);
+  const [undo, setUndo] = useState<Cadangan | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const user = session?.user.id ?? "demo";
+  const hariIni = today();
+
   useEffect(() => {
     ssEnabled().then(setSsOn);
+    setGemini(kunciGemini());
   }, []);
+  useEffect(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem(UNDO) ?? "null") as Cadangan | null;
+      setUndo(c && c.user === user ? c : null);
+    } catch {}
+  }, [user]);
   const flash = (t: string) => {
     setToast(t);
     setTimeout(() => setToast(null), 3000);
   };
 
-  const simpan = (a: Analisis, platform: Platform) => {
+  /** Simpan keadaan sebelum impor supaya bisa dibatalkan satu klik (di perangkat ini). */
+  const cadangkan = (label: string) => {
+    const c: Cadangan = { user, label, at: new Date().toISOString(), d: { posts, daily, aud, audMeta, periode, log } };
+    setUndo(c);
+    try {
+      localStorage.setItem(UNDO, JSON.stringify(c));
+    } catch {}
+  };
+  const batalkan = () => {
+    if (!undo) return;
+    const d = undo.d;
+    setPosts(() => d.posts);
+    setDaily(() => d.daily);
+    setAud(() => d.aud);
+    setAudMeta(() => d.audMeta);
+    setPeriode(() => d.periode);
+    setLog(() => d.log);
+    setUndo(null);
+    setHasil([]);
+    try {
+      localStorage.removeItem(UNDO);
+    } catch {}
+    flash("Impor terakhir dibatalkan. Data kembali seperti sebelumnya.");
+  };
+
+  const simpanFile = (a: Analisis, platform: Platform) => {
     if (a.posts?.length) setPosts((l) => mergePosts(l, a.posts!.map((p) => ({ ...p, platform, k: p.k.replace(/^[^|]+/, platform) }))));
     if (a.daily?.length) setDaily((l) => mergeDaily(l, a.daily!.map((d) => ({ ...d, platform }))));
     if (a.aud) setAud((x) => ({ ...x, [platform]: { ...x[platform], ...a.aud } }));
-    setLog((l) => [{ id: uid(), platform, file: a.file, kind: a.ringkas, rows: a.n, at: new Date().toLocaleDateString("sv-SE") }, ...l].slice(0, 40));
+    setLog((l) => [{ id: uid(), platform, file: a.file, kind: a.ringkas, rows: a.n, at: hariIni }, ...l].slice(0, 40));
   };
-
   const gagal = (file: string, pesan: string): Hasil => ({ file, platform: null, kind: "unknown", n: 0, ringkas: "", id: uid(), status: "gagal", pesan });
 
-  /** Screenshot dibaca paralel (3 sekaligus), lalu diterapkan berurutan supaya pencocokan video memakai data terbaru. */
-  const prosesGambar = async (img: File[]): Promise<Hasil[]> => {
-    if (demo) return img.map((f) => gagal(f.name, "Mode demo: screenshot tidak dibaca. Masuk dengan akunmu untuk memakai fitur ini."));
-    if (!ssOn) return img.map((f) => gagal(f.name, "Screenshot dibaca lewat AI-mu sendiri: pakai kotak “Baca screenshot pakai AI-mu” di bawah."));
-    const baca: (Ekstrak | Error)[] = new Array(img.length);
-    let selesai = 0;
-    setProgres(`Membaca screenshot 0 dari ${img.length}…`);
-    let i = 0;
-    await Promise.all(
-      Array.from({ length: Math.min(3, img.length) }, async () => {
-        while (i < img.length) {
-          const k = i++;
-          baca[k] = await bacaSS(img[k]).catch((e) => (e instanceof Error ? e : new Error("Screenshot belum bisa dibaca.")));
-          setProgres(`Membaca screenshot ${++selesai} dari ${img.length}…`);
-        }
-      }),
-    );
-    setProgres(null);
-    const urut = warisiRentang(baca.filter((x): x is Ekstrak => !(x instanceof Error)));
+  /** Buka layar cek untuk hasil baca screenshot. Rentang ditentukan dari bukti, bukan dari urutan. */
+  const bukaCek = (list: { nama: string; file?: File; e: Ekstrak | Error }[]) => {
+    const ok = tentukanPeriode(list.flatMap((x) => (x.e instanceof Error ? [] : [x.e])), periode, hariIni);
     let u = 0;
-    return terapkanSemua(img.map((f, k) => ({ nama: f.name, e: baca[k] instanceof Error ? baca[k] : urut[u++] })));
+    setCek((c) => {
+      c?.items.forEach((it) => it.url && URL.revokeObjectURL(it.url));
+      return {
+        pilihan: {},
+        items: list.map((x, i) => ({ id: uid(), nama: x.nama || `Screenshot ${i + 1}`, url: x.file ? URL.createObjectURL(x.file) : undefined, e: x.e instanceof Error ? x.e : ok[u++], ikut: true })),
+      };
+    });
+    setTimeout(() => document.getElementById("layar-cek")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+  const tutupCek = () => {
+    cek?.items.forEach((it) => it.url && URL.revokeObjectURL(it.url));
+    setCek(null);
   };
 
-  /** Terapkan hasil baca berurutan: tiap hasil dicek dengan data tersimpan plus hasil sebelumnya di batch yang sama. */
-  const terapkanSemua = (list: { nama: string; e: Ekstrak | Error }[]): Hasil[] => {
-    const kx: Konteks = { posts, daily, aud, audMeta, periode, today: new Date().toLocaleDateString("sv-SE") };
-    return list.map(({ nama, e }) => {
-      if (e instanceof Error) return gagal(nama, e.message);
-      const t = terapkan(e, kx);
-      if ("gagal" in t) return gagal(nama, t.gagal);
-      if (t.posts) {
-        const ps = t.posts;
-        kx.posts = mergePosts(kx.posts, ps);
-        setPosts((l) => mergePosts(l, ps));
+  /** Baca screenshot: Gemini milik pengguna, atau server kalau aktif, atau tunggu pengguna memilih cara. */
+  const bacaGambar = async (img: File[], kunci = gemini) => {
+    if (demo) {
+      setHasil((h) => [...img.map((f) => gagal(f.name, "Mode demo: screenshot tidak dibaca. Masuk dengan akunmu untuk memakai fitur ini.")), ...h]);
+      return;
+    }
+    if (!kunci && !ssOn) {
+      setTunda(img);
+      setTimeout(() => document.getElementById("cara-baca")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+      return;
+    }
+    setBusy(true);
+    let baca: (Ekstrak | Error)[];
+    try {
+      if (kunci) baca = await bacaGemini(img, hariIni, setProgres);
+      else {
+        baca = [];
+        for (const [k, f] of img.entries()) {
+          setProgres(`Membaca screenshot ${k + 1} dari ${img.length}…`);
+          baca.push(await bacaSS(f).catch((e) => (e instanceof Error ? e : new Error("Screenshot belum bisa dibaca."))));
+        }
       }
-      if (t.aud) {
-        const a = t.aud;
-        kx.aud = { ...kx.aud, [t.platform]: { ...kx.aud[t.platform], ...a } };
-        setAud((x) => ({ ...x, [t.platform]: { ...x[t.platform], ...a } }));
-      }
-      if (t.audMeta) {
-        const m = t.audMeta;
-        kx.audMeta = { ...kx.audMeta, [t.platform]: m };
-        setAudMeta((x) => ({ ...x, [t.platform]: m }));
-      }
-      if (t.periode) {
-        const p = t.periode;
-        kx.periode = p;
-        setPeriode(() => p);
-      }
-      if (t.status === "tersimpan")
-        setLog((l) => [{ id: uid(), platform: t.platform, file: nama, kind: `screenshot: ${t.ringkas}`, rows: 1, at: kx.today }, ...l].slice(0, 40));
-      return { file: nama, platform: t.platform, kind: "unknown", n: 1, ringkas: t.ringkas, id: uid(), status: t.status, catatan: t.catatan } as Hasil;
-    });
+    } catch (e) {
+      baca = img.map(() => (e instanceof Error ? e : new Error("Screenshot belum bisa dibaca.")));
+    }
+    setProgres(null);
+    setBusy(false);
+    setTunda([]);
+    bukaCek(img.map((f, k) => ({ nama: f.name, file: f, e: baca[k] })));
   };
 
   const proses = async (files: FileList | File[]) => {
@@ -136,32 +227,38 @@ export function ImporView() {
     if (!all.length) return;
     const img = all.filter(isImage);
     const list = all.filter((f) => !isImage(f));
-    setBusy(true);
     const out: Hasil[] = [];
-    for (const f of list) {
-      try {
-        const a = analyze(f.name, await readFile(f));
-        if (a.kind === "unknown" || !a.n) {
-          out.push({ ...a, id: uid(), status: "gagal", pesan: a.kind === "unknown" ? "Kolomnya belum dikenali. Kirim file ini ke tim kami supaya bisa didukung." : "Tidak ada baris yang bisa dibaca." });
-        } else if (!a.platform) {
-          out.push({ ...a, id: uid(), status: "perlu-platform" });
-        } else {
-          simpan(a, a.platform);
-          out.push({ ...a, id: uid(), status: "tersimpan" });
+    if (list.length) {
+      setBusy(true);
+      const siap: { a: Analisis; p: Platform }[] = [];
+      for (const f of list) {
+        try {
+          const a = analyze(f.name, await readFile(f));
+          if (a.kind === "unknown" || !a.n) out.push({ ...a, id: uid(), status: "gagal", pesan: a.kind === "unknown" ? "Kolomnya belum dikenali. Kirim file ini ke tim kami supaya bisa didukung." : "Tidak ada baris yang bisa dibaca." });
+          else if (!a.platform) out.push({ ...a, id: uid(), status: "perlu-platform" });
+          else {
+            siap.push({ a, p: a.platform });
+            out.push({ ...a, id: uid(), status: "tersimpan" });
+          }
+        } catch (e) {
+          out.push(gagal(f.name, e instanceof Error ? e.message : "File tidak bisa dibaca"));
         }
-      } catch (e) {
-        out.push(gagal(f.name, e instanceof Error ? e.message : "File tidak bisa dibaca"));
       }
+      if (siap.length) {
+        cadangkan(`${siap.length} file`);
+        siap.forEach(({ a, p }) => simpanFile(a, p));
+      }
+      setBusy(false);
+      setHasil((h) => [...out, ...h]);
+      const ok = out.filter((x) => x.status === "tersimpan").length;
+      if (ok) flash(demo ? "Mode demo: file terbaca, tapi grafik tetap memakai data contoh." : `${ok} file tersimpan. Dashboard sudah diperbarui.`);
     }
-    if (img.length) out.push(...(await prosesGambar(img)));
-    setHasil((h) => [...out, ...h]);
-    setBusy(false);
-    const ok = out.filter((x) => x.status === "tersimpan").length;
-    if (ok) flash(demo ? "Mode demo: file terbaca, tapi grafik tetap memakai data contoh." : `${ok} ${img.length && !list.length ? "screenshot" : "file"} tersimpan. Dashboard sudah diperbarui.`);
+    if (img.length) await bacaGambar(img);
   };
 
   const pilihPlatform = (h: Hasil, p: Platform) => {
-    simpan(h, p);
+    cadangkan(h.file);
+    simpanFile(h, p);
     setHasil((l) => l.map((x) => (x.id === h.id ? { ...x, platform: p, status: "tersimpan" } : x)));
   };
 
@@ -172,6 +269,7 @@ export function ImporView() {
       return;
     }
     setKonfirmasi(null);
+    cadangkan(`hapus data ${PLATFORM_LABEL[p]}`);
     setPosts((l) => l.filter((x) => x.platform !== p));
     setDaily((l) => l.filter((x) => x.platform !== p));
     setAud((a) => {
@@ -188,12 +286,60 @@ export function ImporView() {
     flash(`Data ${PLATFORM_LABEL[p]} dihapus`);
   };
 
+  const rencana = useMemo(() => (cek ? rencanakan(cek, { posts, daily, aud, audMeta, periode, today: hariIni }) : null), [cek, posts, daily, aud, audMeta, periode, hariIni]);
+
+  const simpanCek = () => {
+    if (!rencana) return;
+    const { akhir, baris } = rencana;
+    const jadi = baris.filter((b): b is { it: Item; t: Extract<Terapan, { platform: Platform }> } => !!b.t && !("gagal" in b.t) && b.t.status === "tersimpan");
+    if (jadi.length) {
+      cadangkan(`${jadi.length} screenshot`);
+      setPosts(() => akhir.posts);
+      setAud(() => akhir.aud);
+      setAudMeta(() => akhir.audMeta);
+      setPeriode(() => akhir.periode);
+      setLog((l) => [...jadi.map(({ it, t }) => ({ id: uid(), platform: t.platform, file: it.nama, kind: `screenshot: ${t.ringkas}`, rows: 1, at: hariIni })), ...l].slice(0, 40));
+    }
+    setHasil((h) => [
+      ...baris.map(({ it, t }): Hasil =>
+        !t ? { ...gagal(it.nama, "Tidak ikut disimpan."), status: "dilewati", ringkas: "Tidak ikut disimpan" } : "gagal" in t ? gagal(it.nama, t.gagal) : { file: it.nama, platform: t.platform, kind: "unknown", n: 1, ringkas: t.ringkas, id: uid(), status: t.status, catatan: t.catatan },
+      ),
+      ...h,
+    ]);
+    tutupCek();
+    flash(jadi.length ? `${jadi.length} screenshot tersimpan. Dashboard sudah diperbarui.` : "Tidak ada data baru yang disimpan.");
+  };
+
+  const perlu = useMemo(() => (demo ? [] : perluDiperbarui(posts, daily, aud, audMeta, periode, hariIni)), [demo, posts, daily, aud, audMeta, periode, hariIni]);
   const tersimpan = hasil.some((h) => h.status === "tersimpan");
+  const pilihFile = () => input.current?.click();
 
   return (
     <>
-      <PageHeader title="Impor data" sub="Hubungkan akun supaya data masuk otomatis, atau upload file ekspor insight. Jenis file dikenali sendiri." />
+      <PageHeader title="Impor data" sub="Taruh file ekspor atau screenshot insight di satu tempat. Jenisnya dikenali sendiri, dan screenshot dicek dulu sebelum disimpan." />
       {demo && <p className="mb-3 rounded-xl border border-line bg-card px-3 py-2 text-[13px] text-ink">Mode demo: file bisa dicoba, tapi grafik tetap memakai data contoh.</p>}
+
+      {perlu.length > 0 && (
+        <Card className="mb-3">
+          <CardHead title="Perlu diperbarui" sub="Lengkapi ini supaya angka di dashboard tidak bolong." />
+          <ul className="divide-y divide-line">
+            {perlu.map((x) => (
+              <li key={x.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--c2)]" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13.5px] font-semibold">{x.teks}</p>
+                  <p className="text-[12.5px] text-ink-2">{x.sub}</p>
+                </div>
+                {x.href ? (
+                  <a href={x.href} target="_blank" rel="noopener noreferrer" className={`${btnGhost} !px-3 !py-1.5 !text-[12.5px]`}>Buka TikTok Studio ↗</a>
+                ) : (
+                  <button type="button" onClick={pilihFile} className={`${btnGhost} !px-3 !py-1.5 !text-[12.5px]`}>Upload screenshot</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <Suspense fallback={null}>
         <HubungkanAkun onInfo={flash} />
@@ -211,46 +357,60 @@ export function ImporView() {
           proses(e.dataTransfer.files);
         }}
         animate={{ scale: drag ? 1.01 : 1 }}
-        className={`flex cursor-pointer flex-col items-center gap-2 rounded-3xl border-2 border-dashed bg-card px-5 py-10 text-center text-ink ${drag ? "border-accent bg-accent-soft" : "border-line hover:border-accent"}`}
+        className={`flex cursor-pointer flex-col items-center gap-2 rounded-3xl border-2 border-dashed bg-card px-5 py-8 text-center text-ink ${drag ? "border-accent bg-accent-soft" : "border-line hover:border-accent"}`}
       >
-        <IlUnggah drag={drag} busy={busy} className="h-24 w-32 sm:h-28 sm:w-36" />
-        <span className="font-display text-[22px] font-bold">{busy ? progres ?? "Membaca file…" : ssOn ? "Tarik file ekspor atau screenshot ke sini" : "Tarik semua file ekspor ke sini"}</span>
-        <span className="max-w-lg text-[14px] text-ink-2">
-          {ssOn
-            ? "File .xlsx/.csv dari laptop, atau screenshot analitik dari HP. Boleh dicampur dan banyak sekaligus; jenisnya dikenali sendiri."
-            : "TikTok, Instagram, YouTube, atau Facebook. Boleh banyak file sekaligus, format .xlsx atau .csv."}
-        </span>
-        <span className={`${btnCls} mt-2`}>Pilih file</span>
-        <input ref={input} id="impor-file" type="file" multiple accept={`.csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet${ssOn ? ",image/png,image/jpeg,image/webp,image/heic" : ""}`} className="hidden" onChange={(e) => { if (e.target.files) proses(e.target.files); e.target.value = ""; }} />
+        <IlUnggah drag={drag} busy={busy} className="h-20 w-28 sm:h-24 sm:w-32" />
+        <span className="font-display text-[21px] font-bold">{busy ? progres ?? "Membaca file…" : "Taruh file ekspor atau screenshot di sini"}</span>
+        <span className="max-w-lg text-[13.5px] text-ink-2">File .xlsx/.csv dari laptop, atau screenshot insight dari HP. Boleh dicampur dan banyak sekaligus.</span>
+        <span className={`${btnCls} mt-1`}>Pilih file</span>
+        <input ref={input} id="impor-file" type="file" multiple accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/png,image/jpeg,image/webp,image/heic" className="hidden" onChange={(e) => { if (e.target.files) proses(e.target.files); e.target.value = ""; }} />
       </motion.label>
+      {!demo && (
+        <AturGemini
+          kunci={gemini}
+          tunda={tunda.length}
+          onKunci={(k) => {
+            setGemini(k);
+            if (k && tunda.length) bacaGambar(tunda, k);
+          }}
+          onSalinTempel={() => document.getElementById("pakai-ai")?.querySelector("details")?.setAttribute("open", "")}
+        />
+      )}
+
+      {cek && rencana && (
+        <LayarCek
+          cek={cek}
+          rencana={rencana}
+          onUbah={setCek}
+          onBatal={tutupCek}
+          onSimpan={simpanCek}
+        />
+      )}
 
       <AnimatePresence>
-        {hasil.length > 0 && (
+        {(hasil.length > 0 || undo) && !cek && (
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-3">
             <Card>
               <CardHead
-                title="Hasil impor"
+                title={hasil.length ? "Hasil impor" : "Impor terakhir"}
+                sub={undo ? `Salah impor? Kembalikan data ke sebelum ${undo.label} (${new Date(undo.at).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}).` : undefined}
                 right={
-                  tersimpan && !demo ? (
-                    <div className="flex gap-2">
-                      <Link href="/ringkasan" className={btnCls}>Lihat Ringkasan</Link>
-                      <Link href="/audiens" className={btnGhost}>Audiens</Link>
-                    </div>
-                  ) : null
+                  <div className="flex flex-wrap gap-2">
+                    {undo && <button type="button" onClick={batalkan} className={btnGhost}>Batalkan impor ini</button>}
+                    {tersimpan && !demo && <Link href="/ringkasan" className={btnCls}>Lihat Ringkasan</Link>}
+                  </div>
                 }
               />
-              <ul className="divide-y divide-line">
-                <AnimatePresence initial={false}>
+              {hasil.length > 0 && (
+                <ul className="divide-y divide-line">
                   {hasil.map((h) => (
-                    <motion.li key={h.id} layout initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3 text-[13.5px]">
+                    <li key={h.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3 text-[13.5px]">
                       <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold ${h.status === "tersimpan" ? "bg-accent text-on-accent" : "border-2 border-line text-ink-2"}`} aria-hidden>
                         {h.status === "tersimpan" ? "✓" : h.status === "gagal" ? "!" : h.status === "dilewati" ? "=" : "?"}
                       </span>
                       <span className="min-w-0 max-w-[260px] truncate font-semibold" title={h.file}>{h.file}</span>
                       {h.platform && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11.5px] font-semibold text-link">{PLATFORM_LABEL[h.platform]}</span>}
-                      <span className="min-w-0 flex-1 text-ink-2">
-                        {h.status === "gagal" ? h.pesan : h.status === "perlu-platform" ? `${h.ringkas}. File ini dari platform mana?` : h.ringkas}
-                      </span>
+                      <span className="min-w-0 flex-1 text-ink-2">{h.status === "gagal" ? h.pesan : h.status === "perlu-platform" ? `${h.ringkas}. File ini dari platform mana?` : h.ringkas}</span>
                       {!!h.catatan?.length && (
                         <ul className="w-full space-y-0.5 pl-9 text-[12.5px] text-ink-2">
                           {h.catatan.map((c) => <li key={c}>• {c}</li>)}
@@ -265,59 +425,66 @@ export function ImporView() {
                           ))}
                         </span>
                       )}
-                    </motion.li>
+                    </li>
                   ))}
-                </AnimatePresence>
-              </ul>
+                </ul>
+              )}
             </Card>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {ssOn && !demo && (
-        <Card className="mt-3">
-          <CardHead title="Cara screenshot dari HP" sub="Untuk data yang tidak ikut lewat login TikTok. Upload semua screenshot sekaligus di kotak atas." />
-          <PanduanScreenshot />
-        </Card>
-      )}
-      {!ssOn && !demo && (
-        <BacaPakaiAI
-          onSimpan={(teks) => {
-            let list: Ekstrak[];
-            try {
-              list = dariTeksAI(teks);
-            } catch (e) {
-              setHasil((h) => [gagal("Balasan AI", e instanceof Error ? e.message : "Tidak terbaca"), ...h]);
-              return false;
-            }
-            const out = terapkanSemua(list.map((e, i) => ({ nama: `Screenshot ${i + 1} (via AI-mu)`, e })));
-            setHasil((h) => [...out, ...h]);
-            const ok = out.filter((x) => x.status === "tersimpan").length;
-            if (ok) flash(`${ok} screenshot tersimpan. Dashboard sudah diperbarui.`);
-            return ok > 0;
-          }}
-        />
-      )}
-
       <div className="mt-3 grid gap-3 lg:grid-cols-12">
         <Card className="lg:col-span-7">
-          <CardHead title="Cara mengambil file ekspor" sub="Lakukan di browser laptop; aplikasi HP biasanya tidak bisa ekspor" />
-          <div className="scroll-x -mx-1 px-1">
-            <Segmented<Platform> size="sm" label="Platform" value={cara} onChange={setCara} options={PLATFORMS.map((p) => ({ value: p, label: PLATFORM_LABEL[p] }))} />
+          <CardHead title="Bantuan" sub="Buka yang kamu perlukan saja." />
+          <div className="divide-y divide-line">
+            <details className="group py-2.5">
+              <summary className="cursor-pointer text-[14px] font-semibold">Cara mengambil file ekspor (laptop)</summary>
+              <div className="mt-3">
+                <div className="scroll-x -mx-1 px-1">
+                  <Segmented<Platform> size="sm" label="Platform" value={cara} onChange={setCara} options={PLATFORMS.map((p) => ({ value: p, label: PLATFORM_LABEL[p] }))} />
+                </div>
+                <ol className="mt-3 space-y-2">
+                  {CARA[cara].langkah.map((l, i) => (
+                    <li key={l} className="flex gap-3 text-[13.5px]">
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-bold text-on-accent">{i + 1}</span>
+                      <span>{l}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-3 rounded-xl bg-hl-soft p-3 text-[12.5px] text-ink-2">File yang dikenali: {CARA[cara].file}. Nama menu bisa sedikit berbeda tergantung versi aplikasi.</p>
+              </div>
+            </details>
+            <details className="py-2.5">
+              <summary className="cursor-pointer text-[14px] font-semibold">Halaman mana yang perlu di-screenshot (HP)</summary>
+              <div className="mt-3">
+                <p className="mb-2 rounded-xl bg-hl-soft p-3 text-[12.5px] text-ink-2">Satu periode per upload: pilih 30 hari, screenshot semuanya, upload. Baru ganti ke 60 hari. Ikutkan bagian atas yang ada tulisan tanggalnya.</p>
+                <PanduanScreenshot />
+              </div>
+            </details>
+            {!demo && (
+              <div id="pakai-ai" className="scroll-mt-4">
+                <details className="py-2.5">
+                  <summary className="cursor-pointer text-[14px] font-semibold">Baca screenshot tanpa kunci (salin-tempel ke ChatGPT/Gemini/Claude)</summary>
+                  <SalinTempel
+                    onBaca={(teks) => {
+                      let list: Ekstrak[];
+                      try {
+                        list = dariTeksAI(teks);
+                      } catch (e) {
+                        setHasil((h) => [gagal("Balasan AI", e instanceof Error ? e.message : "Tidak terbaca"), ...h]);
+                        return false;
+                      }
+                      const foto = tunda.length === list.length ? tunda : [];
+                      bukaCek(list.map((e, i) => ({ nama: foto[i]?.name ?? `Screenshot ${i + 1} (via AI-mu)`, file: foto[i], e })));
+                      setTunda([]);
+                      return true;
+                    }}
+                  />
+                </details>
+              </div>
+            )}
           </div>
-          <AnimatePresence mode="wait">
-            <motion.div key={cara} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3">
-              <ol className="space-y-2">
-                {CARA[cara].langkah.map((l, i) => (
-                  <li key={l} className="flex gap-3 text-[14px]">
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-bold text-on-accent">{i + 1}</span>
-                    <span>{l}</span>
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-3 rounded-xl bg-hl-soft p-3 text-[12.5px] text-ink-2">File yang dikenali: {CARA[cara].file}. Nama menu bisa sedikit berbeda tergantung versi aplikasi.</p>
-            </motion.div>
-          </AnimatePresence>
         </Card>
 
         <Card className="lg:col-span-5">
@@ -347,7 +514,7 @@ export function ImporView() {
                   <p className="text-ink-2">{bagian.join(" · ")}</p>
                   {periode.filter((x) => x.platform === p).sort((x, y) => (x.end === y.end ? x.days - y.days : y.end.localeCompare(x.end))).map((x) => (
                     <p key={x.id} className="mt-1 text-[12px] text-ink-2">
-                      <span className="font-semibold text-ink">{labelPeriode(x)}:</span>{" "}
+                      <span className="font-semibold text-ink">{labelPeriode(x)}</span> <span className="text-[11px]">(screenshot)</span>:{" "}
                       {(Object.keys(x.akun) as AkunKey[]).map((k) => `${AKUN[k]} ${x.akun[k]!.toLocaleString("id-ID")}`).join(" · ")}
                     </p>
                   ))}
@@ -376,18 +543,218 @@ export function ImporView() {
   );
 }
 
+/* ---------- Kunci Gemini milik pengguna ---------- */
+function AturGemini({ kunci, tunda, onKunci, onSalinTempel }: { kunci: string; tunda: number; onKunci: (k: string) => void; onSalinTempel: () => void }) {
+  const [buka, setBuka] = useState(false);
+  const [isi, setIsi] = useState("");
+  const [cekKunci, setCekKunci] = useState(false);
+  const [salah, setSalah] = useState<string | null>(null);
+  const terbuka = buka || tunda > 0;
+  const simpan = async () => {
+    setCekKunci(true);
+    setSalah(null);
+    const err = await tesKunciGemini(isi);
+    setCekKunci(false);
+    if (err) return setSalah(err);
+    simpanKunciGemini(isi);
+    setIsi("");
+    setBuka(false);
+    onKunci(isi.trim());
+  };
+  if (kunci && !buka)
+    return (
+      <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[12.5px] text-ink-2">
+        <span className="h-2 w-2 rounded-full bg-[#30a46c]" aria-hidden />
+        Screenshot dibaca otomatis oleh Gemini-mu (gratis).
+        <button type="button" className="font-semibold text-link" onClick={() => setBuka(true)}>Ganti kunci</button>
+        <button type="button" className="font-semibold text-link" onClick={() => { simpanKunciGemini(null); onKunci(""); }}>Hapus kunci</button>
+      </p>
+    );
+  if (!terbuka)
+    return (
+      <p className="mt-2 px-1 text-[12.5px] text-ink-2">
+        Mau screenshot langsung terbaca tanpa salin-tempel?{" "}
+        <button type="button" className="font-semibold text-link" onClick={() => setBuka(true)}>Setel baca otomatis (gratis, ±1 menit)</button>
+      </p>
+    );
+  return (
+    <div id="cara-baca" className="mt-3 scroll-mt-4">
+      <Card>
+        <CardHead
+          title={tunda ? `${tunda} screenshot menunggu dibaca` : "Baca screenshot otomatis (gratis)"}
+          sub="Sekali setel, setelah itu cukup pilih screenshot. Memakai kuota gratis Gemini milikmu sendiri."
+          right={!tunda && <button type="button" className="text-[12.5px] font-semibold text-link" onClick={() => setBuka(false)}>Tutup</button>}
+        />
+        <ol className="space-y-3 text-[13.5px]">
+          <li className="flex gap-3">
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-bold text-on-accent">1</span>
+            <div>
+              <p>Buka Google AI Studio, masuk dengan akun Google, klik <b>Create API key</b>, lalu salin kuncinya.</p>
+              <a href={AI_STUDIO} target="_blank" rel="noopener noreferrer" className={`${btnGhost} mt-2 !px-3 !py-1.5 !text-[12.5px]`}>Buka Google AI Studio ↗</a>
+            </div>
+          </li>
+          <li className="flex gap-3">
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-bold text-on-accent">2</span>
+            <div className="min-w-0 flex-1">
+              <p>Tempel kuncinya di sini.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <input
+                  value={isi}
+                  onChange={(e) => setIsi(e.target.value)}
+                  placeholder="AIza…"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="min-w-0 flex-1 rounded-xl border border-line bg-card px-3 py-2 font-mono text-[13px] outline-none focus:border-accent"
+                />
+                <button type="button" className={btnCls} disabled={!isi.trim() || cekKunci} onClick={simpan}>{cekKunci ? "Mengecek…" : tunda ? "Simpan & baca" : "Simpan"}</button>
+              </div>
+              {salah && <p className="mt-1.5 text-[12.5px] font-semibold text-bad">{salah}</p>}
+            </div>
+          </li>
+        </ol>
+        <p className="mt-3 rounded-xl bg-hl-soft p-3 text-[12px] text-ink-2">
+          Kunci disimpan di perangkat ini saja dan screenshot dikirim langsung dari browsermu ke Google, tidak lewat server kami. Di paket gratis, Google boleh memakai data yang dikirim untuk meningkatkan layanannya.
+          {tunda > 0 && (
+            <>
+              {" "}Tidak mau pakai kunci?{" "}
+              <button type="button" className="font-semibold text-link" onClick={onSalinTempel}>Pakai cara salin-tempel</button>.
+            </>
+          )}
+        </p>
+      </Card>
+    </div>
+  );
+}
+
+/* ---------- Layar cek sebelum simpan ---------- */
+function LayarCek({ cek, rencana, onUbah, onBatal, onSimpan }: { cek: Cek; rencana: ReturnType<typeof rencanakan>; onUbah: (c: Cek) => void; onBatal: () => void; onSimpan: () => void }) {
+  const [ubah, setUbah] = useState<string | null>(null);
+  const konflik = rencana.baris.filter((b) => b.t && !("gagal" in b.t) && b.t.konflik).length;
+  const akanDisimpan = rencana.baris.filter((b) => b.t && !("gagal" in b.t) && b.t.status === "tersimpan").length;
+  const setItem = (id: string, f: (it: Item) => Item) => onUbah({ ...cek, items: cek.items.map((it) => (it.id === id ? f(it) : it)) });
+  return (
+    <div id="layar-cek" className="mt-3 scroll-mt-4">
+      <Card>
+        <CardHead title="Cek dulu sebelum disimpan" sub="Belum ada yang tersimpan. Periksa periode dan angkanya; angka total akun hanya disimpan kalau periodenya terbukti dari screenshot." />
+        <ul className="space-y-3">
+          {rencana.baris.map(({ it, t }, i) => {
+            const e = it.e instanceof Error ? null : it.e;
+            const ok = t && !("gagal" in t) ? t : null;
+            return (
+              <li key={it.id} className={`rounded-2xl border p-3 ${!t || "gagal" in t ? "border-line opacity-80" : ok?.konflik ? "border-bad" : "border-line"}`}>
+                <div className="flex gap-3">
+                  {it.url ? (
+                    <a href={it.url} target="_blank" rel="noopener noreferrer" className="shrink-0" title="Lihat screenshot">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={it.url} alt={`Screenshot ${i + 1}`} className="h-24 w-14 rounded-lg border border-line object-cover object-top sm:h-32 sm:w-20" />
+                    </a>
+                  ) : (
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-hl-soft text-[13px] font-bold text-ink-2">{i + 1}</span>
+                  )}
+                  <div className="min-w-0 flex-1 text-[13px]">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <b className="truncate">{it.nama}</b>
+                      {ok && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11.5px] font-semibold text-link">{PLATFORM_LABEL[ok.platform]}</span>}
+                      {e && <span className="text-[12px] text-ink-2">{JENIS[e.kind]}</span>}
+                      {e && (
+                        <label className="ml-auto flex items-center gap-1.5 text-[12px] text-ink-2">
+                          <input type="checkbox" checked={it.ikut} onChange={(x) => setItem(it.id, (y) => ({ ...y, ikut: x.target.checked }))} className="accent-[var(--btn)]" />
+                          Ikut disimpan
+                        </label>
+                      )}
+                    </div>
+
+                    {!t ? (
+                      <p className="mt-1 text-ink-2">Tidak ikut disimpan.</p>
+                    ) : "gagal" in t ? (
+                      <p className="mt-1 font-semibold text-bad">{t.gagal}</p>
+                    ) : (
+                      <>
+                        {ok?.rentang &&
+                          ("tidak" in ok.rentang ? (
+                            <p className="mt-1.5 rounded-lg bg-hl-soft px-2.5 py-1.5 text-[12.5px]">
+                              <b className="text-bad">⚠ Periode tidak terbukti</b>, angka total akun tidak disimpan. {ok.rentang.tidak} Screenshot ulang dengan bagian atas yang ada tanggalnya.
+                            </p>
+                          ) : (
+                            <p className="mt-1.5 rounded-lg bg-hl-soft px-2.5 py-1.5 text-[12.5px]">
+                              <b>{ok.rentang.kira ? "⚠ " : "✓ "}Periode {ok.rentang.label}</b>
+                              <span className="text-ink-2">
+                                {ok.rentang.bukti.length > 0 && ` · bukti: ${ok.rentang.bukti.join(", ")}`}
+                                {ok.rentang.kira && ` · ${ok.rentang.kira}`}
+                              </span>
+                            </p>
+                          ))}
+                        <p className="mt-1.5 text-ink">{ok!.ringkas}</p>
+                        {ok!.catatan.length > 0 && (
+                          <ul className="mt-1 space-y-0.5 text-[12px] text-ink-2">
+                            {ok!.catatan.map((c) => <li key={c}>• {c}</li>)}
+                          </ul>
+                        )}
+                        {ok?.konflik && (
+                          <div className="mt-2 rounded-xl border border-bad p-2.5">
+                            <p className="text-[12.5px]"><b>Angka berbeda dengan yang sudah tersimpan</b> untuk {ok.konflik.label}: {ok.konflik.beda.join(", ")}. Pakai yang mana?</p>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              <button type="button" className={`${btnCls} !px-3 !py-1.5 !text-[12.5px]`} onClick={() => onUbah({ ...cek, pilihan: { ...cek.pilihan, [ok.konflik!.id]: "ganti" } })}>Pakai angka baru</button>
+                              <button type="button" className={`${btnGhost} !px-3 !py-1.5 !text-[12.5px]`} onClick={() => onUbah({ ...cek, pilihan: { ...cek.pilihan, [ok.konflik!.id]: "biarkan" } })}>Biarkan yang lama</button>
+                            </div>
+                          </div>
+                        )}
+                        {e && (Object.keys(AKUN) as AkunKey[]).some((k) => e.account[k] !== null) && (
+                          <div className="mt-2">
+                            <button type="button" className="text-[12.5px] font-semibold text-link" onClick={() => setUbah(ubah === it.id ? null : it.id)}>{ubah === it.id ? "Selesai mengubah" : "Ada angka yang salah baca? Ubah"}</button>
+                            {ubah === it.id && (
+                              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                {(Object.keys(AKUN) as AkunKey[]).filter((k) => e.account[k] !== null).map((k) => (
+                                  <label key={k} className="text-[11.5px] text-ink-2">
+                                    {AKUN[k]}
+                                    <input
+                                      type="number"
+                                      inputMode="numeric"
+                                      value={e.account[k] ?? ""}
+                                      onChange={(x) => {
+                                        const v = x.target.value === "" ? null : Number(x.target.value);
+                                        setItem(it.id, (y) => (y.e instanceof Error ? y : { ...y, e: { ...y.e, account: { ...y.e.account, [k]: v } } }));
+                                      }}
+                                      className="mt-0.5 w-full rounded-lg border border-line bg-card px-2 py-1.5 text-[13px] text-ink outline-none focus:border-accent"
+                                    />
+                                  </label>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="sticky bottom-0 -mx-4 mt-3 flex flex-wrap items-center gap-2 border-t border-line bg-card px-4 pb-1 pt-3 sm:-mx-5 sm:px-5">
+          <p className="w-full min-w-0 text-[12.5px] text-ink-2 sm:w-auto sm:flex-1">
+            {konflik ? <b className="text-bad">Pilih dulu {konflik} angka yang berbeda.</b> : `${akanDisimpan} dari ${cek.items.length} screenshot akan menyimpan data baru.`}
+          </p>
+          <button type="button" className={btnGhost} onClick={onBatal}>Batal</button>
+          <button type="button" className={btnCls} disabled={konflik > 0 || !akanDisimpan} onClick={onSimpan}>Simpan ke dashboard</button>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/* ---------- Salin-tempel ke AI milik pengguna ---------- */
 const AI_GRATIS = [
   { nama: "ChatGPT", url: "https://chatgpt.com/" },
   { nama: "Gemini", url: "https://gemini.google.com/app" },
   { nama: "Claude", url: "https://claude.ai/new" },
 ];
 
-/** Baca screenshot gratis: pengguna memakai AI miliknya sendiri lewat salin–tempel. */
-function BacaPakaiAI({ onSimpan }: { onSimpan: (teks: string) => boolean }) {
+function SalinTempel({ onBaca }: { onBaca: (teks: string) => boolean }) {
   const [teks, setTeks] = useState("");
   const [disalin, setDisalin] = useState(false);
   const salin = async () => {
-    const p = perintahAI(new Date().toLocaleDateString("sv-SE"));
+    const p = perintahAI(today());
     try {
       await navigator.clipboard.writeText(p);
     } catch {
@@ -401,49 +768,50 @@ function BacaPakaiAI({ onSimpan }: { onSimpan: (teks: string) => boolean }) {
     setDisalin(true);
     setTimeout(() => setDisalin(false), 2500);
   };
+  const tempel = async () => {
+    try {
+      const t = await navigator.clipboard.readText();
+      if (t.trim()) {
+        setTeks(t);
+        if (onBaca(t)) setTeks("");
+      }
+    } catch {
+      document.getElementById("balasan-ai")?.focus();
+    }
+  };
   const no = (n: number) => <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-bold text-on-accent">{n}</span>;
   return (
-    <div id="pakai-ai" className="scroll-mt-4"><Card className="mt-3">
-      <CardHead title="Baca screenshot pakai AI-mu (gratis)" sub="Untuk data yang tidak ada di login akun atau file ekspor. Bisa dari HP, pakai ChatGPT, Gemini, atau Claude versi gratis." />
-      <ol className="space-y-4 text-[14px]">
-        <li className="flex gap-3">
-          {no(1)}
-          <div className="min-w-0 flex-1">
-            <p>Screenshot halaman analitik di aplikasi TikTok atau Instagram.</p>
-            <details className="mt-1 text-[13px]">
-              <summary className="cursor-pointer font-semibold text-link">Halaman mana saja yang perlu di-screenshot?</summary>
-              <div className="mt-2"><PanduanScreenshot /></div>
-            </details>
+    <ol className="mt-3 space-y-4 text-[13.5px]">
+      <li className="flex gap-3">
+        {no(1)}
+        <div className="min-w-0 flex-1">
+          <p>Salin perintah, buka AI-mu, tempel perintahnya, lampirkan semua screenshot, lalu kirim.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className={btnCls} onClick={salin}>{disalin ? "Tersalin ✓" : "Salin perintah"}</button>
+            {AI_GRATIS.map((a) => (
+              <a key={a.nama} href={a.url} target="_blank" rel="noopener noreferrer" className={btnGhost}>Buka {a.nama} ↗</a>
+            ))}
           </div>
-        </li>
-        <li className="flex gap-3">
-          {no(2)}
-          <div className="min-w-0 flex-1">
-            <p>Salin perintah, buka AI-mu, tempel perintahnya, lampirkan semua screenshot, lalu kirim.</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" className={btnCls} onClick={salin}>{disalin ? "Tersalin ✓" : "Salin perintah"}</button>
-              {AI_GRATIS.map((a) => (
-                <a key={a.nama} href={a.url} target="_blank" rel="noopener noreferrer" className={btnGhost}>Buka {a.nama} ↗</a>
-              ))}
-            </div>
+        </div>
+      </li>
+      <li className="flex gap-3">
+        {no(2)}
+        <div className="min-w-0 flex-1">
+          <p>Salin seluruh balasan AI, lalu tekan Tempel. Hasilnya dicek dulu sebelum disimpan.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className={btnCls} onClick={tempel}>Tempel balasan AI</button>
           </div>
-        </li>
-        <li className="flex gap-3">
-          {no(3)}
-          <div className="min-w-0 flex-1">
-            <p>Salin seluruh balasan AI, tempel di sini.</p>
-            <textarea
-              value={teks}
-              onChange={(e) => setTeks(e.target.value)}
-              rows={4}
-              placeholder='[{"kind":"video","platform":"tiktok", ...}]'
-              className="mt-2 w-full rounded-xl border border-line bg-card px-3 py-2 font-mono text-[12.5px] outline-none focus:border-accent"
-            />
-            <button type="button" className={`${btnCls} mt-2`} disabled={!teks.trim()} onClick={() => onSimpan(teks) && setTeks("")}>Simpan ke dashboard</button>
-          </div>
-        </li>
-      </ol>
-      <p className="mt-4 rounded-xl bg-hl-soft p-3 text-[12.5px] text-ink-2">AI hanya menyalin angka yang terlihat di screenshot. Cek sekilas hasilnya di Postingan atau Audiens setelah disimpan.</p>
-    </Card></div>
+          <textarea
+            id="balasan-ai"
+            value={teks}
+            onChange={(e) => setTeks(e.target.value)}
+            rows={3}
+            placeholder="atau tempel manual di sini"
+            className="mt-2 w-full rounded-xl border border-line bg-card px-3 py-2 font-mono text-[12.5px] outline-none focus:border-accent"
+          />
+          {teks.trim() && <button type="button" className={`${btnGhost} mt-2`} onClick={() => onBaca(teks) && setTeks("")}>Cek hasilnya</button>}
+        </div>
+      </li>
+    </ol>
   );
 }

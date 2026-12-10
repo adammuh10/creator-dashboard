@@ -12,6 +12,7 @@ import { Cat } from "../ui/Brand";
 import { Logo } from "../ui/Brand";
 import { Icon } from "../ui/Icon";
 import { NAV } from "./nav";
+import { VERSI, useRilisBaru } from "@/lib/rilis";
 import { ThemeButton, ThemePicker } from "./ThemePicker";
 import { AutoSync } from "../views/HubungkanAkun";
 import { PROFILE } from "@/lib/demo";
@@ -27,6 +28,7 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
   const { session, demo, signOut } = useAuth();
   const [profil] = useLocal("profil", { nama: demo ? PROFILE.name : "", email: "" });
   const nama = profil.nama || session?.user.email?.split("@")[0] || "Kreator";
+  const baru = useRilisBaru();
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-side px-3 py-5 text-on-side lg:flex">
       <Link href="/ringkasan" className="mb-6 px-2">
@@ -50,6 +52,7 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
                       <span className="relative"><Icon name={it.icon} /></span>
                       <span className="relative flex-1">{it.label}</span>
                       {!it.ready && <span className="relative rounded-md bg-side-on px-1.5 py-0.5 text-[10px] font-semibold">segera</span>}
+                      {it.href === "/rilis" && (baru ? <span className="relative rounded-md bg-side-on px-1.5 py-0.5 text-[10px] font-semibold">baru</span> : <span className="relative text-[11px] opacity-60">v{VERSI}</span>)}
                     </Link>
                   </li>
                 );
@@ -113,6 +116,7 @@ function Sheet({ open, onClose, children, title }: { open: boolean; onClose: () 
 }
 
 function MobileNav({ path, onMenu }: { path: string; onMenu: () => void }) {
+  const baru = useRilisBaru();
   return (
     <nav aria-label="Menu bawah" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
       <ul className="grid grid-cols-5 items-end">
@@ -134,7 +138,8 @@ function MobileNav({ path, onMenu }: { path: string; onMenu: () => void }) {
           );
         })}
         <li className="flex justify-center">
-          <button onClick={onMenu} className="flex flex-col items-center gap-0.5 py-2 text-[10.5px] text-ink-2">
+          <button onClick={onMenu} className="relative flex flex-col items-center gap-0.5 py-2 text-[10.5px] text-ink-2">
+            {baru && <span className="absolute right-0 top-1.5 h-2 w-2 rounded-full bg-accent" aria-label="Ada yang baru" />}
             <Icon name="menu" className="h-5 w-5" />
             Menu
           </button>
@@ -234,6 +239,7 @@ function Shell({ children }: { children: ReactNode }) {
                       <Icon name={it.icon} />
                       <span className="flex-1">{it.label}</span>
                       {!it.ready && <span className="text-[10px] text-ink-2">segera</span>}
+                      {it.href === "/rilis" && <span className="text-[10px] text-ink-2">v{VERSI}</span>}
                     </Link>
                   </li>
                 ))}

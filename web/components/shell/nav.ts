@@ -29,6 +29,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/laporan", label: "Laporan", icon: "file", ready: true },
       { href: "/impor", label: "Impor data", icon: "upload", ready: true },
       { href: "/akun", label: "Akun", icon: "user", ready: true },
+      { href: "/rilis", label: "Apa yang baru", icon: "gift", ready: true },
     ],
   },
 ];

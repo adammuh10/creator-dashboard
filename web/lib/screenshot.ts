@@ -2,7 +2,8 @@
 // Baca screenshot insight (TikTok Studio, dll.) lewat /api/screenshot, lalu
 // cocokkan hasilnya ke data yang sudah ada di dashboard.
 import type { AudPart, ImpAud, ImpDaily, ImpPost } from "./importer";
-import { AKUN, labelPeriode, rapikanRentang, simpanAudiens, simpanPeriode, tambahHari, type AkunKey, type AudMeta, type Periode } from "./periode";
+import { TANPA_TANGGAL, dariKembar, dariTeks, kunciTipe, sumberTersimpan, type Rentang } from "./bukti-periode";
+import { AKUN, labelPeriode, selisihHari, simpanAudiens, simpanPeriode, tambahHari, type AkunKey, type AudMeta, type Periode } from "./periode";
 import { supabase } from "./supabase";
 import type { Platform } from "./types";
 
@@ -10,8 +11,12 @@ type Num = number | null;
 export type Ekstrak = {
   kind: "video" | "posts" | "account" | "followers" | "viewers" | "other";
   platform: Platform | "unknown";
-  /** rentang data yang tertulis di layar ("30 hari", "10 Nov – 9 Des") */
-  period: { days: Num; start: string | null; end: string | null; diwarisi?: boolean };
+  /** rentang yang ditulis AI; setelah tentukanPeriode() berisi rentang yang terbukti beserta buktinya */
+  period: { days: Num; start: string | null; end: string | null; bukti?: string[]; kira?: string; alasan?: string };
+  /** semua tulisan tanggal di layar, disalin apa adanya (pilihan rentang, label sumbu, "vs. Oct 10") */
+  dateTexts: string[] | null;
+  /** nomor urut screenshot dalam satu kiriman (dari AI) */
+  n: number | null;
   video: {
     caption: string | null; postedDate: string | null; durationSec: Num; views: Num; likes: Num;
     comments: Num; shares: Num; saves: Num; reach: Num; profileVisits: Num;
@@ -38,7 +43,7 @@ export async function ssEnabled(): Promise<boolean> {
 }
 
 /** Perkecil ke sisi terpanjang 1568 px (ukuran yang dibaca model) dan jadikan JPEG. */
-async function kecilkan(f: File): Promise<{ data: string; mediaType: "image/jpeg" }> {
+export async function kecilkan(f: File): Promise<{ data: string; mediaType: "image/jpeg" }> {
   const bmp = await createImageBitmap(f);
   const k = Math.min(1, 1568 / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
@@ -124,10 +129,25 @@ export interface Konteks {
   audMeta: Partial<Record<Platform, AudMeta>>;
   periode: Periode[];
   today: string;
+  /** pilihan pengguna untuk rentang yang angkanya bentrok dengan data tersimpan, per id periode */
+  pilihan?: Record<string, "ganti" | "biarkan">;
 }
 export type Terapan =
   | { gagal: string }
-  | { platform: Platform; status: "tersimpan" | "dilewati"; ringkas: string; catatan: string[]; posts?: ImpPost[]; aud?: AudPart; audMeta?: AudMeta; periode?: Periode[] };
+  | {
+      platform: Platform;
+      status: "tersimpan" | "dilewati";
+      ringkas: string;
+      catatan: string[];
+      posts?: ImpPost[];
+      aud?: AudPart;
+      audMeta?: AudMeta;
+      periode?: Periode[];
+      /** rentang angka akun beserta buktinya, atau alasan kenapa tidak disimpan */
+      rentang?: { label: string; bukti: string[]; kira?: string } | { tidak: string };
+      /** angka di rentang yang sama berbeda dengan yang tersimpan: tunggu pilihan pengguna */
+      konflik?: { id: string; label: string; beda: string[] };
+    };
 
 const KUMULATIF = ["views", "likes", "comments", "shares", "saves", "reach", "profileVisits", "newFollowers"] as const;
 
@@ -151,9 +171,10 @@ export function terapkan(e: Ekstrak, k: Konteks): Terapan {
   if (e.kind === "other") return { gagal: `Bukan halaman analitik yang dikenali${e.reason ? `: ${e.reason}` : ""}.` };
   const platform: Platform = e.platform === "unknown" ? "tiktok" : e.platform;
   const nama = platform === "tiktok" ? "TikTok" : platform[0].toUpperCase() + platform.slice(1);
-  const rentang = rapikanRentang(e.period, k.today);
-  const catatan: string[] = [...(rentang?.catatan ?? [])];
-  if (rentang && e.period.diwarisi) catatan.push(`Rentang tidak terlihat di screenshot ini (terpotong saat scroll), jadi dipakai rentang screenshot sebelumnya: ${labelPeriode(rentang)}. Pastikan keduanya dari tab dan pilihan hari yang sama.`);
+  const p0 = e.period;
+  const rentang: Rentang | null = p0.start && p0.end ? { start: p0.start, end: p0.end, days: p0.days ?? selisihHari(p0.end, p0.start) + 1 } : null;
+  const catatan: string[] = [];
+  if (rentang && selisihHari(k.today, rentang.end) > 7) catatan.push(`Rentang ini berakhir ${labelPeriode(rentang).split(" – ")[1].replace(/ \(.*/, "")}, bukan kemarin. Screenshot lama?`);
   const bagian: string[] = [];
   let simpan = false;
   const out: Extract<Terapan, { platform: Platform }> = { platform, status: "dilewati", ringkas: "", catatan };
@@ -200,15 +221,19 @@ export function terapkan(e: Ekstrak, k: Konteks): Terapan {
   const vbt = tipe(e.account.viewsByType);
   const ibt = tipe(e.account.interactionsByType);
   if (Object.keys(akun).length || vbt || ibt) {
-    if (!rentang) catatan.push("Angka total akun tidak disimpan karena rentang tanggalnya tidak terlihat. Screenshot bagian atas yang ada tulisan \"30 hari\" atau tanggalnya.");
-    else {
-      const inc: Periode = { id: `${platform}|${rentang.start}|${rentang.end}`, platform, ...rentang, savedAt: k.today, akun, viewsByType: vbt, interactionsByType: ibt };
-      delete (inc as Partial<{ catatan: string[] }>).catatan;
-      const h = simpanPeriode(k.periode, inc, k.daily);
+    if (!rentang) {
+      out.rentang = { tidak: p0.alasan ?? "Rentang tanggalnya tidak terlihat." };
+      bagian.push("Angka total akun tidak disimpan: rentangnya tidak terbukti");
+    } else {
+      out.rentang = { label: labelPeriode(rentang), bukti: p0.bukti ?? [], kira: p0.kira };
+      const id = `${platform}|${rentang.start}|${rentang.end}`;
+      const inc: Periode = { id, platform, ...rentang, savedAt: k.today, akun, viewsByType: vbt, interactionsByType: ibt };
+      const h = simpanPeriode(k.periode, inc, k.daily, k.pilihan?.[id]);
       catatan.push(...h.catatan);
-      if (h.status !== "sama") { out.periode = h.list; simpan = true; }
+      if (h.status === "konflik") out.konflik = { id, label: labelPeriode(rentang), beda: h.beda ?? [] };
+      else if (h.status !== "sama") { out.periode = h.list; simpan = true; }
       const apa = [...Object.keys(akun).map((x) => AKUN[x as AkunKey]), ...(vbt ? ["views per jenis konten"] : []), ...(ibt ? ["interaksi per jenis konten"] : [])];
-      bagian.push(`Akun ${labelPeriode(rentang)}: ${apa.slice(0, 4).join(", ")}${h.status === "sama" ? " (sudah ada)" : h.status === "diperbarui" ? " (diperbarui)" : h.status === "dilengkapi" ? " (dilengkapi)" : ""}`);
+      bagian.push(`Akun ${labelPeriode(rentang)}: ${apa.slice(0, 4).join(", ")}${h.status === "sama" ? " (sudah ada)" : h.status === "diperbarui" ? " (diganti)" : h.status === "dilengkapi" ? " (dilengkapi)" : h.status === "konflik" ? " (berbeda dengan yang tersimpan)" : ""}`);
     }
   }
 
@@ -256,6 +281,8 @@ export function rapikan(x0: unknown): Ekstrak {
     kind,
     platform: ["tiktok", "instagram", "youtube", "facebook"].includes(x.platform as string) ? (x.platform as Platform) : "unknown",
     period: { days: num(pr.days), start: str(pr.start), end: str(pr.end) },
+    dateTexts: Array.isArray(x.dateTexts) ? x.dateTexts.filter((t): t is string => typeof t === "string") : null,
+    n: num(x.n),
     video: vid(v),
     posts: Array.isArray(x.posts) ? x.posts.map((p) => { const o = vid((p ?? {}) as Record<string, unknown>); return { caption: o.caption, postedDate: o.postedDate, views: o.views, likes: o.likes, comments: o.comments, shares: o.shares, saves: o.saves }; }) : [],
     account: {
@@ -300,23 +327,49 @@ function sh(v: unknown): Sh[] {
   return [];
 }
 
+const ADA_AKUN = (e: Ekstrak) =>
+  (Object.keys(AKUN) as AkunKey[]).some((k) => e.account[k] !== null) || e.account.viewsByType.length > 0 || e.account.interactionsByType.length > 0;
+const akunDari = (e: Ekstrak) =>
+  Object.fromEntries((Object.keys(AKUN) as AkunKey[]).flatMap((k) => (e.account[k] !== null ? [[k, k === "unfollows" ? Math.abs(e.account[k]!) : e.account[k]!]] : []))) as Partial<Record<AkunKey, number>>;
+const tipeDari = (e: Ekstrak) =>
+  kunciTipe(Object.fromEntries(e.account.viewsByType.map((x) => [x.label, x.value])), Object.fromEntries(e.account.interactionsByType.map((x) => [x.label, x.value])));
+
 /**
- * Screenshot hasil scroll sering tidak memuat pilihan rentang ("30 hari"). Pakai rentang dari screenshot
- * sebelumnya di batch yang sama, asal platformnya sama dan sama-sama halaman akun/audiens (bukan daftar postingan).
+ * Tentukan rentang tiap screenshot dari bukti di layarnya sendiri (tulisan tanggal, pilihan hari, "vs.", sumbu grafik).
+ * Screenshot tanpa tanggal hanya ikut rentang lain kalau angkanya sama persis dengan screenshot itu atau data tersimpan.
+ * Tidak ada lagi "ikut screenshot sebelumnya": pengguna bisa mencampur 30 dan 60 hari dalam satu kiriman.
  */
-export function warisiRentang(list: Ekstrak[]): Ekstrak[] {
-  let akhir: Ekstrak | null = null;
-  return list.map((e) => {
-    const ada = e.period.days !== null || e.period.start !== null || e.period.end !== null;
-    const halamanAkun = e.kind === "account" || e.kind === "followers" || e.kind === "viewers";
-    if (!halamanAkun) { if (e.kind !== "other") akhir = null; return e; }
-    if (ada) { akhir = e; return e; }
-    if (akhir && akhir.platform === e.platform) return { ...e, period: { ...akhir.period, diwarisi: true } };
-    return e;
+export function tentukanPeriode(list: Ekstrak[], tersimpan: Periode[], today: string): Ekstrak[] {
+  const out = list.map((e): Ekstrak => {
+    if (!ADA_AKUN(e)) return { ...e, period: { days: null, start: null, end: null } };
+    const h = dariTeks(e.dateTexts ?? [], today, e.dateTexts === null ? e.period : null);
+    return { ...e, period: h.rentang ? { ...h.rentang, bukti: h.bukti, kira: h.kira } : { days: null, start: null, end: null, alasan: h.alasan } };
   });
+  // angka kembar: diulang supaya rantai A=B, B=C ikut terbukti. Screenshot yang tanggalnya bertentangan tidak diselamatkan.
+  const bisa = out.map((e) => !e.period.start && ADA_AKUN(e) && (e.period.alasan === TANPA_TANGGAL || !!e.period.alasan?.startsWith("Hanya ada label")));
+  const gagal: (string | undefined)[] = [];
+  for (let ulang = 0; ulang < 3; ulang++) {
+    let berubah = false;
+    out.forEach((e, i) => {
+      if (!bisa[i] || e.period.start) return;
+      const pl = e.platform === "unknown" ? "tiktok" : e.platform;
+      const batch = out.flatMap((x, j) =>
+        j !== i && x.period.start && (x.platform === "unknown" ? "tiktok" : x.platform) === pl
+          ? [{ label: `screenshot ${j + 1}`, rentang: { start: x.period.start, end: x.period.end!, days: x.period.days! }, akun: akunDari(x), tipe: tipeDari(x) }]
+          : [],
+      );
+      const h = dariKembar(akunDari(e), tipeDari(e), [...batch, ...sumberTersimpan(tersimpan, pl)], AKUN);
+      if (h.rentang) {
+        out[i] = { ...e, period: { ...h.rentang, bukti: h.bukti } };
+        berubah = true;
+      } else gagal[i] = h.alasan;
+    });
+    if (!berubah) break;
+  }
+  return out.map((e, i) => (e.period.start || !gagal[i] || e.period.alasan !== TANPA_TANGGAL ? e : { ...e, period: { ...e.period, alasan: gagal[i] } }));
 }
 
-/** Ubah balasan AI pengguna (teks berisi JSON) jadi daftar Ekstrak. */
+/** Ubah balasan AI pengguna (teks berisi JSON) jadi daftar Ekstrak (rentangnya belum ditentukan). */
 export function dariTeksAI(teks: string): Ekstrak[] {
   const t = teks.replace(/```(?:json)?/gi, "");
   const a = t.search(/[[{]/);
@@ -328,5 +381,7 @@ export function dariTeksAI(teks: string): Ekstrak[] {
   } catch {
     throw new Error("Balasan AI terpotong atau rusak. Salin ulang seluruh balasannya.");
   }
-  return warisiRentang((Array.isArray(j) ? j : [j]).map(rapikan));
+  const list = (Array.isArray(j) ? j : [j]).map(rapikan);
+  // urutkan menurut nomor screenshot kalau AI menuliskannya
+  return list.every((e) => e.n !== null) ? [...list].sort((a, b) => a.n! - b.n!) : list;
 }

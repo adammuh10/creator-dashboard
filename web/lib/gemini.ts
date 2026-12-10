@@ -1,0 +1,120 @@
+"use client";
+// Baca screenshot langsung dari browser pengguna ke Gemini memakai kunci API gratis MILIK PENGGUNA.
+// Kunci hanya disimpan di perangkat ini (localStorage) dan tidak pernah dikirim ke server kita.
+import { dariTeksAI, kecilkan, type Ekstrak } from "./screenshot";
+import { perintahAI } from "./screenshot-prompt";
+
+const KEY = "cd-gemini-key";
+const API = "https://generativelanguage.googleapis.com/v1beta";
+// alias "latest" mengikuti model Flash terbaru; cadangan kalau alias tidak tersedia
+const MODEL = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"];
+const PER_KIRIM = 6;
+
+export const AI_STUDIO = "https://aistudio.google.com/apikey";
+
+export function kunciGemini(): string {
+  try {
+    return localStorage.getItem(KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+export function simpanKunciGemini(k: string | null) {
+  try {
+    if (k) localStorage.setItem(KEY, k.trim());
+    else localStorage.removeItem(KEY);
+  } catch {}
+}
+
+class Gagal extends Error {
+  constructor(m: string, readonly lanjut = false) {
+    super(m);
+  }
+}
+
+async function minta(path: string, kunci: string, body?: unknown) {
+  let r: Response;
+  try {
+    r = await fetch(`${API}/${path}`, {
+      method: body ? "POST" : "GET",
+      headers: { "x-goog-api-key": kunci, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Gagal("Tidak bisa menghubungi Gemini. Cek koneksi internet.");
+  }
+  const j = await r.json().catch(() => ({}));
+  if (r.ok) return j;
+  const pesan = String(j?.error?.message ?? "");
+  if (r.status === 400 && /api key/i.test(pesan)) throw new Gagal("Kunci Gemini tidak valid. Salin ulang dari Google AI Studio.");
+  if (r.status === 403) throw new Gagal("Kunci ini belum bisa memakai Gemini API. Buat kunci baru di Google AI Studio.");
+  if (r.status === 429) throw new Gagal("Kuota gratis Gemini-mu untuk saat ini habis. Coba lagi nanti, atau pakai cara salin-tempel.");
+  if (r.status === 404 || r.status === 503 || r.status === 500) throw new Gagal("Model Gemini sedang tidak tersedia.", true);
+  throw new Gagal(pesan ? `Gemini menolak: ${pesan.slice(0, 140)}` : "Gemini belum bisa membaca screenshot. Coba lagi.");
+}
+
+/** Cek kunci sebelum disimpan. Mengembalikan pesan kesalahan, atau null kalau kunci bisa dipakai. */
+export async function tesKunciGemini(k: string): Promise<string | null> {
+  if (!/^[\w-]{20,}$/.test(k.trim())) return "Itu bukan kunci API. Kunci Gemini biasanya diawali “AIza”.";
+  try {
+    await minta("models?pageSize=1", k.trim());
+    return null;
+  } catch (e) {
+    return e instanceof Error ? e.message : "Kunci belum bisa dicek.";
+  }
+}
+
+async function kirim(kunci: string, gambar: { data: string; mediaType: string }[], today: string): Promise<Ekstrak[]> {
+  const teks = `${perintahAI(today)}\n\nThere are ${gambar.length} screenshots attached. Reply with exactly ${gambar.length} objects.`;
+  const body = {
+    contents: [{ role: "user", parts: [{ text: teks }, ...gambar.map((g) => ({ inlineData: { mimeType: g.mediaType, data: g.data } }))] }],
+    generationConfig: { responseMimeType: "application/json", temperature: 0 },
+  };
+  let akhir: Error = new Gagal("Gemini belum bisa membaca screenshot.");
+  for (const m of MODEL) {
+    try {
+      const j = await minta(`models/${m}:generateContent`, kunci, body);
+      const out = (j?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
+      if (!out) throw new Gagal("Gemini tidak membalas apa pun. Coba lagi.");
+      return dariTeksAI(out);
+    } catch (e) {
+      akhir = e instanceof Error ? e : akhir;
+      if (!(e instanceof Gagal && e.lanjut)) break;
+    }
+  }
+  throw akhir;
+}
+
+/** Baca semua screenshot (per 6 gambar sekali kirim supaya hemat kuota). Hasil urut sesuai file. */
+export async function bacaGemini(files: File[], today: string, progres: (t: string) => void): Promise<(Ekstrak | Error)[]> {
+  const kunci = kunciGemini();
+  if (!kunci) throw new Gagal("Kunci Gemini belum disetel.");
+  const out: (Ekstrak | Error)[] = new Array(files.length);
+  for (let i = 0; i < files.length; i += PER_KIRIM) {
+    const bagian = files.slice(i, i + PER_KIRIM);
+    progres(`Gemini membaca screenshot ${i + 1}–${i + bagian.length} dari ${files.length}…`);
+    const img: { data: string; mediaType: string }[] = [];
+    const rusak = new Set<number>();
+    for (const [k, f] of bagian.entries()) {
+      try {
+        img.push(await kecilkan(f));
+      } catch {
+        rusak.add(k);
+      }
+    }
+    try {
+      const hasil = img.length ? await kirim(kunci, img, today) : [];
+      let u = 0;
+      bagian.forEach((_, k) => {
+        out[i + k] = rusak.has(k) ? new Error("Gambar ini tidak bisa dibuka. Pakai screenshot PNG atau JPG.") : (hasil[u++] ?? new Error("Gemini melewatkan screenshot ini. Coba kirim ulang."));
+      });
+      if (hasil.length !== img.length) bagian.forEach((_, k) => !rusak.has(k) && (out[i + k] = new Error(`Gemini membalas ${hasil.length} dari ${img.length} screenshot, jadi urutannya tidak bisa dipastikan. Kirim ulang sedikit demi sedikit.`)));
+    } catch (e) {
+      // kuota/kunci bermasalah: hentikan semuanya dengan pesan yang sama
+      const err = e instanceof Error ? e : new Error("Gemini belum bisa membaca screenshot.");
+      for (let k = i; k < files.length; k++) out[k] = err;
+      break;
+    }
+  }
+  return out;
+}

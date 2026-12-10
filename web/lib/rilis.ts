@@ -1,0 +1,109 @@
+"use client";
+// Catatan rilis untuk pengguna. Setiap perubahan yang terasa oleh pengguna WAJIB ditambahkan di sini
+// (versi baru paling atas). Tulis dari sudut pandang pengguna, bukan detail teknis.
+import { useEffect, useState } from "react";
+
+export type Rilis = { versi: string; tanggal: string; judul: string; poin: string[] };
+
+export const RILIS: Rilis[] = [
+  {
+    versi: "1.5",
+    tanggal: "2026-12-10",
+    judul: "Impor lebih praktis dan aman",
+    poin: [
+      "Satu kotak untuk file ekspor dan screenshot, boleh dicampur dan banyak sekaligus.",
+      "Screenshot bisa langsung terbaca memakai kunci Gemini gratis milikmu sendiri (sekali setel). Cara salin-tempel ke ChatGPT/Gemini/Claude tetap ada, kini dengan tombol Tempel.",
+      "Layar “Cek dulu sebelum disimpan”: lihat periode beserta buktinya, angka yang terbaca, dan koreksi kalau ada yang salah baca.",
+      "Periode harus terbukti dari isi screenshot (tulisan tanggal, “vs.”, sumbu grafik, atau angka yang sama persis). Screenshot tanpa bukti tidak menyimpan angka total akun, jadi data 30 dan 60 hari tidak tertukar.",
+      "Angka yang berbeda dengan data tersimpan di periode yang sama tidak lagi ditimpa diam-diam: kamu yang memilih.",
+      "Tombol “Batalkan impor ini” mengembalikan data ke sebelum impor terakhir.",
+      "Daftar “Perlu diperbarui” menunjukkan data yang basi atau belum ada, beserta langkah memperbaikinya.",
+      "Halaman Apa yang baru ini.",
+    ],
+  },
+  {
+    versi: "1.4",
+    tanggal: "2026-12-10",
+    judul: "Angka yang tidak ambigu",
+    poin: [
+      "Tiap angka per platform diambil dari satu sumber; angka harian tidak lagi dicampur dengan angka seumur postingan.",
+      "Perbandingan dengan periode sebelumnya hanya muncul kalau kedua periode lengkap dan sebanding. Kalau tidak, tampil “–” beserta alasannya.",
+      "Jangkauan tidak lagi diisi dengan views.",
+      "Grafik followers TikTok ditampilkan sebagai naik/turun bersih, dan rentang tanpa data ditandai, bukan dianggap nol.",
+      "Unduh data analitik saja (tanpa data pribadi) dari halaman Akun.",
+    ],
+  },
+  {
+    versi: "1.3",
+    tanggal: "2026-12-10",
+    judul: "Instagram dan screenshot",
+    poin: [
+      "Hubungkan Instagram lewat login Meta.",
+      "Kelengkapan data per platform: terlihat data apa yang belum terbaca dan cara melengkapinya.",
+      "Baca screenshot insight gratis lewat AI milikmu sendiri.",
+      "Persentase audiens Instagram terbaca; angka akun disimpan per rentang tanggal dan dicek silang.",
+    ],
+  },
+  {
+    versi: "1.2",
+    tanggal: "2026-12-10",
+    judul: "Kerja dan cuan",
+    poin: [
+      "Ide & Tren dengan Google Trends langsung, pencarian kata kunci, dan kalender momen.",
+      "Tugas: alur endorse dari rate card sampai insight, kolom Followup brand, dan link postingan.",
+      "PDF dokumen langsung terunduh dan muat dalam satu halaman.",
+      "Form konten, tabel, dan peta kota dirombak; landing page baru.",
+    ],
+  },
+  {
+    versi: "1.1",
+    tanggal: "2026-12-09",
+    judul: "Hubungkan akun",
+    poin: [
+      "Hubungkan TikTok supaya data masuk otomatis.",
+      "5 tema warna, akun demo, dan grafik yang lebih mudah dibaca.",
+      "Postingan: tampilan kartu, kalender, dan tabel.",
+      "Laporan: rapor performa, media kit, dan laporan kampanye. Invoice dan rate card dengan 6 gaya.",
+      "Saran: rencana 7 hari, seri, daur ulang, dan eksperimen.",
+    ],
+  },
+  {
+    versi: "1.0",
+    tanggal: "2026-12-03",
+    judul: "Rilis pertama",
+    poin: [
+      "Website online dengan login.",
+      "Impor file ekspor TikTok, Instagram, YouTube, dan Facebook (CSV/Excel).",
+      "Ringkasan, saran mingguan, dan audiens.",
+    ],
+  },
+];
+
+export const VERSI = RILIS[0].versi;
+const KEY = "cd-rilis-dilihat";
+const EV = "cd-rilis";
+
+/** true kalau versi terbaru belum pernah dibuka di perangkat ini. */
+export function useRilisBaru() {
+  const [baru, setBaru] = useState(false);
+  useEffect(() => {
+    const cek = () => {
+      try {
+        setBaru(localStorage.getItem(KEY) !== VERSI);
+      } catch {
+        setBaru(false);
+      }
+    };
+    cek();
+    window.addEventListener(EV, cek);
+    return () => window.removeEventListener(EV, cek);
+  }, []);
+  return baru;
+}
+
+export function tandaiRilisDilihat() {
+  try {
+    localStorage.setItem(KEY, VERSI);
+  } catch {}
+  window.dispatchEvent(new Event(EV));
+}
