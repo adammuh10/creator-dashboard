@@ -13,6 +13,8 @@ video fields: caption = the first words of the caption or title shown, as writte
 
 audience fields: shares are 0-100 as shown. gender labels: "Perempuan", "Laki-laki", "Lainnya". age labels like "18-24", "35+". Country and city names in Indonesian when common (Indonesia, Malaysia, Amerika Serikat). activeHours: only when an hourly follower-activity chart is visible, 24 numbers for hours 00 to 23, each bar's height relative to the tallest bar (0-1); otherwise []. For "viewers", newViewersPct = share of new viewers.
 
+Instagram audience screens (Pengikut / Audiens) show PERCENTAGES only, not counts: that is expected. Copy each percentage as pct (e.g. "Jakarta 12,3%" -> {"label":"Jakarta","pct":12.3}). Read every tab that is visible: Kota teratas, Negara teratas, Rentang usia, Gender (Pria/Wanita -> "Laki-laki"/"Perempuan"). Never leave these arrays empty when percentages are on screen. Instagram "Waktu paling aktif" usually shows 8 bars (every 3 hours): give those 8 bar heights in activeHours relative to the tallest bar.
+
 platform: from the app's look and labels; "unknown" when unsure.`;
 
 const CONTOH = {
@@ -27,7 +29,7 @@ const CONTOH = {
 export function perintahAI(today: string) {
   return `${SYSTEM}
 
-Today is ${today}. I will attach one or more screenshots. Read EACH screenshot and reply with ONLY a JSON array (no explanation, no markdown), one object per screenshot, in this exact shape (use null or [] for anything not visible):
+Today is ${today}. I will attach one or more screenshots. Read EACH screenshot and reply with ONLY a JSON array (no explanation, no markdown), one object per screenshot, in this exact shape (use null or [] for anything not visible). Percentages go in "pct" as plain numbers without the % sign. Example for a followers screenshot: {"kind":"followers","platform":"instagram","video":{...all null},"audience":{"gender":[{"label":"Perempuan","pct":58.2},{"label":"Laki-laki","pct":41.8}],"age":[{"label":"18-24","pct":40.1}],"countries":[],"cities":[{"label":"Jakarta","pct":12.3}],"newViewersPct":null,"activeHours":[]},"reason":""}. Example for a video screenshot:
 
 ${JSON.stringify([CONTOH])}`;
 }

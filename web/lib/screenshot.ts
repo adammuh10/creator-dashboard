@@ -88,8 +88,10 @@ const LABEL_VIDEO: [keyof Ekstrak["video"], string][] = [
   ["saves", "simpan"], ["reach", "jangkauan"], ["profileVisits", "kunjungan profil"], ["newFollowers", "followers baru"],
   ["avgWatchSec", "durasi tonton"], ["completionPct", "ditonton habis"], ["views", "views"], ["likes", "suka"],
 ];
+// Persentase dari layar dipakai apa adanya (kota/negara teratas totalnya < 100%); dinormalkan hanya kalau totalnya aneh.
 const pctShares = (x: Sh[], age = false) => {
-  const t = x.reduce((a, b) => a + b.pct, 0) || 1;
+  const sum = x.reduce((a, b) => a + b.pct, 0);
+  const t = sum > 0 && sum <= 1.05 ? 1 : sum > 1.05 && sum <= 105 ? 100 : sum || 1;
   return x.filter((s) => s.label && s.pct > 0).map((s) => ({ label: age ? s.label.replace(/\s*-\s*/, "–") : s.label.trim(), pct: s.pct / t }));
 };
 
@@ -119,7 +121,11 @@ export function terapkan(e: Ekstrak, posts: ImpPost[]): Terapan {
   const a = e.audience;
   const aud: AudPart = {};
   const isi: string[] = [];
-  if (a.gender.length) { aud.gender = pctShares(a.gender); isi.push("gender"); }
+  if (a.gender.length) {
+    const g = (l: string) => (/^(pria|laki|male|men|man|cowo|m$)/i.test(l.trim()) ? "Laki-laki" : /^(wanita|perempuan|female|women|woman|cewe|f$|w$)/i.test(l.trim()) ? "Perempuan" : "Lainnya");
+    aud.gender = pctShares(a.gender.map((x) => ({ ...x, label: g(x.label) })));
+    isi.push("gender");
+  }
   if (a.age.length) { aud.age = pctShares(a.age, true); isi.push("umur"); }
   if (a.countries.length) { aud.countries = pctShares(a.countries); isi.push("negara"); }
   if (a.cities.length) { aud.cities = pctShares(a.cities); isi.push("kota"); }
@@ -147,9 +153,41 @@ export function dariTeksAI(teks: string): Ekstrak[] {
     throw new Error("Balasan AI terpotong atau rusak. Salin ulang seluruh balasannya.");
   }
   const list = (Array.isArray(j) ? j : [j]) as Record<string, unknown>[];
-  const num = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : typeof v === "string" && v.trim() && isFinite(+v) ? +v : null);
+  // angka bisa datang sebagai teks: "12,3%", "1.234", "45 %"
+  const num = (v: unknown): number | null => {
+    if (typeof v === "number") return isFinite(v) ? v : null;
+    if (typeof v !== "string") return null;
+    let t = v.replace(/[%\s]/g, "");
+    if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+    t = t.replace(",", ".");
+    return t && isFinite(+t) ? +t : null;
+  };
   const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
-  const sh = (v: unknown): Sh[] => (Array.isArray(v) ? v.flatMap((x) => (x && typeof x.label === "string" && num(x.pct) !== null ? [{ label: x.label, pct: num(x.pct)! }] : [])) : []);
+  // persentase audiens: terima [{label,pct}], {label: pct}, ["Jakarta 12,3%"], dan nama kunci lain
+  const sh = (v: unknown): Sh[] => {
+    const satu = (x: unknown): Sh[] => {
+      if (typeof x === "string") {
+        const m = x.match(/^(.*?)[\s:=-]+([\d.,]+)\s*%?$/);
+        return m && num(m[2]) !== null ? [{ label: m[1].trim(), pct: num(m[2])! }] : [];
+      }
+      if (!x || typeof x !== "object") return [];
+      const o = x as Record<string, unknown>;
+      const label = str(o.label) ?? str(o.name) ?? str(o.city) ?? str(o.country) ?? str(o.age) ?? str(o.range) ?? str(o.gender);
+      const pct = num(o.pct ?? o.percent ?? o.percentage ?? o.share ?? o.value);
+      return label && pct !== null ? [{ label, pct }] : [];
+    };
+    if (Array.isArray(v)) return v.flatMap(satu);
+    if (v && typeof v === "object") return Object.entries(v).flatMap(([k, x]) => (num(x) !== null ? [{ label: k, pct: num(x)! }] : []));
+    return [];
+  };
+  // jam aktif: 24 nilai, atau lebih sedikit (mis. Instagram per 3 jam = 8 nilai) lalu direntangkan ke 24 jam
+  const jam = (v: unknown): number[] => {
+    if (!Array.isArray(v)) return [];
+    const x = v.map((h) => num(h) ?? 0);
+    if (x.length === 24) return x;
+    if (x.length >= 4 && x.length < 24 && 24 % x.length === 0) return Array.from({ length: 24 }, (_, i) => x[Math.floor(i / (24 / x.length))]);
+    return [];
+  };
   return list.map((x) => {
     const v = (x.video ?? {}) as Record<string, unknown>;
     const u = (x.audience ?? {}) as Record<string, unknown>;
@@ -164,7 +202,7 @@ export function dariTeksAI(teks: string): Ekstrak[] {
       },
       audience: {
         gender: sh(u.gender), age: sh(u.age), countries: sh(u.countries), cities: sh(u.cities), newViewersPct: num(u.newViewersPct),
-        activeHours: Array.isArray(u.activeHours) && u.activeHours.length === 24 ? u.activeHours.map((h) => num(h) ?? 0) : [],
+        activeHours: jam(u.activeHours),
       },
       reason: str(x.reason) ?? "",
     };
