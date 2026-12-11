@@ -16,12 +16,11 @@ import { PageHeader } from "./PageHeader";
 import { useAuth } from "@/lib/auth";
 import { tgl } from "@/lib/cuan";
 import { useData, type ImpLog } from "@/lib/data-context";
-import { AI_STUDIO, bacaGemini, kunciGemini, simpanKunciGemini, tesKunciGemini } from "@/lib/gemini";
 import { analyze, gabungAud, mergeDaily, mergePosts, readFile, type Analisis, type ImpAud, type ImpDaily, type ImpPost } from "@/lib/importer";
 import { AKUN, labelPeriode, selisihHari, tambahHari, type AkunKey, type AudMeta, type Periode } from "@/lib/periode";
 import { PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
-import { bacaSS, dariTeksAI, isImage, ssEnabled, tentukanPeriode, terapkan, type Ekstrak, type Konteks, type Terapan } from "@/lib/screenshot";
-import { perintahAI } from "@/lib/screenshot-prompt";
+import { isImage, tentukanPeriode, terapkan, type Ekstrak, type Konteks, type Terapan } from "@/lib/screenshot";
+import { dariCSV, perintahCSV } from "@/lib/csv-ai";
 import { uid } from "@/lib/store";
 import type { Platform } from "@/lib/types";
 
@@ -113,7 +112,7 @@ function perluDiperbarui(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud, audMe
   if (ada("instagram") || periode.some((p) => p.platform === "instagram")) {
     const m = audMeta.instagram;
     if (!m && !aud.instagram?.age?.length)
-      out.push({ key: "ig-aud", teks: "Instagram: umur, gender, dan kota followers belum ada", sub: "Screenshot tab Audiens di Insight Instagram (HP), lalu upload di sini.", ss: true });
+      out.push({ key: "ig-aud", teks: "Instagram: umur, gender, dan kota followers belum ada", sub: "Screenshot tab Audiens di Insight Instagram (HP), lalu baca lewat AI-mu di kotak bawah.", ss: true });
     else if (m && selisihHari(hariIni, m.asOf) > 30)
       out.push({ key: "ig-aud", teks: `Instagram: data audiens per ${tgl(m.asOf)}`, sub: "Sudah lebih dari sebulan. Screenshot ulang tab Audiens supaya terbaru.", ss: true });
     const akhir = periode.filter((p) => p.platform === "instagram").map((p) => p.end).sort().at(-1);
@@ -134,21 +133,12 @@ export function ImporView() {
   const [cara, setCara] = useState<Platform>("tiktok");
   const [konfirmasi, setKonfirmasi] = useState<Platform | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [ssOn, setSsOn] = useState(false);
-  const [gemini, setGemini] = useState("");
-  const [progres, setProgres] = useState<string | null>(null);
   const [cek, setCek] = useState<Cek | null>(null);
-  /** screenshot yang menunggu cara baca (belum ada kunci Gemini) */
-  const [tunda, setTunda] = useState<File[]>([]);
   const [undo, setUndo] = useState<Cadangan | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const user = session?.user.id ?? "demo";
   const hariIni = today();
 
-  useEffect(() => {
-    ssEnabled().then(setSsOn);
-    setGemini(kunciGemini());
-  }, []);
   useEffect(() => {
     try {
       const c = JSON.parse(localStorage.getItem(UNDO) ?? "null") as Cadangan | null;
@@ -213,37 +203,6 @@ export function ImporView() {
     setCek(null);
   };
 
-  /** Baca screenshot: Gemini milik pengguna, atau server kalau aktif, atau tunggu pengguna memilih cara. */
-  const bacaGambar = async (img: File[], kunci = gemini) => {
-    if (demo) {
-      setHasil((h) => [...img.map((f) => gagal(f.name, "Mode demo: screenshot tidak dibaca. Masuk dengan akunmu untuk memakai fitur ini.")), ...h]);
-      return;
-    }
-    if (!kunci && !ssOn) {
-      setTunda(img);
-      setTimeout(() => document.getElementById("cara-baca")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
-      return;
-    }
-    setBusy(true);
-    let baca: (Ekstrak | Error)[];
-    try {
-      if (kunci) baca = await bacaGemini(img, hariIni, setProgres);
-      else {
-        baca = [];
-        for (const [k, f] of img.entries()) {
-          setProgres(`Membaca screenshot ${k + 1} dari ${img.length}…`);
-          baca.push(await bacaSS(f).catch((e) => (e instanceof Error ? e : new Error("Screenshot belum bisa dibaca."))));
-        }
-      }
-    } catch (e) {
-      baca = img.map(() => (e instanceof Error ? e : new Error("Screenshot belum bisa dibaca.")));
-    }
-    setProgres(null);
-    setBusy(false);
-    setTunda([]);
-    bukaCek(img.map((f, k) => ({ nama: f.name, file: f, e: baca[k] })));
-  };
-
   const proses = async (files: FileList | File[]) => {
     const all = [...files];
     if (!all.length) return;
@@ -275,7 +234,25 @@ export function ImporView() {
       const ok = out.filter((x) => x.status === "tersimpan").length;
       if (ok) flash(demo ? "Mode demo: file terbaca, tapi grafik tetap memakai data contoh." : `${ok} file tersimpan. Dashboard sudah diperbarui.`);
     }
-    if (img.length) await bacaGambar(img);
+    // screenshot tidak dibaca di aplikasi: arahkan ke jalur salin-tempel lewat AI pengguna
+    if (img.length) {
+      setHasil((h) => [gagal(img.length === 1 ? img[0].name : `${img.length} screenshot`, "Screenshot tidak dibaca langsung di sini. Pakai kotak \"Dari screenshot, lewat AI-mu\": salin perintah, lampirkan screenshot di ChatGPT, Gemini, atau Claude, lalu tempel tabelnya."), ...h]);
+      keAI();
+    }
+  };
+
+  const keAI = () => setTimeout(() => document.getElementById("pakai-ai")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  /** Balasan CSV dari AI pengguna → layar cek. */
+  const bacaTabel = (teks: string) => {
+    let list: Ekstrak[];
+    try {
+      list = dariCSV(teks);
+    } catch (e) {
+      setHasil((h) => [gagal("Tabel dari AI", e instanceof Error ? e.message : "Tidak terbaca"), ...h]);
+      return false;
+    }
+    bukaCek(list.map((e, i) => ({ nama: `Screenshot ${e.n ?? i + 1}`, e })));
+    return true;
   };
 
   const pilihPlatform = (h: Hasil, p: Platform) => {
@@ -338,7 +315,7 @@ export function ImporView() {
 
   return (
     <>
-      <PageHeader title="Impor data" sub="Taruh file ekspor atau screenshot insight di satu tempat. Jenisnya dikenali sendiri, dan screenshot dicek dulu sebelum disimpan." />
+      <PageHeader title="Impor data" sub="Taruh file ekspor, atau baca screenshot insight lewat AI-mu sendiri lalu tempel tabelnya. Semua dicek dulu sebelum disimpan." />
       {demo && <p className="mb-3 rounded-xl border border-line bg-card px-3 py-2 text-[13px] text-ink">Mode demo: file bisa dicoba, tapi grafik tetap memakai data contoh.</p>}
 
       {perlu.length > 0 && (
@@ -355,7 +332,7 @@ export function ImporView() {
                 {x.href ? (
                   <a href={x.href} target="_blank" rel="noopener noreferrer" className={`${btnGhost} !px-3 !py-1.5 !text-[12.5px]`}>Buka TikTok Studio ↗</a>
                 ) : (
-                  <button type="button" onClick={pilihFile} className={`${btnGhost} !px-3 !py-1.5 !text-[12.5px]`}>Upload screenshot</button>
+                  <button type="button" onClick={keAI} className={`${btnGhost} !px-3 !py-1.5 !text-[12.5px]`}>Baca lewat AI-mu</button>
                 )}
               </li>
             ))}
@@ -382,22 +359,17 @@ export function ImporView() {
         className={`flex cursor-pointer flex-col items-center gap-2 rounded-3xl border-2 border-dashed bg-card px-5 py-8 text-center text-ink ${drag ? "border-accent bg-accent-soft" : "border-line hover:border-accent"}`}
       >
         <IlUnggah drag={drag} busy={busy} className="h-20 w-28 sm:h-24 sm:w-32" />
-        <span className="font-display text-[21px] font-bold">{busy ? progres ?? "Membaca file…" : "Taruh file ekspor atau screenshot di sini"}</span>
-        <span className="max-w-lg text-[13.5px] text-ink-2">File .xlsx/.csv dari laptop, atau screenshot insight dari HP. Boleh dicampur dan banyak sekaligus.</span>
+        <span className="font-display text-[21px] font-bold">{busy ? "Membaca file…" : "Taruh file ekspor di sini"}</span>
+        <span className="max-w-lg text-[13.5px] text-ink-2">File .xlsx atau .csv hasil ekspor TikTok Studio / Instagram dari laptop. Boleh banyak sekaligus. Punya screenshot? Pakai kotak di bawahnya.</span>
         <span className={`${btnCls} mt-1`}>Pilih file</span>
-        <input ref={input} id="impor-file" type="file" multiple accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/png,image/jpeg,image/webp,image/heic" className="hidden" onChange={(e) => { if (e.target.files) proses(e.target.files); e.target.value = ""; }} />
+        <input ref={input} id="impor-file" type="file" multiple accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={(e) => { if (e.target.files) proses(e.target.files); e.target.value = ""; }} />
       </motion.label>
-      {!demo && (
-        <AturGemini
-          kunci={gemini}
-          tunda={tunda.length}
-          onKunci={(k) => {
-            setGemini(k);
-            if (k && tunda.length) bacaGambar(tunda, k);
-          }}
-          onSalinTempel={() => document.getElementById("pakai-ai")?.querySelector("details")?.setAttribute("open", "")}
-        />
-      )}
+      <Card className="mt-3">
+        <div id="pakai-ai" className="scroll-mt-4">
+          <CardHead title="Dari screenshot, lewat AI-mu" sub="Gratis, tanpa kunci. AI-mu yang membaca screenshot, lalu kamu tempel tabelnya di sini." />
+          <SalinTempel onBaca={bacaTabel} />
+        </div>
+      </Card>
 
       {cek && rencana && (
         <LayarCek
@@ -480,32 +452,10 @@ export function ImporView() {
             <details className="py-2.5">
               <summary className="cursor-pointer text-[14px] font-semibold">Halaman mana yang perlu di-screenshot (HP)</summary>
               <div className="mt-3">
-                <p className="mb-2 rounded-xl bg-hl-soft p-3 text-[12.5px] text-ink-2">Satu periode per upload: pilih 30 hari, screenshot semuanya, upload. Baru ganti ke 60 hari. Ikutkan bagian atas yang ada tulisan tanggalnya.</p>
+                <p className="mb-2 rounded-xl bg-hl-soft p-3 text-[12.5px] text-ink-2">Ikutkan bagian atas yang ada tulisan tanggal atau pilihan harinya (7/30/60 hari), supaya AI bisa membaca periodenya. Boleh campur beberapa periode, asal tiap screenshot memperlihatkan periodenya sendiri.</p>
                 <PanduanScreenshot />
               </div>
             </details>
-            {!demo && (
-              <div id="pakai-ai" className="scroll-mt-4">
-                <details className="py-2.5">
-                  <summary className="cursor-pointer text-[14px] font-semibold">Baca screenshot tanpa kunci (salin-tempel ke ChatGPT/Gemini/Claude)</summary>
-                  <SalinTempel
-                    onBaca={(teks) => {
-                      let list: Ekstrak[];
-                      try {
-                        list = dariTeksAI(teks);
-                      } catch (e) {
-                        setHasil((h) => [gagal("Balasan AI", e instanceof Error ? e.message : "Tidak terbaca"), ...h]);
-                        return false;
-                      }
-                      const foto = tunda.length === list.length ? tunda : [];
-                      bukaCek(list.map((e, i) => ({ nama: foto[i]?.name ?? `Screenshot ${i + 1} (via AI-mu)`, file: foto[i], e })));
-                      setTunda([]);
-                      return true;
-                    }}
-                  />
-                </details>
-              </div>
-            )}
           </div>
         </Card>
 
@@ -564,89 +514,6 @@ export function ImporView() {
       <SumberData />
       <Toast text={toast} />
     </>
-  );
-}
-
-/* ---------- Kunci Gemini milik pengguna ---------- */
-function AturGemini({ kunci, tunda, onKunci, onSalinTempel }: { kunci: string; tunda: number; onKunci: (k: string) => void; onSalinTempel: () => void }) {
-  const [buka, setBuka] = useState(false);
-  const [isi, setIsi] = useState("");
-  const [cekKunci, setCekKunci] = useState(false);
-  const [salah, setSalah] = useState<string | null>(null);
-  const terbuka = buka || tunda > 0;
-  const simpan = async () => {
-    setCekKunci(true);
-    setSalah(null);
-    const err = await tesKunciGemini(isi);
-    setCekKunci(false);
-    if (err) return setSalah(err);
-    simpanKunciGemini(isi);
-    setIsi("");
-    setBuka(false);
-    onKunci(isi.trim());
-  };
-  if (kunci && !buka)
-    return (
-      <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[12.5px] text-ink-2">
-        <span className="h-2 w-2 rounded-full bg-[#30a46c]" aria-hidden />
-        Screenshot dibaca otomatis oleh Gemini-mu (gratis).
-        <button type="button" className="font-semibold text-link" onClick={() => setBuka(true)}>Ganti kunci</button>
-        <button type="button" className="font-semibold text-link" onClick={() => { simpanKunciGemini(null); onKunci(""); }}>Hapus kunci</button>
-      </p>
-    );
-  if (!terbuka)
-    return (
-      <p className="mt-2 px-1 text-[12.5px] text-ink-2">
-        Mau screenshot langsung terbaca tanpa salin-tempel?{" "}
-        <button type="button" className="font-semibold text-link" onClick={() => setBuka(true)}>Setel baca otomatis (gratis, ±1 menit)</button>
-      </p>
-    );
-  return (
-    <div id="cara-baca" className="mt-3 scroll-mt-4">
-      <Card>
-        <CardHead
-          title={tunda ? `${tunda} screenshot menunggu dibaca` : "Baca screenshot otomatis (gratis)"}
-          sub="Sekali setel, setelah itu cukup pilih screenshot. Memakai kuota gratis Gemini milikmu sendiri."
-          right={!tunda && <button type="button" className="text-[12.5px] font-semibold text-link" onClick={() => setBuka(false)}>Tutup</button>}
-        />
-        <ol className="space-y-3 text-[13.5px]">
-          <li className="flex gap-3">
-            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-bold text-on-accent">1</span>
-            <div>
-              <p>Buka Google AI Studio, masuk dengan akun Google, klik <b>Create API key</b>, lalu salin kuncinya.</p>
-              <a href={AI_STUDIO} target="_blank" rel="noopener noreferrer" className={`${btnGhost} mt-2 !px-3 !py-1.5 !text-[12.5px]`}>Buka Google AI Studio ↗</a>
-            </div>
-          </li>
-          <li className="flex gap-3">
-            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-bold text-on-accent">2</span>
-            <div className="min-w-0 flex-1">
-              <p>Tempel kuncinya di sini.</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <input
-                  value={isi}
-                  onChange={(e) => setIsi(e.target.value)}
-                  placeholder="AQ.… atau AIza…"
-                  autoComplete="off"
-                  spellCheck={false}
-                  className="min-w-0 flex-1 rounded-xl border border-line bg-card px-3 py-2 font-mono text-[13px] outline-none focus:border-accent"
-                />
-                <button type="button" className={btnCls} disabled={!isi.trim() || cekKunci} onClick={simpan}><Icon name="save" className="h-4 w-4 shrink-0" />{cekKunci ? "Mengecek…" : tunda ? "Simpan & baca" : "Simpan"}</button>
-              </div>
-              {salah && <p className="mt-1.5 text-[12.5px] font-semibold text-bad">{salah}</p>}
-            </div>
-          </li>
-        </ol>
-        <p className="mt-3 rounded-xl bg-hl-soft p-3 text-[12px] text-ink-2">
-          Kunci disimpan di perangkat ini saja dan screenshot dikirim langsung dari browsermu ke Google, tidak lewat server kami. Di paket gratis, Google boleh memakai data yang dikirim untuk meningkatkan layanannya.
-          {tunda > 0 && (
-            <>
-              {" "}Tidak mau pakai kunci?{" "}
-              <button type="button" className="font-semibold text-link" onClick={onSalinTempel}>Pakai cara salin-tempel</button>.
-            </>
-          )}
-        </p>
-      </Card>
-    </div>
   );
 }
 
@@ -981,7 +848,7 @@ function SalinTempel({ onBaca }: { onBaca: (teks: string) => boolean }) {
   const [teks, setTeks] = useState("");
   const [disalin, setDisalin] = useState(false);
   const salin = async () => {
-    const p = perintahAI(today());
+    const p = perintahCSV(today());
     try {
       await navigator.clipboard.writeText(p);
     } catch {
@@ -998,21 +865,28 @@ function SalinTempel({ onBaca }: { onBaca: (teks: string) => boolean }) {
   const tempel = async () => {
     try {
       const t = await navigator.clipboard.readText();
-      if (t.trim()) {
-        setTeks(t);
-        if (onBaca(t)) setTeks("");
-      }
+      if (t.trim()) setTeks(t);
+      else document.getElementById("balasan-ai")?.focus();
     } catch {
       document.getElementById("balasan-ai")?.focus();
     }
   };
   const no = (n: number) => <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-bold text-on-accent">{n}</span>;
+  const baris = teks.trim() ? teks.trim().split(/\r?\n/).filter((b) => /^\s*"?\d+"?\s*[,;\t]/.test(b)).length : 0;
   return (
-    <ol className="mt-3 space-y-4 text-[13.5px]">
+    <ol className="space-y-4 text-[13.5px]">
       <li className="flex gap-3">
         {no(1)}
         <div className="min-w-0 flex-1">
-          <p>Salin perintah, buka AI-mu, tempel perintahnya, lampirkan semua screenshot, lalu kirim.</p>
+          <p className="font-semibold">Screenshot insight di HP</p>
+          <p className="text-ink-2">Pastikan bagian atas yang ada tanggal atau pilihan harinya (7/30/60 hari) ikut terfoto. Panduan halamannya ada di Bantuan di bawah.</p>
+        </div>
+      </li>
+      <li className="flex gap-3">
+        {no(2)}
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">Salin perintah, lalu kirim ke AI-mu bersama screenshot-nya</p>
+          <p className="text-ink-2">Perintahnya menyuruh AI membaca periode tiap screenshot dulu, membedakan persen (Instagram) dan angka (TikTok), lalu menjawab dalam bentuk tabel CSV.</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button type="button" className={btnCls} onClick={salin}><Icon name="copy" className="h-4 w-4 shrink-0" />{disalin ? "Tersalin ✓" : "Salin perintah"}</button>
             {AI_GRATIS.map((a) => (
@@ -1022,21 +896,24 @@ function SalinTempel({ onBaca }: { onBaca: (teks: string) => boolean }) {
         </div>
       </li>
       <li className="flex gap-3">
-        {no(2)}
+        {no(3)}
         <div className="min-w-0 flex-1">
-          <p>Salin seluruh balasan AI, lalu tekan Tempel. Hasilnya dicek dulu sebelum disimpan.</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className={btnCls} onClick={tempel}><Icon name="spark" className="h-4 w-4 shrink-0" />Tempel balasan AI</button>
-          </div>
+          <p className="font-semibold">Salin tabel dari balasan AI, tempel di sini</p>
+          <p className="text-ink-2">Tidak perlu simpan file. Salin isi tabelnya (mulai dari baris ss,platform,…), tempel, lalu cek hasilnya sebelum disimpan.</p>
           <textarea
             id="balasan-ai"
             value={teks}
             onChange={(e) => setTeks(e.target.value)}
-            rows={3}
-            placeholder="atau tempel manual di sini"
-            className="mt-2 w-full rounded-xl border border-line bg-card px-3 py-2 font-mono text-[12.5px] outline-none focus:border-accent"
+            rows={5}
+            spellCheck={false}
+            placeholder={"ss,platform,halaman,bagian,label,nilai,satuan,judul,tanggal\n1,instagram,akun,info,periode_hari,30,,,\n1,instagram,akun,akun,views,160777,angka,,"}
+            className="mt-2 w-full rounded-xl border border-line bg-card px-3 py-2 font-mono text-[12px] leading-relaxed outline-none placeholder:text-ink-2/60 focus:border-accent"
           />
-          {teks.trim() && <button type="button" className={`${btnGhost} mt-2`} onClick={() => onBaca(teks) && setTeks("")}>Cek hasilnya</button>}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button type="button" className={btnCls} disabled={!teks.trim()} onClick={() => onBaca(teks) && setTeks("")}><Icon name="check" className="h-4 w-4 shrink-0" />Cek hasilnya</button>
+            <button type="button" className={btnGhost} onClick={tempel}>Tempel dari clipboard</button>
+            {baris > 0 && <span className="text-[12px] text-ink-2">{baris} baris data</span>}
+          </div>
         </div>
       </li>
     </ol>

@@ -11,6 +11,7 @@ import { Heatmap } from "../charts/Heatmap";
 import { MirrorBars, type MirrorBucket } from "../charts/MirrorBars";
 import { SplitBar } from "../charts/SplitBar";
 import { WorldMap } from "../charts/WorldMap";
+import { GenderSplit } from "../charts/GenderSplit";
 import { Card, CardHead } from "../ui/Card";
 import { Insight } from "../ui/Insight";
 import { EmptyData } from "./EmptyData";
@@ -76,7 +77,7 @@ function Demografi({ s, judul, siapa, kosong, k }: { s?: Set; judul: string; sia
             <div className="mt-2 grid gap-3 md:grid-cols-2">
               <Card>
                 <CardHead title="Gender" sub="Persen seperti di aplikasinya" />
-                {s.gender.length ? <BarList animKey={k} items={shareItems(s.gender)} /> : <p className="text-[13px] text-ink-2">Belum ada.</p>}
+                {s.gender.length ? <GenderSplit animKey={k} items={s.gender} /> : <p className="text-[13px] text-ink-2">Belum ada.</p>}
               </Card>
               <Card>
                 <CardHead title="Umur" sub="Persen seperti di aplikasinya" />
@@ -132,10 +133,15 @@ function GrafikFollow({ p, period, akhir, k, total }: { p: Platform; period: num
     <ChartCard
       className="mt-3"
       title={bersih ? `Naik turun pengikut per ${d.satuan}` : d.jf === "follow" ? `Followers baru per ${d.satuan}` : `Follow vs unfollow per ${d.satuan}`}
-      sub={bersih ? (p === "tiktok" ? "Dari jumlah pengikut tiap hari (file FollowerHistory). TikTok tidak memberi follow dan unfollow terpisah." : "Dari selisih jumlah followers tiap hari.") : d.jf === "follow" ? "Followers baru per hari dari Instagram. Instagram tidak memberi unfollow per hari; totalnya ada di kotak Unfollows." : "Atas = mulai follow, bawah = berhenti follow."}
-      table={{ columns: [d.satuan === "hari" ? "Tanggal" : "Periode", lNaik, lTurun, "Bersih"], rows: d.buckets.map((b) => (b.ada === false ? [b.full, "–", "–", "tidak ada data"] : [b.full + (b.ket ? ` (${b.ket})` : ""), { v: b.up, t: num(b.up) }, { v: b.down, t: d.jf === "follow" ? "–" : num(b.down) }, { v: b.up - b.down, t: d.jf === "follow" ? "–" : plusNum(b.up - b.down) }])), total: d.lengkap, warna: [undefined, "var(--c1)", "var(--c2)", "#30a46c"] }}
-    >
-      <MirrorBars animKey={k} buckets={d.buckets} format={num} labels={bersih ? ["naik", "turun"] : undefined} />
+      sub={bersih ? (p === "tiktok" ? "Dari jumlah pengikut tiap hari (file FollowerHistory). TikTok tidak memberi follow dan unfollow terpisah." : "Dari selisih jumlah followers tiap hari.") : d.jf === "follow" ? "Followers baru per hari dari Instagram. Instagram tidak memberi unfollow per hari, jadi follow vs unfollow dibandingkan untuk satu periode di bawah." : "Atas = mulai follow, bawah = berhenti follow."}
+      table={
+        d.jf === "follow"
+          ? // Instagram hanya memberi follow per hari; unfollow cuma ada totalnya (lihat perbandingan di bawah)
+            { columns: [d.satuan === "hari" ? "Tanggal" : "Periode", "Follow"], rows: d.buckets.map((b) => (b.ada === false ? [b.full, "tidak ada data"] : [b.full + (b.ket ? ` (${b.ket})` : ""), { v: b.up, t: num(b.up) }])), total: d.lengkap, warna: [undefined, "var(--c1)"] }
+          : { columns: [d.satuan === "hari" ? "Tanggal" : "Periode", lNaik, lTurun, "Bersih"], rows: d.buckets.map((b) => (b.ada === false ? [b.full, "–", "–", "tidak ada data"] : [b.full + (b.ket ? ` (${b.ket})` : ""), { v: b.up, t: num(b.up) }, { v: b.down, t: num(b.down) }, { v: b.up - b.down, t: plusNum(b.up - b.down) }])), total: d.lengkap, warna: [undefined, "var(--c1)", "var(--c2)", "#30a46c"] }
+      }
+      bawah={
+        <>
       {/* Instagram: unfollow hanya ada totalnya, jadi dibandingkan di sini (bukan disebar ke hari) */}
       {d.jf === "follow" && total && total.follows.v + total.unfollows.v > 0 && (
         <div className="mt-3 rounded-xl border border-line/70 p-3">
@@ -163,6 +169,10 @@ function GrafikFollow({ p, period, akhir, k, total }: { p: Platform; period: num
           )
         ) : <>{lNaik} <b>{num(d.naik)}</b>, {lTurun.toLowerCase()} <b>{num(d.turun)}</b>, bersih <b>{plusNum(d.naik - d.turun)}</b> di periode ini.</>}
       </Insight>
+        </>
+      }
+    >
+      <MirrorBars animKey={k} buckets={d.buckets} format={num} labels={bersih ? ["naik", "turun"] : undefined} />
     </ChartCard>
   );
 }

@@ -26,6 +26,7 @@ export function StackedArea({
   annotations = [],
   animKey = "",
   ariaLabel,
+  garis,
 }: {
   labels: string[];
   series: LineSeries[];
@@ -35,13 +36,15 @@ export function StackedArea({
   annotations?: { i: number; text: string }[];
   animKey?: string;
   ariaLabel: string;
+  /** garis kedua dengan sumbu kanan sendiri (mis. interaksi di atas area views) */
+  garis?: { label: string; color: string; values: number[]; format?: (n: number) => string };
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const reduce = useReducedMotion();
   const cid = useId().replace(/:/g, "");
   const [hover, setHover] = useState<number | null>(null);
   const n = labels.length;
-  const m = { l: 46, r: 12, t: 34, b: 26 };
+  const m = { l: 46, r: garis ? 46 : 12, t: 34, b: 26 };
   const iw = Math.max(10, width - m.l - m.r);
   const ih = height - m.t - m.b;
   const totals = labels.map((_, i) => series.reduce((a, s) => a + s.values[i], 0));
@@ -49,6 +52,10 @@ export function StackedArea({
   const x = (i: number) => m.l + (n <= 1 ? iw / 2 : (i * iw) / (n - 1));
   const y = (v: number) => m.t + ih * (1 - v / max);
   const yf = yFormat ?? format;
+  const gMax = garis ? niceMax(Math.max(1, ...garis.values) * 1.18) : 1;
+  const y2 = (v: number) => m.t + ih * (1 - v / gMax);
+  const gPath = garis ? garis.values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y2(v).toFixed(1)}`).join("") : "";
+  const gf = garis?.format ?? format;
 
   const layers = useMemo(() => {
     const base = new Array(n).fill(0);
@@ -109,6 +116,12 @@ export function StackedArea({
             {s.label}
           </li>
         ))}
+        {garis && (
+          <li className="flex items-center gap-1.5">
+            <span className="h-[3px] w-4 rounded-full" style={{ background: garis.color }} />
+            {garis.label} <span className="opacity-70">(sumbu kanan)</span>
+          </li>
+        )}
       </ul>
       <div ref={ref} className="relative" style={{ height }}>
         {width > 0 && (
@@ -138,6 +151,11 @@ export function StackedArea({
                 <text x={m.l - 8} y={y(max * t)} dy="0.32em" textAnchor="end" className="fill-ink-2 text-[10.5px] tnum">
                   {yf(max * t)}
                 </text>
+                {garis && (
+                  <text x={m.l + iw + 8} y={y(max * t)} dy="0.32em" textAnchor="start" className="text-[10.5px] tnum" style={{ fill: garis.color }}>
+                    {(yFormat ?? gf)(gMax * t)}
+                  </text>
+                )}
               </g>
             ))}
             {labels.map((l, i) =>
@@ -155,7 +173,14 @@ export function StackedArea({
                   <path d={l.top} fill="none" stroke="var(--card)" strokeWidth={1.5} strokeLinejoin="round" />
                 </g>
               ))}
+              {garis && (
+                <>
+                  <path d={gPath} fill="none" stroke="var(--card)" strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" />
+                  <path d={gPath} fill="none" stroke={garis.color} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+                </>
+              )}
             </g>
+            {garis && hover !== null && <circle cx={x(hover)} cy={y2(garis.values[hover])} r={4} fill={garis.color} stroke="var(--card)" strokeWidth={2} />}
             {anot.map((a, k) => (
               <motion.g
                 key={`${a.i}${animKey}`}
@@ -212,6 +237,15 @@ export function StackedArea({
                   <span className="tnum font-medium">{format(s.values[hover])}</span>
                 </div>
               ))}
+              {garis && (
+                <div className="mt-1 flex items-center justify-between gap-2 border-t border-line pt-1">
+                  <span className="flex items-center gap-1.5 text-ink-2">
+                    <span className="h-[3px] w-3 rounded-full" style={{ background: garis.color }} />
+                    {garis.label}
+                  </span>
+                  <span className="tnum font-medium">{gf(garis.values[hover])}</span>
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

@@ -1,6 +1,7 @@
 "use client";
 // Peta penonton: negara diwarnai sesuai porsi (choropleth), kota jadi gelembung.
-// Zoom Dunia / Asia Tenggara / Indonesia; ranking di samping terhubung dengan peta.
+// Zoom Dunia / Asia Tenggara / Indonesia, lalu bisa diperbesar (tombol, cubit, Ctrl+scroll, ketuk dua kali) dan digeser.
+// Zoom diterapkan ke proyeksi, jadi gelembung dan label tetap berukuran sama, hanya letaknya yang melebar.
 import { geoMercator, geoNaturalEarth1, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import type { Feature, Geometry } from "geojson";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -11,6 +12,7 @@ import { ASIA_TENGGARA, TITIK_NEGARA, kodeNegara, posisiKota } from "@/lib/geo";
 import { pctSmart } from "@/lib/format";
 import type { Share } from "@/lib/types";
 import { Segmented } from "../ui/Segmented";
+import { Icon } from "../ui/Icon";
 
 type Negara = { id: string; name: string; f: Feature<Geometry, { name: string }> };
 let muat: Promise<Negara[]> | null = null;
@@ -31,6 +33,10 @@ const BOX: Record<Exclude<View, "dunia">, [[number, number], [number, number]]> 
   id: [[94.5, -11.2], [141.2, 6.2]],
 };
 const LAINNYA = /^(lainnya|others?|other|unknown)$/i;
+type Zoom = { z: number; x: number; y: number };
+const Z0: Zoom = { z: 1, x: 0, y: 0 };
+const ZMAKS = 8;
+const batas = (z: number, x: number, y: number): Zoom => ({ z, x: Math.min(0, Math.max(W - W * z, x)), y: Math.min(0, Math.max(H - H * z, y)) });
 
 export function WorldMap({ countries, cities }: { countries: Share[]; cities: Share[] }) {
   const [peta, setPeta] = useState<Negara[] | null>(null);
@@ -47,7 +53,72 @@ export function WorldMap({ countries, cities }: { countries: Share[]; cities: Sh
   const kota = useMemo(() => cities.filter((c) => !LAINNYA.test(c.label)).map((c) => ({ ...c, at: posisiKota(c.label) })), [cities]);
 
   const awal: View = neg.length && neg[0].id && !ASIA_TENGGARA.has(neg[0].id) ? "dunia" : kota.some((k) => k.at) && (!neg.length || neg[0].id === "360") ? "id" : "sea";
-  const [view, setView] = useState<View>(awal);
+  const [view, setViewAsli] = useState<View>(awal);
+  const [zoom, setZoom] = useState<Zoom>(Z0);
+  const setView = (v: View) => {
+    setViewAsli(v);
+    setZoom(Z0);
+  };
+  const zoomDi = (f: number, px = W / 2, py = H / 2) =>
+    setZoom((o) => {
+      const z = Math.min(ZMAKS, Math.max(1, o.z * f));
+      const k = z / o.z;
+      return z === 1 ? Z0 : batas(z, px - (px - o.x) * k, py - (py - o.y) * k);
+    });
+  const svgRef = useRef<SVGSVGElement>(null);
+  const jari = useRef(new Map<number, { x: number; y: number; x0: number; y0: number }>());
+  const digeser = useRef(false);
+  const keVB = (cx: number, cy: number): [number, number] => {
+    const r = svgRef.current?.getBoundingClientRect();
+    return r ? [((cx - r.left) * W) / r.width, ((cy - r.top) * H) / r.height] : [W / 2, H / 2];
+  };
+  // Ctrl/Cmd + scroll (dan cubit di trackpad) = zoom; scroll biasa tetap menggulir halaman
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const roda = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const [px, py] = keVB(e.clientX, e.clientY);
+      zoomDi(Math.exp(-e.deltaY * 0.01), px, py);
+    };
+    el.addEventListener("wheel", roda, { passive: false });
+    return () => el.removeEventListener("wheel", roda);
+  });
+  const tekan = (e: React.PointerEvent<SVGSVGElement>) => {
+    jari.current.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+    if (jari.current.size === 1) digeser.current = false;
+  };
+  const gerak = (e: React.PointerEvent<SVGSVGElement>) => {
+    const j = jari.current.get(e.pointerId);
+    if (!j) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    if (jari.current.size >= 2) {
+      const [a, b] = [...jari.current.values()];
+      const d0 = Math.hypot(a.x - b.x, a.y - b.y);
+      j.x = e.clientX;
+      j.y = e.clientY;
+      const d1 = Math.hypot(a.x - b.x, a.y - b.y);
+      digeser.current = true;
+      if (d0 > 0) {
+        const [px, py] = keVB((a.x + b.x) / 2, (a.y + b.y) / 2);
+        zoomDi(d1 / d0, px, py);
+      }
+      return;
+    }
+    const dx = e.clientX - j.x;
+    const dy = e.clientY - j.y;
+    j.x = e.clientX;
+    j.y = e.clientY;
+    if (!digeser.current && Math.hypot(e.clientX - j.x0, e.clientY - j.y0) < 5) return;
+    if (zoom.z <= 1) return;
+    if (!digeser.current) e.currentTarget.setPointerCapture(e.pointerId);
+    digeser.current = true;
+    setZoom((o) => batas(o.z, o.x + (dx * W) / r.width, o.y + (dy * H) / r.height));
+  };
+  const lepas = (e: React.PointerEvent<SVGSVGElement>) => {
+    jari.current.delete(e.pointerId);
+  };
   const [daftar, setDaftar] = useState<"n" | "k">(neg.length ? "n" : "k");
   const [hov, setHov] = useState<string | null>(null);
   // Skala teks: viewBox 800 px dikecilkan ke lebar layar, jadi label dibesarkan di layar sempit.
@@ -63,10 +134,16 @@ export function WorldMap({ countries, cities }: { countries: Share[]; cities: Sh
   const fs = Math.min(30, Math.max(13, (13 * W) / lebar / 1.25));
 
   const proj = useMemo(() => {
-    if (view === "dunia") return geoNaturalEarth1().fitExtent([[6, 6], [W - 6, H - 6]], { type: "Sphere" });
-    const [[x0, y0], [x1, y1]] = BOX[view];
-    return geoMercator().fitExtent([[14, 14], [W - 14, H - 14]], { type: "MultiPoint", coordinates: [[x0, y0], [x1, y1]] } as GeoPermissibleObjects);
-  }, [view]);
+    let p;
+    if (view === "dunia") p = geoNaturalEarth1().fitExtent([[6, 6], [W - 6, H - 6]], { type: "Sphere" });
+    else {
+      const [[x0, y0], [x1, y1]] = BOX[view];
+      p = geoMercator().fitExtent([[14, 14], [W - 14, H - 14]], { type: "MultiPoint", coordinates: [[x0, y0], [x1, y1]] } as GeoPermissibleObjects);
+    }
+    if (zoom.z === 1 && !zoom.x && !zoom.y) return p;
+    const [tx, ty] = p.translate();
+    return p.scale(p.scale() * zoom.z).translate([tx * zoom.z + zoom.x, ty * zoom.z + zoom.y]);
+  }, [view, zoom]);
   const path = useMemo(() => geoPath(proj), [proj]);
 
   const maxN = Math.max(0.0001, ...neg.map((n) => n.pct));
@@ -186,7 +263,29 @@ export function WorldMap({ countries, cities }: { countries: Share[]; cities: Sh
           ) : !peta ? (
             <div className="aspect-[800/430] animate-pulse" style={{ background: "var(--map-0)" }} />
           ) : (
-            <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full touch-manipulation" role="img" aria-label={`Peta penonton. ${baca}`} onMouseLeave={() => setHov(null)}>
+            <svg
+              ref={svgRef}
+              viewBox={`0 0 ${W} ${H}`}
+              className={`block h-auto w-full select-none ${zoom.z > 1 ? "cursor-grab active:cursor-grabbing" : ""}`}
+              style={{ touchAction: zoom.z > 1 ? "none" : "pan-y" }}
+              role="img"
+              aria-label={`Peta penonton. ${baca}`}
+              onMouseLeave={() => setHov(null)}
+              onPointerDown={tekan}
+              onPointerMove={gerak}
+              onPointerUp={lepas}
+              onPointerCancel={lepas}
+              onClickCapture={(e) => {
+                if (digeser.current) {
+                  e.stopPropagation();
+                  digeser.current = false;
+                }
+              }}
+              onDoubleClick={(e) => {
+                const [px, py] = keVB(e.clientX, e.clientY);
+                zoomDi(2, px, py);
+              }}
+            >
               <AnimatePresence mode="wait">
                 <motion.g key={view} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} style={{ originX: "50%", originY: "50%" }}>
                   {peta.map((n) => {
@@ -262,7 +361,23 @@ export function WorldMap({ countries, cities }: { countries: Share[]; cities: Sh
               </AnimatePresence>
             </svg>
           )}
+          {peta && !gagal && (
+            <div className="absolute bottom-2 right-2 z-10 flex flex-col overflow-hidden rounded-xl border border-line bg-card/95 shadow-sm">
+              <button type="button" aria-label="Perbesar peta" disabled={zoom.z >= ZMAKS} onClick={() => zoomDi(1.6)} className="grid h-9 w-9 place-items-center text-[18px] font-bold hover:bg-hl-soft disabled:opacity-40">
+                +
+              </button>
+              <button type="button" aria-label="Perkecil peta" disabled={zoom.z <= 1} onClick={() => zoomDi(1 / 1.6)} className="grid h-9 w-9 place-items-center border-t border-line text-[18px] font-bold hover:bg-hl-soft disabled:opacity-40">
+                −
+              </button>
+              {zoom.z > 1 && (
+                <button type="button" aria-label="Kembalikan peta" onClick={() => setZoom(Z0)} className="grid h-9 w-9 place-items-center border-t border-line hover:bg-hl-soft">
+                  <Icon name="refresh" className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
+        <p className="mt-1.5 text-[11.5px] text-ink-2">Perbesar dengan tombol +, cubit dua jari, Ctrl + scroll, atau ketuk dua kali. Setelah diperbesar, seret peta untuk menjelajah.</p>
         <p className="mt-2 rounded-lg bg-hl-soft px-2.5 py-1.5 text-[12.5px] font-medium sm:hidden">{baca}</p>
         {kota.some((k) => k.at) && <p className="mt-1.5 text-[11.5px] text-ink-2">Gelembung = kota. Makin besar dan pekat, makin banyak penontonnya. Kota yang berdekatan digeser sedikit, garis tipis menunjuk letak aslinya.</p>}
       </div>

@@ -1,12 +1,11 @@
 "use client";
 import { Icon } from "../ui/Icon";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Modal, btnCls, btnGhost } from "../ui/Modal";
 import { SUMBER, instagramCoverage, tiktokCoverage, type Item, type Status } from "@/lib/coverage";
 import { useData } from "@/lib/data-context";
 import { usePrefs } from "@/lib/prefs";
-import { ssEnabled } from "@/lib/screenshot";
 import { useLocal } from "@/lib/store";
 
 type P = "tiktok" | "instagram";
@@ -35,10 +34,6 @@ function Rincian({ open, onClose, p = "tiktok" }: { open: boolean; onClose: () =
   const groups = ["Per video", "Akun", "Audiens"] as const;
   const tabs = [...new Set(c.kurang.map((i) => SUMBER[i.key]).filter(Boolean))];
   const shots = shotsFor(c.kurang.map((i) => i.key));
-  const [ss, setSs] = useState(false);
-  useEffect(() => {
-    if (open) ssEnabled().then(setSs);
-  }, [open]);
   if (p === "instagram") return <RincianIG open={open} onClose={onClose} c={c} />;
   return (
     <Modal
@@ -49,7 +44,7 @@ function Rincian({ open, onClose, p = "tiktok" }: { open: boolean; onClose: () =
       footer={
         <>
           <button className={btnGhost} onClick={onClose}>Tutup</button>
-          {c.kurang.length > 0 && <Link href={ss ? "/impor" : "/impor#pakai-ai"} className={btnCls} onClick={onClose}><Icon name="arrow" className="h-4 w-4 shrink-0" />Lengkapi dengan screenshot</Link>}
+          {c.kurang.length > 0 && <Link href="/impor#pakai-ai" className={btnCls} onClick={onClose}><Icon name="arrow" className="h-4 w-4 shrink-0" />Lengkapi dengan screenshot</Link>}
         </>
       }
     >
@@ -81,7 +76,7 @@ function Rincian({ open, onClose, p = "tiktok" }: { open: boolean; onClose: () =
       {c.kurang.length > 0 && shots.length > 0 && (
         <div className="mt-5">
           <p className="text-[13.5px] font-semibold">Cara tercepat: screenshot dari HP</p>
-          <p className="mb-2 text-[12.5px] text-ink-2">Ambil screenshot ini di aplikasi TikTok. {ss ? "Upload semuanya sekaligus di Impor data, angkanya dibaca otomatis." : "Di Impor data, baca semuanya sekaligus pakai ChatGPT, Gemini, atau Claude gratismu."}</p>
+          <p className="mb-2 text-[12.5px] text-ink-2">Ambil screenshot ini di aplikasi TikTok, lalu di Impor data baca semuanya sekaligus pakai ChatGPT, Gemini, atau Claude gratismu dan tempel tabelnya.</p>
           <PanduanScreenshot keys={shots.map((x) => x.key)} />
         </div>
       )}

@@ -9,6 +9,7 @@ import { Card, CardHead } from "../ui/Card";
 import { Icon } from "../ui/Icon";
 import { Toast, btnCls, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
+import { KePengaturan, PageHeader } from "./PageHeader";
 
 type Jenis = "Saran" | "Bug" | "Lainnya";
 const CONTOH: Record<Jenis, string> = {
@@ -157,5 +158,19 @@ export function KotakUlasan() {
       )}
       <Toast text={toast} />
     </Card>
+  );
+}
+
+/** Submenu Pengaturan → Saran & ulasan. */
+export function MasukanView() {
+  return (
+    <>
+      <KePengaturan />
+      <PageHeader title="Saran & ulasan" sub="Kirim saran, laporkan bug, atau beri bintang. Semuanya langsung sampai ke tim Creator Dashboard." />
+      <div className="grid items-start gap-3 lg:grid-cols-2">
+        <KotakSaran />
+        <KotakUlasan />
+      </div>
+    </>
   );
 }

@@ -1,11 +1,9 @@
 "use client";
-// Baca screenshot insight (TikTok Studio, dll.) lewat /api/screenshot, lalu
-// cocokkan hasilnya ke data yang sudah ada di dashboard.
+// Hasil baca screenshot insight (lewat AI milik pengguna, lihat csv-ai.ts) dicocokkan ke data yang sudah ada di dashboard.
 import type { AudPart, ImpAud, ImpDaily, ImpPost } from "./importer";
 import { platformDariTeks } from "./bukti-platform";
 import { TANPA_TANGGAL, dariKembar, dariTeks, kunciTipe, sumberTersimpan, type Rentang } from "./bukti-periode";
 import { AKUN, labelPeriode, selisihHari, simpanAudiens, simpanPeriode, tambahHari, type AkunKey, type AudMeta, type Periode } from "./periode";
-import { supabase } from "./supabase";
 import type { Platform } from "./types";
 
 type Num = number | null;
@@ -39,46 +37,6 @@ type Sh = { label: string; pct: number };
 
 export const isImage = (f: File) => /^image\/(png|jpe?g|webp|heic|heif)$/i.test(f.type) || /\.(png|jpe?g|webp|heic)$/i.test(f.name);
 
-export async function ssEnabled(): Promise<boolean> {
-  try {
-    const r = await fetch("/api/screenshot", { cache: "no-store" });
-    return Boolean((await r.json()).enabled);
-  } catch {
-    return false;
-  }
-}
-
-/** Perkecil ke sisi terpanjang 1568 px (ukuran yang dibaca model) dan jadikan JPEG. */
-export async function kecilkan(f: File): Promise<{ data: string; mediaType: "image/jpeg" }> {
-  const bmp = await createImageBitmap(f);
-  const k = Math.min(1, 1568 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * k);
-  c.height = Math.round(bmp.height * k);
-  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-  bmp.close();
-  const url = c.toDataURL("image/jpeg", 0.85);
-  return { data: url.slice(url.indexOf(",") + 1), mediaType: "image/jpeg" };
-}
-
-export async function bacaSS(f: File): Promise<Ekstrak> {
-  const { data: s } = (await supabase()?.auth.getSession()) ?? { data: { session: null } };
-  if (!s.session) throw new Error("Masuk dulu ke akun Creator Dashboard.");
-  let img;
-  try {
-    img = await kecilkan(f);
-  } catch {
-    throw new Error("Gambar ini tidak bisa dibuka. Pakai screenshot PNG atau JPG.");
-  }
-  const r = await fetch("/api/screenshot", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.session.access_token}` },
-    body: JSON.stringify({ image: img.data, mediaType: img.mediaType, today: new Date().toLocaleDateString("sv-SE") }),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || "Screenshot belum bisa dibaca. Coba lagi.");
-  return rapikan(j);
-}
 
 /* ---------- Cocokkan ke data ---------- */
 const kata = (t: string) => new Set(t.toLowerCase().replace(/#\S+/g, " ").split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2));
@@ -212,7 +170,7 @@ export function terapkan(e: Ekstrak, k: Konteks): Terapan {
     if (tak.length) catatan.push(`${tak.join(", ")} belum ada di dashboard. Hubungkan akun atau impor daftar konten dulu.`);
     if (ubah.length) { out.posts = ubah; simpan = true; }
     else if (e.kind === "video" || e.kind === "posts") {
-      if (tak.length && !sama) return { gagal: `Postingan ${nama} di screenshot ini belum ada di dashboard. Hubungkan akun atau impor daftar konten dulu, lalu upload lagi.` };
+      if (tak.length && !sama) return { gagal: `Postingan ${nama} di screenshot ini belum ada di dashboard. Hubungkan akun atau impor daftar konten dulu, lalu tempel lagi tabelnya.` };
     }
   }
 

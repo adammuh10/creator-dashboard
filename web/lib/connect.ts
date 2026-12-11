@@ -236,10 +236,11 @@ const IG_AKUN: Record<string, AkunKey> = {
   views: "views", reach: "viewers", total_interactions: "interactions", likes: "likes", comments: "comments", shares: "shares",
   saves: "saves", replies: "replies", reposts: "reposts", profile_views: "profileVisits", profile_links_taps: "linkTaps",
 };
-const IG_TIPE: Record<string, string> = { REEL: "Reels", STORY: "Stories", POST: "Posts", CAROUSEL_CONTAINER: "Posts", AD: "Iklan", LIVE: "Live" };
+// Kunci lain dari Instagram (mis. DEFAULT_DO_NOT_USE) bukan jenis konten, jadi dibuang.
+const IG_TIPE: Record<string, string> = { REEL: "Reels", STORY: "Stories", POST: "Posts", CAROUSEL_CONTAINER: "Posts", CAROUSEL_ITEM: "Posts", AD: "Iklan", LIVE: "Live" };
 function perTipe(n: Record<string, number>) {
   const out: Record<string, number> = {};
-  for (const [k, v] of Object.entries(n)) if (v > 0) out[IG_TIPE[k] ?? k] = (out[IG_TIPE[k] ?? k] ?? 0) + v;
+  for (const [k, v] of Object.entries(n)) if (v > 0 && IG_TIPE[k]) out[IG_TIPE[k]] = (out[IG_TIPE[k]] ?? 0) + v;
   return Object.keys(out).length ? out : undefined;
 }
 function periodeIG(t: InstagramData["totals"][number]): Periode | null {

@@ -1,14 +1,11 @@
 "use client";
-// Baca screenshot langsung dari browser pengguna ke Gemini memakai kunci API gratis MILIK PENGGUNA.
+// Gemini memakai kunci API gratis MILIK PENGGUNA (untuk storyline dan membaca brief), langsung dari browser.
 // Kunci hanya disimpan di perangkat ini (localStorage) dan tidak pernah dikirim ke server kita.
-import { dariTeksAI, kecilkan, type Ekstrak } from "./screenshot";
-import { perintahAI } from "./screenshot-prompt";
 
 const KEY = "cd-gemini-key";
 const API = "https://generativelanguage.googleapis.com/v1beta";
 // alias "latest" mengikuti model Flash terbaru; cadangan kalau alias tidak tersedia
 const MODEL = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"];
-const PER_KIRIM = 6;
 
 export const AI_STUDIO = "https://aistudio.google.com/apikey";
 
@@ -131,50 +128,6 @@ export async function tesKunciGemini(k: string): Promise<string | null> {
   }
 }
 
-async function kirim(kunci: string, gambar: { data: string; mediaType: string }[], today: string): Promise<Ekstrak[]> {
-  const teks = `${perintahAI(today)}\n\nThere are ${gambar.length} screenshots attached. Reply with exactly ${gambar.length} objects.`;
-  const body = {
-    contents: [{ role: "user", parts: [{ text: teks }, ...gambar.map((g) => ({ inlineData: { mimeType: g.mediaType, data: g.data } }))] }],
-    generationConfig: { responseMimeType: "application/json", temperature: 0 },
-  };
-  return dariTeksAI(await jalankan(kunci, body));
-}
-
-/** Baca semua screenshot (per 6 gambar sekali kirim supaya hemat kuota). Hasil urut sesuai file. */
-export async function bacaGemini(files: File[], today: string, progres: (t: string) => void): Promise<(Ekstrak | Error)[]> {
-  const kunci = kunciGemini();
-  if (!kunci) throw new Gagal("Kunci Gemini belum disetel.");
-  const out: (Ekstrak | Error)[] = new Array(files.length);
-  for (let i = 0; i < files.length; i += PER_KIRIM) {
-    const bagian = files.slice(i, i + PER_KIRIM);
-    progres(`Gemini membaca screenshot ${i + 1}–${i + bagian.length} dari ${files.length}…`);
-    const img: { data: string; mediaType: string }[] = [];
-    const rusak = new Set<number>();
-    for (const [k, f] of bagian.entries()) {
-      try {
-        img.push(await kecilkan(f));
-      } catch {
-        rusak.add(k);
-      }
-    }
-    try {
-      const hasil = img.length ? await kirim(kunci, img, today) : [];
-      let u = 0;
-      bagian.forEach((_, k) => {
-        out[i + k] = rusak.has(k) ? new Error("Gambar ini tidak bisa dibuka. Pakai screenshot PNG atau JPG.") : (hasil[u++] ?? new Error("Gemini melewatkan screenshot ini. Coba kirim ulang."));
-      });
-      if (hasil.length !== img.length) bagian.forEach((_, k) => !rusak.has(k) && (out[i + k] = new Error(`Gemini membalas ${hasil.length} dari ${img.length} screenshot, jadi urutannya tidak bisa dipastikan. Kirim ulang sedikit demi sedikit.`)));
-    } catch (e) {
-      // kuota/kunci bermasalah: hentikan semuanya dengan pesan yang sama
-      const err = e instanceof Error ? e : new Error("Gemini belum bisa membaca screenshot.");
-      for (let k = i; k < files.length; k++) out[k] = err;
-      break;
-    }
-  }
-  return out;
-}
-
-/** Minta Gemini menulis teks bebas (mis. storyline) dengan kunci milik pengguna. */
 export async function tulisGemini(perintah: string): Promise<string> {
   const kunci = kunciGemini();
   if (!kunci) throw new Gagal("Kunci Gemini belum disetel.");

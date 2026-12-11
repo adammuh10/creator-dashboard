@@ -342,7 +342,7 @@ export function AkunView() {
                     Unduh data analitik saja (tanpa data pribadi)
                   </button>
                   <p className="pt-1 text-[12px] text-ink-2">
-                    Isianmu tersimpan di akunmu dan ikut di semua perangkat. AI hanya membaca data saat kamu menekan tombolnya. <Link href="/privasi" className="font-semibold text-link">Kebijakan privasi</Link> · Pertanyaan soal data? Kirim lewat <Link href="/pengaturan" className="font-semibold text-link">Kotak saran</Link>.
+                    Isianmu tersimpan di akunmu dan ikut di semua perangkat. AI hanya membaca data saat kamu menekan tombolnya. <Link href="/privasi" className="font-semibold text-link">Kebijakan privasi</Link> · Pertanyaan soal data? Kirim lewat <Link href="/pengaturan/masukan" className="font-semibold text-link">Saran &amp; ulasan</Link>.
                   </p>
                 </div>
               </Card>

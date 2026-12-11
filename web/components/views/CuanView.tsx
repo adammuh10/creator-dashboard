@@ -53,7 +53,7 @@ const BayarPill = StatusPill;
 const selisihHari = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 
 /* ---------- Editor invoice ---------- */
-function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; onSave: (i: Invoice) => void; onClose: () => void }) {
+function InvoiceEditor({ inv, p, onSave, onClose, onDelete }: { inv: Invoice; p: Penagih; onSave: (i: Invoice) => void; onClose: () => void; onDelete?: (i: Invoice) => void }) {
   const [d, setD] = useState<Invoice>(inv);
   const t = useGayaDok("invoice", "minimalis");
   const h = hitung(d);
@@ -67,6 +67,9 @@ function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; 
       wide
       footer={
         <>
+          {onDelete && (
+            <button type="button" className="mr-1 rounded-lg px-2 py-2 text-[13px] font-semibold text-[#e5484d] hover:bg-hl-soft" onClick={() => onDelete(inv)}>Hapus</button>
+          )}
           <button className={`${btnGhost} mr-auto`} onClick={() => cetak(`${d.status === "Lunas" ? "Kwitansi" : "Invoice"} ${d.no} ${d.billTo.name}`)}>Unduh PDF</button>
           {d.status === "Draft" && (
             <>
@@ -333,6 +336,26 @@ export function CuanView() {
     flash(v.status === "Lunas" ? "Lunas. Kwitansi dibuat." : v.status === "Terkirim" ? "Invoice ditandai terkirim dan dikunci." : "Draft tersimpan");
   };
   const ubahKonten = (id: string, k: StatusKonten) => setDeals((l) => l.map((d) => (d.id === id ? { ...d, konten: k } : d)));
+  /** Hapus kerja sama yang salah catat, beserta tugas dan invoice-nya. */
+  const hapusDeal = (d: Deal) => {
+    const t = simpanan.some((k) => k.dealId === d.id);
+    const v = invs.filter((x) => x.dealId === d.id);
+    const ikut = [t && "tugasnya di To-do list", v.length && (v.some((x) => x.status === "Lunas") ? "invoice dan kwitansinya" : "invoice-nya")].filter(Boolean).join(" dan ");
+    if (!confirm(`Hapus kerja sama ${d.brand}?${ikut ? ` ${ikut.charAt(0).toUpperCase()}${ikut.slice(1)} ikut terhapus.` : ""} Tidak bisa dibatalkan.`)) return;
+    setDeals((l) => l.filter((x) => x.id !== d.id));
+    setKonten((l) => l.filter((k) => k.dealId !== d.id));
+    setInvs((l) => l.filter((x) => x.dealId !== d.id));
+    flash(`Kerja sama ${d.brand} dihapus`);
+  };
+  /** Hapus invoice saja; kerja samanya tetap ada dan statusnya kembali belum ditagih. */
+  const hapusInvoice = (v: Invoice) => {
+    const tersimpan = invs.some((x) => x.id === v.id);
+    if (tersimpan && !confirm(`Hapus ${v.status === "Lunas" ? "invoice dan kwitansi" : "invoice"} ${v.no}? Kerja samanya tetap ada.`)) return;
+    setInvs((l) => l.filter((x) => x.id !== v.id));
+    if (tersimpan) setDeals((l) => l.map((d) => (d.id === v.dealId ? { ...d, bayar: "Belum", paidDate: undefined } : d)));
+    setEdit(null);
+    if (tersimpan) flash(`Invoice ${v.no} dihapus`);
+  };
   const buatTugas = (d: Deal) => {
     setKonten((l) => (l.some((k) => k.dealId === d.id) ? l : [...l, tugasDariDeal(d, uid())]));
     flash("Tugas endorse dibuat di menu To-do list");
@@ -438,7 +461,7 @@ export function CuanView() {
                         const t = tugasOf(d);
                         const post = t ? postDariLink(ds.posts, t.link) : undefined;
                         return (
-                          <motion.li layout key={d.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-line/70 px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_104px_118px_106px] sm:px-5">
+                          <motion.li layout key={d.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-line/70 px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_104px_118px_106px_28px] sm:px-5">
                             <div className="min-w-0">
                               <p className="[overflow-wrap:anywhere] text-[14px] font-semibold">{d.brand}</p>
                               <p className="[overflow-wrap:anywhere] text-[12px] text-ink-2">
@@ -465,9 +488,14 @@ export function CuanView() {
                                 {d.konten !== "Posted" && <button type="button" onClick={() => buatTugas(d)} className="whitespace-nowrap text-[11.5px] font-semibold text-link">+ Tugas</button>}
                               </div>
                             )}
+                            <div className="flex items-center justify-self-end gap-1.5 sm:contents">
                             <button onClick={() => buatInvoice(d)} className={`justify-self-end whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12px] font-semibold sm:order-4 sm:w-full ${ada ? "border border-line hover:bg-hl-soft" : "inline-flex items-center gap-1 bg-[var(--btn)] text-[var(--on-btn)]"}`}>
                               {ada ? "Lihat invoice" : <><Icon name="plus" className="h-4 w-4 shrink-0" />Invoice</>}
                             </button>
+                            <button type="button" onClick={() => hapusDeal(d)} aria-label={`Hapus kerja sama ${d.brand}`} title="Hapus kerja sama" className="grid h-7 w-7 place-items-center justify-self-end rounded-lg text-ink-2 hover:bg-hl-soft hover:text-[#e5484d] sm:order-5">
+                              <Icon name="trash" className="h-4 w-4" />
+                            </button>
+                            </div>
                           </motion.li>
                         );
                       })}
@@ -543,7 +571,7 @@ export function CuanView() {
         </motion.div>
       </AnimatePresence>
 
-      {edit && <InvoiceEditor inv={edit} p={p} onSave={simpan} onClose={() => setEdit(null)} />}
+      {edit && <InvoiceEditor inv={edit} p={p} onSave={simpan} onClose={() => setEdit(null)} onDelete={invs.some((x) => x.id === edit.id) ? hapusInvoice : undefined} />}
       <DealBaru
         open={newDeal}
         onClose={() => setNewDeal(false)}

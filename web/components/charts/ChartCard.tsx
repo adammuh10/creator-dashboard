@@ -75,6 +75,7 @@ export function ChartCard({
   children,
   className = "",
   right,
+  bawah,
 }: {
   title: string;
   sub?: string;
@@ -82,6 +83,8 @@ export function ChartCard({
   children: ReactNode;
   className?: string;
   right?: ReactNode;
+  /** tampil di bawah grafik maupun tabel */
+  bawah?: ReactNode;
 }) {
   const [view, setView] = useState<"g" | "t">("g");
   return (
@@ -114,6 +117,7 @@ export function ChartCard({
       ) : (
         <TabelData table={table} />
       )}
+      {bawah}
     </Card>
   );
 }

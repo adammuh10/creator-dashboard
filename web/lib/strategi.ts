@@ -115,8 +115,15 @@ export interface CiriJudul {
 }
 /* kata yang tidak bermakna sebagai ciri judul */
 const STOP = new Set(
-  "yang di ke dari dan ini itu buat untuk aja ya kalian kamu aku ada bisa juga jadi lagi nih deh sih kok yg dgn dengan pada atau tapi biar kalau kalo udah sudah banget bgt gak ga nggak tidak mau sama the an to of and in for is my your on with this that you it eps ep episode part bagian next apalagi pake pakai gitu kali dong kan aja juga mana punya kita kami lebih paling semua satu".split(" "),
+  "yang di ke dari dan ini itu buat untuk aja ya kalian kamu aku ada bisa juga jadi lagi nih deh sih kok yg dgn dengan pada atau tapi biar kalau kalo udah sudah banget bgt gak ga nggak tidak mau sama the an to of and in for is my your on with this that you it eps ep episode part bagian next apalagi pake pakai gitu kali dong kan aja juga mana punya kita kami lebih paling semua satu " +
+    "beberapa banyak sedikit hal orang hari minggu bulan tahun gimana bagaimana kenapa mengapa apa apakah siapa kapan dimana berapa " +
+    "bikin terus dulu baru sekarang nanti besok kemarin pertama kedua terakhir ternyata emang memang cuma hanya harus tiap setiap akan masih " +
+    "pernah belum saat waktu ketika karena soal tentang sampai hingga sejak sangat sekali makin semakin bukan jangan coba lihat liat tau tahu " +
+    "kasih dapet dapat gue saya kak guys temen teman sendiri bareng beneran real enak cocok sering selalu tetap pas begini begitu kayak seperti " +
+    "what how why when where who are was were get got all just can will new best top day time more most very really here there them they she his her".split(" "),
 );
+/* kata format/gaya konten: boleh jadi ciri judul, tapi bukan topik untuk rumus hook */
+export const BUKAN_TOPIK = new Set("cara tips trik tutorial review unboxing haul vlog grwm pov part series seri storytime fyp viral trend tren challenge".split(" "));
 const kataJudul = (t: string) =>
   bersih(t)
     .toLowerCase()
@@ -171,20 +178,23 @@ export function polaJudul(f: PlatformFilter): CiriJudul[] {
 
 /** Topik untuk rumus hook: kata khas yang terbukti menaikkan views, bukan "Tanpa hashtag". */
 // kata khas jadi topik hook hanya kalau jelas menaikkan views (≥1,3×); kalau tidak, pakai topik/niche
-export const topikHook = (ciri: CiriJudul[]) => ciri.find((c) => c.khas && c.lift >= 1.3)?.khas ?? null;
+export const topikHookSemua = (ciri: CiriJudul[]) =>
+  ciri.filter((c) => c.khas && c.lift >= 1.3 && c.khas.length >= 4 && !c.khas.split(" ").some((w) => BUKAN_TOPIK.has(w) || STOP.has(w))).map((c) => c.khas!);
+export const topikHook = (ciri: CiriJudul[]) => topikHookSemua(ciri)[0] ?? null;
 
-/** Rumus hook siap pakai, diisi topik terkuat. */
+/** Rumus hook: pola (dengan [topik]) + contoh yang sudah diisi. Semua pola dibuat supaya tetap masuk akal untuk topik apa pun. */
 export function rumusHook(topik: string, ciri: CiriJudul[]) {
-  const t = topik.toLowerCase();
+  const t = topik.toLowerCase().trim();
+  const T = t.charAt(0).toUpperCase() + t.slice(1);
   const naik = new Set(ciri.filter((c) => c.lift > 1.05).map((c) => c.nama));
   const semua = [
-    { c: "Ada angka", h: `3 kesalahan ${t} yang bikin hasilnya nggak keliatan` },
-    { c: "Pertanyaan", h: `Kenapa ${t} kamu nggak ngefek? Cek ini dulu` },
-    { c: "Hemat / murah", h: `${topik} di bawah 50 ribu yang beneran kepake` },
-    { c: "Perbandingan", h: `${topik}: sebelum vs sesudah 14 hari` },
-    { c: "Cerita pribadi", h: `Aku coba ${t} 7 hari, ini yang berubah` },
-    { c: "Cara / tips / urutan", h: `Urutan ${t} yang benar dalam 30 detik` },
-    { c: "Seri (part/bagian)", h: `${topik} part 1: mulai dari yang paling dasar` },
+    { c: "Ada angka", r: "[angka] kesalahan soal [topik] yang sering dianggap benar", h: `3 kesalahan soal ${t} yang sering dianggap benar` },
+    { c: "Pertanyaan", r: "Masih bingung soal [topik]? Mulai dari sini", h: `Masih bingung soal ${t}? Mulai dari sini` },
+    { c: "Cerita pribadi", r: "Hal yang telat aku sadari soal [topik]", h: `Hal yang telat aku sadari soal ${t}` },
+    { c: "Cara / tips / urutan", r: "[angka] tips soal [topik] yang jarang dibahas", h: `5 tips soal ${t} yang jarang dibahas` },
+    { c: "Perbandingan", r: "[Topik]: mitos vs fakta", h: `${T}: mitos vs fakta` },
+    { c: "Seri (part/bagian)", r: "[Topik] part 1: dari yang paling dasar", h: `${T} part 1: dari yang paling dasar` },
+    { c: "Judul pendek (≤4 kata)", r: "Soal [topik], jujur aja", h: `Soal ${t}, jujur aja` },
   ];
   return [...semua.filter((x) => naik.has(x.c)), ...semua.filter((x) => !naik.has(x.c))].slice(0, 5).map((x) => ({ ...x, naik: naik.has(x.c) }));
 }

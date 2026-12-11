@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Card } from "../ui/Card";
 import { Dok, GayaWarnaPicker, useGayaDok } from "../ui/Gaya";
 import { Field, inputCls } from "../ui/Modal";
@@ -15,6 +15,8 @@ import { PROFILE } from "@/lib/demo";
 import { compact, num, pct, rupiah, shortDate } from "@/lib/format";
 import { kandidatKampanye } from "@/lib/rapor";
 import { PLATFORM_LABEL } from "@/lib/platforms";
+import { KONTEN, postDariLink, type Konten } from "@/lib/tugas";
+import { Icon } from "../ui/Icon";
 
 interface KP {
   deal: string;
@@ -29,6 +31,9 @@ export function LaporanKampanye() {
   const [mk] = useLocal("mediakit", { nama: demo ? PROFILE.full : "", user: demo ? PROFILE.handle : "", kontak: demo ? `${PROFILE.email} · 0812 0000 7788` : "" } as { nama: string; user: string; kontak: string });
   const tg = useGayaDok("kampanye", "minimalis");
   const [kp, setKp] = useLocal<KP>("kampanye", { deal: "", pilih: {}, catatan: {} });
+  const [konten, setKonten] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
+  const [tempel, setTempel] = useState("");
+  const [pesan, setPesan] = useState<{ ok: boolean; t: string } | null>(null);
 
   const urut = useMemo(() => [...deals].sort((a, b) => b.postDate.localeCompare(a.postDate)), [deals]);
   const deal = urut.find((d) => d.id === kp.deal) ?? urut.find((d) => d.konten === "Posted" && !kandidatKampanye(d).diLuar) ?? urut[0];
@@ -44,13 +49,40 @@ export function LaporanKampanye() {
       </Card>
     );
 
-  const pilihIds = kp.pilih[deal.id] ?? K.tebak;
+  // 1) link postingan di tugas To-do kerja sama ini, 2) tebakan dari tanggal + nama brand
+  const tugasDeal = konten.filter((k) => k.dealId === deal.id);
+  const dariTugas = [...new Set(tugasDeal.flatMap((k) => [k.link, k.link2]).map((l) => postDariLink(DS.posts, l)?.id).filter((x): x is string => !!x))];
+  const awal = dariTugas.length ? dariTugas : K.tebak;
+  const pilihIds = kp.pilih[deal.id] ?? awal;
   const posts = DS.posts.filter((p) => pilihIds.includes(p.id)).sort((a, b) => a.day - b.day || a.hour - b.hour);
+  const daftar = [...posts.filter((p) => !K.kandidat.some((k) => k.id === p.id)), ...K.kandidat];
   const toggle = (id: string) =>
     setKp((s) => {
-      const cur = s.pilih[deal.id] ?? K.tebak;
+      const cur = s.pilih[deal.id] ?? awal;
       return { ...s, pilih: { ...s.pilih, [deal.id]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] } };
     });
+  const sambung = () => {
+    const l = tempel.trim();
+    if (!l) return;
+    if (!/tiktok\.com|instagram\.com|instagr\.am/i.test(l)) {
+      setPesan({ ok: false, t: "Tempel link postingan TikTok (…/video/…) atau Instagram (…/p/… atau …/reel/…)." });
+      return;
+    }
+    const p = postDariLink(DS.posts, l);
+    if (!p) {
+      setPesan({ ok: false, t: "Postingan ini belum ada di datamu. Impor atau sinkron data postingan dulu di menu Impor, lalu tempel lagi linknya." });
+      return;
+    }
+    setKp((s) => {
+      const cur = s.pilih[deal.id] ?? awal;
+      return { ...s, pilih: { ...s.pilih, [deal.id]: cur.includes(p.id) ? cur : [...cur, p.id] } };
+    });
+    // simpan juga ke tugas To-do kerja sama ini kalau link-nya masih kosong
+    const t = tugasDeal.find((k) => (!k.link && k.platform === p.platform) || (k.tayang === "mirror" && p.platform === "instagram" && !k.link2));
+    if (t) setKonten((ks) => ks.map((k) => (k.id !== t.id ? k : !k.link && k.platform === p.platform ? { ...k, link: l } : { ...k, link2: l })));
+    setTempel("");
+    setPesan({ ok: true, t: `Tersambung: "${p.title.slice(0, 60)}"${t ? ". Link juga disimpan ke tugasnya di To-do list." : "."}` });
+  };
   const fee = subtotal(deal.items);
   const t = {
     views: sum(posts, (p) => p.views),
@@ -87,10 +119,30 @@ export function LaporanKampanye() {
           <div>
             <h3 className="text-[13px] font-semibold">Postingan kampanye</h3>
             <p className="mb-2 text-[12px] text-ink-2">
-              {K.diLuar ? "Tanggal tayang di luar rentang datamu. Pilih manual dari postingan terdekat:" : "Ditebak dari tanggal tayang dan platform. Centang yang benar:"}
+              Angka laporan diambil dari postingan yang sudah ada di datamu (hasil impor atau sinkron). Tempel link postingannya, nanti views, suka, komentar, dan simpan langsung terisi.
+            </p>
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                sambung();
+              }}
+            >
+              <input className={`${inputCls} min-w-0 flex-1`} value={tempel} onChange={(e) => { setTempel(e.target.value); setPesan(null); }} placeholder="https://www.tiktok.com/@kamu/video/…" aria-label="Link postingan kampanye" />
+              <button type="submit" disabled={!tempel.trim()} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[var(--btn)] px-3 text-[13px] font-semibold text-[var(--on-btn)] disabled:opacity-50">
+                <Icon name="link" className="h-4 w-4" /> Sambungkan
+              </button>
+            </form>
+            {pesan && <p className={`mt-1.5 rounded-lg px-2.5 py-1.5 text-[12px] ${pesan.ok ? "bg-accent-soft text-ink" : "bg-hl-soft text-ink"}`}>{pesan.t}</p>}
+            <p className="mb-2 mt-3 text-[12px] text-ink-2">
+              {dariTugas.length
+                ? "Sudah tersambung otomatis dari link postingan di To-do list. Centang lain kalau ada konten tambahan:"
+                : K.diLuar
+                  ? "Atau pilih dari postingan terdekat (tanggal tayang di luar rentang datamu):"
+                  : "Atau centang dari postingan sekitar tanggal tayang:"}
             </p>
             <ul className="max-h-[340px] space-y-1 overflow-y-auto pr-1">
-              {K.kandidat.map((p) => {
+              {daftar.map((p) => {
                 const on = pilihIds.includes(p.id);
                 return (
                   <li key={p.id}>
@@ -99,7 +151,7 @@ export function LaporanKampanye() {
                       <Sampul p={p} teks={false} className="aspect-[4/5] w-9 shrink-0 rounded-md" />
                       <span className="min-w-0 flex-1">
                         <span className="block [overflow-wrap:anywhere] text-[12.5px] font-medium">{p.title}</span>
-                        <span className="block text-[11px] text-ink-2">{PLATFORM_LABEL[p.platform]} · {shortDate(dateOf(p.day))} · {compact(p.views)} views</span>
+                        <span className="block text-[11px] text-ink-2">{PLATFORM_LABEL[p.platform]} · {shortDate(dateOf(p.day))} · {compact(p.views)} views{dariTugas.includes(p.id) ? " · dari To-do" : ""}</span>
                       </span>
                     </label>
                   </li>
@@ -129,7 +181,7 @@ export function LaporanKampanye() {
 
           <div className="dok-isi space-y-3">
             {!posts.length ? (
-              <p className="dok-blok">Centang postingan kampanye di panel kiri, angka laporan akan terisi otomatis.</p>
+              <p className="dok-blok">Belum ada postingan yang tersambung. Tempel link postingan {deal.brand} di panel kiri (atau isi link postingan di tugasnya di To-do list), angka laporan langsung terisi.</p>
             ) : (
               <>
                 <p className="dok-h text-[19px] leading-snug sm:text-[22px]">

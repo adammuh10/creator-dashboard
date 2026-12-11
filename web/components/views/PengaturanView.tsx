@@ -8,7 +8,6 @@ import { Card, CardHead } from "../ui/Card";
 import { Icon } from "../ui/Icon";
 import { PageHeader } from "./PageHeader";
 import { useTur } from "../shell/Tur";
-import { KotakSaran, KotakUlasan } from "./Masukan";
 import { PilihMataUang } from "./PilihMataUang";
 
 export function PengaturanView() {
@@ -25,10 +24,11 @@ export function PengaturanView() {
       sub: t("Riwayat perubahan aplikasi"),
       kanan: baru ? <span className="rounded-md bg-accent px-1.5 py-0.5 text-[10.5px] font-semibold text-on-accent">{t("baru")}</span> : <span className="text-[12px] text-ink-2">v{VERSI}</span>,
     },
+    { href: "/pengaturan/masukan", icon: "chat", judul: t("Saran & ulasan"), sub: t("Kirim saran, lapor bug, atau beri bintang"), kanan: null },
   ];
   return (
     <>
-      <PageHeader title="Pengaturan" sub="Bahasa, mata uang, tampilan, akun, catatan rilis, dan kotak saran." />
+      <PageHeader title="Pengaturan" sub="Bahasa, mata uang, tampilan, akun, catatan rilis, serta saran & ulasan." />
       <Card>
         <ul className="divide-y divide-line">
           {baris.map((b) => (
@@ -83,10 +83,6 @@ export function PengaturanView() {
           <CardHead title={t("Tampilan")} sub={t("Mode, gaya, dan warna")} />
           <ThemePicker />
         </Card>
-      </div>
-      <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <KotakSaran />
-        <KotakUlasan />
       </div>
     </>
   );

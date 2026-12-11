@@ -23,9 +23,8 @@ import { uid, useLocal } from "@/lib/store";
 import { PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
 import { medianPlatform, rasio, terbaikPer } from "@/lib/rapor";
-import { eksperimen, formatTujuan, polaJudul, seriKonten, topikHook } from "@/lib/strategi";
+import { BUKAN_TOPIK, eksperimen, formatTujuan, polaJudul, rumusHook, seriKonten, topikHookSemua } from "@/lib/strategi";
 import { Sampul } from "../ui/Sampul";
-import { judulDariPencarian } from "@/lib/judul";
 import { KONTEN, VERSI_ALUR, type Konten } from "@/lib/tugas";
 import type { Format, Platform } from "@/lib/types";
 
@@ -57,6 +56,7 @@ export function SaranView() {
   const [salin, setSalin] = useState<string | null>(null);
   const [buka, setBuka] = useState<string | null>(null);
   const [pilihJudul, setPilihJudul] = useState<Record<string, string>>({});
+  const [topikPilih, setTopikPilih] = useState<string | null>(null);
 
   const nicheTeks = nc ? `${nc.nama} ${nc.kata.join(" ")}` : `${mk.niche ?? ""}${demo ? " kreator konten endorse rate card" : ""}`;
   const merek = Array.from(new Set([...deals.map((d) => d.brand), ...konten.filter((k) => k.alur === "endorse" && k.brand).map((k) => k.brand!)]));
@@ -68,12 +68,21 @@ export function SaranView() {
     const judul = polaJudul(platform);
     // topik hook: kata khas di judulmu yang terbukti naik, lalu hashtag terkuat; "Tanpa hashtag" bukan topik
     const bukanTopik = (t?: string) => !t || /^tanpa hashtag$/i.test(t);
-    const topik =
-      topikHook(judul) ??
-      terbaikPer(posts.slice(-60), med, (p) => (!bukanTopik(p.topic) && !p.topic.startsWith("#") ? p.topic : null))[0]?.v ??
-      terbaikPer(posts.slice(-60), med, (p) => (bukanTopik(p.topic) ? null : p.topic))[0]?.v ??
-      nc?.nama ??
-      null;
+    // pilihan topik: kata khas yang terbukti naik, kata niche, lalu topik postingan terkuat (bukan kata pengisi seperti "beberapa")
+    const topikList = Array.from(
+      new Set(
+        [
+          ...topikHookSemua(judul).slice(0, 2),
+          ...(nc?.kata ?? []).slice(0, 3),
+          terbaikPer(posts.slice(-60), med, (p) => (!bukanTopik(p.topic) && !p.topic.startsWith("#") ? p.topic : null))[0]?.v,
+          terbaikPer(posts.slice(-60), med, (p) => (bukanTopik(p.topic) ? null : p.topic))[0]?.v?.replace(/^#/, ""),
+          ...(mk.niche ?? "").split(/\s*(?:&|,|\/|\bdan\b)\s*/),
+        ]
+          .filter((x): x is string => !!x && x.trim().length >= 3 && !x.toLowerCase().split(/\s+/).some((w) => BUKAN_TOPIK.has(w)))
+          .map((x) => x.trim().toLowerCase()),
+      ),
+    ).slice(0, 5);
+    const topik = topikList[0] ?? null;
     const js = jurusMingguIni(platform, periode, nicheTeks, merek);
     return {
       med,
@@ -82,8 +91,7 @@ export function SaranView() {
       seri: seriKonten(platform),
       eks: eksperimen(platform),
       judul,
-      hook: topik ? judulDariPencarian(topik.replace(/^#/, ""), [], judul, 5) : [],
-      topik,
+      topikList,
       // judul yang isinya cuma tagar bukan hook: tidak dihitung
       topHook: [...posts].filter((p) => p.title.replace(/#[\p{L}\p{N}_]+/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter((w) => w.length > 1).length >= 3).sort((a, b) => rasio(b, med) - rasio(a, med)).slice(0, 5),
       js,
@@ -91,6 +99,8 @@ export function SaranView() {
       hindari: hindari(platform),
     };
   }, [platform, ds, periode, nicheTeks, kunciMerek]); // eslint-disable-line react-hooks/exhaustive-deps
+  const topikAktif = topikPilih && S.topikList.includes(topikPilih) ? topikPilih : S.topikList[0] ?? null;
+  const hook = topikAktif ? rumusHook(topikAktif, S.judul) : [];
 
   const cats = ["Semua", ...Array.from(new Set(S.all.map((s) => s.kategori)))] as (Kategori | "Semua")[];
   const list = kat === "Semua" ? S.all : S.all.filter((s) => s.kategori === kat);
@@ -386,13 +396,23 @@ export function SaranView() {
             </Card>
             <div className="grid min-w-0 grid-cols-1 content-start gap-3 lg:col-span-5">
               <Card>
-                <CardHead title={`Rumus hook${S.topik ? ` untuk ${S.topik}` : ""}`} sub="Diurutkan dari ciri judul yang terbukti naik di datamu" />
+                <CardHead title="Rumus hook" sub="Pilih topik, lalu salin. Pola yang terbukti naik di datamu ada di atas." />
+                {S.topikList.length > 1 && (
+                  <div className="mb-2.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Topik hook">
+                    {S.topikList.map((x) => (
+                      <button key={x} type="button" role="radio" aria-checked={x === topikAktif} onClick={() => setTopikPilih(x)} className={`rounded-full border px-2.5 py-1 text-[12px] font-semibold ${x === topikAktif ? "border-accent bg-accent-soft" : "border-line hover:bg-hl-soft"}`}>
+                        {x}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {!S.topikList.length && <p className="mb-2 text-[12.5px] text-ink-2">Isi niche-mu di Ide & Tren supaya rumusnya terisi topikmu.</p>}
                 <ul className="space-y-2">
-                  {S.hook.map((h) => (
+                  {hook.map((h) => (
                     <li key={h.h} className="flex items-start gap-2 rounded-xl border border-line p-2.5">
                       <div className="min-w-0 flex-1">
                         <p className="text-[13.5px] font-semibold leading-snug">{h.h}</p>
-                        <p className="mt-0.5 text-[11px] text-ink-2">{h.c}{h.naik ? " · terbukti naik" : ""}</p>
+                        <p className="mt-0.5 text-[11px] text-ink-2">Rumus: {h.r}{h.naik ? " · terbukti naik" : ""}</p>
                       </div>
                       <button
                         onClick={() => {

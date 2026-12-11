@@ -7,6 +7,25 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.23",
+    tanggal: "2026-12-12",
+    judul: "Impor lewat AI-mu sendiri, kerja sama bisa dihapus, grafik Ringkasan & Audiens baru",
+    poin: [
+      "Impor screenshot sekarang lewat AI-mu sendiri (ChatGPT, Gemini, atau Claude, gratis): salin perintah, kirim bersama screenshot, lalu tempel tabel balasannya di kotak Impor. Tidak perlu simpan file atau kunci API. Perintahnya menyuruh AI membaca periode tiap screenshot dulu dan membedakan persen (Instagram) dari angka (TikTok). Hasilnya tetap dicek dulu sebelum disimpan.",
+      "Membaca screenshot langsung di dalam aplikasi dihapus. File ekspor .xlsx/.csv dan sinkron akun tetap jalan seperti biasa.",
+      "Kerja sama dan invoice bisa dihapus. Ikon tempat sampah ada di tiap baris kerja sama (ikut menghapus tugas dan invoice-nya), dan tombol Hapus ada di bawah editor invoice.",
+      "Laporan kampanye: postingan tersambung otomatis dari link postingan di tugas To-do kerja sama itu. Bisa juga tempel link TikTok atau Instagram langsung di laporan, angka views, suka, komentar, dan simpan terisi sendiri, dan link-nya ikut tersimpan ke tugasnya.",
+      "Audiens Instagram: tabel Followers baru per hari tidak lagi punya kolom unfollow dan bersih yang kosong. Perbandingan follow vs unfollow untuk satu periode tampil di bawah grafik maupun tabel.",
+      "Grafik gender baru: 10 orang berwarna (\"dari 10 orang, sekitar 7 perempuan\") dengan persen besar di bawahnya.",
+      "Peta lokasi bisa diperbesar dan dijelajahi: tombol + dan −, cubit dua jari, Ctrl + scroll, atau ketuk dua kali, lalu seret petanya.",
+      "Ringkasan: kartu Target sekarang berupa bar progres per target, lengkap dengan persen dan sisa yang perlu dikejar.",
+      "Ringkasan: Views dan Interaksi per hari digabung dalam satu grafik. Area untuk views, garis oranye untuk interaksi dengan sumbu kanan sendiri.",
+      "Dari mana views-mu: baris aneh seperti CAROUSEL_ITEM dan DEFAULT_DO_NOT_USE hilang. Carousel digabung ke Foto & carousel.",
+      "Saran AI: Rumus hook tidak lagi memakai kata pengisi seperti \"beberapa\" sebagai topik. Pilih topik dari niche dan kata khasmu, lalu tiap hook menampilkan rumusnya dan contoh yang sudah diisi.",
+      "Saran & ulasan pindah ke submenu sendiri: Pengaturan → Saran & ulasan.",
+    ],
+  },
+  {
     versi: "1.22",
     tanggal: "2026-12-12",
     judul: "Mode gelap, pilihan mata uang, SOW dari rate card, Pengaturan yang benar-benar jalan",
@@ -18,7 +37,7 @@ export const RILIS: Rilis[] = [
       "Di menu Impor ada penjelasan: makin lengkap data yang kamu masukkan, makin banyak grafik yang tampil. Tautan \"Kenapa ada grafik yang tidak muncul?\" di halaman lain dihapus.",
       "Mode gelap: pilih Terang, Gelap, atau Ikuti perangkat di Pengaturan → Tampilan. Berlaku untuk kelima warna dan ketiga gaya dashboard. Dokumen (invoice, rate card, media kit) tetap terang seperti kertas.",
       "Mata uang: pilih Rupiah, Dolar AS, atau Ringgit Malaysia di Pengaturan. Nominal yang sudah kamu isi otomatis dihitung ulang dengan kurs terbaru (Rp10 juta tampil senilai kursnya dalam dolar, bukan jadi $10 juta). Kursnya terlihat di Pengaturan.",
-      "Pengaturan punya Kotak saran & laporan bug dan Beri ulasan (bintang 1–5 plus komentar). Pesanmu langsung terkirim ke tim Creator Dashboard.",
+      "Kotak saran & laporan bug dan Beri ulasan (bintang 1–5 plus komentar) ada di Pengaturan → Saran & ulasan. Pesanmu langsung terkirim ke tim Creator Dashboard.",
       "Foto profil: unggah fotomu atau pilih salah satu avatar di Akun. Fotonya ikut tampil di media kit dan rate card.",
       "Daftar perangkat yang login sekarang asli: terlihat perangkat mana saja yang membuka dashboard dan kapan terakhir aktif. Satu perangkat bisa dikeluarkan, atau keluar dari semua perangkat lain sekaligus.",
       "Tombol Keluar di menu sekarang hanya mengeluarkan perangkat yang sedang kamu pakai, perangkat lain tetap masuk.",
