@@ -27,6 +27,7 @@ import { BUKAN_TOPIK, eksperimen, formatTujuan, polaJudul, rumusHook, seriKonten
 import { Sampul } from "../ui/Sampul";
 import { KONTEN, VERSI_ALUR, type Konten } from "@/lib/tugas";
 import type { Format, Platform } from "@/lib/types";
+import { Pas } from "../ui/Pas";
 
 type Tab = "judul" | "eks" | "prioritas" | "seri";
 type EksStatus = "belum" | "jalan" | "selesai";
@@ -224,7 +225,7 @@ export function SaranView() {
                         <h3 className="mt-1 text-[15.5px] font-bold leading-snug">{judulOf(j)}</h3>
                       </div>
                       <div className="shrink-0 rounded-xl bg-hl-soft px-2.5 py-1.5 text-right">
-                        <p className="tnum text-[18px] font-bold leading-none">{j.angka}</p>
+                        <Pas className="tnum text-[18px] font-bold leading-none">{j.angka}</Pas>
                         <p className="mt-0.5 max-w-[92px] text-[10.5px] leading-tight text-ink-2">{j.angkaKet}</p>
                       </div>
                     </div>
@@ -292,7 +293,7 @@ export function SaranView() {
       )}
 
       <h2 className="font-display mb-2 mt-6 text-[18px] font-bold text-on-page">Lebih dalam</h2>
-      <div className="scroll-x -mx-1 px-1 pb-1">
+      <div>
         <Segmented<Tab> label="Jenis saran" value={tab} onChange={setTab} options={tabs} />
       </div>
 
@@ -300,9 +301,9 @@ export function SaranView() {
         {tab === "prioritas" && (
           <>
             {cats.length > 2 && (
-              <div className="scroll-x -mx-4 mb-3 flex gap-2 px-4 sm:mx-0 sm:px-0">
+              <div className="mb-3 flex flex-wrap gap-2">
                 {cats.map((c) => (
-                  <button key={c} onClick={() => setKat(c)} aria-pressed={kat === c} className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-[12.5px] font-medium ${kat === c ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-ink-2 hover:text-ink"}`}>
+                  <button key={c} onClick={() => setKat(c)} aria-pressed={kat === c} className={`rounded-full border px-3 py-2 text-[13px] font-medium ${kat === c ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-ink-2 hover:text-ink"}`}>
                     {c}
                   </button>
                 ))}

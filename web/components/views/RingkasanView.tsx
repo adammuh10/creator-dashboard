@@ -35,6 +35,7 @@ import { hariDalam, useBahasa, useT } from "@/lib/i18n";
 import type { Platform } from "@/lib/types";
 import { rentangPendek, type AkunKey } from "@/lib/periode";
 import { ASAL_LABEL, angkaGabungan, angkaPlatform, angkaSebelum, isiManual, jendelaPlatform, labelHari, periodeCocok, tulisNilai, type Angka, type JendelaHari, type Nilai } from "@/lib/ringkas";
+import { Pas } from "../ui/Pas";
 
 // Nama jenis konten. Kunci mentah Instagram dari sinkron lama (CAROUSEL_ITEM, dll.) ikut dipetakan; yang bukan jenis konten (DEFAULT_DO_NOT_USE) dibuang.
 const JENIS: Record<string, string> = {
@@ -139,7 +140,7 @@ function Ubin({ label, v, f, sub, asal, delta, isi, kosong }: {
           <span className="block text-[18px] font-bold text-ink-2 sm:text-[22px]">–</span>
         )
       ) : (
-        <CountUp value={v} format={f} className={`block whitespace-nowrap font-bold tnum ${f(v).length > 8 ? "text-[17px] sm:text-[18px]" : "text-[18px] sm:text-[22px]"}`} />
+        <Pas className="font-bold tnum text-[18px] sm:text-[22px]"><CountUp value={v} format={f} /></Pas>
       )}
       {!buka && delta}
       {!buka && (v === undefined ? kosong : sub) && <p className="mt-0.5 text-[10.5px] leading-tight text-ink-2">{v === undefined ? kosong : sub}</p>}

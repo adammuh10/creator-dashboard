@@ -131,6 +131,9 @@ export function DataPeriode() {
   const [pf, setPf] = useState<"tiktok" | "instagram">(pilihan[0]);
   const platform: "tiktok" | "instagram" = pilihan.includes(pf as never) ? pf : pilihan[0];
   const [mode, setMode] = useState<"periode" | "hari">("periode");
+  // HP: satu kolom saja yang tampil (dipilih di atas tabel), supaya tabel tidak perlu digeser ke samping
+  const [kolHp, setKolHp] = useState<number | null>(null);
+  const [hariHp, setHariHp] = useState<string | null>(null);
   const [nHari, setNHari] = useState(14);
 
   const kolom = useMemo(
@@ -164,6 +167,8 @@ export function DataPeriode() {
     });
 
   const baris = BARIS[platform];
+  const kolAktif = kolom.some((c) => c.days === kolHp) ? kolHp : kolom[0]?.days;
+  const hariAktif: string = KOLOM_HARI.some((c) => c.k === hariHp) ? hariHp! : KOLOM_HARI[0].k;
   const pakai = new Set(kolom.flatMap((c) => Object.values(c.a).map((n) => n!.asal)));
 
   return (
@@ -188,13 +193,18 @@ export function DataPeriode() {
 
       {mode === "periode" ? (
         <>
-          <div className="scroll-x -mx-4 px-4 sm:mx-0 sm:px-0">
-            <table className="w-max min-w-full border-separate border-spacing-0 text-[13px]">
+          {kolom.length > 1 && (
+            <div className="mb-2 sm:hidden">
+              <Segmented size="sm" label="Periode yang ditampilkan" value={kolom.some((c) => c.days === kolHp) ? kolHp! : kolom[0].days} onChange={setKolHp} options={kolom.map((c) => ({ value: c.days, label: labelHari(c.days) }))} />
+            </div>
+          )}
+          <div className="sm:overflow-x-auto">
+            <table className="w-full border-separate border-spacing-0 text-[13px] sm:w-max sm:min-w-full">
               <thead>
                 <tr>
                   <th className="sticky left-0 z-10 bg-card pb-2 pr-3 text-left text-[12px] font-medium text-ink-2">Angka</th>
                   {kolom.map((c) => (
-                    <th key={c.days} className="min-w-[92px] pb-2 pl-3 text-right align-bottom">
+                    <th key={c.days} className={`min-w-[92px] pb-2 pl-3 text-right align-bottom ${c.days !== kolAktif ? "max-sm:hidden" : ""}`}>
                       <span className="block text-[12.5px] font-semibold">{labelHari(c.days)}</span>
                       <label className="relative block cursor-pointer whitespace-nowrap text-[10.5px] font-normal text-ink-2 underline decoration-dotted underline-offset-2" title="Ubah tanggal sesuai screenshot">
                         {rentangPendek(c.w)} ✎
@@ -221,7 +231,7 @@ export function DataPeriode() {
                     {kolom.map((c) => {
                       const n = c.a[b.k];
                       return (
-                        <td key={c.days} className="py-1.5 pl-3 text-right">
+                        <td key={c.days} className={`py-1.5 pl-3 text-right ${c.days !== kolAktif ? "max-sm:hidden" : ""}`}>
                           <Sel
                             v={n?.v}
                             asal={n?.asal}
@@ -255,13 +265,16 @@ export function DataPeriode() {
         </>
       ) : (
         <>
-          <div className="scroll-x -mx-4 px-4 sm:mx-0 sm:px-0">
-            <table className="w-max min-w-full border-separate border-spacing-0 text-[13px]">
+          <div className="mb-2 sm:hidden">
+            <Segmented size="sm" label="Angka yang ditampilkan" value={hariAktif} onChange={setHariHp} options={KOLOM_HARI.map((c) => ({ value: c.k as string, label: c.label }))} />
+          </div>
+          <div className="sm:overflow-x-auto">
+            <table className="w-full border-separate border-spacing-0 text-[13px] sm:w-max sm:min-w-full">
               <thead>
                 <tr>
                   <th className="sticky left-0 z-10 bg-card pb-2 pr-3 text-left text-[12px] font-medium text-ink-2">Tanggal</th>
                   {KOLOM_HARI.map((c) => (
-                    <th key={c.k} className="min-w-[88px] pb-2 pl-3 text-right text-[12px] font-semibold">{c.label}</th>
+                    <th key={c.k} className={`min-w-[88px] pb-2 pl-3 text-right text-[12px] font-semibold ${c.k !== hariAktif ? "max-sm:hidden" : ""}`}>{c.label}</th>
                   ))}
                 </tr>
               </thead>
@@ -273,7 +286,7 @@ export function DataPeriode() {
                     <tr key={t} className={i % 2 ? "" : "bg-hl-soft/40"}>
                       <th scope="row" className={`sticky left-0 z-10 whitespace-nowrap py-1.5 pr-3 text-left text-[12.5px] font-medium ${i % 2 ? "bg-card" : "bg-[color-mix(in_oklab,var(--hl-soft)_40%,var(--card))]"}`}>{tg}</th>
                       {KOLOM_HARI.map((c) => (
-                        <td key={c.k} className="py-1.5 pl-3 text-right">
+                        <td key={c.k} className={`py-1.5 pl-3 text-right ${c.k !== hariAktif ? "max-sm:hidden" : ""}`}>
                           <Sel v={nilaiHari(d, c.k)} judul={`${c.label} ${tg}`} format={num} kunci={demo} simpan={simpanHari(t, c.k)} />
                         </td>
                       ))}

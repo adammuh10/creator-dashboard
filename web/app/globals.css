@@ -562,3 +562,12 @@ input::placeholder, textarea::placeholder { color: color-mix(in oklab, var(--ink
 select:has(> option[value=""]:checked) { color: color-mix(in oklab, var(--ink) 40%, transparent); }
 select option { color: var(--ink); }
 input[type="date"][value=""], input[type="month"][value=""] { color: color-mix(in oklab, var(--ink) 40%, transparent); }
+
+/* ---------- HP: batas ukuran tulisan ----------
+   Teks apa pun minimal 12px, kotak isian 16px (supaya iPhone tidak memperbesar layar saat diketuk).
+   Berlaku juga untuk pratinjau dokumen; file PDF-nya sendiri (.pdf-root) tetap mengikuti ukuran kertas A4. */
+@media (max-width: 639.98px) {
+  :is([class~="text-[9px]"], [class~="text-[9.5px]"], [class~="text-[10px]"], [class~="text-[10.5px]"], [class~="text-[11px]"], [class~="text-[11.5px]"], .dok-lbl, .dok-pill):not(.pdf-root, .pdf-root *) { font-size: 12px !important; }
+  .tbl:not(.pdf-root *) th { font-size: 12px; }
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):not(.pdf-root *) { font-size: 16px !important; }
+}

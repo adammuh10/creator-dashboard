@@ -39,7 +39,9 @@ const K: Record<string, Isi> = {
   Tutup: { en: "Close", ms: "Tutup" },
   "Akun demo": { en: "Demo account", ms: "Akaun demo" },
   "Menu utama": { en: "Main menu", ms: "Menu utama" },
-  "Menu bawah": { en: "Bottom menu", ms: "Menu bawah" },
+  "Buka menu": { en: "Open menu", ms: "Buka menu" },
+  "Tutup menu": { en: "Close menu", ms: "Tutup menu" },
+  "Ada yang baru": { en: "Something new", ms: "Ada yang baharu" },
   // judul halaman
   "Taruh file ekspor atau screenshot insight di satu tempat. Jenisnya dikenali sendiri, dan screenshot dicek dulu sebelum disimpan.": {
     en: "Drop export files or insight screenshots in one place. The type is detected automatically, and screenshots are checked before saving.",

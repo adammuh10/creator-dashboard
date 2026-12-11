@@ -96,7 +96,7 @@ export function Filters({ period = true, ringkasan = false }: { period?: boolean
 
   return (
     <div className="mb-4 lg:mb-5">
-      <div className="scroll-x -mx-4 flex gap-2 px-4 sm:mx-0 sm:px-0">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {opts.length > 1 && <Segmented<PlatformFilter> label={t("Platform")} value={opts.some((o) => o.value === platform) ? platform : opts[0].value} onChange={setPlatform} options={opts} />}
         {period && <Segmented<Period> label={t("Periode")} value={valid ? p : periods[0].value} onChange={setPeriod} options={periods} />}
       </div>

@@ -435,7 +435,7 @@ export function ImporView() {
             <details className="group py-2.5">
               <summary className="cursor-pointer text-[14px] font-semibold">Cara mengambil file ekspor (laptop)</summary>
               <div className="mt-3">
-                <div className="scroll-x -mx-1 px-1">
+                <div>
                   <Segmented<Platform> size="sm" label="Platform" value={cara} onChange={setCara} options={PLATFORMS.map((p) => ({ value: p, label: PLATFORM_LABEL[p] }))} />
                 </div>
                 <ol className="mt-3 space-y-2">

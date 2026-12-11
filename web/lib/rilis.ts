@@ -7,6 +7,21 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.25",
+    tanggal: "2026-12-12",
+    judul: "Tampilan HP dirombak: menu hamburger, tanpa geser ke samping, tulisan lebih besar",
+    poin: [
+      "Menu di HP pindah ke tombol ☰ di pojok kiri atas. Ketuk untuk membuka daftar semua menu dari samping; profil, tombol Keluar, dan tombol tampilan ada di bagian bawahnya. Menu bawah dihapus supaya layar lebih lega.",
+      "Tidak ada lagi tab atau pilihan yang harus digeser ke samping. Semua pilihan (platform, periode, bagian halaman) tampil sekaligus selebar layar; kalau tidak muat, dibagi rapi jadi dua baris.",
+      "Tabel yang dulu harus digeser ke samping di HP sekarang tampil sebagai kartu: To-do (Tabel), Postingan (Tabel), dan papan skor postingan di Ringkasan. Di Postingan, urutan dipilih lewat pilihan di atas daftar.",
+      "Papan To-do di HP tersusun ke bawah per kolom (Hari ini, Besok, dan seterusnya), dan Views terbanyak di Postingan tampil sebagai grid.",
+      "Data per periode di menu Impor: di HP pilih satu periode (atau satu jenis angka untuk Per hari) dan tabelnya pas selebar layar.",
+      "Tulisan di HP minimal 12 px, termasuk label grafik, peta, dan pratinjau dokumen. Kotak isian 16 px supaya layar tidak ikut membesar saat diketuk.",
+      "Angka panjang seperti Rp10.000.000 otomatis mengecil supaya selalu muat di kartunya.",
+      "Unduh PDF di HP sekarang benar-benar menyimpan file ke folder Unduhan, bukan cuma membuka pratinjau. Kalau browser menolak (mis. di dalam aplikasi lain), ketuk Simpan PDF di bar bawah untuk simpan ke File, WhatsApp, atau Drive.",
+    ],
+  },
+  {
     versi: "1.24",
     tanggal: "2026-12-12",
     judul: "Sampul tugas otomatis dari postingan, foto profil lebih ringan",

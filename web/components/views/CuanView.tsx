@@ -44,6 +44,7 @@ import { PROFILE } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
 import { useData } from "@/lib/data-context";
 import { beres, KONTEN, lamaMenunggu, langkahOf, postDariLink, tautkanOtomatis, tugasDariDeal, type Konten } from "@/lib/tugas";
+import { Pas } from "../ui/Pas";
 
 const EMPTY_PENAGIH: Penagih = { nama: "", hp: "", nik: "", npwp: "", bank: "", rek: "", atasNama: "", kota: "", ttd: null };
 
@@ -378,7 +379,7 @@ export function CuanView() {
       <PageHeader title="Endorsement" sub="Kerja sama yang sudah deal, invoice dengan pajak dan tanda tangan, dan rate card. Khusus untuk kreator.">
         {tab === "deal" && <button className={btnCls} onClick={() => setNewDeal(true)}><Icon name="plus" className="h-4 w-4 shrink-0" />Kerja sama</button>}
       </PageHeader>
-      <div className="scroll-x -mx-4 mb-4 px-4 sm:mx-0 sm:px-0">
+      <div className="mb-4">
         <Segmented<Tab> label="Bagian Endorsement" value={tab} onChange={setTab} options={[{ value: "deal", label: "Kerja sama" }, { value: "invoice", label: `Invoice (${invs.length})` }, { value: "rate", label: "Rate card" }, { value: "penagih", label: "Data penagih" }]} />
       </div>
 
@@ -395,7 +396,7 @@ export function CuanView() {
                 ].map((k) => (
                   <Card key={k.l} className="!p-4">
                     <p className="text-[12.5px] text-ink-2">{k.l}</p>
-                    <CountUp value={k.v} format={k.f} className="mt-1 block text-[20px] font-bold sm:text-[22px]" />
+                    <Pas className="mt-1 text-[20px] font-bold tnum sm:text-[22px]"><CountUp value={k.v} format={k.f} /></Pas>
                   </Card>
                 ))}
               </div>

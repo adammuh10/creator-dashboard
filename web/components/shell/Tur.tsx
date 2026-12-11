@@ -92,7 +92,7 @@ export function TurProvider({ children }: { children: ReactNode }) {
           </motion.div>
         )}
         {l && i !== null && (
-          <div className="pointer-events-none fixed inset-x-0 bottom-[84px] z-[60] flex justify-center px-3 lg:bottom-6 lg:pl-[260px]">
+          <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex justify-center px-3 lg:bottom-6 lg:pl-[260px]">
             <motion.div
               key={i}
               role="dialog"

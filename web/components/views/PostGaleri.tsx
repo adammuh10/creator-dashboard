@@ -43,9 +43,9 @@ function Sorotan({ posts, onOpen }: { posts: Post[]; onOpen: (p: Post) => void }
           <button type="button" aria-label="Geser ke kanan" onClick={() => geser(1)} className="grid h-8 w-8 place-items-center rounded-full border border-line hover:bg-hl-soft"><Icon name="arrow" className="h-4 w-4" /></button>
         </div>
       </div>
-      <div ref={ref} className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:-mx-5 sm:px-5 [scrollbar-width:thin]">
+      <div ref={ref} className="grid grid-cols-2 gap-3 sm:-mx-5 sm:flex sm:snap-x sm:snap-mandatory sm:overflow-x-auto sm:px-5 sm:pb-2 [scrollbar-width:thin]">
         {top.map((p, i) => (
-          <motion.div key={p.id} className="w-[148px] shrink-0 snap-start sm:w-[170px]" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }}>
+          <motion.div key={p.id} className={`min-w-0 snap-start sm:w-[170px] sm:shrink-0 ${i >= 4 ? "max-sm:hidden" : ""}`} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }}>
             <KartuPost p={p} besar onOpen={() => onOpen(p)} />
           </motion.div>
         ))}
@@ -143,7 +143,42 @@ function Tabel({ posts, cols, onOpen }: { posts: Post[]; cols: Col[]; onOpen: (p
   const sorted = [...posts].sort((a, b) => (col.get(a) - col.get(b)) * sort.dir);
   const maks = Math.max(0, ...posts.map((p) => col.get(p)));
   return (
-    <div className="-mx-4 max-h-[70vh] overflow-auto sm:-mx-5">
+    <>
+    {/* HP: urutkan lewat pilihan di atas, tiap postingan jadi kartu dengan semua angkanya */}
+    <div className="sm:hidden">
+      <div className="mb-2 flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <Segmented size="sm" label="Urutkan berdasarkan" value={col.key} onChange={(key) => setSort((s) => ({ key, dir: s.dir }))} options={all.map((c) => ({ value: c.key, label: c.label }))} />
+        </div>
+        <button type="button" onClick={() => setSort((s) => ({ ...s, dir: s.dir === 1 ? -1 : 1 }))} className="min-h-10 shrink-0 rounded-xl border border-line bg-card px-3 text-[13px] font-semibold" aria-label={sort.dir === -1 ? "Urutan: terbesar dulu. Ketuk untuk membalik" : "Urutan: terkecil dulu. Ketuk untuk membalik"}>
+          {sort.dir === -1 ? "↓ Terbesar" : "↑ Terkecil"}
+        </button>
+      </div>
+      <ul className="space-y-2">
+        {sorted.map((p) => (
+          <li key={p.id}>
+            <button type="button" onClick={() => onOpen(p)} className="block w-full rounded-xl border border-line bg-card p-2.5 text-left">
+              <span className="flex items-center gap-2.5">
+                <Sampul p={p} teks={false} className="aspect-[4/5] w-10 shrink-0 rounded-md" />
+                <span className="min-w-0">
+                  <span className="line-clamp-2 block text-[13.5px] font-semibold leading-snug">{p.title}</span>
+                  <span className="block text-[12px] text-ink-2">{PLATFORM_LABEL[p.platform]} · {p.format} · {dateY(dateOf(p.day))}</span>
+                </span>
+              </span>
+              <span className="mt-2 grid grid-cols-3 gap-1.5">
+                {all.map((c) => (
+                  <span key={c.key} className={`min-w-0 rounded-lg px-2 py-1.5 ${c.key === col.key ? "bg-accent-soft" : "bg-hl-soft"}`}>
+                    <span className="block truncate text-[12px] text-ink-2">{c.label}</span>
+                    <span className={`tnum block text-[14px] ${c.key === col.key ? "font-bold" : "font-semibold"}`}>{c.fmt(c.get(p))}</span>
+                  </span>
+                ))}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div className="-mx-4 hidden max-h-[70vh] overflow-auto sm:-mx-5 sm:block">
       <table className="tbl" style={{ minWidth: 300 + all.length * 92 }}>
         <thead>
           <tr>
@@ -186,6 +221,7 @@ function Tabel({ posts, cols, onOpen }: { posts: Post[]; cols: Col[]; onOpen: (p
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 
@@ -207,7 +243,7 @@ export function PostGaleri({ posts, cols, onOpen }: { posts: Post[]; cols: Col[]
     <Card className="mt-3">
       <CardHead
         title={`${posts.length} postingan`}
-        sub={mode === "kartu" ? "Ketuk kartu untuk melihat detail. Angka sama dengan di aplikasinya." : mode === "kalender" ? "Kapan kamu posting dan hari mana yang paling ramai" : "Klik judul kolom untuk mengurutkan"}
+        sub={mode === "kartu" ? "Ketuk kartu untuk melihat detail. Angka sama dengan di aplikasinya." : mode === "kalender" ? "Kapan kamu posting dan hari mana yang paling ramai" : "Urutkan lewat pilihan di atas daftar (di laptop: klik judul kolom)"}
         right={<Segmented size="sm" label="Tampilan postingan" value={mode} onChange={setMode} options={[{ value: "kartu", label: "Kartu" }, { value: "kalender", label: "Kalender" }, { value: "tabel", label: "Tabel" }]} />}
       />
       {mode === "kartu" && (

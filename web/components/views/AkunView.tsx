@@ -234,7 +234,7 @@ export function AkunView() {
     <>
       <KePengaturan />
       <PageHeader title="Akun" sub="Profil, keamanan, data, dan pengingat." />
-      <div className="scroll-x -mx-4 mb-4 px-4 sm:mx-0 sm:px-0">
+      <div className="mb-4">
         <Segmented<Tab> label="Bagian akun" value={tab} onChange={setTab} options={[{ value: "profil", label: "Profil & keamanan" }, { value: "privasi", label: "Data & hapus akun" }, { value: "notif", label: "Pengingat & tampilan" }]} />
       </div>
       <AnimatePresence mode="wait">

@@ -54,7 +54,7 @@ export async function cetak(judul = "Dokumen") {
       const tinggi = kanvas.height / (kanvas.width / 210);
       const pdf = new jsPDF({ unit: "mm", format: [210, tinggi], orientation: "portrait", compress: true });
       pdf.addImage(kanvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, tinggi);
-      pdf.save(`${judul.replace(/[\\/:*?"<>|]+/g, "-")}.pdf`);
+      simpanPdf(pdf.output("blob"), judul);
       return;
     }
     const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
@@ -96,9 +96,70 @@ export async function cetak(judul = "Dokumen") {
       mulai = akhir;
       hal++;
     }
-    pdf.save(`${judul.replace(/[\\/:*?"<>|]+/g, "-")}.pdf`);
+    simpanPdf(pdf.output("blob"), judul);
   } finally {
     wadah.remove();
     document.body.style.cursor = "";
   }
+}
+
+const diHP = () =>
+  typeof navigator !== "undefined" &&
+  (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)));
+
+/** Simpan PDF sebagai file. Di iPhone/Android, PDF biasa hanya dibuka sebagai pratinjau, jadi
+ *  file dikirim sebagai unduhan (octet-stream) supaya masuk ke folder Unduhan. Untuk jaga-jaga
+ *  (browser di dalam aplikasi lain sering menolak unduhan), muncul tombol "Simpan PDF" yang
+ *  membuka menu bagikan HP: Simpan ke File, WhatsApp, Drive, dll. */
+function simpanPdf(blob: Blob, judul: string) {
+  const nama = `${judul.replace(/[\\/:*?"<>|]+/g, "-")}.pdf`;
+  const unduh = (b: Blob) => {
+    const url = URL.createObjectURL(b);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nama;
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
+  if (!diHP()) return unduh(blob);
+  unduh(new Blob([blob], { type: "application/octet-stream" }));
+  tawarkanSimpan(new File([blob], nama, { type: "application/pdf" }));
+}
+
+function tawarkanSimpan(file: File) {
+  document.getElementById("pdf-siap")?.remove();
+  const bar = document.createElement("div");
+  bar.id = "pdf-siap";
+  bar.setAttribute("role", "status");
+  bar.className = "fixed inset-x-3 bottom-4 z-[90] mx-auto flex max-w-[460px] items-center gap-3 rounded-2xl bg-[#212121] p-3 text-[14px] text-[#faf6ed] shadow-2xl";
+  const teks = document.createElement("p");
+  teks.className = "min-w-0 flex-1 leading-snug";
+  teks.textContent = "PDF sudah diunduh ke folder Unduhan. Tidak ketemu? Ketuk Simpan PDF.";
+  const simpan = document.createElement("button");
+  simpan.type = "button";
+  simpan.className = "shrink-0 rounded-xl bg-[#faf6ed] px-3 py-2 text-[14px] font-semibold text-[#212121]";
+  simpan.textContent = "Simpan PDF";
+  simpan.onclick = async () => {
+    try {
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: file.name });
+      } else {
+        window.open(URL.createObjectURL(file), "_blank");
+      }
+    } catch {
+      /* pengguna menutup menu bagikan */
+    }
+  };
+  const tutup = document.createElement("button");
+  tutup.type = "button";
+  tutup.setAttribute("aria-label", "Tutup");
+  tutup.className = "grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[18px] leading-none opacity-80";
+  tutup.textContent = "×";
+  tutup.onclick = () => bar.remove();
+  bar.append(teks, simpan, tutup);
+  document.body.appendChild(bar);
+  setTimeout(() => bar.remove(), 20_000);
 }

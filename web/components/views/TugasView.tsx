@@ -199,7 +199,7 @@ function Papan({ list, posts, onOpen, onAdd, act }: {
           ))}
         </div>
       )}
-      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0">
+      <div className="flex flex-col gap-3 pb-3 sm:flex-row sm:snap-x sm:snap-mandatory sm:overflow-x-auto">
         {KOLOM.map((kol) => {
           const semua = tampil
             .filter((k) => kolomOf(k) === kol.id)
@@ -221,7 +221,7 @@ function Papan({ list, posts, onOpen, onAdd, act }: {
                 const id = e.dataTransfer.getData("text/plain");
                 if (id) act.pindah(id, kol.id);
               }}
-              className={`w-[78vw] max-w-[300px] shrink-0 snap-start rounded-2xl border-t-4 p-2.5 transition sm:w-auto sm:min-w-[186px] sm:flex-1 ${over === kol.id ? "ring-2 ring-[var(--ink)]" : ""}`}
+              className={`w-full shrink-0 snap-start rounded-2xl border-t-4 p-2.5 transition sm:w-auto sm:min-w-[186px] sm:flex-1 ${over === kol.id ? "ring-2 ring-[var(--ink)]" : ""}`}
               style={{ borderTopColor: kol.warna, background: `color-mix(in oklab, ${kol.warna} ${over === kol.id ? 26 : 13}%, var(--page))` }}
             >
               <div className="mb-2.5 flex items-center gap-2 px-0.5">

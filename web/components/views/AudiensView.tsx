@@ -25,6 +25,7 @@ import { usePrefs } from "@/lib/prefs";
 import { angkaPlatform, jendelaPlatform, periodeCocok, tulisNilai, type Nilai } from "@/lib/ringkas";
 import { rentangPendek, type Periode } from "@/lib/periode";
 import type { Audience, Platform, Share } from "@/lib/types";
+import { Pas } from "../ui/Pas";
 
 type Set = Omit<Audience, "penonton">;
 const shareItems = (s: Share[]) => s.map((x) => ({ label: x.label, value: x.pct, display: pctSmart(x.pct) }));
@@ -36,7 +37,7 @@ function Kpi({ label, n, teks, note }: { label: string; n?: Nilai; teks?: string
   return (
     <Card className="!p-4">
       <p className="text-[12.5px] text-ink-2">{label}</p>
-      <p className="tnum mt-1 text-[24px] font-bold">{teks ?? (n ? tulisNilai(n) : "–")}</p>
+      <Pas className="tnum mt-1 text-[24px] font-bold">{teks ?? (n ? tulisNilai(n) : "–")}</Pas>
       {note && <p className="text-[11.5px] text-ink-2">{note}</p>}
     </Card>
   );

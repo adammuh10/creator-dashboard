@@ -27,6 +27,7 @@ import { judulDariPencarian } from "@/lib/judul";
 import { rentangPendek, type Periode } from "@/lib/periode";
 import { KONTEN, miripJudul, VERSI_ALUR, type Konten } from "@/lib/tugas";
 import type { Platform, Post } from "@/lib/types";
+import { Pas } from "../ui/Pas";
 
 type Prioritas = "Tinggi" | "Sedang" | "Rendah";
 type Sumber = "Manual" | "Tren" | "Pencarian" | "Momen" | "Dari datamu";
@@ -284,14 +285,14 @@ export function IdeView() {
             ].map((k) => (
               <button key={k.l} onClick={k.on} className="rounded-2xl relative bg-[color-mix(in_oklab,var(--on-hero)_12%,var(--hero))] p-2.5 text-left transition hover:bg-[color-mix(in_oklab,var(--on-hero)_20%,var(--hero))]">
                 <span className="block [overflow-wrap:anywhere] text-[11px] opacity-80">{k.l}</span>
-                <span className="tnum block text-[20px] font-bold leading-tight">{k.v}</span>
+                <Pas className="tnum text-[20px] font-bold leading-tight">{k.v}</Pas>
               </button>
             ))}
           </div>
         </div>
       </motion.section>
 
-      <div className="scroll-x -mx-1 mb-4 px-1 pb-1">
+      <div className="mb-4">
         <Segmented<Tab>
           label="Bagian ide"
           value={tab}

@@ -34,6 +34,7 @@ import { usePrefs } from "@/lib/prefs";
 import { rentangPendek } from "@/lib/periode";
 import { angkaGabungan, angkaPlatform, angkaSebelum, jendelaPlatform, labelHari, type Angka, type JendelaHari, type Nilai } from "@/lib/ringkas";
 import type { Platform } from "@/lib/types";
+import { Pas } from "../ui/Pas";
 
 type Jenis = "rapor" | "mediakit" | "kampanye";
 
@@ -52,7 +53,7 @@ export function LaporanView() {
       <PageHeader title="Laporan" sub="Rapor untuk dirimu sendiri, media kit untuk calon brand, dan laporan hasil untuk brand yang sudah bayar.">
         <button className={btnCls} onClick={() => cetak({ rapor: "Rapor performa", mediakit: "Media kit", kampanye: "Laporan kampanye" }[jenis])}><Icon name="download" className="h-4 w-4 shrink-0" />Unduh PDF</button>
       </PageHeader>
-      <div className="scroll-x -mx-1 mb-4 px-1 pb-1">
+      <div className="mb-4">
         <Segmented<Jenis>
           label="Jenis laporan"
           value={jenis}
@@ -295,7 +296,7 @@ function RaporView() {
             ].map((x) => (
               <div key={x.l} className="rounded-2xl bg-on-hero/10 px-3 py-2.5">
                 <p className="text-[11.5px] font-semibold opacity-75">{x.l}</p>
-                <p className="font-display tnum text-[20px] font-bold leading-tight sm:text-[24px]">{x.n ? tulis(x.n, x.minus) : "–"}</p>
+                <Pas className="font-display tnum text-[20px] font-bold leading-tight sm:text-[24px]">{x.n ? tulis(x.n, x.minus) : "–"}</Pas>
               </div>
             ))}
           </div>
@@ -307,7 +308,7 @@ function RaporView() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[12.5px] font-semibold text-ink-2">{n.label}</p>
-                  <p className="tnum mt-1 text-[18px] font-bold leading-tight">{n.angka}</p>
+                  <Pas className="tnum mt-1 text-[18px] font-bold leading-tight">{n.angka}</Pas>
                 </div>
                 <span className={`font-display grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[24px] font-bold ${n.nilai ? WARNA_NILAI[n.nilai] : "bg-hl-soft text-ink-2"}`}>{n.nilai ?? "–"}</span>
               </div>
@@ -386,7 +387,7 @@ function RaporView() {
                       ["Tayang", String(cuan.tayang), "kerja sama"],
                     ].map(([x, y, z], i) => (
                       <div key={x} className={`rounded-xl p-2.5 ${i === 1 && cuan.telat ? "bg-ink text-card" : "bg-hl-soft"}`}>
-                        <p className="tnum text-[14px] font-bold leading-tight sm:text-[15px]">{y}</p>
+                        <Pas className="tnum text-[15px] font-bold leading-tight">{y}</Pas>
                         <p className="mt-0.5 text-[11px] opacity-75">{x} · {z}</p>
                       </div>
                     ))}

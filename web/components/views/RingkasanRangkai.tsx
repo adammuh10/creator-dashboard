@@ -16,6 +16,7 @@ import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { rentangPendek, type AkunKey, type Periode } from "@/lib/periode";
 import { labelHari, periodeUntuk, tulisNilai, type Angka, type JendelaHari, type Nilai } from "@/lib/ringkas";
 import type { Daily, Platform, Post } from "@/lib/types";
+import { Pas } from "../ui/Pas";
 
 const WARNA = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--seq)", "color-mix(in oklab, var(--c1) 45%, var(--card))"];
 const INTERAKSI: [AkunKey, string][] = [
@@ -159,7 +160,7 @@ export function RingkasanRangkai({ satu, ps, a, cocok, periode, period, w, posts
             {viewers && baru && kembali !== undefined && (
               <Card className={lp}>
                 <CardHead title="Penonton baru vs kembali" sub={`${PLATFORM_LABEL[satu ?? "tiktok"]} · ${rentangPendek(viewers)}`} />
-                <p className="font-display text-[30px] font-bold leading-none tnum">{tulisNilai(viewers)}</p>
+                <Pas className="font-display text-[30px] font-bold leading-none tnum">{tulisNilai(viewers)}</Pas>
                 <p className="mb-3 mt-1 text-[12px] text-ink-2">{ig ? "akun yang dijangkau" : "total penonton"}</p>
                 <SplitBar
                   animKey={k}
@@ -224,7 +225,7 @@ export function RingkasanRangkai({ satu, ps, a, cocok, periode, period, w, posts
                       ].map((x) => (
                         <div key={x.l} className="flex flex-col-reverse rounded-xl bg-hl-soft px-3 py-2">
                           <dt className="text-[11.5px] leading-snug text-ink-2">{x.l}</dt>
-                          <dd className="font-display tnum text-[20px] font-bold leading-tight">{x.v}</dd>
+                          <dd><Pas className="font-display tnum text-[20px] font-bold leading-tight">{x.v}</Pas></dd>
                         </div>
                       ))}
                     </dl>
@@ -285,7 +286,7 @@ export function RingkasanRangkai({ satu, ps, a, cocok, periode, period, w, posts
                   {kecil.map((x, i) => (
                     <div key={String(x.key)} className="flex flex-col rounded-xl border border-line/70 p-2.5">
                       <p className="text-[11.5px] font-semibold text-ink-2">{x.label}</p>
-                      <p className="font-display text-[19px] font-bold leading-tight tnum">{num(x.total)}</p>
+                      <Pas className="font-display text-[19px] font-bold leading-tight tnum">{num(x.total)}</Pas>
                       {ints.length >= 2 && kecil.length <= 2 && (
                         <p className="text-[11px] text-ink-2">rata-rata {num(Math.round(x.total / x.values.length))}/hari</p>
                       )}
@@ -336,7 +337,35 @@ export function RingkasanRangkai({ satu, ps, a, cocok, periode, period, w, posts
                 </div>
                 {/* papan skor: semua postingan teratas, angka terbaik tiap kolom ditebalkan */}
                 {papan.length > 1 && (
-                  <div className="-mx-1 mt-3 overflow-x-auto px-1">
+                  <ol className="mt-3 space-y-2 sm:hidden">
+                    {papan.map((p, i) => (
+                      <li key={p.id} className="rounded-xl border border-line p-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <span className="tnum w-5 shrink-0 text-center text-[13px] font-bold text-ink-2">{i + 1}</span>
+                          <Sampul p={p} className="aspect-[4/5] w-9 shrink-0 rounded-md" />
+                          <div className="min-w-0">
+                            <p className="line-clamp-2 text-[13.5px] font-medium leading-snug">{p.title}</p>
+                            <p className="text-[12px] text-ink-2">{PLATFORM_LABEL[p.platform]} · {p.format} · {dateY(dateOf(p.day))}</p>
+                          </div>
+                        </div>
+                        <dl className="mt-2 grid grid-cols-3 gap-1.5">
+                          {KAT_ADA.map((kt) => {
+                            const v = p[kt.key] ?? 0;
+                            const top = v > 0 && v === terbaik[kt.key];
+                            return (
+                              <div key={kt.key} className="min-w-0 rounded-lg bg-hl-soft px-2 py-1.5">
+                                <dt className="truncate text-[12px] text-ink-2">{kt.judul}</dt>
+                                <dd className={`tnum text-[14px] ${top ? "font-bold text-link" : "font-semibold"}`}>{num(v)}</dd>
+                              </div>
+                            );
+                          })}
+                        </dl>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {papan.length > 1 && (
+                  <div className="-mx-1 mt-3 hidden overflow-x-auto px-1 sm:block">
                     <table className="tbl dalam min-w-[520px]">
                       <thead>
                         <tr>

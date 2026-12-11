@@ -26,6 +26,7 @@ import type { Post } from "@/lib/types";
 import { useAuth } from "@/lib/auth";
 import { useLocal } from "@/lib/store";
 import { KONTEN, postDariLink, tautkanOtomatis, type Konten } from "@/lib/tugas";
+import { Pas } from "../ui/Pas";
 
 
 const COLS: Col[] = [
@@ -43,7 +44,7 @@ function Stat({ label, value, format }: { label: string; value: number; format: 
   return (
     <Card className="!p-4">
       <p className="text-[12.5px] text-ink-2">{label}</p>
-      <CountUp value={value} format={format} className="mt-1 block text-[22px] font-bold leading-tight" />
+      <Pas className="mt-1 text-[22px] font-bold leading-tight"><CountUp value={value} format={format} /></Pas>
     </Card>
   );
 }

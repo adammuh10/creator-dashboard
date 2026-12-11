@@ -131,7 +131,7 @@ export function WorldMap({ countries, cities }: { countries: Share[]; cities: Sh
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const fs = Math.min(30, Math.max(13, (13 * W) / lebar / 1.25));
+  const fs = Math.min(34, Math.max(13, (12 * W) / lebar)); // tampil minimal 12 px di layar
 
   const proj = useMemo(() => {
     let p;

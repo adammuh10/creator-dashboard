@@ -79,7 +79,7 @@ export function Toast({ text }: { text: string | null }) {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 20 }}
-          className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[#212121] px-4 py-2.5 text-[13px] font-medium text-[#faf6ed] shadow-lg lg:bottom-8"
+          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[#212121] px-4 py-2.5 text-[13px] font-medium text-[#faf6ed] shadow-lg lg:bottom-8"
           role="status"
         >
           {text}
