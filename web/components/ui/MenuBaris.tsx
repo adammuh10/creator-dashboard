@@ -1,5 +1,5 @@
 "use client";
-// Menu kecil per baris (ikon hamburger). Aksi yang berisiko seperti Hapus disimpan di sini supaya tidak terklik tanpa sengaja.
+// Menu kecil per baris (ikon titik tiga). Aksi yang berisiko seperti Hapus disimpan di sini supaya tidak terklik tanpa sengaja.
 // Panel dipasang di <body> (portal) supaya tidak terpotong kartu atau daftar yang bisa digulir.
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -65,7 +65,11 @@ export function MenuBaris({ label, aksi, className = "" }: { label: string; aksi
         onClick={() => setBuka((v) => !v)}
         className={`grid h-8 w-8 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-hl-soft hover:text-ink ${buka ? "bg-hl-soft text-ink" : ""} ${className}`}
       >
-        <Icon name="menu" className="h-4 w-4" />
+        <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor" aria-hidden>
+          <circle cx="4" cy="10" r="1.7" />
+          <circle cx="10" cy="10" r="1.7" />
+          <circle cx="16" cy="10" r="1.7" />
+        </svg>
       </button>
       {siap &&
         createPortal(
