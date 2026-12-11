@@ -10,7 +10,9 @@ export interface Item { key: string; label: string; group: "Per video" | "Akun" 
 /** Angka total akun dari screenshot (mis. "dari screenshot 7 & 30 hari"), kalau ada. */
 export function dariSS(periode: Periode[], platform: Platform, key: AkunKey) {
   const hari = [...new Set(periode.filter((p) => p.platform === platform && p.akun[key] !== undefined).map((p) => p.days))].sort((a, b) => a - b);
-  return hari.length ? `total akun dari screenshot ${hari.join(" & ")} hari` : undefined;
+  if (!hari.length) return undefined;
+  const sinkron = periode.some((p) => p.platform === platform && p.sinkron?.includes(key));
+  return `total akun ${sinkron ? "dari akun terhubung" : "dari screenshot"} ${hari.join(" & ")} hari`;
 }
 
 const any = (ps: ImpPost[], f: (p: ImpPost) => unknown) => ps.some((p) => { const v = f(p); return typeof v === "number" ? v > 0 : v !== undefined; });

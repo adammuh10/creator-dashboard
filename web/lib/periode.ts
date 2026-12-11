@@ -47,6 +47,8 @@ export interface Periode {
   kueri?: { label: string; pct: number }[];
   /** angka yang diisi atau diubah sendiri oleh pengguna (bukan dari screenshot) */
   manual?: AkunKey[];
+  /** angka yang ditarik langsung dari akun terhubung (sinkron) */
+  sinkron?: AkunKey[];
   /** angka yang di aplikasinya hanya ditulis singkat (mis. "11,2 rb"): ditampilkan singkat juga */
   bulat?: AkunKey[];
 }
@@ -199,6 +201,43 @@ export function simpanPeriode(list: Periode[], inc: Periode, daily: ImpDaily[], 
   if (ubah.length && ganti) catatan.push(`Diganti dengan angka baru: ${ubah.join(", ")}.`);
   const next = list.map((q, k) => (k === i ? gabung : q));
   return { list: next, status: ubah.length && ganti ? "diperbarui" : "dilengkapi", catatan: [...catatan, ...cekSilang(gabung, next.filter((_, k) => k !== i), daily)] };
+}
+
+/**
+ * Masukkan total akun hasil sinkron. Angka dari akun langsung menggantikan angka screenshot di rentang yang sama,
+ * kecuali yang diisi sendiri oleh pengguna. Rentang sinkron lama yang bertumpuk dengan yang baru dibuang,
+ * jadi riwayatnya tetap rapi (kira-kira satu rentang per 7/30 hari).
+ */
+export function simpanSinkron(list: Periode[], inc: Periode): Periode[] {
+  const murniSinkron = (q: Periode) => !q.manual?.length && (Object.keys(q.akun) as AkunKey[]).every((k) => q.sinkron?.includes(k));
+  const tumpuk = (q: Periode) => {
+    const a = Math.max(t(q.start), t(inc.start));
+    const b = Math.min(t(q.end), t(inc.end));
+    return b >= a && (b - a) / D + 1 > inc.days / 2;
+  };
+  const sisa = list.filter((q) => !(q.platform === inc.platform && q.days === inc.days && !samaRentang(q, inc) && murniSinkron(q) && tumpuk(q)));
+  const i = sisa.findIndex((q) => q.platform === inc.platform && samaRentang(q, inc));
+  if (i < 0) return [...sisa, inc];
+  const lama = sisa[i];
+  const jaga = new Set(lama.manual ?? []);
+  const akun = { ...lama.akun };
+  const sinkron = new Set(lama.sinkron ?? []);
+  for (const [k, v] of Object.entries(inc.akun) as [AkunKey, number][])
+    if (!jaga.has(k)) {
+      akun[k] = v;
+      sinkron.add(k);
+    }
+  const bulat = lama.bulat?.filter((k) => !(k in inc.akun) || jaga.has(k));
+  const baru: Periode = {
+    ...lama,
+    savedAt: inc.savedAt,
+    akun,
+    sinkron: [...sinkron],
+    viewsByType: inc.viewsByType ?? lama.viewsByType,
+    interactionsByType: inc.interactionsByType ?? lama.interactionsByType,
+    bulat: bulat?.length ? bulat : undefined,
+  };
+  return sisa.map((q, j) => (j === i ? baru : q));
 }
 
 /* ---------- Audiens ---------- */

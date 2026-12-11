@@ -44,7 +44,7 @@ export const BARIS: Record<"tiktok" | "instagram", { k: AkunKey; label: string; 
     { k: "netFollowers", label: "Followers bersih", minus: true },
   ],
 };
-const WARNA: Record<Asal, string> = { screenshot: "var(--c1)", harian: "var(--c3)", turunan: "transparent", manual: "var(--c2)" };
+const WARNA: Record<Asal, string> = { sinkron: "var(--c4)", screenshot: "var(--c1)", harian: "var(--c3)", turunan: "transparent", manual: "var(--c2)" };
 /** Tanda asal angka: bentuknya juga beda (bulat, bulat kosong, kotak), jadi tidak bergantung warna saja. */
 const Tanda = ({ a }: { a: Asal }) => (
   <span className={`h-2 w-2 shrink-0 border border-ink/40 ${a === "manual" ? "rounded-[2px]" : "rounded-full"}`} style={{ background: WARNA[a] }} aria-hidden />

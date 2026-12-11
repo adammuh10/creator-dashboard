@@ -342,6 +342,10 @@ export interface InstagramData {
   series: Record<"reach" | "follower_count", { end: string; value: number }[]>;
   demographics: Partial<Record<"age" | "gender" | "country" | "city", { label: string; value: number }[]>>;
   online: { end: string; hours: Num }[];
+  /** total akun untuk rentang persis (sama dengan "7/30 hari terakhir" di Insight), tanggal lokal pengguna */
+  totals: { days: number; start: string; end: string; m: Num; follow: Num; viewsFollow: Num; viewsType: Num; interType: Num }[];
+  /** views dan interaksi per hari (tanggal lokal pengguna) */
+  harian: { date: string; views?: number; interactions?: number }[];
 }
 
 const REELS_METRICS = ["views", "reach", "saved", "shares", "total_interactions", "ig_reels_avg_watch_time"];
@@ -376,7 +380,47 @@ async function pool<T, R>(items: T[], n: number, f: (t: T) => Promise<R>): Promi
   return out;
 }
 
-async function igFetch(s: Secret, first: boolean): Promise<InstagramData> {
+/** Tanggal lokal pengguna. tz = getTimezoneOffset() browser (WIB = -420). */
+function kalender(tz: number) {
+  const DAY = 86400_000;
+  const today = new Date(Date.now() - tz * 60_000).toISOString().slice(0, 10);
+  const geser = (iso: string, n: number) => new Date(Date.parse(iso + "T00:00:00Z") + n * DAY).toISOString().slice(0, 10);
+  /** tengah malam lokal, detik unix */
+  const mid = (iso: string) => Math.floor((Date.parse(iso + "T00:00:00Z") + tz * 60_000) / 1000);
+  return { today, geser, mid };
+}
+
+const ACC_METRICS = ["views", "reach", "accounts_engaged", "total_interactions", "likes", "comments", "shares", "saves", "replies", "reposts", "profile_views", "profile_links_taps"];
+const totalDari = (j: any): Num => {
+  const out: Num = {};
+  for (const x of j?.data ?? []) if (x?.total_value?.value !== undefined) out[x.name] = Number(x.total_value.value) || 0;
+  return out;
+};
+const pecahDari = (j: any): Num => {
+  const out: Num = {};
+  for (const r of j?.data?.[0]?.total_value?.breakdowns?.[0]?.results ?? []) out[String(r.dimension_values?.[0] ?? "")] = Number(r.value) || 0;
+  return out;
+};
+
+/** Total akun antara dua tengah malam (Instagram membatasi rentang maksimal 30 hari). */
+async function igTotal(s: Secret, since: number, until: number) {
+  const base = { period: "day", metric_type: "total_value", since: String(since), until: String(until) };
+  let m = totalDari(await soft(() => ig("me/insights", s, { ...base, metric: ACC_METRICS.join(",") })));
+  if (!Object.keys(m).length) {
+    // satu metrik tidak tersedia membuat seluruh permintaan ditolak: minta satu per satu
+    const each = await Promise.all(ACC_METRICS.map((x) => soft(() => ig("me/insights", s, { ...base, metric: x }))));
+    m = Object.assign({}, ...each.map(totalDari));
+  }
+  const [follow, viewsFollow, viewsType, interType] = await Promise.all([
+    soft(() => ig("me/insights", s, { ...base, metric: "follows_and_unfollows", breakdown: "follow_type" })),
+    soft(() => ig("me/insights", s, { ...base, metric: "views", breakdown: "follow_type" })),
+    soft(() => ig("me/insights", s, { ...base, metric: "views", breakdown: "media_product_type" })),
+    soft(() => ig("me/insights", s, { ...base, metric: "total_interactions", breakdown: "media_product_type" })),
+  ]);
+  return { m, follow: pecahDari(follow), viewsFollow: pecahDari(viewsFollow), viewsType: pecahDari(viewsType), interType: pecahDari(interType) };
+}
+
+async function igFetch(s: Secret, first: boolean, tz = 0): Promise<InstagramData> {
   const p = await igProfile(s);
   // postingan terbaru (pertama kali: sampai 150, berikutnya: 50)
   const raw: any[] = [];
@@ -417,11 +461,32 @@ async function igFetch(s: Secret, first: boolean): Promise<InstagramData> {
     if (res.length) demographics[b] = res.map((r: any) => ({ label: String(r.dimension_values?.[0] ?? ""), value: Number(r.value) || 0 }));
   }
 
-  // jam online followers
-  const on = await soft(() => ig("me/insights", s, { metric: "online_followers", period: "lifetime" }));
+  // jam online followers (sebagian akun hanya menjawab kalau rentangnya disebut)
+  const on =
+    (await soft(() => ig("me/insights", s, { metric: "online_followers", period: "lifetime" }))) ??
+    (await soft(() => ig("me/insights", s, { metric: "online_followers", period: "lifetime", since: String(since), until: String(until) })));
   const online = (on?.data?.[0]?.values ?? [])
     .filter((v: any) => v.value && typeof v.value === "object")
     .map((v: any) => ({ end: v.end_time, hours: v.value as Num }));
+
+  // total akun 7 dan 30 hari terakhir (sampai kemarin, seperti di Insight)
+  const k = kalender(tz);
+  const totals: InstagramData["totals"] = [];
+  for (const days of [7, 30]) {
+    const start = k.geser(k.today, -days);
+    const end = k.geser(k.today, -1);
+    const t = await igTotal(s, k.mid(start), k.mid(k.today));
+    if (Object.keys(t.m).length || Object.keys(t.follow).length) totals.push({ days, start, end, ...t });
+  }
+
+  // views dan interaksi per hari, 30 hari terakhir
+  const tgl = Array.from({ length: 30 }, (_, i) => k.geser(k.today, -(i + 1)));
+  const harian = (
+    await pool(tgl, 6, async (date) => {
+      const m = totalDari(await soft(() => ig("me/insights", s, { metric: "views,total_interactions", period: "day", metric_type: "total_value", since: String(k.mid(date)), until: String(k.mid(k.geser(date, 1))) })));
+      return { date, views: m.views, interactions: m.total_interactions };
+    })
+  ).filter((h) => h.views !== undefined || h.interactions !== undefined);
 
   return {
     platform: "instagram",
@@ -431,6 +496,8 @@ async function igFetch(s: Secret, first: boolean): Promise<InstagramData> {
     series,
     demographics,
     online,
+    totals,
+    harian,
   };
 }
 
@@ -461,8 +528,8 @@ export async function fresh(p: Prov, s: Secret): Promise<Secret> {
   return s;
 }
 
-export async function fetchData(p: Prov, s: Secret, first: boolean): Promise<TikTokData | InstagramData> {
-  return p === "tiktok" ? ttFetch(s, first) : igFetch(s, first);
+export async function fetchData(p: Prov, s: Secret, first: boolean, tz = 0): Promise<TikTokData | InstagramData> {
+  return p === "tiktok" ? ttFetch(s, first) : igFetch(s, first, tz);
 }
 
 export async function revoke(p: Prov, s: Secret) {

@@ -15,7 +15,9 @@ export async function POST(req: Request, { params }: Ctx) {
     const s0 = unseal<Secret>(c?.secret);
     if (!c || !s0) throw new ConnErr("Akun belum terhubung.", 404);
     const s = await fresh(platform, s0);
-    const data = await fetchData(platform, s, !c.syncedAt);
+    // zona waktu browser, supaya "30 hari terakhir" berakhir di tanggal yang sama dengan Insight di HP
+    const tz = Math.max(-840, Math.min(840, Number(new URL(req.url).searchParams.get("tz")) || 0));
+    const data = await fetchData(platform, s, !c.syncedAt, tz);
     await saveConn(u, platform, { ...c, username: data.profile.username || c.username, syncedAt: data.at, secret: s === s0 ? c.secret : seal(s) });
     return Response.json(data, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {

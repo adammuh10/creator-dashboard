@@ -5,7 +5,7 @@ import { useAuth } from "./auth";
 import { DEMO, setDataset, type Dataset, type Target } from "./dataset";
 import { DEMO_PERIODE } from "./demo";
 import { buildDataset, gabungAud, mergeDaily, mergePosts, type AudPart, type ImpAud, type ImpDaily, type ImpPost } from "./importer";
-import type { AudMeta, Periode } from "./periode";
+import { simpanSinkron, type AudMeta, type Periode } from "./periode";
 import { useLocal } from "./store";
 import type { Platform } from "./types";
 
@@ -38,7 +38,7 @@ interface DataCtx {
   target: Target;
   setTarget: (t: Target) => void;
   /** gabungkan data dari akun terhubung atau file ke penyimpanan */
-  gabung: (platform: Platform, d: { posts?: ImpPost[]; daily?: ImpDaily[]; aud?: AudPart }) => void;
+  gabung: (platform: Platform, d: { posts?: ImpPost[]; daily?: ImpDaily[]; aud?: AudPart; periode?: Periode[] }) => void;
 }
 const Ctx = createContext<DataCtx | null>(null);
 
@@ -62,8 +62,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       if (d.posts?.length) setPosts((l) => mergePosts(l, d.posts!));
       if (d.daily?.length) setDaily((l) => mergeDaily(l, d.daily!));
       if (d.aud) setAud((x) => ({ ...x, [platform]: gabungAud(x[platform], d.aud!) }));
+      if (d.periode?.length) setPeriode((l) => d.periode!.reduce(simpanSinkron, l));
     },
-    [setPosts, setDaily, setAud],
+    [setPosts, setDaily, setAud, setPeriode],
   );
   const empty = !ds.posts.length && !ds.daily.some((d) => d.views || d.followers || d.follows);
   return (

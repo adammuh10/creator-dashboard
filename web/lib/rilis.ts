@@ -7,6 +7,17 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.19",
+    tanggal: "2026-12-12",
+    judul: "Sinkron Instagram membaca hampir semuanya",
+    poin: [
+      "Sekali sinkron Instagram, angka total 7 dan 30 hari terakhir langsung terisi tanpa screenshot: views, akun yang dijangkau, interaksi, suka, komentar, dibagikan, disimpan, kunjungan profil, klik link bio, follow dan unfollow, views dari followers vs non-followers, serta views dan interaksi per jenis konten (Reels, Posts).",
+      "Views dan interaksi Instagram per hari (30 hari terakhir) ikut ditarik, jadi grafik harian tidak bolong lagi.",
+      "Angka dari sinkron diberi tanda \"dari akun terhubung\" di tabel Data per periode. Angka yang kamu isi sendiri tidak pernah ditimpa sinkron.",
+      "Jam aktif followers dicoba ulang dengan cara lain setiap sinkron. Penjelasan di Kelengkapan data sekarang hanya menyebut yang memang masih kosong, lengkap dengan cara mengisinya.",
+    ],
+  },
+  {
     versi: "1.18",
     tanggal: "2026-12-11",
     judul: "Tiga gaya tampilan: Ceria, Minimalis, Kaca",

@@ -128,8 +128,8 @@ function Daftar({ items, label }: { items: Item[]; label: (g: string) => string 
 function RincianIG({ open, onClose, c }: { open: boolean; onClose: () => void; c: ReturnType<typeof useCoverage> }) {
   const tidak = new Set(c.kurang.map((i) => i.key));
   const insight = ["views", "shares", "saves", "dfollow"].some((k) => tidak.has(k));
-  const demo = ["age", "gender", "country", "city", "active"].some((k) => tidak.has(k));
-  const ss = tidak.has("profile");
+  const demo = ["age", "gender", "country", "city"].some((k) => tidak.has(k));
+  const ss = tidak.has("profile") || tidak.has("active") || demo;
   return (
     <Modal
       open={open}
@@ -147,14 +147,15 @@ function RincianIG({ open, onClose, c }: { open: boolean; onClose: () => void; c
         <b className="text-ink">{c.ada} dari {c.items.length}</b> data terbaca, {c.kurang.length} belum ada.
       </p>
       <Daftar items={c.items} label={(g) => (g === "Per video" ? "Per postingan" : g)} />
-      {(insight || demo || ss) && (
+      {(insight || ss) && (
         <div className="mt-4 rounded-2xl bg-hl-soft p-4 text-[13px]">
           <p className="font-semibold">Kenapa masih kosong</p>
           <ul className="mt-1.5 list-disc space-y-1 pl-4 text-ink-2">
             {insight && <li>Angka insight (views, dibagikan, disimpan, dll.) butuh izin <b>insight</b> saat login. Kalau izinnya baru ditambahkan, klik <b>Putuskan</b> lalu <b>Hubungkan</b> lagi, dan setujui semua izin.</li>}
-            {tidak.has("profile") && <li>Kunjungan profil tidak dibagikan lewat login. Isi dari screenshot <b>Dasbor profesional → Insight</b> (30 hari terakhir) di Impor data.</li>}
-            {demo && <li>Umur, gender, negara, kota, dan jam aktif hanya dibagikan Instagram untuk akun dengan minimal <b>100 followers</b>.</li>}
-            <li>Postingan yang diunggah sebelum akun jadi akun Kreator/Bisnis tidak punya insight.</li>
+            {tidak.has("profile") && <li>Kunjungan profil belum dibagikan Instagram untuk akun ini. Klik <b>Sinkronkan</b> sekali lagi; kalau masih kosong, isi dari screenshot <b>Dasbor profesional → Insight</b> (30 hari terakhir) di Impor data.</li>}
+            {demo && <li>Umur, gender, negara, dan kota hanya dibagikan Instagram untuk akun dengan minimal <b>100 followers</b>.</li>}
+            {tidak.has("active") && <li>Jam aktif followers kadang tidak dikirim Instagram lewat login walau followers sudah di atas 100 (data 30 hari terakhir sedang kosong di sisi Instagram). Sinkron berikutnya mencoba lagi otomatis. Kalau perlu sekarang: screenshot <b>Insight → Total followers → Waktu paling aktif</b> di HP, lalu upload di Impor data.</li>}
+            {insight && <li>Postingan yang diunggah sebelum akun jadi akun Kreator/Bisnis tidak punya insight.</li>}
           </ul>
         </div>
       )}

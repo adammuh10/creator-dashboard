@@ -10,7 +10,7 @@ import { AKUMULASI, rentangPendek, selisihHari, tambahHari, type AkunKey, type P
 import type { Platform, PlatformFilter } from "./types";
 import { num, singkat } from "./format";
 
-export type Asal = "manual" | "screenshot" | "harian" | "turunan";
+export type Asal = "manual" | "sinkron" | "screenshot" | "harian" | "turunan";
 export interface Nilai { v: number; asal: Asal; start: string; end: string; ket?: string; /** di aplikasinya hanya ditulis singkat (11,2 rb) */ bulat?: boolean; /** Gabungan: platform yang ikut dijumlah */ ikut?: Platform[] }
 export type Angka = Partial<Record<AkunKey, Nilai>>;
 export interface Jendela { start: string; end: string; days: number }
@@ -78,7 +78,7 @@ export function angkaPlatform(platform: Platform, list: Periode[], w: JendelaHar
   const p = periodeCocok(list, platform, w);
   if (p)
     for (const [k, v] of Object.entries(p.akun) as [AkunKey, number][])
-      if (k !== "followers") out[k] = { v, asal: p.manual?.includes(k) ? "manual" : "screenshot", start: p.start, end: p.end, ...(p.bulat?.includes(k) && !p.manual?.includes(k) ? { bulat: true } : {}) };
+      if (k !== "followers") out[k] = { v, asal: p.manual?.includes(k) ? "manual" : p.sinkron?.includes(k) ? "sinkron" : "screenshot", start: p.start, end: p.end, ...(p.bulat?.includes(k) && !p.manual?.includes(k) ? { bulat: true } : {}) };
   // angka per hari: hanya kalau SEMUA hari di rentang ada datanya
   for (const [k, h] of Object.entries(HARIAN) as [AkunKey, NonNullable<(typeof HARIAN)[AkunKey]>][]) {
     if (out[k]) continue;
@@ -171,4 +171,4 @@ export function aturAkhir(list: Periode[], platform: Platform, w: Jendela, end: 
 /** Tulis angka seperti di aplikasinya: singkat kalau di sana singkat, lengkap kalau di sana lengkap. */
 export const tulisNilai = (n: Nilai) => (n.bulat ? singkat(n.v) : num(n.v));
 
-export const ASAL_LABEL: Record<Asal, string> = { manual: "diisi sendiri", screenshot: "dari screenshot", harian: "dari data per hari", turunan: "dihitung" };
+export const ASAL_LABEL: Record<Asal, string> = { manual: "diisi sendiri", sinkron: "dari akun terhubung", screenshot: "dari screenshot", harian: "dari data per hari", turunan: "dihitung" };

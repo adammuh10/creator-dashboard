@@ -13,7 +13,7 @@ import { KelengkapanRingkas } from "./Kelengkapan";
 
 const PROV: { p: Prov; label: string; note: string }[] = [
   { p: "tiktok", label: "TikTok", note: "Followers, likes, serta views, suka, komentar, dan bagikan tiap video." },
-  { p: "instagram", label: "Instagram", note: "Khusus akun Kreator atau Bisnis. Views, simpan, umur, gender, kota, jam aktif." },
+  { p: "instagram", label: "Instagram", note: "Khusus akun Kreator atau Bisnis. Views per hari, total 7 & 30 hari, kunjungan profil, follow/unfollow, umur, gender, kota, jam aktif." },
 ];
 
 const lalu = (iso?: string) => {

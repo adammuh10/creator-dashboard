@@ -3,6 +3,7 @@
 // data dari TikTok/Instagram ke format yang sama dengan hasil impor file.
 import type { InstagramData, Prov, TikTokData } from "./connect-server";
 import { cleanTitle, type AudPart, type ImpDaily, type ImpPost } from "./importer";
+import type { AkunKey, Periode } from "./periode";
 import { supabase } from "./supabase";
 import type { Format, Share } from "./types";
 
@@ -40,10 +41,12 @@ export interface Hasil {
   posts: ImpPost[];
   daily: ImpDaily[];
   aud?: AudPart;
+  /** total akun per rentang persis (Instagram 7 & 30 hari) */
+  periode?: Periode[];
   ringkas: string;
 }
 export async function tarikData(p: Prov): Promise<Hasil> {
-  const d = await call<TikTokData | InstagramData>(`/api/connect/${p}/sync`, "POST");
+  const d = await call<TikTokData | InstagramData>(`/api/connect/${p}/sync?tz=${new Date().getTimezoneOffset()}`, "POST");
   return d.platform === "tiktok" ? dariTikTok(d) : dariInstagram(d);
 }
 
@@ -141,6 +144,12 @@ export function dariInstagram(d: InstagramData): Hasil {
   };
   for (const v of d.series.reach) at(v.end).reach = v.value;
   for (const v of d.series.follower_count) at(v.end).follows = v.value;
+  for (const h of d.harian ?? []) {
+    if (!byDate.has(h.date)) byDate.set(h.date, { platform: "instagram", date: h.date, views: 0 });
+    const row = byDate.get(h.date)!;
+    if (h.views !== undefined) row.views = h.views;
+    if (h.interactions !== undefined) row.interactions = h.interactions;
+  }
   const daily = [...byDate.values()];
   if (d.profile.followers) {
     const today = hariIni();
@@ -177,6 +186,49 @@ export function dariInstagram(d: InstagramData): Hasil {
     if (max > 0) aud.active = avg.map((r) => r.map((v) => v / max));
   }
 
-  const parts = [`${posts.length} postingan`, d.profile.followers ? `${d.profile.followers.toLocaleString("id-ID")} followers` : "", aud.age || aud.gender ? "demografi" : ""].filter(Boolean);
-  return { posts, daily, aud: Object.keys(aud).length ? aud : undefined, ringkas: parts.join(" · ") };
+  const periode = (d.totals ?? []).map(periodeIG).filter((x): x is Periode => !!x);
+  const parts = [
+    `${posts.length} postingan`,
+    d.profile.followers ? `${d.profile.followers.toLocaleString("id-ID")} followers` : "",
+    periode.length ? `total ${periode.map((x) => x.days).join(" & ")} hari` : "",
+    aud.age || aud.gender ? "demografi" : "",
+  ].filter(Boolean);
+  return { posts, daily, aud: Object.keys(aud).length ? aud : undefined, periode: periode.length ? periode : undefined, ringkas: parts.join(" · ") };
+}
+
+/* ---------- Total akun Instagram → rentang tersimpan (sama seperti angka dari screenshot Insight) ---------- */
+const IG_AKUN: Record<string, AkunKey> = {
+  views: "views", reach: "viewers", total_interactions: "interactions", likes: "likes", comments: "comments", shares: "shares",
+  saves: "saves", replies: "replies", reposts: "reposts", profile_views: "profileVisits", profile_links_taps: "linkTaps",
+};
+const IG_TIPE: Record<string, string> = { REEL: "Reels", STORY: "Stories", POST: "Posts", CAROUSEL_CONTAINER: "Posts", AD: "Iklan", LIVE: "Live" };
+function perTipe(n: Record<string, number>) {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(n)) if (v > 0) out[IG_TIPE[k] ?? k] = (out[IG_TIPE[k] ?? k] ?? 0) + v;
+  return Object.keys(out).length ? out : undefined;
+}
+function periodeIG(t: InstagramData["totals"][number]): Periode | null {
+  const akun: Partial<Record<AkunKey, number>> = {};
+  for (const [k, v] of Object.entries(t.m)) if (IG_AKUN[k]) akun[IG_AKUN[k]] = v;
+  // follow_type: FOLLOWER = akun yang mulai mengikuti, NON_FOLLOWER = berhenti mengikuti
+  if (t.follow.FOLLOWER !== undefined) akun.follows = t.follow.FOLLOWER;
+  if (t.follow.NON_FOLLOWER !== undefined) akun.unfollows = t.follow.NON_FOLLOWER;
+  if (akun.follows !== undefined && akun.unfollows !== undefined) akun.netFollowers = akun.follows - akun.unfollows;
+  if (t.viewsFollow.FOLLOWER !== undefined) akun.followerViews = t.viewsFollow.FOLLOWER;
+  if (t.viewsFollow.NON_FOLLOWER !== undefined) akun.nonFollowerViews = t.viewsFollow.NON_FOLLOWER;
+  const viewsByType = perTipe(t.viewsType);
+  const interactionsByType = perTipe(t.interType);
+  if (!Object.keys(akun).length && !viewsByType && !interactionsByType) return null;
+  return {
+    id: `ig-sinkron-${t.days}-${t.end}`,
+    platform: "instagram",
+    start: t.start,
+    end: t.end,
+    days: t.days,
+    savedAt: hariIni(),
+    akun,
+    sinkron: Object.keys(akun) as AkunKey[],
+    ...(viewsByType ? { viewsByType } : {}),
+    ...(interactionsByType ? { interactionsByType } : {}),
+  };
 }
