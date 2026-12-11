@@ -8,6 +8,7 @@ import { Insight } from "../ui/Insight";
 import { Field, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { Dok, GayaWarnaPicker, useGayaDok, type Gaya, type Warna } from "../ui/Gaya";
+import { FotoProfil, useFoto } from "../ui/FotoProfil";
 import { akunPenagih, fmtHp, rekeningPenagih, addDays, BULAN_PANJANG, hitung, invPrefix, PAJAK, rateOtomatis, terbilangRupiah, tgl, TODAY, type Invoice, type Penagih } from "@/lib/cuan";
 import { useAuth } from "@/lib/auth";
 import { DS } from "@/lib/dataset";
@@ -346,6 +347,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
   const [profil] = useLocal("profil", { nama: demo ? PROFILE.name : "", email: "" });
   const { cara, setCara, manual, setManual, addon, setAddon, tarif, setTarif, override, setOverride, paket, setPaket, syarat, setSyarat, auto, rows, paketHarga } = useRateCard();
   const tRc = useGayaDok("ratecard", "tema");
+  const [foto] = useFoto();
   const editRow = (set: typeof setManual, id: string, patch: Partial<Row>) => set((l) => l.map((r) => (r.id === id ? { ...r, ...patch } : r)));
 
   return (
@@ -508,7 +510,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
                   <p className="dok-h mt-1 text-[28px]">{profil.nama || p.nama || "Nama kamu"}</p>
                   <p className="dok-tx text-[12.5px] font-semibold">Harga kerja sama konten</p>
                 </div>
-                <span className="dok-pill shrink-0">{rows.length} format</span>
+                {foto ? <FotoProfil foto={foto} nama={profil.nama || p.nama} className="h-14 w-14" /> : <span className="dok-pill shrink-0">{rows.length} format</span>}
               </div>
             </div>
             <div className="dok-isi space-y-3">

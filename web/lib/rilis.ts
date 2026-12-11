@@ -9,12 +9,22 @@ export const RILIS: Rilis[] = [
   {
     versi: "1.22",
     tanggal: "2026-12-12",
-    judul: "SOW langsung dari rate card, pilih jam lebih enak",
+    judul: "SOW dari rate card, Pengaturan yang benar-benar jalan, PDF lebih rapi",
     poin: [
       "Kerja sama baru: SOW tinggal dipilih dari rate card-mu (format, add-on, dan paket). Harganya langsung terisi dan tetap bisa diubah untuk deal itu saja. Klik lagi untuk menambah jumlahnya. Ada juga pilihan tulis SOW sendiri.",
       "Jam unggah dipilih dari panel kecil berisi jam 00–23 dan menit .00/.15/.30/.45, bukan daftar panjang lagi.",
       "Tabel To-do list kini berwarna selang-seling per baris supaya mudah dibaca. Inisial di depan nama dihapus.",
       "Di menu Impor ada penjelasan: makin lengkap data yang kamu masukkan, makin banyak grafik yang tampil. Tautan \"Kenapa ada grafik yang tidak muncul?\" di halaman lain dihapus.",
+      "Pengaturan punya Kotak saran & laporan bug dan Beri ulasan (bintang 1–5 plus komentar). Pesanmu langsung terkirim ke tim Creator Dashboard.",
+      "Foto profil: unggah fotomu atau pilih salah satu avatar di Akun. Fotonya ikut tampil di media kit dan rate card.",
+      "Daftar perangkat yang login sekarang asli: terlihat perangkat mana saja yang membuka dashboard dan kapan terakhir aktif. Satu perangkat bisa dikeluarkan, atau keluar dari semua perangkat lain sekaligus.",
+      "Tombol Keluar di menu sekarang hanya mengeluarkan perangkat yang sedang kamu pakai, perangkat lain tetap masuk.",
+      "Unduh semua data kini benar-benar mengunduh file berisi semua isian akunmu (termasuk yang tersimpan di server).",
+      "Ganti kata sandi dengan konfirmasi dua kali, atau kirim link atur ulang kata sandi ke emailmu. Hapus akun langsung menghapus akun dan semua isiannya.",
+      "Pengingat impor mingguan sekarang muncul di atas dashboard pada hari dan jam pilihanmu. Bisa dimatikan di Akun. Pilihan email yang belum berjalan dihapus supaya tidak membingungkan.",
+      "PDF rapor dirombak: tata letaknya sama seperti di layar, tabel dan grafik tidak lagi berdempetan atau terpotong, halaman dipotong di antara kartu, dan tombol tidak ikut tercetak.",
+      "Gaya dokumen baru: Kaca, panel bening di atas gradasi lembut. Bisa dipakai di media kit, rate card, invoice, dan laporan kampanye.",
+      "Setiap PDF (rate card, invoice, kwitansi, media kit, laporan kampanye, rapor) punya tanda kecil \"Dibuat dengan Creator Dashboard by gamagerplis\" di bagian bawah.",
     ],
   },
   {

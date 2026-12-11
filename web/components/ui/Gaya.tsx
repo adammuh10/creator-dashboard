@@ -4,7 +4,7 @@ import { useLocal } from "@/lib/store";
 
 /** Dokumen (media kit, laporan kampanye, invoice, rate card) punya dua pilihan terpisah:
  *  gaya = bentuk dan tata letak, warna = palet. Pilih gaya dulu, lalu warnanya. */
-export type Gaya = "tema" | "minimalis" | "feminin" | "art" | "bento" | "klasik";
+export type Gaya = "tema" | "minimalis" | "feminin" | "art" | "bento" | "klasik" | "kaca";
 export type Warna = "tema" | "monokrom" | "blush" | "ceri" | "pop" | "sage" | "lilac" | "laut" | "kopi" | "navy";
 
 export const GAYA: { v: Gaya; label: string; ket: string; warna: Warna }[] = [
@@ -14,6 +14,7 @@ export const GAYA: { v: Gaya; label: string; ket: string; warna: Warna }[] = [
   { v: "art", label: "Pop art", ket: "Garis tebal, bayangan blok", warna: "pop" },
   { v: "bento", label: "Bento", ket: "Ubin-ubin berwarna", warna: "sage" },
   { v: "klasik", label: "Klasik", ket: "Huruf serif, garis ganda", warna: "navy" },
+  { v: "kaca", label: "Kaca", ket: "Panel bening di atas gradasi lembut", warna: "lilac" },
 ];
 
 export const WARNA: { v: Warna; label: string; sw: [string, string, string] }[] = [
@@ -67,7 +68,7 @@ export function GayaWarnaPicker({ t, label = "dokumen" }: { t: GayaDok; label?: 
           <span className="grid h-5 w-5 place-items-center rounded-full bg-[var(--btn)] text-[11px] text-[var(--on-btn)]">1</span>
           Pilih gaya
         </p>
-        <div role="radiogroup" aria-label={`Gaya ${label}`} className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+        <div role="radiogroup" aria-label={`Gaya ${label}`} className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
           {GAYA.map((g) => {
             const on = g.v === t.gaya;
             return (

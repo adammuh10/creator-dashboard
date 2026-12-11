@@ -4,6 +4,8 @@ import { useMemo } from "react";
 import { Card } from "../ui/Card";
 import { Dok, GayaWarnaPicker, useGayaDok } from "../ui/Gaya";
 import { Field, inputCls } from "../ui/Modal";
+import { FotoProfil, useFoto } from "../ui/FotoProfil";
+import Link from "next/link";
 import { Sampul } from "../ui/Sampul";
 import { useRateCard } from "./CuanParts";
 import { BULAN_PANJANG, DEALS, DEFAULT_PENAGIH, TODAY, tgl, type Deal, type Penagih } from "@/lib/cuan";
@@ -62,6 +64,7 @@ export function MediaKit() {
   const set = (patch: Partial<MK>) => setMk((m) => ({ ...m, ...patch }));
   const nama = mk.nama || profil.nama || penagih.nama || (session?.user.user_metadata?.nama as string | undefined) || session?.user.email?.split("@")[0] || "Nama kamu";
   const inisial = nama.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
+  const [foto] = useFoto();
 
   const { periode } = useData();
   // Hanya angka yang ditampilkan aplikasinya: followers, views 28 hari (TikTok) / 30 hari (Instagram), demografi followers.
@@ -119,7 +122,7 @@ export function MediaKit() {
               ))}
             </div>
           </fieldset>
-          <p className="text-[12px] text-ink-2">Angka selalu terbaru dari data impormu. Unduh PDF lalu kirim ke brand bersama penawaranmu.</p>
+          <p className="text-[12px] text-ink-2">Angka selalu terbaru dari data impormu. Foto profil diatur di <Link href="/akun" className="font-semibold text-link">Akun</Link>. Unduh PDF lalu kirim ke brand bersama penawaranmu.</p>
         </div>
       </Card>
 
@@ -133,7 +136,7 @@ export function MediaKit() {
                 {(mk.user || mk.niche) && <p className="dok-tx mt-1 text-[14px] font-semibold">{[mk.user, mk.niche].filter(Boolean).join(" · ")}</p>}
                 {mk.bio && <p className="dok-mut mt-2 max-w-md text-[13px]">{mk.bio}</p>}
               </div>
-              <span className="dok-acc dok-h grid h-16 w-16 shrink-0 place-items-center rounded-full text-[24px] sm:h-20 sm:w-20 sm:text-[30px]">{inisial}</span>
+              {foto ? <FotoProfil foto={foto} nama={nama} className="h-16 w-16 sm:h-20 sm:w-20" /> : <span className="dok-acc dok-h grid h-16 w-16 shrink-0 place-items-center rounded-full text-[24px] sm:h-20 sm:w-20 sm:text-[30px]">{inisial}</span>}
             </div>
             <div className="mt-4 flex flex-wrap gap-1.5">
               {D.per.map((x) => (
@@ -149,14 +152,14 @@ export function MediaKit() {
               {D.per.map((x) => (
                 <div key={x.p} className="dok-blok">
                   <p className="dok-lbl mb-2">{PLATFORM_LABEL[x.p]}</p>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="flex flex-wrap justify-between gap-x-3 gap-y-2">
                     {[
                       [x.fol?.teks ?? "–", "Followers", ""],
                       [x.views ? tulisNilai(x.views) : "–", "Views", x.views ? rentangPendek(x.views) : `${x.days} hari`],
                       [num(x.nPost), "Postingan", `${x.days} hari terakhir`],
                     ].map(([v, l, k]) => (
                       <div key={l}>
-                        <p className="dok-h text-[20px] sm:text-[24px]">{v}</p>
+                        <p className="dok-h tnum whitespace-nowrap text-[17px] sm:text-[19px]">{v}</p>
                         <p className="dok-lbl mt-0.5">{l}</p>
                         {k && <p className="dok-mut text-[11px]">{k}</p>}
                       </div>

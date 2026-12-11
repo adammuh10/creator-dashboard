@@ -239,6 +239,32 @@ table { color: inherit; font-size: inherit; }
   .dok[data-gaya="klasik"] .dok-blok { border: 1px solid var(--d-line); }
   .dok[data-gaya="klasik"] .dok-lbl { color: var(--w-tx); letter-spacing: 0.16em; font-family: var(--font-sans); }
   .dok[data-gaya="klasik"] .dok-pill { border-radius: 0; }
+
+  /* Kaca: panel putih bening dengan garis terang di atas latar gradasi warna palet. */
+  .dok[data-gaya="kaca"] {
+    --d-r: 18px; --d-head: var(--font-display); --d-hw: 700;
+    --d-soft: color-mix(in oklab, #ffffff 52%, transparent);
+    --d-line: color-mix(in oklab, var(--w-ink) 12%, transparent);
+    background:
+      radial-gradient(70% 38% at 0% 0%, color-mix(in oklab, var(--w-acc) 34%, transparent), transparent 72%),
+      radial-gradient(60% 34% at 100% 30%, var(--w-2), transparent 70%),
+      radial-gradient(70% 40% at 20% 100%, var(--w-3), transparent 72%),
+      var(--w-bg);
+  }
+  .dok[data-gaya="kaca"] .dok-kop {
+    margin: 12px 12px 0; border-radius: 22px;
+    background: linear-gradient(135deg, color-mix(in oklab, #ffffff 62%, transparent), color-mix(in oklab, #ffffff 30%, transparent));
+    border: 1px solid color-mix(in oklab, #ffffff 80%, transparent);
+    box-shadow: 0 10px 28px -16px color-mix(in oklab, var(--w-ink) 45%, transparent), inset 0 1px 0 #ffffffb3;
+  }
+  .dok[data-gaya="kaca"] .dok-isi { padding: 12px; }
+  .dok[data-gaya="kaca"] .dok-blok {
+    background: linear-gradient(135deg, color-mix(in oklab, #ffffff 66%, transparent), color-mix(in oklab, #ffffff 38%, transparent));
+    border: 1px solid color-mix(in oklab, #ffffff 82%, transparent);
+    box-shadow: 0 8px 22px -14px color-mix(in oklab, var(--w-ink) 40%, transparent), inset 0 1px 0 #ffffffa6;
+  }
+  .dok[data-gaya="kaca"] .dok-sel { background: color-mix(in oklab, #ffffff 70%, transparent); }
+  .dok[data-gaya="kaca"] .dok-pill { background: color-mix(in oklab, var(--w-acc) 88%, transparent); }
 }
 
 .print-root { display: none; }
@@ -276,6 +302,8 @@ table { color: inherit; font-size: inherit; }
 .pdf-root .print-area { box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; margin: 0 !important; }
 .pdf-root * { opacity: 1 !important; transform: none !important; animation: none !important; transition: none !important; }
 .pdf-root .print-area, .pdf-root .print-area > .dok, .pdf-root > .dok { border-radius: 0 !important; box-shadow: none !important; }
+.pdf-root .scroll-x, .pdf-root .overflow-x-auto, .pdf-root .overflow-auto { overflow: visible !important; }
+.pdf-root .pdf-tanda { margin: 0 !important; padding: 16px 0 10px; text-align: center; font-size: 9px; font-weight: 500; letter-spacing: 0.02em; color: color-mix(in oklab, currentColor 55%, transparent); }
 
 /* ---------- Tabel: header lengket, angka rata kanan, baris disorot saat disentuh ---------- */
 .tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }

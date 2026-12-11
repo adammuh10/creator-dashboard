@@ -7,11 +7,22 @@ export async function cetak(judul = "Dokumen") {
   if (!src) return;
 
   const isDok = src.classList.contains("dok");
-  const LEBAR = isDok ? 560 : 794;
+  // laporan panjang difoto selebar tampilannya di layar (tata letak desktop tetap utuh, tidak berdempetan),
+  // minimal selebar A4 di 96 dpi; dokumen (invoice, rate card, media kit) tetap 560px.
+  const LEBAR = isDok ? 560 : Math.round(Math.min(1180, Math.max(794, src.getBoundingClientRect().width)));
   const wadah = document.createElement("div");
   wadah.className = "pdf-root";
   wadah.style.cssText = `position:fixed;left:-20000px;top:0;width:${LEBAR}px;`;
-  wadah.appendChild(src.cloneNode(true));
+  const salinan = src.cloneNode(true) as HTMLElement;
+  // tombol, pilihan tampilan, dan tautan menu tidak ikut ke PDF
+  salinan.querySelectorAll(".no-pdf").forEach((el) => el.remove());
+  // tanda kecil di akhir setiap dokumen
+  const tanda = document.createElement("p");
+  tanda.className = "pdf-tanda";
+  tanda.style.cssText = "display:block;width:100%;text-align:center;";
+  tanda.textContent = "Dibuat dengan Creator Dashboard by gamagerplis";
+  salinan.appendChild(tanda);
+  wadah.appendChild(salinan);
   document.body.appendChild(wadah);
   document.body.style.cursor = "progress";
   try {
@@ -49,10 +60,16 @@ export async function cetak(judul = "Dokumen") {
     const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
     const M = 10; // jarak atas/bawah untuk halaman lanjutan (mm); halaman pertama penuh tanpa tepi
     const atasWadah = wadah.getBoundingClientRect().top;
-    const batas = Array.from(wadah.querySelectorAll<HTMLElement>(".dok-blok, tr, li, figure, section, h2, h3, p"))
-      .map((el) => Math.round(el.getBoundingClientRect().top - atasWadah))
-      .filter((y) => y > 0)
-      .sort((a, b) => a - b);
+    const keY = (els: HTMLElement[]) =>
+      els
+        .map((el) => Math.round(el.getBoundingClientRect().top - atasWadah))
+        .filter((y) => y > 0)
+        .sort((a, b) => a - b);
+    // utamakan memotong di antara kartu (anak dan cucu langsung dokumen), baru di antara baris
+    const anak = Array.from(salinan.children as HTMLCollectionOf<HTMLElement>);
+    const bagian = keY(anak);
+    const kasar = keY(anak.flatMap((el) => Array.from(el.children as HTMLCollectionOf<HTMLElement>)));
+    const batas = keY(Array.from(wadah.querySelectorAll<HTMLElement>(".dok-blok, tr, li, figure, section, h2, h3, p")));
     const total = wadah.scrollHeight;
     const skala = kanvas.width / LEBAR;
 
@@ -64,7 +81,8 @@ export async function cetak(judul = "Dokumen") {
       const tinggiHal = Math.floor((satuHal ? 297 : 297 - atas - M) * pxPerMm);
       let akhir = satuHal ? total : Math.min(total, mulai + tinggiHal);
       if (akhir < total) {
-        const pas = batas.filter((y) => y > mulai + tinggiHal * 0.55 && y <= akhir).pop();
+        const dalam = (y: number) => y > mulai + tinggiHal * 0.55 && y <= akhir;
+        const pas = bagian.filter(dalam).pop() ?? kasar.filter(dalam).pop() ?? batas.filter(dalam).pop();
         if (pas) akhir = pas;
       }
       const potong = document.createElement("canvas");

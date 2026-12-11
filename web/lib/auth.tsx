@@ -3,6 +3,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState } from "react";
 import { supabase, supabaseReady } from "./supabase";
+import { lupakanPerangkatIni } from "./perangkat";
 
 /** Akun demo = akun Supabase biasa (masuk dengan email dan kata sandi) yang ditandai
  *  `user_metadata.demo = true` saat dibuat. Isinya selalu data contoh, dan tidak ada
@@ -39,7 +40,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, []);
   const signOut = async () => {
-    await supabase()?.auth.signOut();
+    if (st.session) await lupakanPerangkatIni(st.session.user.id).catch(() => {});
+    await supabase()?.auth.signOut({ scope: "local" }); // hanya perangkat ini
     // muat ulang penuh supaya tidak ada isian akun ini yang tertinggal di memori
     window.location.href = "/masuk";
   };

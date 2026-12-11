@@ -18,6 +18,9 @@ import { useRilisBaru } from "@/lib/rilis";
 import { ThemeButton, ThemePicker } from "./ThemePicker";
 import { AutoSync } from "../views/HubungkanAkun";
 import { PROFILE } from "@/lib/demo";
+import { usePerangkat } from "@/lib/perangkat";
+import { PengingatImpor } from "./PengingatImpor";
+import { FotoProfil, useFoto } from "../ui/FotoProfil";
 
 const MOBILE_TABS = [
   { href: "/ringkasan", label: "Ringkasan", icon: "home" },
@@ -28,6 +31,7 @@ const MOBILE_TABS = [
 
 function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
   const { session, demo, signOut } = useAuth();
+  const [foto] = useFoto();
   const [profil] = useLocal("profil", { nama: demo ? PROFILE.name : "", email: "" });
   const nama = profil.nama || (session?.user.user_metadata?.nama as string | undefined) || session?.user.email?.split("@")[0] || "Kreator";
   const baru = useRilisBaru();
@@ -66,7 +70,7 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
         ))}
       </nav>
       <div className="mt-4 flex items-center gap-2 rounded-2xl border border-line bg-card p-2.5">
-        <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-[13px] font-bold text-on-accent">{nama.charAt(0).toUpperCase()}</span>
+        {foto ? <FotoProfil foto={foto} nama={nama} className="h-9 w-9" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-[13px] font-bold text-on-accent">{nama.charAt(0).toUpperCase()}</span>}
         <div className="min-w-0 flex-1">
           <p className="[overflow-wrap:anywhere] text-[13px] font-semibold">{nama}</p>
           <p className="[overflow-wrap:anywhere] text-[11px] text-ink-2">{demo ? t("Akun demo") : session?.user.email}</p>
@@ -191,6 +195,7 @@ function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     setMenuOpen(false);
   }, [path]);
+  usePerangkat(session, demo);
 
   return (
     <PrefsProvider>
@@ -207,6 +212,7 @@ function Shell({ children }: { children: ReactNode }) {
             <ThemeButton onClick={() => setThemeOpen(true)} />
           </header>
           <main className="latar-atas mx-auto w-full max-w-[1240px] px-4 pb-28 pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">
+            <PengingatImpor />
             {demo && (
               <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-card px-3 py-2 text-[12.5px] text-ink">
                 <p className="min-w-[200px] flex-1"><b>Akun demo.</b> Semua angka adalah data contoh, isiannya boleh diubah-ubah.</p>

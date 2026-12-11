@@ -93,6 +93,7 @@ export function ChartCard({
           <div className="flex flex-wrap items-center gap-2">
             {right}
             {table && (
+              <span className="no-pdf">
               <Segmented
                 size="sm"
                 label={`Tampilan ${title}`}
@@ -103,6 +104,7 @@ export function ChartCard({
                   { value: "t", label: "Tabel" },
                 ]}
               />
+              </span>
             )}
           </div>
         }

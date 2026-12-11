@@ -392,7 +392,7 @@ function RaporView() {
                     ))}
                   </div>
                   {a.views && cuan.cair > 0 && <Insight>Setara {rupiah((cuan.cair / a.views.v) * 1000)} per 1.000 views di periode ini (cair ÷ views × 1.000).</Insight>}
-                  {cuan.telat > 0 && <Link href="/cuan" className="mt-2 inline-block text-[13px] font-semibold text-link">Tagih yang telat di menu Endorsement →</Link>}
+                  {cuan.telat > 0 && <Link href="/cuan" className="no-pdf mt-2 inline-block text-[13px] font-semibold text-link">Tagih yang telat di menu Endorsement →</Link>}
                 </>
               ) : (
                 <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">

@@ -8,6 +8,7 @@ import { Card, CardHead } from "../ui/Card";
 import { Icon } from "../ui/Icon";
 import { PageHeader } from "./PageHeader";
 import { useTur } from "../shell/Tur";
+import { KotakSaran, KotakUlasan } from "./Masukan";
 
 export function PengaturanView() {
   const t = useT();
@@ -26,7 +27,7 @@ export function PengaturanView() {
   ];
   return (
     <>
-      <PageHeader title="Pengaturan" sub="Bahasa, tampilan, akun, dan catatan rilis." />
+      <PageHeader title="Pengaturan" sub="Bahasa, tampilan, akun, catatan rilis, dan kotak saran." />
       <Card>
         <ul className="divide-y divide-line">
           {baris.map((b) => (
@@ -78,6 +79,10 @@ export function PengaturanView() {
           <CardHead title={t("Tampilan")} sub={t("Tema warna")} />
           <ThemePicker />
         </Card>
+      </div>
+      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+        <KotakSaran />
+        <KotakUlasan />
       </div>
     </>
   );
