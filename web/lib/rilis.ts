@@ -9,12 +9,14 @@ export const RILIS: Rilis[] = [
   {
     versi: "1.22",
     tanggal: "2026-12-12",
-    judul: "SOW dari rate card, Pengaturan yang benar-benar jalan, PDF lebih rapi",
+    judul: "Mode gelap, pilihan mata uang, SOW dari rate card, Pengaturan yang benar-benar jalan",
     poin: [
       "Kerja sama baru: SOW tinggal dipilih dari rate card-mu (format, add-on, dan paket). Harganya langsung terisi dan tetap bisa diubah untuk deal itu saja. Klik lagi untuk menambah jumlahnya. Ada juga pilihan tulis SOW sendiri.",
       "Jam unggah dipilih dari panel kecil berisi jam 00–23 dan menit .00/.15/.30/.45, bukan daftar panjang lagi.",
       "Tabel To-do list kini berwarna selang-seling per baris supaya mudah dibaca. Inisial di depan nama dihapus.",
       "Di menu Impor ada penjelasan: makin lengkap data yang kamu masukkan, makin banyak grafik yang tampil. Tautan \"Kenapa ada grafik yang tidak muncul?\" di halaman lain dihapus.",
+      "Mode gelap: pilih Terang, Gelap, atau Ikuti perangkat di Pengaturan → Tampilan. Berlaku untuk kelima warna dan ketiga gaya dashboard. Dokumen (invoice, rate card, media kit) tetap terang seperti kertas.",
+      "Mata uang: pilih Rupiah, Dolar AS, atau Ringgit Malaysia di Pengaturan. Nominal yang sudah kamu isi otomatis dihitung ulang dengan kurs terbaru (Rp10 juta tampil sekitar $613, bukan $10 juta). Kursnya terlihat di Pengaturan.",
       "Pengaturan punya Kotak saran & laporan bug dan Beri ulasan (bintang 1–5 plus komentar). Pesanmu langsung terkirim ke tim Creator Dashboard.",
       "Foto profil: unggah fotomu atau pilih salah satu avatar di Akun. Fotonya ikut tampil di media kit dan rate card.",
       "Daftar perangkat yang login sekarang asli: terlihat perangkat mana saja yang membuka dashboard dan kapan terakhir aktif. Satu perangkat bisa dikeluarkan, atau keluar dari semua perangkat lain sekaligus.",

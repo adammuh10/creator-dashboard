@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { addDays, subtotal, TODAY, type Deal, type Invoice, type StatusBayar } from "@/lib/cuan";
 import { rupiah } from "@/lib/format";
+import { uangAngka } from "@/lib/uang";
 import { Icon } from "../ui/Icon";
 import { akunDari, useAkunSaya } from "@/lib/akun";
 import { aksiBerikut, beres, labelTayang, lamaMenunggu, langkahOf, macetHari, pesanMacet, telatHari, type Konten } from "@/lib/tugas";
@@ -24,7 +25,7 @@ type Saring = "semua" | "endorse" | "daily";
 
 // tanggal ala Notion: 06/01/2026
 const tglAngka = (iso?: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
-const angka = (n: number) => n.toLocaleString("id-ID");
+const angka = (n: number) => uangAngka(n);
 // warna pill platform, seperti label berwarna di Notion
 const WARNA_TAYANG: Record<string, string> = { Mirroring: "#30a46c", Owning: "#a18072", TikTok: "#3e7bfa", Reels: "#8e4ec6", Carousel: "#f76b15", Story: "#d6409f" };
 const warnaTayang = (l: string) => WARNA_TAYANG[l] ?? Object.entries(WARNA_TAYANG).find(([k]) => l.includes(k))?.[1] ?? "#8b8d98";

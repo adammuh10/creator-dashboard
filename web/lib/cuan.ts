@@ -3,6 +3,7 @@ import { PROFILE } from "./demo";
 import { isoRel, TODAY } from "./hari";
 import { engagement } from "./data";
 import type { Platform } from "./types";
+import { keMataUang, mataUangAktif, namaTerbilang } from "./uang";
 
 export type StatusKonten = "Deal" | "Draft" | "Revisi" | "Approved" | "Posted";
 export type StatusBayar = "Belum" | "Ditagih" | "Lunas" | "Telat";
@@ -144,8 +145,16 @@ export function terbilang(n: number): string {
   return `${terbilang(Math.floor(n / 1e9))} miliar ${terbilang(n % 1e9)}`.trim();
 }
 export const terbilangRupiah = (n: number) => {
-  const t = terbilang(n).replace(/\s+/g, " ");
-  return `${t.charAt(0).toUpperCase()}${t.slice(1)} rupiah`;
+  let t: string;
+  if (mataUangAktif() === "IDR") t = `${terbilang(Math.round(n)) || "nol"} rupiah`;
+  else {
+    const v = keMataUang(n);
+    const bulat = Math.floor(v);
+    const sen = Math.round((v - bulat) * 100);
+    t = `${terbilang(bulat) || "nol"} ${namaTerbilang()}${sen ? ` ${terbilang(sen)} sen` : ""}`;
+  }
+  t = t.replace(/\s+/g, " ");
+  return `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
 };
 
 const BLN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];

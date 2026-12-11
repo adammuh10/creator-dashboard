@@ -1,6 +1,7 @@
 "use client";
 import { motion } from "motion/react";
-import { STYLES, THEMES, usePrefs, type StyleName } from "@/lib/prefs";
+import { MODES, STYLES, THEMES, usePrefs, type StyleName } from "@/lib/prefs";
+import { Segmented } from "../ui/Segmented";
 import { Icon } from "../ui/Icon";
 
 /** Miniatur tiap gaya. Memakai warna palet asli (--p-*), jadi tidak ikut berubah oleh gaya yang sedang aktif. */
@@ -49,9 +50,13 @@ function MiniGaya({ g }: { g: StyleName }) {
 }
 
 export function ThemePicker() {
-  const { theme, setTheme, style, setStyle } = usePrefs();
+  const { theme, setTheme, style, setStyle, mode, setMode } = usePrefs();
   return (
     <div className="space-y-4">
+      <div>
+        <p className="mb-2 text-[12px] font-semibold text-ink-2">Mode</p>
+        <Segmented size="sm" label="Mode terang atau gelap" value={mode} onChange={setMode} options={MODES.map((m) => ({ value: m.id, label: m.label }))} />
+      </div>
       <div>
         <p className="mb-2 text-[12px] font-semibold text-ink-2">Gaya dashboard</p>
         <div role="radiogroup" aria-label="Gaya dashboard" className="grid grid-cols-3 gap-2">

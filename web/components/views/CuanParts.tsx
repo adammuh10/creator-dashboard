@@ -1,5 +1,7 @@
 "use client";
 
+import { UangInput } from "../ui/UangInput";
+import { uangAngka, uangSingkat } from "@/lib/uang";
 import { Icon } from "../ui/Icon";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
@@ -69,8 +71,8 @@ export function Paper({ inv, p, kwitansi = false, gaya = "minimalis", warna = "m
               <tr key={i} className="dok-garis border-b">
                 <td className="px-2 py-1.5">{it.desc}</td>
                 <td className="tnum px-2 py-1.5 text-right">{it.qty}</td>
-                <td className="tnum px-2 py-1.5 text-right">{num(it.price)}</td>
-                <td className="tnum px-2 py-1.5 text-right">{num(it.qty * it.price)}</td>
+                <td className="tnum px-2 py-1.5 text-right">{uangAngka(it.price)}</td>
+                <td className="tnum px-2 py-1.5 text-right">{uangAngka(it.qty * it.price)}</td>
               </tr>
             ))}
           </tbody>
@@ -366,7 +368,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
                 {manual.map((r) => (
                   <li key={r.id} className="grid grid-cols-[1fr_140px_auto] gap-2">
                     <input aria-label="Format" className={inputCls} value={r.label} onChange={(e) => editRow(setManual, r.id, { label: e.target.value })} />
-                    <input aria-label="Harga" className={`${inputCls} tnum text-right`} inputMode="numeric" value={num(r.harga)} onChange={(e) => editRow(setManual, r.id, { harga: Number(e.target.value.replace(/\D/g, "")) || 0 })} />
+                    <UangInput aria-label="Harga" value={r.harga} onChange={(v) => editRow(setManual, r.id, { harga: v })} />
                     <button onClick={() => setManual((l) => l.filter((x) => x.id !== r.id))} className="rounded-lg px-2 text-ink-2 hover:bg-hl-soft" aria-label={`Hapus ${r.label}`}>✕</button>
                   </li>
                 ))}
@@ -375,8 +377,8 @@ export function RateCardTab({ p }: { p: Penagih }) {
             </motion.div>
           ) : (
             <motion.div key="o" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }}>
-              <Field label="Tarif per 1.000 views (Rp)" className="max-w-[240px]">
-                <input id="rc-tarif" className={`${inputCls} tnum`} inputMode="numeric" value={num(tarif)} onChange={(e) => setTarif(Number(e.target.value.replace(/\D/g, "")) || 0)} />
+              <Field label="Tarif per 1.000 views" className="max-w-[240px]">
+                <UangInput id="rc-tarif" value={tarif} onChange={setTarif} />
               </Field>
               <div className="scroll-x -mx-1 mt-3 rounded-2xl border border-line">
                 <table className="tbl min-w-[460px] rapat">
@@ -395,7 +397,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
                         <td className="num">{compact(a.median)}</td>
                         <td className="num text-ink-2">{rupiah(a.harga)}</td>
                         <td className="num">
-                          <input aria-label={`Harga kamu ${a.label}`} className={`${inputCls} tnum w-32 py-1.5 text-right`} inputMode="numeric" value={num(override[a.label] ?? a.harga)} onChange={(e) => setOverride((o) => ({ ...o, [a.label]: Number(e.target.value.replace(/\D/g, "")) || 0 }))} />
+                          <UangInput aria-label={`Harga kamu ${a.label}`} className="w-32 py-1.5" value={override[a.label] ?? a.harga} onChange={(v) => setOverride((o) => ({ ...o, [a.label]: v }))} />
                         </td>
                       </tr>
                     ))}
@@ -403,7 +405,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
                 </table>
               </div>
               {!DS.posts.length && <p className="mt-3 rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">Impor data postingan dulu supaya median views bisa dihitung. Sementara itu pakai Isi manual.</p>}
-              <Insight>Rumus: median views ÷ 1.000 × tarif × faktor engagement (0,8–1,5) × faktor format, dibulatkan ke Rp50.000. Ubah "harga kamu" kalau mau beda dari rumus.</Insight>
+              <Insight>Rumus: median views ÷ 1.000 × tarif × faktor engagement (0,8–1,5) × faktor format, dibulatkan ke kelipatan Rp50.000. Ubah "harga kamu" kalau mau beda dari rumus.</Insight>
             </motion.div>
           )}
         </AnimatePresence>
@@ -413,7 +415,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
           {addon.map((r) => (
             <li key={r.id} className="grid grid-cols-[1fr_140px_auto] gap-2">
               <input aria-label="Add-on" className={inputCls} value={r.label} onChange={(e) => editRow(setAddon, r.id, { label: e.target.value })} />
-              <input aria-label="Harga add-on" className={`${inputCls} tnum text-right`} inputMode="numeric" value={num(r.harga)} onChange={(e) => editRow(setAddon, r.id, { harga: Number(e.target.value.replace(/\D/g, "")) || 0 })} />
+              <UangInput aria-label="Harga add-on" value={r.harga} onChange={(v) => editRow(setAddon, r.id, { harga: v })} />
               <button onClick={() => setAddon((l) => l.filter((x) => x.id !== r.id))} className="rounded-lg px-2 text-ink-2 hover:bg-hl-soft" aria-label={`Hapus ${r.label}`}>✕</button>
             </li>
           ))}

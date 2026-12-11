@@ -1,5 +1,7 @@
 "use client";
 
+import { UangInput } from "../ui/UangInput";
+import { uangSingkat } from "@/lib/uang";
 import { Icon } from "../ui/Icon";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -102,7 +104,7 @@ function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; 
               <div key={i} className="mb-1.5 grid grid-cols-[1fr_52px_112px_auto] gap-1.5">
                 <input aria-label="Deskripsi" className={inputCls} value={it.desc} onChange={(e) => setItem(i, { desc: e.target.value })} />
                 <input aria-label="Qty" className={`${inputCls} text-right`} inputMode="numeric" value={it.qty} onChange={(e) => setItem(i, { qty: Number(e.target.value.replace(/\D/g, "")) || 0 })} />
-                <input aria-label="Harga" className={`${inputCls} tnum text-right`} inputMode="numeric" value={num(it.price)} onChange={(e) => setItem(i, { price: Number(e.target.value.replace(/\D/g, "")) || 0 })} />
+                <UangInput aria-label="Harga" value={it.price} onChange={(v) => setItem(i, { price: v })} />
                 <button type="button" onClick={() => setD((x) => ({ ...x, items: x.items.filter((_, k) => k !== i) }))} className="rounded-lg px-1.5 text-ink-2 hover:bg-hl-soft" aria-label="Hapus item">✕</button>
               </div>
             ))}
@@ -207,7 +209,7 @@ function SowPilih({ items, setItems }: { items: Item[]; setItems: (f: (l: Item[]
                       aria-label={`Tambah ${p.label}`}
                       className={`rounded-full border px-2.5 py-1 text-[12.5px] transition-colors ${n ? "border-[var(--accent)] bg-hl-soft font-semibold" : "border-line hover:bg-hl-soft"}`}
                     >
-                      {p.label} <span className="tnum text-ink-2">{p.harga ? compact(p.harga) : "harga kosong"}</span>
+                      {p.label} <span className="tnum text-ink-2">{p.harga ? uangSingkat(p.harga) : "harga kosong"}</span>
                       {n > 0 && <span className="ml-1 tnum">×{n}</span>}
                     </button>
                   );
@@ -231,7 +233,7 @@ function SowPilih({ items, setItems }: { items: Item[]; setItems: (f: (l: Item[]
                 <span className="tnum w-5 text-center text-[13px]">{it.qty}</span>
                 <button type="button" onClick={() => ubah(i, { qty: it.qty + 1 })} className="px-2 py-1 text-ink-2 hover:text-ink" aria-label={`Tambah ${it.desc}`}>+</button>
               </span>
-              <input aria-label={`Harga ${it.desc}`} className={`${inputCls} tnum text-right`} inputMode="numeric" value={it.price ? num(it.price) : ""} placeholder="0" onChange={(e) => ubah(i, { price: Number(e.target.value.replace(/\D/g, "")) || 0 })} />
+              <UangInput aria-label={`Harga ${it.desc}`} value={it.price} onChange={(v) => ubah(i, { price: v })} />
               <button type="button" onClick={() => hapus(i)} className="rounded-lg px-1.5 text-ink-2 hover:bg-hl-soft" aria-label={`Hapus ${it.desc}`} title="Hapus">✕</button>
             </li>
           ))}
@@ -379,7 +381,7 @@ export function CuanView() {
                   <div className="flex h-44 items-end gap-3" role="img" aria-label="Pemasukan per bulan">
                     {income.map((m, i) => (
                       <div key={m.label} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                        <span className="tnum text-[11px] font-semibold">{m.value ? compact(m.value) : "–"}</span>
+                        <span className="tnum text-[11px] font-semibold">{m.value ? uangSingkat(m.value) : "–"}</span>
                         <motion.span className="w-full rounded-t-[6px]" style={{ background: i === income.length - 1 ? "var(--d-blue)" : "var(--d-soft)" }} initial={{ height: 0 }} animate={{ height: `${(m.value / imax) * 80}%` }} transition={{ type: "spring", stiffness: 120, damping: 16, delay: i * 0.08 }} />
                         <span className="text-[11px] text-ink-2">{m.label}</span>
                       </div>
@@ -400,7 +402,7 @@ export function CuanView() {
                                 <li key={d.id} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${d.bayar === "Telat" ? "bg-[color-mix(in_oklab,#e5484d_10%,var(--card))]" : "bg-hl-soft"}`}>
                                   <span className={`h-2 w-2 shrink-0 rounded-full ${d.bayar === "Telat" ? "bg-[#e5484d]" : "bg-[var(--c3)]"}`} />
                                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-[12.5px]">{d.brand}</span>
-                                  <span className="tnum text-[12.5px] font-semibold">{compact(subtotal(d.items))}</span>
+                                  <span className="tnum text-[12.5px] font-semibold">{uangSingkat(subtotal(d.items))}</span>
                                 </li>
                               ))}
                             </ul>
@@ -412,7 +414,7 @@ export function CuanView() {
                             <ul className="space-y-2">
                               {brand.map(([b, v], i) => (
                                 <li key={b}>
-                                  <div className="flex justify-between text-[12px]"><span>{b}</span><span className="tnum font-semibold">{compact(v)}</span></div>
+                                  <div className="flex justify-between text-[12px]"><span>{b}</span><span className="tnum font-semibold">{uangSingkat(v)}</span></div>
                                   <div className="mt-1 h-2 overflow-hidden rounded-full bg-hl-soft">
                                     <motion.div className="h-full rounded-full bg-[var(--d-blue)]" initial={{ width: 0 }} animate={{ width: `${(v / bmax) * 100}%` }} transition={{ duration: 0.6, delay: i * 0.1 }} />
                                   </div>

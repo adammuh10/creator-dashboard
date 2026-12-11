@@ -1,3 +1,4 @@
+import { uang } from "./uang";
 const nf = new Intl.NumberFormat("id-ID");
 const nf1 = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
 
@@ -33,7 +34,8 @@ export function niceCeil(v: number) {
   return (steps.find((s) => v / p <= s) ?? 10) * p;
 }
 
-export const rupiah = (n: number) => `Rp${nf.format(Math.round(n))}`;
+/** Nominal uang dalam mata uang pilihan pengguna (disimpan tetap rupiah). */
+export const rupiah = (n: number) => uang(n);
 
 export function duration(sec: number) {
   if (sec < 60) return `${Math.round(sec)} dtk`;

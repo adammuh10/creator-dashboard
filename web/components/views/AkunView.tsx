@@ -346,7 +346,7 @@ export function AkunView() {
                   </p>
                 </div>
               </Card>
-              <Card className="border-2 !border-[#212121]/40">
+              <Card className="border-2 !border-[color-mix(in_oklab,var(--ink)_40%,transparent)]">
                 <CardHead title="Hapus akun" sub="Permanen, tidak bisa dibatalkan" />
                 <p className="text-[13.5px]">Yang dihapus: konten, tugas, data impor, kerja sama, invoice, rate card, dan data penagih (NIK, NPWP, rekening, tanda tangan). Unduh data dulu kalau perlu untuk pajak.</p>
                 {demo ? (
@@ -358,7 +358,7 @@ export function AkunView() {
                     </Field>
                     <button
                       type="button"
-                      className={`${btnCls} mt-3 !bg-[#212121] !text-[#faf6ed]`}
+                      className={`${btnCls} mt-3 !bg-[var(--ink)] !text-[var(--card)]`}
                       disabled={hapus !== "HAPUS"}
                       onClick={async () => {
                         const sb = supabase();

@@ -20,6 +20,7 @@ import { AutoSync } from "../views/HubungkanAkun";
 import { PROFILE } from "@/lib/demo";
 import { usePerangkat } from "@/lib/perangkat";
 import { PengingatImpor } from "./PengingatImpor";
+import { UangProvider } from "./UangProvider";
 import { FotoProfil, useFoto } from "../ui/FotoProfil";
 
 const MOBILE_TABS = [
@@ -199,6 +200,7 @@ function Shell({ children }: { children: ReactNode }) {
 
   return (
     <PrefsProvider>
+      <UangProvider>
       <BahasaProvider>
       <TurProvider>
       <AutoSync />
@@ -240,6 +242,7 @@ function Shell({ children }: { children: ReactNode }) {
       <LembarMenu path={path} themeOpen={themeOpen} menuOpen={menuOpen} onTheme={setThemeOpen} onMenu={setMenuOpen} />
       </TurProvider>
       </BahasaProvider>
+      </UangProvider>
     </PrefsProvider>
   );
 }

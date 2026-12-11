@@ -22,7 +22,7 @@ export const viewport: Viewport = {
 };
 
 // Pasang tema sebelum halaman tampil, supaya tidak berkedip.
-const themeScript = `(function(){try{var d=document.documentElement;var t=null;try{t=localStorage.getItem("cd-palette")}catch(e){}if(["persik","gamagerplis","mawar","neon","navy"].indexOf(t)<0)t="gamagerplis";d.setAttribute("data-palette",t);var g=null;try{g=localStorage.getItem("cd-style")}catch(e){}if(["ceria","minimalis","kaca"].indexOf(g)<0)g="ceria";d.setAttribute("data-style",g)}catch(e){}})()`;
+const themeScript = `(function(){try{var d=document.documentElement;var t=null;try{t=localStorage.getItem("cd-palette")}catch(e){}if(["persik","gamagerplis","mawar","neon","navy"].indexOf(t)<0)t="gamagerplis";d.setAttribute("data-palette",t);var g=null;try{g=localStorage.getItem("cd-style")}catch(e){}if(["ceria","minimalis","kaca"].indexOf(g)<0)g="ceria";d.setAttribute("data-style",g);var m=null;try{m=localStorage.getItem("cd-mode")}catch(e){}var app=/^\\/(ringkasan|saran|postingan|audiens|tugas|ide|cuan|laporan|impor|pengaturan|akun|rilis)(\\/|$)/.test(location.pathname);if(app&&(m==="gelap"||(m==="sistem"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)))d.setAttribute("data-mode","gelap")}catch(e){}})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

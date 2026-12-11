@@ -14,6 +14,20 @@ export const THEMES: { id: ThemeName; label: string; swatch: string[] }[] = [
   { id: "navy", label: "Navy", swatch: ["#0a2947", "#f3e4c9", "#d3d4c0", "#8b5e3c"] },
 ];
 
+/** Mode terang/gelap. "sistem" = ikut pengaturan perangkat. */
+export type ModeName = "terang" | "gelap" | "sistem";
+export const MODES: { id: ModeName; label: string }[] = [
+  { id: "terang", label: "Terang" },
+  { id: "gelap", label: "Gelap" },
+  { id: "sistem", label: "Ikuti perangkat" },
+];
+const gelapSistem = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+export function pasangMode(m: ModeName) {
+  const gelap = m === "gelap" || (m === "sistem" && gelapSistem());
+  if (gelap) document.documentElement.setAttribute("data-mode", "gelap");
+  else document.documentElement.removeAttribute("data-mode");
+}
+
 /** Gaya tampilan dashboard, terpisah dari warna. Semua gaya memakai palet yang sama. */
 export type StyleName = "ceria" | "minimalis" | "kaca";
 export const STYLES: { id: StyleName; label: string; ket: string }[] = [
@@ -27,6 +41,8 @@ interface Prefs {
   setTheme: (t: ThemeName) => void;
   style: StyleName;
   setStyle: (s: StyleName) => void;
+  mode: ModeName;
+  setMode: (m: ModeName) => void;
   period: Period;
   /** dipanggil saat pengguna memilih periode sendiri */
   setPeriod: (p: Period) => void;
@@ -65,6 +81,31 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, []);
 
+  const [mode, setModeState] = useState<ModeName>("terang");
+  useEffect(() => {
+    let m: ModeName = "terang";
+    try {
+      const x = localStorage.getItem("cd-mode") as ModeName | null;
+      if (x && MODES.some((y) => y.id === x)) m = x;
+    } catch {}
+    setModeState(m);
+    pasangMode(m);
+  }, []);
+  useEffect(() => {
+    if (mode !== "sistem") return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const ubah = () => pasangMode("sistem");
+    mq.addEventListener("change", ubah);
+    return () => mq.removeEventListener("change", ubah);
+  }, [mode]);
+  const setMode = useCallback((m: ModeName) => {
+    setModeState(m);
+    pasangMode(m);
+    try {
+      localStorage.setItem("cd-mode", m);
+    } catch {}
+  }, []);
+
   const setTheme = useCallback((t: ThemeName) => {
     setThemeState(t);
     document.documentElement.setAttribute("data-palette", t);
@@ -74,7 +115,7 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <Ctx.Provider value={{ theme, setTheme, style, setStyle, period, setPeriod, autoPeriod: setPeriodState, periodPicked, platform, setPlatform }}>
+    <Ctx.Provider value={{ theme, setTheme, style, setStyle, mode, setMode, period, setPeriod, autoPeriod: setPeriodState, periodPicked, platform, setPlatform }}>
       {children}
     </Ctx.Provider>
   );

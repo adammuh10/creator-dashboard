@@ -9,6 +9,7 @@ import { Icon } from "../ui/Icon";
 import { PageHeader } from "./PageHeader";
 import { useTur } from "../shell/Tur";
 import { KotakSaran, KotakUlasan } from "./Masukan";
+import { PilihMataUang } from "./PilihMataUang";
 
 export function PengaturanView() {
   const t = useT();
@@ -27,7 +28,7 @@ export function PengaturanView() {
   ];
   return (
     <>
-      <PageHeader title="Pengaturan" sub="Bahasa, tampilan, akun, catatan rilis, dan kotak saran." />
+      <PageHeader title="Pengaturan" sub="Bahasa, mata uang, tampilan, akun, catatan rilis, dan kotak saran." />
       <Card>
         <ul className="divide-y divide-line">
           {baris.map((b) => (
@@ -59,7 +60,8 @@ export function PengaturanView() {
           </li>
         </ul>
       </Card>
-      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+      <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
+        <div className="space-y-3">
         <Card>
           <CardHead title={t("Bahasa")} />
           <div role="radiogroup" aria-label={t("Bahasa")} className="space-y-2">
@@ -75,8 +77,10 @@ export function PengaturanView() {
           </div>
           {bahasa !== "id" && <p className="mt-3 rounded-xl bg-hl-soft p-3 text-[12.5px] text-ink-2">{t("Menu, judul halaman, dan Ringkasan sudah diterjemahkan. Penjelasan di halaman lain masih dalam Bahasa Indonesia dan diterjemahkan bertahap.")}</p>}
         </Card>
+        <PilihMataUang />
+        </div>
         <Card>
-          <CardHead title={t("Tampilan")} sub={t("Tema warna")} />
+          <CardHead title={t("Tampilan")} sub={t("Mode, gaya, dan warna")} />
           <ThemePicker />
         </Card>
       </div>

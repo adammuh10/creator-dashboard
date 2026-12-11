@@ -121,6 +121,106 @@
   --il-a: #0a2947; --il-b: #8b5e3c; --il-c: #0a2947; --il-paper: #ffffff; --il-hero: #8b5e3c; --lb-bg: #d3d4c0;
 }
 
+
+/* ---------- Mode gelap: data-mode="gelap" di <html>, per palet (aksen dibuat lebih terang supaya terbaca). ---------- */
+:root[data-mode="gelap"], [data-palette="gamagerplis"][data-mode="gelap"] {
+  color-scheme: dark;
+  --ink: #f1ede4; --on-page: #f1ede4; --ink-2: rgba(241, 237, 228, 0.68); --on-page-2: rgba(241, 237, 228, 0.7);
+  --line: rgba(241, 237, 228, 0.13); --grid: rgba(241, 237, 228, 0.08); --axis: rgba(241, 237, 228, 0.34);
+  --hl: #f1ede4; --on-side: #f1ede4;
+  --page: #0e131d; --card: #171e2b; --side: #0b1830; --side-on: rgba(110, 155, 245, 0.2);
+  --accent: #6e9bf5; --on-accent: #0e131d; --accent-soft: rgba(110, 155, 245, 0.15); --link: #93b6ff;
+  --hero: #0549ac; --on-hero: #faf6ed; --hl-soft: rgba(241, 237, 228, 0.07);
+  --good: #93b6ff; --bad: #f1ede4; --seq: #6e9bf5; --d-blue: #6e9bf5; --d-ink: #f1ede4; --d-soft: rgba(110, 155, 245, 0.45);
+  --btn: #3d78e6; --on-btn: #ffffff;
+  --s-tiktok: #f1ede4; --s-instagram: #6e9bf5; --s-youtube: rgba(110, 155, 245, 0.45); --s-facebook: rgba(241, 237, 228, 0.4);
+  --c1: #6e9bf5; --c2: #f1ede4; --c3: rgba(110, 155, 245, 0.45); --c4: rgba(241, 237, 228, 0.3); --on-c1: #0e131d;
+  --map-0: rgba(110, 155, 245, 0.08); --bubble: #24304a;
+  --il-a: #6e9bf5; --il-b: #faf6ed; --il-c: #f1ede4; --il-paper: #222b3d; --il-hero: #faf6ed;
+}
+[data-palette="persik"][data-mode="gelap"] {
+  color-scheme: dark;
+  --ink: #f6ead6; --on-page: #f6ead6; --ink-2: rgba(246, 234, 214, 0.68); --on-page-2: rgba(246, 234, 214, 0.7);
+  --line: rgba(246, 234, 214, 0.13); --grid: rgba(246, 234, 214, 0.08); --axis: rgba(246, 234, 214, 0.34);
+  --hl: #f6ead6; --on-side: #f6ead6;
+  --page: #1b1814; --card: #25211c; --side: #1f2c2b; --side-on: rgba(255, 242, 165, 0.16);
+  --accent: #6ab0af; --on-accent: #1b1814; --accent-soft: rgba(106, 176, 175, 0.16); --link: #8fd0cf;
+  --hero: #f5a89a; --on-hero: #212121; --hl-soft: rgba(255, 242, 165, 0.09);
+  --good: #8fd0cf; --bad: #f5a89a; --seq: #6ab0af; --d-blue: #6ab0af; --d-ink: #f6ead6; --d-soft: #f5a89a;
+  --btn: #6ab0af; --on-btn: #1b1814;
+  --s-tiktok: #f6ead6; --s-instagram: #f5a89a; --s-youtube: #6ab0af; --s-facebook: rgba(246, 234, 214, 0.35);
+  --c1: #6ab0af; --c2: #f5a89a; --c3: rgba(106, 176, 175, 0.45); --c4: #fff2a5; --on-c1: #1b1814;
+  --map-0: rgba(246, 234, 214, 0.06); --bubble: #3a3420;
+  --il-a: #6ab0af; --il-b: #fff2a5; --il-c: #f6ead6; --il-paper: #2e2923; --il-hero: #6ab0af;
+}
+[data-palette="mawar"][data-mode="gelap"] {
+  color-scheme: dark;
+  --ink: #fbeef4; --on-page: #fbeef4; --ink-2: rgba(251, 238, 244, 0.68); --on-page-2: rgba(251, 238, 244, 0.7);
+  --line: rgba(251, 238, 244, 0.13); --grid: rgba(251, 238, 244, 0.08); --axis: rgba(251, 238, 244, 0.34);
+  --hl: #fbeef4; --on-side: #fbeef4;
+  --page: #1c1419; --card: #281d24; --side: #33202b; --side-on: rgba(254, 246, 251, 0.14);
+  --accent: #e597b6; --on-accent: #1c1419; --accent-soft: rgba(229, 151, 182, 0.15); --link: #f0b3cb;
+  --hero: #d6e5fa; --on-hero: #212121; --hl-soft: rgba(214, 229, 250, 0.09);
+  --good: #f0b3cb; --bad: #fbeef4; --seq: #e597b6; --d-blue: #e597b6; --d-ink: #fbeef4; --d-soft: #d6e5fa;
+  --btn: #d77fa1; --on-btn: #1c1419;
+  --s-tiktok: #fbeef4; --s-instagram: #e597b6; --s-youtube: #d6e5fa; --s-facebook: #b88aa0;
+  --c1: #e597b6; --c2: #d6e5fa; --c3: #b88aa0; --c4: rgba(214, 229, 250, 0.45); --on-c1: #1c1419;
+  --map-0: rgba(229, 151, 182, 0.1); --bubble: #33405a;
+  --il-a: #e597b6; --il-b: #d6e5fa; --il-c: #fbeef4; --il-paper: #34262f; --il-hero: #e597b6;
+}
+[data-palette="neon"][data-mode="gelap"] {
+  color-scheme: dark;
+  --ink: #eaeaea; --on-page: #eaeaea; --ink-2: rgba(234, 234, 234, 0.68); --on-page-2: rgba(234, 234, 234, 0.7);
+  --line: rgba(234, 234, 234, 0.13); --grid: rgba(234, 234, 234, 0.08); --axis: rgba(234, 234, 234, 0.34);
+  --hl: #eaeaea; --on-side: #eaeaea;
+  --page: #14171d; --card: #1e222a; --side: #101217; --side-on: rgba(8, 217, 214, 0.2);
+  --accent: #08d9d6; --on-accent: #14171d; --accent-soft: rgba(8, 217, 214, 0.14); --link: #5ef0ee;
+  --hero: #08d9d6; --on-hero: #14171d; --hl-soft: rgba(234, 234, 234, 0.06);
+  --good: #5ef0ee; --bad: #ff6b8f; --seq: #08d9d6; --d-blue: #08d9d6; --d-ink: #eaeaea; --d-soft: #ff2e63;
+  --btn: #08d9d6; --on-btn: #14171d;
+  --s-tiktok: #eaeaea; --s-instagram: #ff2e63; --s-youtube: #08d9d6; --s-facebook: rgba(234, 234, 234, 0.35);
+  --c1: #08d9d6; --c2: #ff2e63; --c3: rgba(8, 217, 214, 0.4); --c4: #eaeaea; --on-c1: #14171d;
+  --map-0: rgba(234, 234, 234, 0.06); --bubble: #ff2e63;
+  --il-a: #08d9d6; --il-b: #ff2e63; --il-c: #eaeaea; --il-paper: #292e38; --il-hero: #ff2e63;
+}
+[data-palette="navy"][data-mode="gelap"] {
+  color-scheme: dark;
+  --ink: #f3e4c9; --on-page: #f3e4c9; --ink-2: rgba(243, 228, 201, 0.68); --on-page-2: rgba(243, 228, 201, 0.7);
+  --line: rgba(243, 228, 201, 0.13); --grid: rgba(243, 228, 201, 0.08); --axis: rgba(243, 228, 201, 0.34);
+  --hl: #f3e4c9; --on-side: #f3e4c9;
+  --page: #09162a; --card: #10223a; --side: #06101f; --side-on: rgba(243, 228, 201, 0.14);
+  --accent: #e0c590; --on-accent: #09162a; --accent-soft: rgba(224, 197, 144, 0.14); --link: #e8c893;
+  --hero: #8b5e3c; --on-hero: #f3e4c9; --hl-soft: rgba(211, 212, 192, 0.09);
+  --good: #e0c590; --bad: #c99169; --seq: #e0c590; --d-blue: #e0c590; --d-ink: #c99169; --d-soft: #d3d4c0;
+  --btn: #f3e4c9; --on-btn: #09162a;
+  --s-tiktok: #f3e4c9; --s-instagram: #c99169; --s-youtube: #d3d4c0; --s-facebook: rgba(243, 228, 201, 0.3);
+  --c1: #e0c590; --c2: #c99169; --c3: rgba(243, 228, 201, 0.4); --c4: #d3d4c0; --on-c1: #09162a;
+  --map-0: rgba(243, 228, 201, 0.07); --bubble: #1c3350; --lb-bg: #1c3350;
+  --il-a: #e0c590; --il-b: #c99169; --il-c: #f3e4c9; --il-paper: #1a2f4a; --il-hero: #c99169;
+}
+
+/* Dokumen tetap kertas terang walau dashboard gelap. */
+[data-mode="gelap"] .dok[data-warna="tema"] { --w-bg: #ffffff; --w-ink: #1c1c1c; --w-1: color-mix(in oklab, var(--c1) 12%, #ffffff); --w-2: color-mix(in oklab, var(--c3) 30%, #ffffff); --w-3: color-mix(in oklab, var(--c4) 30%, #ffffff); --w-tx: color-mix(in oklab, var(--c1) 70%, #1c1c1c); }
+/* Gaya Minimalis & Kaca di mode gelap */
+[data-mode="gelap"][data-style="minimalis"] body {
+  --page: color-mix(in oklab, var(--p-page) 88%, #000000);
+  --card: color-mix(in oklab, var(--p-card) 92%, #000000);
+  --ink: var(--p-ink); --on-page: var(--ink);
+  --side: color-mix(in oklab, var(--p-page) 80%, #000000);
+  --hero: color-mix(in oklab, var(--p-accent) 14%, var(--card));
+}
+[data-mode="gelap"][data-style="kaca"] .kartu { border-color: rgba(255, 255, 255, 0.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 12px 32px -20px rgba(0, 0, 0, 0.7); }
+[data-mode="gelap"][data-style="kaca"] .sisi { border-right-color: rgba(255, 255, 255, 0.1); }
+[data-mode="gelap"][data-style="kaca"] .sisi .bg-side-on { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+[data-mode="gelap"][data-style="kaca"] .lambang { border-color: rgba(255, 255, 255, 0.16); }
+[data-mode="gelap"][data-style="kaca"] body::before {
+  background:
+    radial-gradient(55% 45% at 6% 4%, color-mix(in oklab, var(--p-accent) 26%, transparent), transparent 70%),
+    radial-gradient(45% 40% at 70% 18%, oklch(from var(--p-accent) 0.45 0.09 calc(h + 70) / 0.45), transparent 70%),
+    radial-gradient(60% 50% at 88% 96%, color-mix(in oklab, var(--p-hero) 24%, transparent), transparent 70%),
+    var(--p-page);
+}
+
 @layer base {
   .bg-card { color: var(--ink); }
 }
