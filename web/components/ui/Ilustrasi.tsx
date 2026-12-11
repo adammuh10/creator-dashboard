@@ -1,5 +1,6 @@
 "use client";
-// Ilustrasi per konteks, gaya stiker: garis tebal + bayangan offset.
+// Ilustrasi per konteks, gaya stiker: garis tebal + bayangan offset (.il-sh).
+// Gaya Minimalis dan Kaca menggambar ulang lewat CSS (globals.css, bagian .ilus).
 // Warna dari token tema (--il-a utama, --il-b pendamping, --il-c garis, --il-paper kertas).
 import { motion } from "motion/react";
 
@@ -13,7 +14,7 @@ const SW = 2.5;
 function Box({ x, y, w, h, r = 6, fill, sh = 3 }: { x: number; y: number; w: number; h: number; r?: number; fill: string; sh?: number }) {
   return (
     <>
-      <rect x={x + sh} y={y + sh} width={w} height={h} rx={r} fill={C} />
+      <rect className="il-sh" x={x + sh} y={y + sh} width={w} height={h} rx={r} fill={C} />
       <rect x={x} y={y} width={w} height={h} rx={r} fill={fill} stroke={C} strokeWidth={SW} />
     </>
   );
@@ -24,10 +25,10 @@ type Props = { className?: string };
 /** Impor: lembar spreadsheet + HP masuk ke baki. drag = berkas turun, busy = garis pindai bergerak. */
 export function IlUnggah({ className, drag, busy }: Props & { drag?: boolean; busy?: boolean }) {
   return (
-    <svg viewBox="0 0 160 120" className={className} aria-hidden>
+    <svg viewBox="0 0 160 120" className={`ilus ${className ?? ""}`} aria-hidden>
       {/* baki */}
       <motion.g animate={{ scaleX: drag ? 1.06 : 1 }} style={{ originX: "80px", originY: "100px" }}>
-        <path d="M22 78 h116 l-8 30 a6 6 0 0 1 -6 4 H36 a6 6 0 0 1 -6 -4 z" transform="translate(3 3)" fill={C} />
+        <path d="M22 78 h116 l-8 30 a6 6 0 0 1 -6 4 H36 a6 6 0 0 1 -6 -4 z" transform="translate(3 3)" fill={C} className="il-sh" />
         <path d="M22 78 h116 l-8 30 a6 6 0 0 1 -6 4 H36 a6 6 0 0 1 -6 -4 z" fill={A} stroke={C} strokeWidth={SW} strokeLinejoin="round" />
         <path d="M52 92 h56" stroke={B} strokeWidth={SW} strokeLinecap="round" />
       </motion.g>
@@ -68,7 +69,7 @@ export function IlUnggah({ className, drag, busy }: Props & { drag?: boolean; bu
       </motion.g>
       {/* panah */}
       <motion.g animate={{ y: drag ? 6 : [0, 3, 0] }} transition={drag ? { duration: 0.2 } : { duration: 1.2, repeat: Infinity, ease: "easeInOut" }}>
-        <circle cx={83} cy={71} r={12} fill={C} />
+        <circle className="il-sh" cx={83} cy={71} r={12} fill={C} />
         <circle cx={80} cy={68} r={12} fill={B} stroke={C} strokeWidth={SW} />
         <path d="M80 61 v13 M74 69 l6 6 l6 -6" fill="none" stroke={C} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
       </motion.g>
@@ -79,7 +80,7 @@ export function IlUnggah({ className, drag, busy }: Props & { drag?: boolean; bu
 /** Data kosong: jendela dashboard dengan batang putus-putus, dicolok kabel dari HP. */
 export function IlSambung({ className }: Props) {
   return (
-    <svg viewBox="0 0 180 120" className={className} aria-hidden>
+    <svg viewBox="0 0 180 120" className={`ilus ${className ?? ""}`} aria-hidden>
       <Box x={10} y={14} w={104} h={80} r={8} fill={P} />
       <path d="M10 30 h104" stroke={C} strokeWidth={SW} />
       {[20, 28, 36].map((x, i) => (
@@ -127,7 +128,7 @@ export function IlSambung({ className }: Props) {
 /** Tren naik dengan bendera di puncak. Garis memakai warna teks (currentColor) agar cocok di kartu hero. */
 export function IlTren({ className }: Props) {
   return (
-    <svg viewBox="0 0 120 96" className={className} aria-hidden>
+    <svg viewBox="0 0 120 96" className={`ilus ${className ?? ""}`} aria-hidden>
       <path d="M8 86 H112" stroke="currentColor" strokeOpacity={0.4} strokeWidth={2} strokeLinecap="round" />
       {[22, 40, 58, 76, 94].map((x, i) => (
         <rect key={x} x={x - 6} y={86 - (14 + i * 11)} width={12} height={14 + i * 11} rx={3} fill="currentColor" opacity={0.16 + i * 0.05} />
@@ -153,16 +154,16 @@ export function IlTren({ className }: Props) {
 /** Rate card: label harga dengan tumpukan koin. */
 export function IlHarga({ className }: Props) {
   return (
-    <svg viewBox="0 0 120 96" className={className} aria-hidden>
+    <svg viewBox="0 0 120 96" className={`ilus ${className ?? ""}`} aria-hidden>
       {[0, 1, 2].map((i) => (
         <g key={i}>
-          <ellipse cx={34} cy={78 - i * 10} rx={20} ry={7} fill={C} />
+          <ellipse className="il-sh" cx={34} cy={78 - i * 10} rx={20} ry={7} fill={C} />
           <ellipse cx={32} cy={76 - i * 10} rx={20} ry={7} fill={B} stroke={C} strokeWidth={SW} />
         </g>
       ))}
       <motion.g animate={{ rotate: [-4, 4, -4] }} transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }} style={{ originX: "92px", originY: "10px" }}>
         <path d="M92 6 V22" stroke={C} strokeWidth={2} />
-        <path d="M70 26 h44 a4 4 0 0 1 4 4 v40 a4 4 0 0 1 -4 4 h-44 l-12 -24 z" transform="translate(3 3)" fill={C} />
+        <path d="M70 26 h44 a4 4 0 0 1 4 4 v40 a4 4 0 0 1 -4 4 h-44 l-12 -24 z" transform="translate(3 3)" fill={C} className="il-sh" />
         <path d="M70 26 h44 a4 4 0 0 1 4 4 v40 a4 4 0 0 1 -4 4 h-44 l-12 -24 z" fill={A} stroke={C} strokeWidth={SW} strokeLinejoin="round" />
         <circle cx={72} cy={50} r={4} fill={P} stroke={C} strokeWidth={2} />
         <text x={96} y={56} textAnchor="middle" fontSize={17} fontWeight={800} fill={P} fontFamily="var(--font-sans)">Rp</text>
@@ -174,7 +175,7 @@ export function IlHarga({ className }: Props) {
 /** Laporan: dokumen dengan donat, baris, dan stempel centang. */
 export function IlLaporan({ className }: Props) {
   return (
-    <svg viewBox="0 0 120 110" className={className} aria-hidden>
+    <svg viewBox="0 0 120 110" className={`ilus ${className ?? ""}`} aria-hidden>
       <g transform="rotate(-4 56 56)">
         <Box x={22} y={8} w={70} h={92} r={6} fill={P} />
         <rect x={22} y={8} width={70} height={18} rx={6} fill={A} stroke={C} strokeWidth={SW} />
@@ -188,7 +189,7 @@ export function IlLaporan({ className }: Props) {
         ))}
       </g>
       <motion.g initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14, delay: 0.3 }} style={{ originX: "94px", originY: "82px" }}>
-        <circle cx={97} cy={85} r={15} fill={C} />
+        <circle className="il-sh" cx={97} cy={85} r={15} fill={C} />
         <circle cx={94} cy={82} r={15} fill={B} stroke={C} strokeWidth={SW} />
         <path d="M87 82 l5 5 l9 -10" fill="none" stroke={C} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
       </motion.g>
@@ -199,8 +200,8 @@ export function IlLaporan({ className }: Props) {
 /** Akun dihapus: kardus tertutup dengan selotip. */
 export function IlKardus({ className }: Props) {
   return (
-    <svg viewBox="0 0 120 100" className={className} aria-hidden>
-      <path d="M16 40 L60 26 L104 40 L104 82 L60 96 L16 82 Z" transform="translate(3 3)" fill={C} />
+    <svg viewBox="0 0 120 100" className={`ilus ${className ?? ""}`} aria-hidden>
+      <path d="M16 40 L60 26 L104 40 L104 82 L60 96 L16 82 Z" transform="translate(3 3)" fill={C} className="il-sh" />
       <path d="M16 40 L60 26 L104 40 L104 82 L60 96 L16 82 Z" fill={A} stroke={C} strokeWidth={SW} strokeLinejoin="round" />
       <path d="M16 40 L60 54 L104 40 M60 54 V96" fill="none" stroke={C} strokeWidth={SW} strokeLinejoin="round" />
       <path d="M38 33 L82 47" stroke={B} strokeWidth={8} />

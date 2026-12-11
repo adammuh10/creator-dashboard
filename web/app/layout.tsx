@@ -30,7 +30,34 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        {/* Gradasi untuk ilustrasi gaya Kaca (dipakai lewat CSS fill: url(#kaca-*)). */}
+        <svg aria-hidden width="0" height="0" focusable="false" style={{ position: "absolute" }}>
+          <defs>
+          <linearGradient id="kaca-a" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style={{ stopColor: "color-mix(in oklab, var(--il-a) 45%, #fff)", stopOpacity: 1 }} />
+            <stop offset="1" style={{ stopColor: "var(--il-a)", stopOpacity: 1 }} />
+          </linearGradient>
+          <linearGradient id="kaca-b" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style={{ stopColor: "color-mix(in oklab, var(--il-b) 45%, #fff)", stopOpacity: 1 }} />
+            <stop offset="1" style={{ stopColor: "var(--il-b)", stopOpacity: 1 }} />
+          </linearGradient>
+          <linearGradient id="kaca-c" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style={{ stopColor: "color-mix(in oklab, var(--il-c) 60%, #fff)", stopOpacity: 1 }} />
+            <stop offset="1" style={{ stopColor: "var(--il-c)", stopOpacity: 1 }} />
+          </linearGradient>
+          <linearGradient id="kaca-h" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style={{ stopColor: "color-mix(in oklab, var(--il-hero) 45%, #fff)", stopOpacity: 1 }} />
+            <stop offset="1" style={{ stopColor: "var(--il-hero)", stopOpacity: 1 }} />
+          </linearGradient>
+          <linearGradient id="kaca-p" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style={{ stopColor: "#fff", stopOpacity: 0.95 }} />
+            <stop offset="1" style={{ stopColor: "#fff", stopOpacity: 0.45 }} />
+          </linearGradient>
+          </defs>
+        </svg>
+        {children}
+      </body>
     </html>
   );
 }

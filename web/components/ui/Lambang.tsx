@@ -160,7 +160,7 @@ export function Lambang({ j, className = "" }: { j: JenisLambang; className?: st
       transition={{ type: "spring", stiffness: 260, damping: 16 }}
       className={`lambang grid shrink-0 place-items-center rounded-2xl border-2 border-[var(--il-c)] bg-[var(--lb-bg,var(--il-a))] shadow-[3px_3px_0_var(--il-c)] ${className}`}
     >
-      <svg viewBox="0 0 48 48" className="h-[78%] w-[78%] overflow-visible">
+      <svg viewBox="0 0 48 48" className="ilus h-[78%] w-[78%] overflow-visible">
         <Isi j={j} ulang={ulang} />
       </svg>
     </motion.span>

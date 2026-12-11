@@ -339,7 +339,7 @@ table { color: inherit; font-size: inherit; }
   --il-c: color-mix(in oklab, var(--p-il-c) 50%, var(--page)); --il-hero: color-mix(in oklab, var(--p-il-hero) 55%, var(--page));
 }
 [data-style="minimalis"] .font-display { font-family: var(--font-sans); font-variation-settings: normal; letter-spacing: -0.025em; font-weight: 600; }
-[data-style="minimalis"] :is(.coretan, .lambang-judul), [data-style="minimalis"] .latar-atas::before { display: none; }
+[data-style="minimalis"] .coretan, [data-style="minimalis"] .latar-atas::before { display: none; }
 [data-style="minimalis"] .lambang { border: 0; box-shadow: none; transform: none !important; background: var(--accent-soft); }
 [data-style="minimalis"] .kartu { box-shadow: none; }
 [data-style="minimalis"] .sisi { border-right-color: var(--line); }
@@ -400,3 +400,25 @@ table { color: inherit; font-size: inherit; }
 [data-style="kaca"] .bg-\[var\(--btn\)\] { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 18px -10px var(--btn); }
 [data-style="minimalis"] .bg-hero [class*="bg-on-hero/"] { background-color: color-mix(in oklab, var(--p-accent) 10%, transparent); }
 [data-style="minimalis"] .bg-hero [class*="border-on-hero/"] { border-color: var(--line); }
+
+/* ----- Ilustrasi (.ilus) mengikuti gaya. Ceria = stiker (garis tebal, bayangan pekat .il-sh). ----- */
+/* Minimalis: garis tipis, isian pastel, tanpa bayangan */
+[data-style="minimalis"] .ilus .il-sh { display: none; }
+[data-style="minimalis"] .ilus [stroke-width] { stroke-width: 1.3px; }
+[data-style="minimalis"] .ilus [stroke="var(--il-c)"] { stroke: color-mix(in oklab, var(--p-il-c) 72%, var(--page)); }
+[data-style="minimalis"] .ilus [fill="var(--il-a)"] { fill: color-mix(in oklab, var(--p-il-a) 22%, var(--card)); }
+[data-style="minimalis"] .ilus [fill="var(--il-b)"] { fill: color-mix(in oklab, var(--p-il-b) 30%, var(--card)); }
+[data-style="minimalis"] .ilus [fill="var(--il-c)"] { fill: color-mix(in oklab, var(--p-il-c) 18%, var(--card)); }
+[data-style="minimalis"] .ilus [fill="var(--il-paper)"] { fill: var(--card); }
+[data-style="minimalis"] .ilus [fill="var(--il-hero)"] { fill: color-mix(in oklab, var(--p-il-hero) 30%, var(--card)); }
+[data-style="minimalis"] .ilus [stroke="var(--il-hero)"] { stroke-width: 2px; }
+/* Kaca: bentuk mengkilap bergradasi, pinggiran putih, bayangan lembut berwarna */
+[data-style="kaca"] .ilus .il-sh { display: none; }
+[data-style="kaca"] .ilus { overflow: visible; filter: drop-shadow(0 6px 10px color-mix(in oklab, var(--p-il-a) 38%, transparent)); }
+[data-style="kaca"] .ilus [fill="var(--il-a)"] { fill: url(#kaca-a); }
+[data-style="kaca"] .ilus [fill="var(--il-b)"] { fill: url(#kaca-b); }
+[data-style="kaca"] .ilus [fill="var(--il-c)"] { fill: url(#kaca-c); }
+[data-style="kaca"] .ilus [fill="var(--il-paper)"] { fill: url(#kaca-p); }
+[data-style="kaca"] .ilus [fill="var(--il-hero)"] { fill: url(#kaca-h); }
+[data-style="kaca"] .ilus [fill]:not([fill="none"])[stroke] { stroke: rgba(255, 255, 255, 0.95); stroke-width: 1.4px; }
+[data-style="kaca"] .ilus [stroke="var(--il-c)"]:not([fill]), [data-style="kaca"] .ilus [stroke="var(--il-c)"][fill="none"] { stroke: color-mix(in oklab, var(--p-il-c) 70%, transparent); }

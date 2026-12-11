@@ -13,8 +13,9 @@ export const RILIS: Rilis[] = [
     poin: [
       "Dashboard sekarang punya 3 gaya. Pilih lewat tombol palet (pojok kanan atas di HP, samping nama di laptop), bagian Gaya dashboard. Gaya dan warna bisa dipadukan bebas: 3 gaya x 5 warna.",
       "Ceria: tampilan yang sudah kamu kenal, berwarna dengan ilustrasi lucu.",
-      "Minimalis: nada warna lebih lembut, tanpa hiasan, garis tipis, judul polos tanpa ikon dan coretan. Grafik ikut melembut otomatis.",
+      "Minimalis: nada warna lebih lembut, tanpa hiasan, garis tipis, judul polos tanpa coretan. Grafik ikut melembut otomatis.",
       "Kaca: gaya yang lagi tren. Kartu, menu samping, dan popup tembus pandang dengan efek buram di atas latar gradasi yang diambil dari warna pilihanmu.",
+      "Ilustrasi ikut gayanya: stiker bergaris tebal di Ceria, garis tipis dengan warna pastel di Minimalis, dan bentuk mengkilap bergradasi dengan pinggiran putih di Kaca. Ikon di samping judul halaman juga tampil lagi di Minimalis dengan gaya garis tipis.",
     ],
   },
   {
