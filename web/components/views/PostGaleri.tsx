@@ -5,10 +5,9 @@ import { Card, CardHead } from "../ui/Card";
 import { Icon } from "../ui/Icon";
 import { Sampul } from "../ui/Sampul";
 import { Segmented } from "../ui/Segmented";
-import { kali } from "../charts/Lollipop";
-import { dibagi, engagement, sum } from "@/lib/data";
+import { sum } from "@/lib/data";
 import { dateOf } from "@/lib/dataset";
-import { HARI, compact, dateY, duration, pct } from "@/lib/format";
+import { HARI, dateY, duration, num } from "@/lib/format";
 import { BULAN_PANJANG } from "@/lib/cuan";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { NumBar } from "../ui/Tabel";
@@ -16,43 +15,29 @@ import type { Platform, Post } from "@/lib/types";
 
 export type Col = { key: string; label: string; get: (p: Post) => number; fmt: (n: number) => string; only?: Platform };
 type Mode = "kartu" | "kalender" | "tabel";
-type Urut = "baru" | "views" | "kali" | "er" | "simpan";
+type Urut = "baru" | "views" | "likes" | "comments" | "shares" | "saves";
 
-function Lencana({ r }: { r: number }) {
-  const tinggi = r >= 2;
-  return (
-    <span
-      className={`tnum absolute right-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-[10.5px] font-bold ${tinggi ? "bg-[var(--c1)] text-[var(--on-c1)] ring-2 ring-card" : r >= 1 ? "bg-card/90 text-ink" : "bg-black/55 text-white"}`}
-      title="Dibanding median views platformnya"
-    >
-      {kali(r)}
-    </span>
-  );
-}
-
-function KartuPost({ p, r, onOpen, besar, rank }: { p: Post; r: number; onOpen: () => void; besar?: boolean; rank?: number }) {
+function KartuPost({ p, onOpen, besar }: { p: Post; onOpen: () => void; besar?: boolean }) {
   return (
     <button type="button" onClick={onOpen} className="group flex w-full flex-col justify-start text-left">
-      <Sampul p={p} className={`aspect-[4/5] rounded-xl transition group-hover:-translate-y-0.5 group-hover:shadow-md ${besar ? "rounded-2xl" : ""}`}>
-        <Lencana r={r} />
-      </Sampul>
+      <Sampul p={p} className={`aspect-[4/5] rounded-xl transition group-hover:-translate-y-0.5 group-hover:shadow-md ${besar ? "rounded-2xl" : ""}`} />
       <p className="mt-1.5 line-clamp-2 text-[12.5px] font-semibold leading-snug group-hover:underline">{p.title}</p>
       <p className="tnum mt-0.5 truncate text-[11.5px] text-ink-2">
-        <b className="text-ink">{compact(p.views)}</b> views · {dateY(dateOf(p.day))}
+        <b className="text-ink">{num(p.views)}</b> views · {dateY(dateOf(p.day))}
       </p>
     </button>
   );
 }
 
-function Sorotan({ posts, rx, onOpen }: { posts: Post[]; rx: (p: Post) => number; onOpen: (p: Post) => void }) {
+function Sorotan({ posts, onOpen }: { posts: Post[]; onOpen: (p: Post) => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  const top = [...posts].sort((a, b) => rx(b) - rx(a)).slice(0, 10);
+  const top = [...posts].sort((a, b) => b.views - a.views).slice(0, 10);
   if (top.length < 3) return null;
   const geser = (d: number) => ref.current?.scrollBy({ left: d * 360, behavior: "smooth" });
   return (
     <div className="mb-5">
       <div className="mb-2 flex items-center justify-between">
-        <p className="text-[13.5px] font-semibold">Paling tembus <span className="font-normal text-ink-2">· dibanding median-mu</span></p>
+        <p className="text-[13.5px] font-semibold">Views terbanyak</p>
         <div className="hidden gap-1 sm:flex">
           <button type="button" aria-label="Geser ke kiri" onClick={() => geser(-1)} className="grid h-8 w-8 place-items-center rounded-full border border-line hover:bg-hl-soft"><Icon name="arrow" className="h-4 w-4 rotate-180" /></button>
           <button type="button" aria-label="Geser ke kanan" onClick={() => geser(1)} className="grid h-8 w-8 place-items-center rounded-full border border-line hover:bg-hl-soft"><Icon name="arrow" className="h-4 w-4" /></button>
@@ -61,7 +46,7 @@ function Sorotan({ posts, rx, onOpen }: { posts: Post[]; rx: (p: Post) => number
       <div ref={ref} className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:-mx-5 sm:px-5 [scrollbar-width:thin]">
         {top.map((p, i) => (
           <motion.div key={p.id} className="w-[148px] shrink-0 snap-start sm:w-[170px]" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }}>
-            <KartuPost p={p} r={rx(p)} rank={i + 1} besar onOpen={() => onOpen(p)} />
+            <KartuPost p={p} besar onOpen={() => onOpen(p)} />
           </motion.div>
         ))}
       </div>
@@ -69,7 +54,7 @@ function Sorotan({ posts, rx, onOpen }: { posts: Post[]; rx: (p: Post) => number
   );
 }
 
-function Kalender({ posts, rx, onOpen }: { posts: Post[]; rx: (p: Post) => number; onOpen: (p: Post) => void }) {
+function Kalender({ posts, onOpen }: { posts: Post[]; onOpen: (p: Post) => void }) {
   const bulanAda = useMemo(() => {
     const s = new Map<string, { y: number; m: number }>();
     for (const p of posts) {
@@ -105,7 +90,7 @@ function Kalender({ posts, rx, onOpen }: { posts: Post[]; rx: (p: Post) => numbe
           <button type="button" aria-label="Bulan berikutnya" disabled={i >= bulanAda.length - 1} onClick={() => setI(i + 1)} className="grid h-8 w-8 place-items-center rounded-full border border-line disabled:opacity-30"><Icon name="arrow" className="h-4 w-4" /></button>
         </div>
         <p className="text-[12px] text-ink-2">
-          <b className="text-ink">{isi.length}</b> postingan · <b className="text-ink">{compact(sum(isi, (p) => p.views))}</b> views
+          <b className="text-ink">{isi.length}</b> postingan · <b className="text-ink">{num(sum(isi, (p) => p.views))}</b> views
           {terbaik && <> · terbaik tgl <b className="text-ink">{terbaik[0]}</b></>}
           {kosongBeruntun >= 4 && <> · jeda terpanjang <b className="text-ink">{kosongBeruntun} hari</b></>}
         </p>
@@ -130,14 +115,12 @@ function Kalender({ posts, rx, onOpen }: { posts: Post[]; rx: (p: Post) => numbe
                 <>
                   <div className="mt-0.5 flex gap-1">
                     {ps.slice(0, 2).map((p, j) => (
-                      <button key={p.id} type="button" onClick={() => onOpen(p)} title={`${p.title} · ${compact(p.views)} views`} className={`w-full min-w-0 sm:w-[46%] sm:max-w-[54px] ${j ? "hidden sm:block" : ""}`}>
-                        <Sampul p={p} teks={false} className="aspect-[4/5] rounded-md">
-                          {rx(p) >= 2 && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-[var(--c2)] ring-1 ring-card" />}
-                        </Sampul>
+                      <button key={p.id} type="button" onClick={() => onOpen(p)} title={`${p.title} · ${num(p.views)} views`} className={`w-full min-w-0 sm:w-[46%] sm:max-w-[54px] ${j ? "hidden sm:block" : ""}`}>
+                        <Sampul p={p} teks={false} className="aspect-[4/5] rounded-md" />
                       </button>
                     ))}
                   </div>
-                  <span className="tnum mt-0.5 hidden text-[10.5px] font-semibold sm:block">{compact(v)}</span>
+                  <span className="tnum mt-0.5 hidden text-[10.5px] font-semibold sm:block">{num(v)}</span>
                   {ps.length > 1 && <span className="absolute right-1 top-1 rounded-full bg-ink px-1 text-[9.5px] font-bold text-card sm:hidden">{ps.length}</span>}
                   {ps.length > 2 && <span className="absolute right-1.5 top-1 hidden text-[10px] font-semibold text-ink-2 sm:block">+{ps.length - 2}</span>}
                 </>
@@ -148,15 +131,14 @@ function Kalender({ posts, rx, onOpen }: { posts: Post[]; rx: (p: Post) => numbe
       </div>
       <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-ink-2">
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: "color-mix(in oklab, var(--c1) 28%, var(--card))" }} />Makin pekat = views hari itu makin banyak</span>
-        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--c2)]" />Tembus 2× median</span>
       </p>
     </div>
   );
 }
 
-function Tabel({ posts, cols, rx, onOpen }: { posts: Post[]; cols: Col[]; rx: (p: Post) => number; onOpen: (p: Post) => void }) {
+function Tabel({ posts, cols, onOpen }: { posts: Post[]; cols: Col[]; onOpen: (p: Post) => void }) {
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 }>({ key: "views", dir: -1 });
-  const all: Col[] = [{ key: "kali", label: "× median", get: rx, fmt: kali }, ...cols];
+  const all: Col[] = cols;
   const col = all.find((c) => c.key === sort.key) ?? all[0];
   const sorted = [...posts].sort((a, b) => (col.get(a) - col.get(b)) * sort.dir);
   const maks = Math.max(0, ...posts.map((p) => col.get(p)));
@@ -178,7 +160,6 @@ function Tabel({ posts, cols, rx, onOpen }: { posts: Post[]; cols: Col[]; rx: (p
         </thead>
         <tbody>
           {sorted.map((p) => {
-            const r = rx(p);
             return (
               <tr key={p.id} onClick={() => onOpen(p)} className="cursor-pointer">
                 <td className="pin max-w-[300px]">
@@ -192,9 +173,7 @@ function Tabel({ posts, cols, rx, onOpen }: { posts: Post[]; cols: Col[]; rx: (p
                 </td>
                 {all.map((c) => (
                   <td key={c.key} className="num">
-                    {c.key === "kali" ? (
-                      <span className={`rounded-full px-2 py-0.5 text-[11.5px] font-bold ${r >= 2 ? "bg-[var(--c1)] text-[var(--on-c1)]" : r >= 1 ? "bg-accent-soft" : "text-ink-2"}`}>{kali(r)}</span>
-                    ) : sort.key === c.key ? (
+                    {sort.key === c.key ? (
                       <NumBar v={c.get(p)} max={maks} warna={PLATFORM_COLOR[p.platform]} puncak={c.get(p) === maks}>{c.fmt(c.get(p))}</NumBar>
                     ) : (
                       c.fmt(c.get(p))
@@ -211,32 +190,32 @@ function Tabel({ posts, cols, rx, onOpen }: { posts: Post[]; cols: Col[]; rx: (p
 }
 
 /** Semua postingan: kartu bersampul (default), kalender bulanan, atau tabel lengkap. */
-export function PostGaleri({ posts, cols, med, onOpen }: { posts: Post[]; cols: Col[]; med: Map<Platform, number>; onOpen: (p: Post) => void }) {
+export function PostGaleri({ posts, cols, onOpen }: { posts: Post[]; cols: Col[]; onOpen: (p: Post) => void }) {
   const [mode, setMode] = useState<Mode>("kartu");
   const [urut, setUrut] = useState<Urut>("baru");
   const [n, setN] = useState(20);
-  const rx = (p: Post) => p.views / Math.max(1, med.get(p.platform) ?? 1);
   const urutFn: Record<Urut, (a: Post, b: Post) => number> = {
     baru: (a, b) => b.day - a.day || b.hour - a.hour,
     views: (a, b) => b.views - a.views,
-    kali: (a, b) => rx(b) - rx(a),
-    er: (a, b) => engagement(b) - engagement(a),
-    simpan: (a, b) => dibagi(b) - dibagi(a),
+    likes: (a, b) => b.likes - a.likes,
+    comments: (a, b) => b.comments - a.comments,
+    shares: (a, b) => b.shares - a.shares,
+    saves: (a, b) => b.saves - a.saves,
   };
   const list = [...posts].sort(urutFn[urut]);
   return (
     <Card className="mt-3">
       <CardHead
         title={`${posts.length} postingan`}
-        sub={mode === "kartu" ? "Ketuk kartu untuk melihat detail. Lencana = views dibanding median-mu." : mode === "kalender" ? "Kapan kamu posting dan hari mana yang paling ramai" : "Klik judul kolom untuk mengurutkan"}
+        sub={mode === "kartu" ? "Ketuk kartu untuk melihat detail. Angka sama dengan di aplikasinya." : mode === "kalender" ? "Kapan kamu posting dan hari mana yang paling ramai" : "Klik judul kolom untuk mengurutkan"}
         right={<Segmented size="sm" label="Tampilan postingan" value={mode} onChange={setMode} options={[{ value: "kartu", label: "Kartu" }, { value: "kalender", label: "Kalender" }, { value: "tabel", label: "Tabel" }]} />}
       />
       {mode === "kartu" && (
         <>
-          <Sorotan posts={posts} rx={rx} onOpen={onOpen} />
+          <Sorotan posts={posts} onOpen={onOpen} />
           <div className="mb-3 flex flex-wrap items-center gap-2 text-[12px]">
             <span className="text-ink-2">Urutkan</span>
-            {([["baru", "Terbaru"], ["views", "Views"], ["kali", "× median"], ["er", "Engagement"], ["simpan", posts.some((p) => p.platform === "instagram" && p.saves > 0) ? "Bagikan + simpan" : "Bagikan"]] as [Urut, string][]).map(([v, l]) => (
+            {([["baru", "Terbaru"], ["views", "Views"], ["likes", "Suka"], ["comments", "Komentar"], ["shares", "Bagikan"], ...(posts.some((p) => p.platform === "instagram" && p.saves > 0) ? [["saves", "Simpan"]] : [])] as [Urut, string][]).map(([v, l]) => (
               <button key={v} type="button" onClick={() => setUrut(v)} className={`rounded-full border px-2.5 py-1 font-semibold ${urut === v ? "border-transparent bg-[var(--btn)] text-[var(--on-btn)]" : "border-line hover:bg-hl-soft"}`}>
                 {l}
               </button>
@@ -244,7 +223,7 @@ export function PostGaleri({ posts, cols, med, onOpen }: { posts: Post[]; cols: 
           </div>
           <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
             {list.slice(0, n).map((p) => (
-              <KartuPost key={p.id} p={p} r={rx(p)} onOpen={() => onOpen(p)} />
+              <KartuPost key={p.id} p={p} onOpen={() => onOpen(p)} />
             ))}
           </div>
           {list.length > n && (
@@ -254,8 +233,8 @@ export function PostGaleri({ posts, cols, med, onOpen }: { posts: Post[]; cols: 
           )}
         </>
       )}
-      {mode === "kalender" && <Kalender posts={posts} rx={rx} onOpen={onOpen} />}
-      {mode === "tabel" && <Tabel posts={posts} cols={cols} rx={rx} onOpen={onOpen} />}
+      {mode === "kalender" && <Kalender posts={posts} onOpen={onOpen} />}
+      {mode === "tabel" && <Tabel posts={posts} cols={cols} onOpen={onOpen} />}
     </Card>
   );
 }

@@ -22,7 +22,7 @@ const nn = (keys: readonly string[], strs: string[] = []) => ({
   properties: Object.fromEntries(keys.map((k) => [k, strs.includes(k) ? s : n])),
 });
 const POST = ["caption", "postedDate", "views", "likes", "comments", "shares", "saves"] as const;
-const AKUN = ["followers", "netFollowers", "follows", "unfollows", "views", "viewers", "followerViews", "nonFollowerViews", "interactions", "profileVisits", "linkTaps", "likes", "comments", "shares", "saves"] as const;
+const AKUN = ["followers", "netFollowers", "follows", "unfollows", "views", "viewers", "newViewers", "followerViews", "nonFollowerViews", "interactions", "profileVisits", "linkTaps", "likes", "comments", "shares", "saves"] as const;
 const tipe = { type: "array", items: { type: "object", properties: { label: { type: "string" }, value: { type: "number" } }, required: ["label", "value"], additionalProperties: false } };
 
 const SCHEMA = {

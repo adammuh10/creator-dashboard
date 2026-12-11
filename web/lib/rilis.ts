@@ -16,6 +16,11 @@ export const RILIS: Rilis[] = [
       "Dihapus: grafik dan angka yang tidak disediakan TikTok/Instagram, yaitu total periode yang dihitung dari tanggal unggah postingan, grafik per hari tanpa angka harian asli, “umur × gender” hasil perkiraan, dan jam aktif hari lain yang dikira-kira dari hari yang ada.",
       "Grafik per hari (views, followers) tetap muncul kalau kamu mengimpor file ekspor atau datanya datang dari sinkron akun.",
       "Jam aktif hanya menampilkan hari yang benar-benar ada datanya. Total followers ditulis lengkap seperti di aplikasinya.",
+      "Dihapus juga hitungan buatan dashboard yang tidak ada di TikTok/Instagram: engagement rate, “× median / dari biasanya”, jam unggah terbaik, corong per 1.000 views, respons per 1.000 views, peta kualitas konten, nilai A–E dan pola di Rapor, serta rata-rata durasi video. Yang tersisa hanya angka yang memang ditampilkan aplikasinya, dari sinkron akun, atau dari file ekspor.",
+      "Ringkasan: kotak ketiga kini “Suka” (TikTok, dengan komentar dan bagikan di bawahnya) atau “Interaksi” (Instagram), persis seperti di aplikasinya. Tabel Data per periode TikTok memakai nama kotak di TikTok Studio: Tayangan postingan, Tampilan profil, Suka, Komentar, Bagikan, Total penonton, Penonton baru, Pengikut neto.",
+      "Audiens TikTok kini dipisah seperti di TikTok Studio: Pengikut (dari tab Pengikut) dan Penonton (dari tab Penonton), masing-masing dengan gender, umur, lokasi, dan jam aktif. Instagram menampilkan Followers, Net, Follows, Unfollows. Persen ditulis seperti di aplikasinya (55% atau 41,4%). Data audiens TikTok yang tersimpan sebelumnya masuk ke Pengikut; upload ulang screenshot tab Penonton untuk mengisi bagian Penonton.",
+      "Rapor di Laporan kini berisi tabel angka tiap platform dibanding periode sebelumnya, grafik per hari (kalau ada), postingan teratas, dan cuan. Media kit memakai followers, views 28/30 hari, dan demografi followers seperti di aplikasinya.",
+      "Baru di Impor: panel “Data apa saja dari tiap sumber” yang menjelaskan data apa yang didapat dari screenshot TikTok/Instagram, file ekspor CSV/XLSX, dan sinkron akun, plus grafik mana butuh data dari mana. Kalau ada grafik yang tidak muncul, ketuk “Kenapa ada grafik yang tidak muncul?” di Ringkasan, Audiens, atau Laporan.",
     ],
   },
   {

@@ -153,9 +153,9 @@ export function sparkline(period: Period, f: PlatformFilter, key: keyof Daily) {
 }
 
 /** Per hari di periode: apakah ada angka metrik ini (dari platform yang ikut dihitung). Tanpa info sumber (demo) selalu true. */
-export function hariAda(m: Metrik, period: Period, f: PlatformFilter) {
-  const { start, end } = range(period);
-  const c = cakupan(m, period, f);
+export function hariAda(m: Metrik, period: Period, f: PlatformFilter, akhir?: number) {
+  const { start, end } = range(period, 0, akhir);
+  const c = cakupan(m, period, f, 0, akhir);
   return Array.from({ length: end - start + 1 }, (_, k) =>
     !DS.sumber || c.ikut.some((p) => {
       const s = DS.sumber![p]?.[m];

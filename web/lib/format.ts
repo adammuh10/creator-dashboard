@@ -22,7 +22,8 @@ export const pct = (x: number, digits = 1) =>
   `${new Intl.NumberFormat("id-ID", { maximumFractionDigits: digits }).format(x * 100)}%`;
 
 /** Persen tanpa desimal, kecuali di bawah 1% (supaya tidak tampil "0%"). */
-export const pctSmart = (x: number) => pct(x, x > 0 && x < 0.01 ? 1 : 0);
+/** Persen seperti ditulis aplikasinya: "55%" atau "41,4%" (satu desimal hanya kalau memang ada). */
+export const pctSmart = (x: number) => pct(x, Number.isInteger(Math.round(x * 1000) / 10) ? 0 : 1);
 
 /** Angka bulat "enak" di atas v, untuk batas sumbu. */
 export function niceCeil(v: number) {

@@ -7,8 +7,7 @@ import { Icon } from "../ui/Icon";
 import { Sampul } from "../ui/Sampul";
 import { Segmented } from "../ui/Segmented";
 import { addDays, subtotal, tgl, TODAY, type Deal } from "@/lib/cuan";
-import { compact, pct, rupiah } from "@/lib/format";
-import { engagement } from "@/lib/data";
+import { compact, num, pct, rupiah } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
 import { uid, useLocal } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
@@ -678,7 +677,7 @@ export function KontenForm({
                       {k.link &&
                         (post ? (
                           <div className="mt-2 grid grid-cols-4 gap-2 rounded-xl bg-hl-soft p-2.5 text-center">
-                            {[["Views", compact(post.views)], ["Suka", compact(post.likes)], ["Komentar", compact(post.comments)], ["ER", pct(engagement(post))]].map(([a, b]) => (
+                            {[["Views", num(post.views)], ["Suka", num(post.likes)], ["Komentar", num(post.comments)], ["Bagikan", num(post.shares)]].map(([a, b]) => (
                               <div key={a}>
                                 <p className="tnum text-[15px] font-bold">{b}</p>
                                 <p className="text-[11px] text-ink-2">{a}</p>

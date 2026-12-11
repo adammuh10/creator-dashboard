@@ -5,25 +5,20 @@ import { KelengkapanBanner } from "./Kelengkapan";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { BarList } from "../charts/BarList";
-import { Beeswarm } from "../charts/Beeswarm";
-import { Bubble } from "../charts/Bubble";
-import { Treemap } from "../charts/Treemap";
-import { Insight } from "../ui/Insight";
-import { ChartCard } from "../charts/ChartCard";
 import { SplitBar } from "../charts/SplitBar";
 import { Card, CardHead } from "../ui/Card";
 import { NumBar } from "../ui/Tabel";
 import { CountUp } from "../ui/CountUp";
 import { Icon } from "../ui/Icon";
 import { Filters, PageHeader } from "./PageHeader";
-import { engagement, median, postsIn, sum } from "@/lib/data";
+import { postsIn, sum } from "@/lib/data";
 import { dateOf, DS, hasData } from "@/lib/dataset";
 import { useData } from "@/lib/data-context";
 import { platformsOf } from "@/lib/data";
 import { EmptyData } from "./EmptyData";
 import { PostGaleri, type Col } from "./PostGaleri";
 import { Sampul } from "../ui/Sampul";
-import { compact, duration, niceCeil, num, pct, rupiah, shortDate, dateY } from "@/lib/format";
+import { duration, num, pct, rupiah, dateY } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
 import type { Post } from "@/lib/types";
@@ -38,12 +33,10 @@ const COLS: Col[] = [
   { key: "comments", label: "Komentar", get: (p) => p.comments, fmt: num },
   { key: "shares", label: "Bagikan", get: (p) => p.shares, fmt: num },
   { key: "saves", label: "Simpan", get: (p) => (p.platform === "instagram" ? p.saves : -1), fmt: (n) => (n < 0 ? "–" : num(n)) },
-  { key: "er", label: "ER", get: engagement, fmt: (n) => pct(n) },
   { key: "visits", label: "Kunjungan profil", get: (p) => p.profileVisits, fmt: num },
   { key: "ctr", label: "CTR", get: (p) => p.ctr ?? -1, fmt: (n) => (n < 0 ? "–" : pct(n)), only: "youtube" },
 ];
 
-const avg = (ps: Post[], f: (p: Post) => number) => (ps.length ? sum(ps, f) / ps.length : 0);
 
 function Stat({ label, value, format }: { label: string; value: number; format: (n: number) => string }) {
   return (
@@ -71,7 +64,6 @@ function PostDetail({ p, onClose }: { p: Post; onClose: () => void }) {
   const metrics: [string, string][] = [["Views", num(p.views)]];
   metrics.push(["Suka", num(p.likes)], ["Komentar", num(p.comments)], ["Bagikan", num(p.shares)]);
   if (p.platform === "instagram" && ada((x) => x.saves > 0)) metrics.push(["Simpan", num(p.saves)]);
-  metrics.push(["Engagement rate", pct(engagement(p))]);
   if (ada((x) => x.profileVisits > 0)) metrics.push(["Kunjungan profil", num(p.profileVisits)]);
   if (p.impressions) metrics.push(["Impresi", num(p.impressions)], ["CTR impresi", pct(p.ctr!)]);
 
@@ -149,65 +141,20 @@ export function PostinganView() {
   const semua = useMemo(() => postsIn(ds.days, platform).length, [platform, ds]);
   const [open, setOpen] = useState<Post | null>(null);
   // Kolom yang tidak ada di file mana pun tidak ditampilkan
-  const ALWAYS = new Set(["views", "likes", "comments", "shares", "er"]);
+  const ALWAYS = new Set(["views", "likes", "comments", "shares"]);
   const cols = COLS.filter((c) => (!c.only || platform === c.only) && (ALWAYS.has(c.key) || posts.some((p) => c.get(p) > 0)));
-  const videos = posts.filter((p) => p.durationSec && p.format !== "Video panjang");
-  const showDur = videos.length >= 3;
-
-  // Kalau formatnya cuma satu (mis. TikTok), bandingkan per topik supaya tidak jadi grafik satu batang.
-  const byFormat = new Set(posts.map((p) => p.format)).size > 1;
-  const groupKey = (p: Post) => (byFormat ? p.format : p.topic);
-  const totalV = sum(posts, (p) => p.views) || 1;
-  const groups = Array.from(new Set(posts.map(groupKey))).map((f) => {
-    const ps = posts.filter((p) => groupKey(p) === f);
-    const tot = sum(ps, (p) => p.views);
-    return { label: f, n: ps.length, tot, avg: tot / ps.length, viewShare: tot / totalV, postShare: ps.length / posts.length };
-  });
-  const maxAvg = Math.max(1, ...groups.map((g) => g.avg));
-  const tree = groups.map((g) => ({
-    ...g,
-    value: g.tot,
-    heat: g.avg / maxAvg,
-    lift: g.viewShare / g.postShare,
-    lines: [`${g.n} postingan`, `${compact(g.tot)} views total`, `rata-rata ${compact(g.avg)} per postingan`],
-  }));
-  // Tiap postingan dibanding median platformnya sendiri.
-  const medPf = new Map(Array.from(new Set(posts.map((p) => p.platform))).map((pf) => [pf, median(posts.filter((p) => p.platform === pf).map((p) => p.views))]));
-  const swarm = posts.map((p) => {
-    const ratio = p.views / Math.max(1, medPf.get(p.platform) ?? 1);
-    return { id: p.id, ratio, color: PLATFORM_COLOR[p.platform], title: p.title, sub: `${compact(p.views)} views · ${ratio.toFixed(1).replace(".", ",")}× median · ${shortDate(dateOf(p.day))}` };
-  });
-  const hits = swarm.filter((x) => x.ratio >= 2);
-  const flops = swarm.filter((x) => x.ratio <= 0.5);
-  const buckets: [string, number, number][] = [["≤ 15 dtk", 0, 15], ["16–30 dtk", 16, 30], ["31–60 dtk", 31, 60], ["> 60 dtk", 61, 1e9]];
-  const durs = buckets
-    .map(([label, lo, hi]) => {
-      const ps = videos.filter((p) => p.durationSec! >= lo && p.durationSec! <= hi);
-      return { label, value: avg(ps, (p) => p.views), display: ps.length ? compact(avg(ps, (p) => p.views)) : "–", hint: `${label}: ${ps.length} video`, n: ps.length };
-    });
-  const srcMap = new Map<string, number>();
-  for (const p of posts) for (const s of p.sources) srcMap.set(s.label, (srcMap.get(s.label) ?? 0) + s.pct * p.views);
-  const totalViews = sum(posts, (p) => p.views) || 1;
-  const sources = [...srcMap.entries()].map(([label, v]) => ({ label, value: v / totalViews, display: pct(v / totalViews, 0) })).sort((a, b) => b.value - a.value).slice(0, 7);
   const maxStory = Math.max(0, ...DS.stories.map((s) => s.views));
   const maxKeluar = Math.max(0, ...DS.stories.map((s) => s.exits));
 
-  const kpis: { label: string; value: number; format: (n: number) => string }[] =
-    platform === "youtube"
-      ? [
-          { label: "Views", value: totalViews, format: compact },
-          { label: "Waktu tonton (jam)", value: sum(posts, (p) => (p.views * (p.avgWatchSec ?? 0)) / 3600), format: (n) => num(n) },
-          { label: "CTR impresi", value: avg(posts, (p) => p.ctr ?? 0), format: (n) => pct(n) },
-          { label: "Subscriber baru", value: sum(posts, (p) => p.newFollowers), format: (n) => `+${compact(n)}` },
-        ]
-      : [
-          { label: "Views", value: totalViews, format: compact },
-          { label: "Rata-rata per post", value: avg(posts, (p) => p.views), format: compact },
-          platform === "instagram"
-            ? { label: "Simpan", value: sum(posts, (p) => p.saves), format: compact }
-            : { label: "Engagement", value: avg(posts, engagement), format: (n) => pct(n) },
-          { label: "Bagikan", value: sum(posts, (p) => p.shares), format: compact },
-        ];
+  // jumlah dari angka tiap postingan (sinkron akun / screenshot Konten / file Content), ditulis lengkap
+  const kpis: { label: string; value: number; format: (n: number) => string }[] = [
+    { label: `Views ${posts.length} postingan`, value: sum(posts, (p) => p.views), format: num },
+    { label: "Suka", value: sum(posts, (p) => p.likes), format: num },
+    { label: "Komentar", value: sum(posts, (p) => p.comments), format: num },
+    platform === "instagram" && posts.some((p) => p.saves > 0)
+      ? { label: "Simpan", value: sum(posts, (p) => p.saves), format: num }
+      : { label: "Bagikan", value: sum(posts, (p) => p.shares), format: num },
+  ];
 
   if (!hasData(platformsOf(platform)))
     return (
@@ -238,141 +185,7 @@ export function PostinganView() {
         ))}
       </div>
 
-      <PostGaleri key={k} posts={posts} cols={cols} med={medPf} onOpen={setOpen} />
-
-      <Card className="mt-3">
-        <CardHead title="Peta kualitas konten" sub="Views (skala log) vs engagement. Garis putus = median-mu. Besar = komentar + bagikan." />
-        <ul className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-2">
-          {ds.platforms.filter((p) => platform === "all" || p === platform).map((p) => (
-            <li key={p} className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ background: PLATFORM_COLOR[p] }} />
-              {PLATFORM_LABEL[p]}
-            </li>
-          ))}
-        </ul>
-        {(() => {
-          const vs = posts.map((p) => p.views).filter((v) => v > 0);
-          const ers = posts.map(engagement).sort((a, b) => a - b);
-          const mV = median(vs);
-          const mE = median(ers);
-          const yMax = niceCeil(Math.max(0.05, ers[Math.floor(ers.length * 0.97)] ?? 0.1) * 1.1);
-          const kw = (p: Post) => (engagement(p) >= mE ? (p.views >= mV ? 1 : 0) : p.views >= mV ? 3 : 2);
-          const n = [0, 1, 2, 3].map((q) => posts.filter((p) => kw(p) === q).length);
-          const gems = posts.filter((p) => kw(p) === 0).sort((a, b) => engagement(b) - engagement(a));
-          return (
-            <>
-              <Bubble
-                animKey={k}
-                height={320}
-                xLog
-                xMin={10 ** Math.floor(Math.log10(Math.max(1, Math.min(...vs))))}
-                xMax={10 ** Math.ceil(Math.log10(Math.max(10, ...vs)))}
-                yMax={yMax}
-                xLabel="Views"
-                yLabel="Engagement"
-                xFormat={compact}
-                yFormat={(v) => pct(v, 0)}
-                refX={{ v: mV, label: `median ${compact(mV)}` }}
-                refY={{ v: mE, label: `ER ${pct(mE)}` }}
-                quadrants={[`Permata (${n[0]})`, `Bintang (${n[1]})`, `Evaluasi (${n[2]})`, `Ramai (${n[3]})`]}
-                points={posts.map((p) => ({
-                  id: p.id,
-                  x: Math.max(p.views, 1),
-                  y: Math.min(engagement(p), yMax),
-                  size: p.comments + p.shares,
-                  color: PLATFORM_COLOR[p.platform],
-                  title: p.title,
-                  lines: [`${PLATFORM_LABEL[p.platform]} · ${p.format}`, `${compact(p.views)} views · ER ${pct(engagement(p))}`, `${compact(p.comments)} komentar · ${compact(p.shares)} bagikan`],
-                }))}
-              />
-              <div className="mt-3 grid grid-cols-2 gap-2 text-[12px] lg:grid-cols-4">
-                {[
-                  ["Permata", "ER di atas median, views di bawah. Penonton suka, tapi belum banyak yang lihat: unggah ulang di jam emas."],
-                  ["Bintang", "Views dan ER di atas median. Pola yang perlu diulang."],
-                  ["Ramai", "Views tinggi tapi jarang direspons. Perkuat ajakan komentar atau bagikan."],
-                  ["Evaluasi", "Keduanya di bawah median. Cek hook 3 detik pertama dan topiknya."],
-                ].map(([t, d]) => (
-                  <div key={t} className="rounded-xl border border-line p-2.5">
-                    <p className="font-semibold">{t}</p>
-                    <p className="text-ink-2">{d}</p>
-                  </div>
-                ))}
-              </div>
-              <Insight>
-                {gems.length ? (
-                  <>
-                    <b>{gems.length} permata</b> siap diunggah ulang, misalnya “{gems[0].title.slice(0, 60)}” (ER {pct(engagement(gems[0]))}, {compact(gems[0].views)} views).
-                  </>
-                ) : (
-                  <>Belum ada permata tersembunyi: postingan yang disukai juga sudah banyak ditonton.</>
-                )}
-              </Insight>
-            </>
-          );
-        })()}
-      </Card>
-
-      <Card className="mt-3">
-        <CardHead title="Seberapa sering kontenmu tembus?" sub="Tiap titik satu postingan, dibanding median views-mu sendiri. Kanan = di atas biasanya." />
-        <ul className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-2">
-          {ds.platforms.filter((p) => platform === "all" || p === platform).map((p) => (
-            <li key={p} className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ background: PLATFORM_COLOR[p] }} />
-              {PLATFORM_LABEL[p]}
-            </li>
-          ))}
-        </ul>
-        <Beeswarm animKey={k} points={swarm} />
-        <Insight>
-          <b>{pct(hits.length / Math.max(1, swarm.length), 0)}</b> postinganmu tembus 2× median ({hits.length} dari {swarm.length}), {pct(flops.length / Math.max(1, swarm.length), 0)} di bawah setengahnya.{" "}
-          {hits.length >= 2 ? (() => {
-            const c = new Map<string, number>();
-            for (const h of hits) { const pp = posts.find((p) => p.id === h.id); if (pp) c.set(groupKey(pp), (c.get(groupKey(pp)) ?? 0) + 1); }
-            const [g, n] = [...c.entries()].sort((x, y) => y[1] - x[1])[0] ?? ["", 0];
-            return n >= 2 ? <>Yang tembus paling banyak dari {byFormat ? "format" : "topik"} <b>{g}</b> ({n}).</> : null;
-          })() : <>Makin banyak titik di zona kanan, makin konsisten kontenmu.</>}
-        </Insight>
-      </Card>
-
-      <div className={`mt-3 grid gap-3 md:grid-cols-2 ${["", "md:!grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3"][1 + (showDur ? 1 : 0) + (sources.length ? 1 : 0)]}`}>
-        <Card>
-          <CardHead title={`Peta ${byFormat ? "format" : "topik"}`} sub="Luas = total views, warna pekat = rata-rata views per postingan" />
-          <Treemap animKey={k} height={260} items={tree} />
-          {tree.length > 1 && tree[0] && (
-            <Insight>
-              {(() => {
-                const t = [...tree].sort((x, y) => y.lift - x.lift)[0];
-                return t.lift > 1.15 ? (
-                  <><b>{t.label}</b>: {pct(t.postShare, 0)} postingan, tapi menyumbang {pct(t.viewShare, 0)} views. Perbanyak yang ini.</>
-                ) : (
-                  <>Views tersebar rata antar {byFormat ? "format" : "topik"}; belum ada yang jauh lebih kuat.</>
-                );
-              })()}
-            </Insight>
-          )}
-        </Card>
-        {showDur && <ChartCard title="Durasi video" sub="Rata-rata views per panjang video" table={{ columns: ["Durasi", "Rata-rata views"], rows: durs.map((f) => [f.label, { v: f.value, t: f.display }]) }}>
-          <BarList animKey={k} items={durs} />
-          {(() => {
-            const ok = durs.filter((d) => d.n >= 3);
-            const top = [...ok].sort((a, b) => b.value - a.value)[0];
-            const low = [...ok].sort((a, b) => a.value - b.value)[0];
-            return top && low && top !== low && top.value > low.value * 1.2 ? (
-              <Insight>Video <b>{top.label}</b> rata-rata dapat {compact(top.value)} views, {(top.value / Math.max(1, low.value)).toFixed(1).replace(".", ",")}× video {low.label}. Kelompok dengan kurang dari 3 video tidak dihitung.</Insight>
-            ) : (
-              <Insight>Panjang video belum membedakan views secara jelas. Fokus ke hook dan topik dulu.</Insight>
-            );
-          })()}
-        </ChartCard>}
-        {sources.length > 0 && <ChartCard title="Sumber penonton" sub="Ditimbang dari views" table={{ columns: ["Sumber", "Porsi"], rows: sources.map((s) => [s.label, { v: s.value, t: s.display }]) }}>
-          {sources.length ? <BarList animKey={k} items={sources} /> : <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">File ekspor yang kamu impor belum berisi sumber penonton (For You, Explore, Pencarian). Data ini ada di detail per video di aplikasi masing-masing.</p>}
-          {sources[0] && (
-            <Insight>
-              <b>{sources[0].label}</b> membawa {sources[0].display} penonton. {sources.find((s) => s.label.includes("Pencarian")) ? `Pencarian ${sources.find((s) => s.label.includes("Pencarian"))!.display}: pakai kata kunci di caption dan teks layar.` : ""}
-            </Insight>
-          )}
-        </ChartCard>}
-      </div>
+      <PostGaleri key={k} posts={posts} cols={cols} onOpen={setOpen} />
 
       {platform === "instagram" && DS.stories.length > 0 && (
         <Card className="mt-3 !p-0">

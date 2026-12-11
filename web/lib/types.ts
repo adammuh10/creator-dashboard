@@ -99,6 +99,8 @@ export interface Audience {
   interests?: string[];
   languages?: Share[];
   subscriberWatch?: number; // YouTube: porsi waktu tonton dari subscriber
+  /** TikTok: audiens tab Penonton. Data utama di atas = pengikut (followers). */
+  penonton?: Omit<Audience, "penonton">;
 }
 
 export interface YtRevenue {

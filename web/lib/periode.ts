@@ -14,6 +14,7 @@ export const AKUN = {
   unfollows: "unfollows",
   views: "views",
   viewers: "penonton unik",
+  newViewers: "penonton baru",
   followerViews: "views dari followers",
   nonFollowerViews: "views dari non-followers",
   interactions: "interaksi",
@@ -50,6 +51,8 @@ export interface AudMeta {
   end?: string;
   /** hari (0 = Senin) yang jam aktifnya benar-benar dari screenshot; hari lain kosong */
   activeDays?: number[];
+  /** TikTok: potret tab Penonton, terpisah dari tab Pengikut */
+  penonton?: AudMeta;
 }
 
 const D = 864e5;

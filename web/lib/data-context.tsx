@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { useAuth } from "./auth";
 import { DEMO, setDataset, type Dataset, type Target } from "./dataset";
-import { buildDataset, mergeDaily, mergePosts, type AudPart, type ImpAud, type ImpDaily, type ImpPost } from "./importer";
+import { buildDataset, gabungAud, mergeDaily, mergePosts, type AudPart, type ImpAud, type ImpDaily, type ImpPost } from "./importer";
 import type { AudMeta, Periode } from "./periode";
 import { useLocal } from "./store";
 import type { Platform } from "./types";
@@ -57,7 +57,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     (platform, d) => {
       if (d.posts?.length) setPosts((l) => mergePosts(l, d.posts!));
       if (d.daily?.length) setDaily((l) => mergeDaily(l, d.daily!));
-      if (d.aud) setAud((x) => ({ ...x, [platform]: { ...x[platform], ...d.aud } }));
+      if (d.aud) setAud((x) => ({ ...x, [platform]: gabungAud(x[platform], d.aud!) }));
     },
     [setPosts, setDaily, setAud],
   );

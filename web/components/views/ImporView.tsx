@@ -5,6 +5,7 @@ import { IlUnggah } from "../ui/Ilustrasi";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { SumberData } from "./SumberData";
 import { Card, CardHead } from "../ui/Card";
 import { Toast, btnCls, btnGhost } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
@@ -15,7 +16,7 @@ import { useAuth } from "@/lib/auth";
 import { tgl } from "@/lib/cuan";
 import { useData, type ImpLog } from "@/lib/data-context";
 import { AI_STUDIO, bacaGemini, kunciGemini, simpanKunciGemini, tesKunciGemini } from "@/lib/gemini";
-import { analyze, mergeDaily, mergePosts, readFile, type Analisis, type ImpAud, type ImpDaily, type ImpPost } from "@/lib/importer";
+import { analyze, gabungAud, mergeDaily, mergePosts, readFile, type Analisis, type ImpAud, type ImpDaily, type ImpPost } from "@/lib/importer";
 import { AKUN, labelPeriode, selisihHari, tambahHari, type AkunKey, type AudMeta, type Periode } from "@/lib/periode";
 import { PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
 import { bacaSS, dariTeksAI, isImage, ssEnabled, tentukanPeriode, terapkan, type Ekstrak, type Konteks, type Terapan } from "@/lib/screenshot";
@@ -85,7 +86,7 @@ function rencanakan(cek: Cek, base: Konteks) {
     const t = terapkan(e, kx);
     if (!("gagal" in t)) {
       if (t.posts) kx.posts = mergePosts(kx.posts, t.posts);
-      if (t.aud) kx.aud = { ...kx.aud, [t.platform]: { ...kx.aud[t.platform], ...t.aud } };
+      if (t.aud) kx.aud = { ...kx.aud, [t.platform]: gabungAud(kx.aud[t.platform], t.aud) };
       if (t.audMeta) kx.audMeta = { ...kx.audMeta, [t.platform]: t.audMeta };
       if (t.periode) kx.periode = t.periode;
     }
@@ -186,7 +187,11 @@ export function ImporView() {
   const simpanFile = (a: Analisis, platform: Platform) => {
     if (a.posts?.length) setPosts((l) => mergePosts(l, a.posts!.map((p) => ({ ...p, platform, k: p.k.replace(/^[^|]+/, platform) }))));
     if (a.daily?.length) setDaily((l) => mergeDaily(l, a.daily!.map((d) => ({ ...d, platform }))));
-    if (a.aud) setAud((x) => ({ ...x, [platform]: { ...x[platform], ...a.aud } }));
+    if (a.aud) {
+      // tab Penonton hanya ada di TikTok; platform lain menyimpannya sebagai audiens biasa
+      const inc = platform === "tiktok" || !a.aud.penonton ? a.aud : { ...a.aud, ...a.aud.penonton, penonton: undefined };
+      setAud((x) => ({ ...x, [platform]: gabungAud(x[platform], inc) }));
+    }
     setLog((l) => [{ id: uid(), platform, file: a.file, kind: a.ringkas, rows: a.n, at: hariIni }, ...l].slice(0, 40));
   };
   const gagal = (file: string, pesan: string): Hasil => ({ file, platform: null, kind: "unknown", n: 0, ringkas: "", id: uid(), status: "gagal", pesan });
@@ -555,6 +560,7 @@ export function ImporView() {
         </Card>
       </div>
       <DataPeriode />
+      <SumberData />
       <Toast text={toast} />
     </>
   );

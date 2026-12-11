@@ -58,7 +58,15 @@ export interface AudPart {
   cities?: Share[];
   active?: number[][]; // 7 hari x 24 jam, 0..1
   newViewers?: number;
+  /** TikTok: audiens tab Penonton (yang menonton), terpisah dari tab Pengikut di atas */
+  penonton?: Omit<AudPart, "penonton">;
 }
+/** Gabungkan potongan audiens; `penonton` digabung per bagian, tidak ditimpa utuh. */
+export const gabungAud = (cur: AudPart | undefined, inc: AudPart): AudPart => ({
+  ...cur,
+  ...inc,
+  ...(cur?.penonton || inc.penonton ? { penonton: { ...cur?.penonton, ...inc.penonton } } : {}),
+});
 export type ImpAud = Partial<Record<Platform, AudPart>>;
 
 type Field =
@@ -503,7 +511,7 @@ export function analyze(file: string, rows: string[][], fallback: Platform | nul
     }
     case "viewers": {
       const nv = toViewers(head, body);
-      return { ...base, aud: nv !== undefined ? { newViewers: nv } : undefined, n: nv !== undefined ? body.length : 0, ringkas: "penonton baru vs kembali" };
+      return { ...base, aud: nv !== undefined ? (pl === "tiktok" ? { penonton: { newViewers: nv } } : { newViewers: nv }) : undefined, n: nv !== undefined ? body.length : 0, ringkas: "penonton baru vs kembali" };
     }
     case "age":
     case "gender":
@@ -679,6 +687,18 @@ export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): 
       cities: a.cities ?? [],
       active: a.active ?? Array.from({ length: 7 }, () => new Array(24).fill(0)),
       newViewers: a.newViewers,
+      penonton: a.penonton
+        ? {
+            platform: pl,
+            followers: lastF,
+            gender: a.penonton.gender ?? [],
+            age: a.penonton.age ?? [],
+            countries: a.penonton.countries ?? [],
+            cities: a.penonton.cities ?? [],
+            active: a.penonton.active ?? Array.from({ length: 7 }, () => new Array(24).fill(0)),
+            newViewers: a.penonton.newViewers,
+          }
+        : undefined,
     };
   }
 

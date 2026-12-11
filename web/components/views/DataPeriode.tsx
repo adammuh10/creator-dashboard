@@ -15,18 +15,17 @@ import type { Platform } from "@/lib/types";
 import { Card, CardHead } from "../ui/Card";
 import { Segmented } from "../ui/Segmented";
 
-const BARIS: Record<"tiktok" | "instagram", { k: AkunKey; label: string; minus?: boolean }[]> = {
+export const BARIS: Record<"tiktok" | "instagram", { k: AkunKey; label: string; minus?: boolean }[]> = {
+  // persis kotak angka di TikTok Studio (Ikhtisar, Penonton, Pengikut); TikTok tidak memberi follow/unfollow terpisah
   tiktok: [
-    { k: "views", label: "Views" },
-    { k: "viewers", label: "Penonton unik" },
-    { k: "interactions", label: "Interaksi (total)" },
+    { k: "views", label: "Tayangan postingan" },
+    { k: "profileVisits", label: "Tampilan profil" },
     { k: "likes", label: "Suka" },
     { k: "comments", label: "Komentar" },
-    { k: "shares", label: "Dibagikan" },
-    { k: "profileVisits", label: "Kunjungan profil" },
-    { k: "follows", label: "Follow baru" },
-    { k: "unfollows", label: "Unfollow" },
-    { k: "netFollowers", label: "Followers bersih", minus: true },
+    { k: "shares", label: "Bagikan" },
+    { k: "viewers", label: "Total penonton" },
+    { k: "newViewers", label: "Penonton baru" },
+    { k: "netFollowers", label: "Pengikut neto", minus: true },
   ],
   instagram: [
     { k: "views", label: "Views" },

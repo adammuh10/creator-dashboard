@@ -267,10 +267,18 @@ export function terapkan(e: Ekstrak, k: Konteks): Terapan {
   if (jam && day === undefined) catatan.push("Jam aktif tidak disimpan: harinya tidak terlihat di screenshot. Pilih satu hari di grafiknya, lalu screenshot lagi.");
   if (Object.keys(inc).length || (jam && day !== undefined)) {
     const asOf = rentang?.end ?? tambahHari(k.today, -1);
-    const h = simpanAudiens(k.aud[platform], k.audMeta[platform], inc, asOf, jam && day !== undefined ? { day, vals: jam } : null);
+    // TikTok memisahkan tab Penonton (yang menonton) dan Pengikut (followers): disimpan terpisah
+    const tabPenonton = platform === "tiktok" && e.kind === "viewers";
+    const meta0 = k.audMeta[platform];
+    const curA = tabPenonton ? k.aud[platform]?.penonton : k.aud[platform];
+    const h = simpanAudiens(curA, tabPenonton ? meta0?.penonton : meta0, inc, asOf, jam && day !== undefined ? { day, vals: jam } : null);
     catatan.push(...h.catatan);
-    if (h.aud) { out.aud = h.aud; out.audMeta = h.meta; simpan = true; }
-    bagian.push(`Audiens ${nama}: ${h.isi.length ? h.isi.join(", ") : "tidak berubah"}`);
+    if (h.aud && h.meta) {
+      out.aud = tabPenonton ? { penonton: { ...curA, ...h.aud } } : h.aud;
+      out.audMeta = tabPenonton ? { ...(meta0 ?? { asOf: "1970-01-01" }), penonton: h.meta } : { ...h.meta, penonton: meta0?.penonton };
+      simpan = true;
+    }
+    bagian.push(`${tabPenonton ? "Penonton" : platform === "tiktok" ? "Pengikut" : "Audiens"} ${nama}: ${h.isi.length ? h.isi.join(", ") : "tidak berubah"}`);
   }
 
   if (!bagian.length && !catatan.length)

@@ -6,15 +6,14 @@ import { Card } from "../ui/Card";
 import { Dok, GayaWarnaPicker, useGayaDok } from "../ui/Gaya";
 import { Field, inputCls } from "../ui/Modal";
 import { Sampul } from "../ui/Sampul";
-import { kali } from "../charts/Lollipop";
 import { DEALS, subtotal, TODAY, tgl, type Deal } from "@/lib/cuan";
-import { engagement, sum } from "@/lib/data";
+import { sum } from "@/lib/data";
 import { dateOf, DS } from "@/lib/dataset";
 import { useAuth } from "@/lib/auth";
 import { useLocal } from "@/lib/store";
 import { PROFILE } from "@/lib/demo";
 import { compact, num, pct, rupiah, shortDate } from "@/lib/format";
-import { kandidatKampanye, medianPlatform, rasio } from "@/lib/rapor";
+import { kandidatKampanye } from "@/lib/rapor";
 import { PLATFORM_LABEL } from "@/lib/platforms";
 
 interface KP {
@@ -34,14 +33,13 @@ export function LaporanKampanye() {
   const urut = useMemo(() => [...deals].sort((a, b) => b.postDate.localeCompare(a.postDate)), [deals]);
   const deal = urut.find((d) => d.id === kp.deal) ?? urut.find((d) => d.konten === "Posted" && !kandidatKampanye(d).diLuar) ?? urut[0];
   const K = useMemo(() => (deal ? kandidatKampanye(deal) : null), [deal]);
-  const med = useMemo(() => medianPlatform(), []);
 
   if (!deal || !K)
     return (
       <Card>
         <h3 className="text-[15px] font-semibold">Belum ada kerja sama</h3>
         <p className="mt-1 text-[13px] text-ink-2">
-          Catat kerja sama brand di <Link href="/cuan" className="font-semibold text-link">menu Cuan</Link>. Setelah kontennya tayang, laporan hasil untuk brand dibuat otomatis di sini: views, interaksi, biaya per 1.000 views, dan perbandingan dengan performa biasamu.
+          Catat kerja sama brand di <Link href="/cuan" className="font-semibold text-link">menu Cuan</Link>. Setelah kontennya tayang, laporan hasil untuk brand dibuat otomatis di sini: views, interaksi, biaya per 1.000 views, dan rincian tiap konten.
         </p>
       </Card>
     );
@@ -65,8 +63,6 @@ export function LaporanKampanye() {
   const ig = posts.some((p) => p.platform === "instagram");
   const sebar = ig ? "Bagikan + simpan" : "Dibagikan";
   const inter = t.likes + t.comments + t.saves + t.shares;
-  const er = t.views ? inter / t.views : 0;
-  const lift = posts.length ? sum(posts, (p) => rasio(p, med)) / posts.length : 0;
   const cpm = t.views ? (fee / t.views) * 1000 : 0;
   const nama = mk.nama || profil.nama || "Kreator";
   const isi = deal.items.map((i) => `${i.qty}× ${i.desc}`).join(" + ");
@@ -138,15 +134,15 @@ export function LaporanKampanye() {
               <>
                 <p className="dok-h text-[19px] leading-snug sm:text-[22px]">
                   Konten untuk {deal.brand} ditonton <span className="dok-tx">{num(t.views)} kali</span>
-                  {lift >= 1.05 ? `, ${kali(lift)} dari performa biasa ${nama.split(" ")[0]},` : lift >= 0.9 ? ", setara performa biasanya," : ""} dengan {num(inter)} interaksi dan {num(t.saves + t.shares)} {ig ? "simpan atau bagikan" : "kali dibagikan"}.
+                  {" "}dengan {num(inter)} interaksi dan {num(t.saves + t.shares)} {ig ? "simpan atau bagikan" : "kali dibagikan"}.
                 </p>
 
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {[
-                    [compact(t.views), "Views"],
-                    [compact(inter), "Interaksi"],
-                    [pct(er), "Engagement"],
-                    [compact(t.saves + t.shares), sebar],
+                    [num(t.views), "Views"],
+                    [num(inter), "Interaksi"],
+                    [num(t.comments), "Komentar"],
+                    [num(t.saves + t.shares), sebar],
                   ].map(([v, l]) => (
                     <div key={l} className="dok-blok">
                       <p className="dok-h text-[24px] sm:text-[28px]">{v}</p>
@@ -163,7 +159,7 @@ export function LaporanKampanye() {
                         ["Nilai kerja sama", rupiah(fee)],
                         ["Biaya per 1.000 views", t.views ? rupiah(cpm) : "–"],
                         ["Biaya per interaksi", inter ? rupiah(fee / inter) : "–"],
-                        ...(lift >= 1 ? [["Performa vs biasanya", `${kali(lift)} median`]] : [["Kunjungan profil", num(t.visits)]]),
+                        ...(t.visits ? [["Kunjungan profil", num(t.visits)]] : []),
                       ].map(([a, b]) => (
                         <li key={a} className="dok-garis flex justify-between gap-2 border-b pb-1.5 last:border-0">
                           <span className="dok-mut">{a}</span>
@@ -201,11 +197,10 @@ export function LaporanKampanye() {
                           <p className="font-semibold leading-snug">{p.title}</p>
                           <p className="dok-mut text-[11.5px]">{PLATFORM_LABEL[p.platform]} · {p.format} · {shortDate(dateOf(p.day))}, {String(p.hour).padStart(2, "0")}.00</p>
                           <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
-                            <span><b className="tnum">{compact(p.views)}</b> views</span>
-                            <span>ER <b className="tnum">{pct(engagement(p))}</b></span>
-                            <span><b className="tnum">{kali(rasio(p, med))}</b> median</span>
-                            <span><b className="tnum">{compact(p.comments)}</b> komentar</span>
-                            <span><b className="tnum">{compact(p.shares)}</b> dibagikan</span>
+                            <span><b className="tnum">{num(p.views)}</b> views</span>
+                            <span><b className="tnum">{num(p.likes)}</b> suka</span>
+                            <span><b className="tnum">{num(p.comments)}</b> komentar</span>
+                            <span><b className="tnum">{num(p.shares)}</b> dibagikan</span>
                           </div>
                         </div>
                       </li>

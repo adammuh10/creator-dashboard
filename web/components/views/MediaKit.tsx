@@ -5,17 +5,18 @@ import { Card } from "../ui/Card";
 import { Dok, GayaWarnaPicker, useGayaDok } from "../ui/Gaya";
 import { Field, inputCls } from "../ui/Modal";
 import { Sampul } from "../ui/Sampul";
-import { kali } from "../charts/Lollipop";
 import { useRateCard } from "./CuanParts";
 import { BULAN_PANJANG, DEALS, DEFAULT_PENAGIH, TODAY, tgl, type Deal, type Penagih } from "@/lib/cuan";
-import { audienceOf, engagement, followersNow, median, postsIn, sum } from "@/lib/data";
+import { followersNow, postsIn } from "@/lib/data";
 import { DS } from "@/lib/dataset";
 import { useData } from "@/lib/data-context";
 import { useAuth } from "@/lib/auth";
 import { useLocal } from "@/lib/store";
 import { PROFILE } from "@/lib/demo";
-import { compact, pct, rupiah } from "@/lib/format";
-import { medianPlatform, rasio } from "@/lib/rapor";
+import { num, pctSmart, rupiah, singkat } from "@/lib/format";
+import { rentangPendek, type Periode } from "@/lib/periode";
+import { angkaPlatform, jendelaPlatform, tulisNilai } from "@/lib/ringkas";
+import type { Platform } from "@/lib/types";
 import { PLATFORM_LABEL } from "@/lib/platforms";
 
 interface MK {
@@ -33,6 +34,14 @@ const SHOW_LBL: [keyof MK["show"], string][] = [
   ["rate", "Rate card"],
   ["brand", "Brand partner"],
 ];
+
+/** Followers terbaru: dari screenshot (seperti tertulis di aplikasi) atau dari sinkron/file. */
+function followersDari(list: Periode[], p: Platform): { teks: string; v: number } | null {
+  const x = [...list].filter((y) => y.platform === p && y.akun.followers !== undefined).sort((a, b) => (a.end < b.end ? 1 : -1))[0];
+  if (x) return { v: x.akun.followers!, teks: x.bulat?.includes("followers") ? singkat(x.akun.followers!) : num(x.akun.followers!) };
+  const f = followersNow(p);
+  return f > 0 ? { v: f, teks: num(f) } : null;
+}
 
 export function MediaKit() {
   const { demo, session } = useAuth();
@@ -54,33 +63,26 @@ export function MediaKit() {
   const nama = mk.nama || profil.nama || penagih.nama || (session?.user.user_metadata?.nama as string | undefined) || session?.user.email?.split("@")[0] || "Nama kamu";
   const inisial = nama.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
 
+  const { periode } = useData();
+  // Hanya angka yang ditampilkan aplikasinya: followers, views 28 hari (TikTok) / 30 hari (Instagram), demografi followers.
   const D = useMemo(() => {
     const posts = postsIn(90, "all");
-    const med = medianPlatform();
     const per = ds.platforms.map((p) => {
-      const ps = posts.filter((x) => x.platform === p);
-      return { p, fol: followersNow(p), med: median(ps.map((x) => x.views)), er: median(ps.map(engagement)), views: sum(ps, (x) => x.views) };
+      const days = p === "tiktok" ? 28 : 30;
+      const w = jendelaPlatform(p, days, periode);
+      const a = angkaPlatform(p, periode, w);
+      return { p, fol: followersDari(periode, p), views: a.views, days, nPost: postsIn(days, p, 0, w.e).length };
     });
-    const totalV = sum(per, (x) => x.views) || 1;
-    const topik = new Map<string, number[]>();
-    for (const p of posts) if (p.topic) topik.set(p.topic, [...(topik.get(p.topic) ?? []), p.views]);
     return {
       n: posts.length,
-      fol: followersNow("all"),
-      med: median(posts.map((x) => x.views)),
-      er: median(posts.map(engagement)),
-      perMinggu: postsIn(28, "all").length / 4,
-      per: per.map((x) => ({ ...x, share: x.views / totalV })),
-      top: [...posts].sort((a, b) => b.views - a.views).slice(0, 3).map((p) => ({ p, r: rasio(p, med) })),
-      pilar: [...topik].map(([t, v]) => ({ t, n: v.length, med: median(v) })).sort((a, b) => b.n - a.n).slice(0, 4),
-      aud: audienceOf("all"),
+      per,
+      top: [...posts].sort((a, b) => b.views - a.views).slice(0, 3),
+      aud: ds.platforms.filter((p) => DS.audience[p]).map((p) => ({ p, a: DS.audience[p]! })),
     };
-  }, [ds]);
+  }, [ds, periode]);
   const brands = [...new Set(deals.filter((d) => d.konten === "Posted").map((d) => d.brand))];
   const harga = rc.rows.filter((r) => r.harga > 0).slice(0, 5);
   const bulan = `${BULAN_PANJANG[Number(TODAY.slice(5, 7)) - 1]} ${TODAY.slice(0, 4)}`;
-  const wanita = D.aud?.gender.find((g) => g.label === "Perempuan")?.pct;
-  const lokasi = (D.aud?.cities.length ? D.aud.cities : (D.aud?.countries ?? [])).slice(0, 4);
 
   return (
     <div className="grid gap-3 lg:grid-cols-12">
@@ -136,76 +138,48 @@ export function MediaKit() {
             <div className="mt-4 flex flex-wrap gap-1.5">
               {D.per.map((x) => (
                 <span key={x.p} className="dok-pill">
-                  {PLATFORM_LABEL[x.p]} · {compact(x.fol)}
+                  {PLATFORM_LABEL[x.p]} · {x.fol?.teks ?? "–"} followers
                 </span>
               ))}
             </div>
           </div>
 
           <div className="dok-isi space-y-3">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[
-                [compact(D.fol), "Total followers", `${D.per.length} platform`],
-                [compact(D.med), "Median views", "per postingan, 90 hari"],
-                [pct(D.er), "Engagement", "median per postingan"],
-                [D.perMinggu.toLocaleString("id-ID", { maximumFractionDigits: 1 }), "Post per minggu", "rata-rata 4 minggu"],
-              ].map(([v, l, k]) => (
-                <div key={l} className="dok-blok">
-                  <p className="dok-h text-[24px] sm:text-[28px]">{v}</p>
-                  <p className="dok-lbl mt-1">{l}</p>
-                  <p className="dok-mut text-[11.5px]">{k}</p>
+            <div className={`grid gap-3 ${D.per.length > 1 ? "sm:grid-cols-2" : ""}`}>
+              {D.per.map((x) => (
+                <div key={x.p} className="dok-blok">
+                  <p className="dok-lbl mb-2">{PLATFORM_LABEL[x.p]}</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      [x.fol?.teks ?? "–", "Followers", ""],
+                      [x.views ? tulisNilai(x.views) : "–", "Views", x.views ? rentangPendek(x.views) : `${x.days} hari`],
+                      [num(x.nPost), "Postingan", `${x.days} hari terakhir`],
+                    ].map(([v, l, k]) => (
+                      <div key={l}>
+                        <p className="dok-h text-[20px] sm:text-[24px]">{v}</p>
+                        <p className="dok-lbl mt-0.5">{l}</p>
+                        {k && <p className="dok-mut text-[11px]">{k}</p>}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               ))}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            {mk.show.audiens && D.aud.length > 0 && (
               <div className="dok-blok">
-                <p className="dok-lbl mb-2">Per platform</p>
-                <ul className="space-y-2.5">
-                  {D.per.map((x) => (
-                    <li key={x.p}>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold">{PLATFORM_LABEL[x.p]}</span>
-                        <span className="dok-mut tnum text-[12px]">{compact(x.med)} median · ER {pct(x.er)}</span>
+                <p className="dok-lbl mb-2">Audiens (followers)</p>
+                <div className="space-y-4">
+                  {D.aud.map(({ p, a }) => (
+                    <div key={p}>
+                      {D.aud.length > 1 && <p className="mb-1.5 text-[12.5px] font-semibold">{PLATFORM_LABEL[p]}</p>}
+                      <div className="grid gap-4 sm:grid-cols-3">
+                        <MiniBars title="Gender" rows={a.gender.slice(0, 3)} />
+                        <MiniBars title="Umur" rows={[...a.age].sort((x, y) => y.pct - x.pct).slice(0, 3)} />
+                        <MiniBars title={a.cities.length ? "Kota teratas" : "Negara teratas"} rows={(a.cities.length ? a.cities : a.countries).slice(0, 4)} />
                       </div>
-                      <div className="dok-track mt-1 h-2">
-                        <div className="dok-bar h-2" style={{ width: `${Math.max(3, x.share * 100)}%` }} />
-                      </div>
-                      <p className="dok-mut mt-0.5 text-[11px]">{pct(x.share, 0)} dari total views</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="dok-blok">
-                <p className="dok-lbl mb-2">Pilar konten</p>
-                {D.pilar.length ? (
-                  <ul className="space-y-2">
-                    {D.pilar.map((t) => (
-                      <li key={t.t} className="dok-sel flex items-center justify-between gap-2">
-                        <span className="min-w-0 truncate font-semibold">{t.t}</span>
-                        <span className="dok-mut tnum shrink-0 text-[12px]">{t.n} post · {compact(t.med)} median</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="dok-mut">Topik muncul setelah postingan diberi topik.</p>
-                )}
-              </div>
-            </div>
-
-            {mk.show.audiens && D.aud && (
-              <div className="dok-blok">
-                <p className="dok-lbl mb-2">Audiens</p>
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <div>
-                    <p className="dok-h text-[28px]">{wanita != null ? pct(wanita, 0) : "–"}</p>
-                    <p className="dok-mut text-[12px]">audiens perempuan</p>
-                    <div className="dok-track mt-2 h-2.5">
-                      <div className="dok-bar h-2.5" style={{ width: `${(wanita ?? 0) * 100}%` }} />
                     </div>
-                  </div>
-                  <MiniBars title="Umur" rows={[...D.aud.age].sort((a, b) => b.pct - a.pct).slice(0, 3)} />
-                  <MiniBars title={D.aud.cities.length ? "Kota teratas" : "Negara teratas"} rows={lokasi} />
+                  ))}
                 </div>
               </div>
             )}
@@ -214,11 +188,11 @@ export function MediaKit() {
               <div>
                 <p className="dok-lbl mb-2">Konten terbaik</p>
                 <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                  {D.top.map(({ p, r }) => (
+                  {D.top.map((p) => (
                     <div key={p.id} className="min-w-0">
                       <Sampul p={p} className="dok-foto aspect-[4/5] w-full" fs={10.5} />
                       <p className="mt-1.5 line-clamp-2 text-[12px] font-semibold leading-snug">{p.title}</p>
-                      <p className="dok-mut tnum text-[11px]">{compact(p.views)} views · {kali(r)} median</p>
+                      <p className="dok-mut tnum text-[11px]">{PLATFORM_LABEL[p.platform]} · {num(p.views)} views</p>
                     </div>
                   ))}
                 </div>
@@ -275,14 +249,15 @@ export function MediaKit() {
 
 function MiniBars({ title, rows }: { title: string; rows: { label: string; pct: number }[] }) {
   const max = Math.max(...rows.map((r) => r.pct), 0.01);
+  if (!rows.length) return null;
   return (
     <div>
       <p className="mb-1 text-[12px] font-semibold">{title}</p>
       <ul className="space-y-1.5">
         {rows.map((r) => (
-          <li key={r.label} className="grid grid-cols-[minmax(0,1fr)_38px] items-center gap-x-2 text-[12px]">
+          <li key={r.label} className="grid grid-cols-[minmax(0,1fr)_46px] items-center gap-x-2 text-[12px]">
             <span className="truncate">{r.label}</span>
-            <span className="tnum text-right font-semibold">{pct(r.pct, 0)}</span>
+            <span className="tnum text-right font-semibold">{pctSmart(r.pct)}</span>
             <span className="dok-track col-span-2 h-1.5">
               <span className="dok-bar block h-1.5" style={{ width: `${(r.pct / max) * 100}%` }} />
             </span>

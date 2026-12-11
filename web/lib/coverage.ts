@@ -42,29 +42,27 @@ export function tiktokCoverage(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud,
       ...(ds.some((d) => d.profileVisits) ? { status: "ada" as Status } : dariSS(periode, "tiktok", "profileVisits") ? { status: "ada" as Status, dari: dariSS(periode, "tiktok", "profileVisits") } : pv((p) => p.profileVisits)),
     },
     { key: "followers", label: "Total followers", group: "Akun", status: s(snaps > 0 || !!dariSS(periode, "tiktok", "followers")) },
+    // angka per hari hanya dari file ekspor; tidak diperkirakan dari tanggal unggah
+    { key: "dviews", label: "Views per hari", group: "Akun", status: s(ds.some((d) => d.views > 0)) },
     {
-      key: "dviews", label: "Views per hari", group: "Akun",
-      status: ds.some((d) => d.views > 0) ? "ada" : has ? "kira" : "tidak",
-      note: "diperkirakan dari tanggal unggah video",
-    },
-    {
-      key: "dfollow", label: "Followers baru per hari", group: "Akun",
-      status: ds.some((d) => d.follows !== undefined) ? "ada" : snaps > 0 ? "kira" : "tidak",
+      key: "dfollow", label: "Pengikut per hari", group: "Akun",
+      status: ds.some((d) => d.follows !== undefined) ? "ada" : snaps > 1 ? "kira" : "tidak",
       note: "terkumpul dari catatan tiap sinkron, mulai hari terhubung",
     },
-    { key: "age", label: "Umur", group: "Audiens", status: s(!!a?.age?.length) },
-    { key: "gender", label: "Gender", group: "Audiens", status: s(!!a?.gender?.length) },
-    { key: "country", label: "Negara", group: "Audiens", status: s(!!a?.countries?.length) },
-    { key: "city", label: "Kota", group: "Audiens", status: s(!!a?.cities?.length) },
-    { key: "active", label: "Jam aktif followers", group: "Audiens", status: s(!!a?.active?.length) },
-    { key: "newv", label: "Penonton baru vs kembali", group: "Audiens", status: s(a?.newViewers !== undefined) },
+    { key: "age", label: "Umur pengikut", group: "Audiens", status: s(!!a?.age?.length) },
+    { key: "gender", label: "Gender pengikut", group: "Audiens", status: s(!!a?.gender?.length) },
+    { key: "country", label: "Negara pengikut", group: "Audiens", status: s(!!a?.countries?.length) },
+    { key: "city", label: "Kota pengikut", group: "Audiens", status: s(!!a?.cities?.length) },
+    { key: "active", label: "Jam aktif pengikut", group: "Audiens", status: s(!!a?.active?.some((r) => r.some((v) => v > 0))) },
+    { key: "pdemo", label: "Gender, umur, lokasi penonton", group: "Audiens", status: s(!!(a?.penonton?.gender?.length || a?.penonton?.age?.length || a?.penonton?.countries?.length)) },
+    { key: "newv", label: "Penonton baru", group: "Audiens", status: s(a?.penonton?.newViewers !== undefined || !!dariSS(periode, "tiktok", "newViewers")) },
   ];
 }
 
 /** File TikTok Studio yang berisi data yang masih kosong. */
 export const SUMBER: Record<string, string> = {
   profile: "Ikhtisar",
-  dviews: "Ikhtisar", dfollow: "Pengikut", age: "Penonton", gender: "Pengikut", country: "Pengikut", city: "Penonton", active: "Pengikut", newv: "Penonton",
+  dviews: "Ikhtisar", dfollow: "Pengikut", age: "Pengikut", gender: "Pengikut", country: "Pengikut", city: "Pengikut", active: "Pengikut", pdemo: "Penonton", newv: "Penonton",
 };
 
 /** Data Instagram yang dipakai dashboard, dan mana yang sudah terbaca. */

@@ -1,20 +1,17 @@
 "use client";
 // Ringkasan: SEMUA bagian mengikuti platform dan periode yang dipilih di atas.
-// Angka akun (views, followers baru, engagement, kunjungan profil) diambil dari lib/ringkas.ts,
+// Hanya angka yang ditampilkan TikTok Studio / Instagram Insights (atau dari sinkron & file ekspor), dalam bentuk yang sama.
+// Angka akun (views, followers baru, suka/interaksi, kunjungan profil) diambil dari lib/ringkas.ts,
 // sumber yang sama dengan tabel "Data per periode" di Impor. Angka yang belum ada bisa langsung diisi di kotaknya.
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { IlTren } from "../ui/Ilustrasi";
-import { Temuan } from "./Temuan";
+import { KenapaKosong } from "./SumberData";
 import { KelengkapanBanner } from "./Kelengkapan";
 import { CalendarHeat } from "../charts/CalendarHeat";
 import { ChartCard } from "../charts/ChartCard";
-import { Lollipop, kali } from "../charts/Lollipop";
-import { Ribbon } from "../charts/Ribbon";
-import { Funnel } from "../charts/Funnel";
 import { GoalRings } from "../charts/GoalRings";
-import { Heatmap } from "../charts/Heatmap";
 import { StackedArea } from "../charts/StackedArea";
 import { Card, CardHead } from "../ui/Card";
 import { CountUp } from "../ui/CountUp";
@@ -24,27 +21,24 @@ import { Insight } from "../ui/Insight";
 import { Modal, Field, inputCls, btnCls, btnGhost } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { Filters, PageHeader } from "./PageHeader";
-import { bestTimes, cakupan, calendarDays, engagement, goalTargets, median, peaks, platformsOf, postsIn, seriesByDay, sum, vsMedian, weeklyTarget } from "@/lib/data";
+import { cakupan, calendarDays, goalTargets, platformsOf, postsIn, seriesByDay, sum } from "@/lib/data";
 import { PROFILE } from "@/lib/demo";
 import { DS, dateOf, hasData, type Target } from "@/lib/dataset";
 import { useData } from "@/lib/data-context";
 import { useAuth } from "@/lib/auth";
 import { useLocal } from "@/lib/store";
 import { EmptyData } from "./EmptyData";
-import { HARI, HARI_PANJANG, compact, num, pct, dateY, plus, plusNum, singkat } from "@/lib/format";
+import { compact, num, pct, dateY, plus, plusNum, singkat } from "@/lib/format";
 import { saranMingguIni } from "@/lib/insights";
-import { Respon, responPer1000 } from "./Respon";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
 import { hariDalam, useBahasa, useT } from "@/lib/i18n";
 import type { Daily, Platform } from "@/lib/types";
 import { rentangPendek, type AkunKey } from "@/lib/periode";
-import { ASAL_LABEL, angkaGabungan, angkaPlatform, angkaSebelum, engagementDari, isiManual, jendelaPlatform, labelHari, periodeCocok, type Angka, type JendelaHari, type Nilai } from "@/lib/ringkas";
+import { ASAL_LABEL, angkaGabungan, angkaPlatform, angkaSebelum, isiManual, jendelaPlatform, labelHari, periodeCocok, tulisNilai, type Angka, type JendelaHari, type Nilai } from "@/lib/ringkas";
 
 type Metric = "views" | "interactions";
 const METRIC_LABEL: Record<Metric, string> = { views: "Views", interactions: "Interaksi" };
-const COLS = ["", "lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3"];
-const x1 = (n: number) => `${n.toFixed(1).replace(".", ",")}×`;
 const JENIS: Record<string, string> = { Posts: "Foto & carousel", Reels: "Reels", Stories: "Story", "Live videos": "Live", Videos: "Video" };
 
 /** Ubah "12.345" / "-69" / "1,2 rb" sederhana jadi angka bulat. */
@@ -218,15 +212,13 @@ export function RingkasanView() {
     const prevPer = Object.fromEntries(ps.map((p) => [p, angkaSebelum(p, periode, ws[p], per[p])])) as Record<Platform, Angka>;
     const a = satu ? per[satu] : angkaGabungan(per);
     const prev = satu ? prevPer[satu] : angkaGabungan(prevPer);
-    const er = satu ? engagementDari(a) : a.interactions && a.views?.v && a.interactions.ket === a.views.ket ? a.interactions.v / a.views.v : undefined;
-    const prevEr = satu ? engagementDari(prev) : undefined;
     // rentang utama = rentang angka views (atau angka pertama yang ada), supaya tanggal di judul sama dengan angkanya
     const acuan = a.views ?? Object.values(a)[0];
     const utama = acuan && satu ? { start: acuan.start, end: acuan.end } : { start: w.start, end: w.end };
     const cocok = satu ? periodeCocok(periode, satu, w) : undefined;
     // grafik per hari: berakhir di hari terakhir yang punya views per hari
     const akhirHarian = Math.max(-1, ...ps.map((p) => DS.sumber?.[p]?.views).map((sb) => (sb?.jenis === "harian" && sb.hari.size ? Math.max(...sb.hari) : -1)));
-    return { w, ws, per, a, prev, er, prevEr, utama, cocok, akhirGrafik: !DS.sumber ? ds.days - 1 : Math.min(ds.days - 1, akhirHarian) };
+    return { w, ws, per, a, prev, utama, cocok, akhirGrafik: !DS.sumber ? ds.days - 1 : Math.min(ds.days - 1, akhirHarian) };
   }, [period, platform, periode, ds]);
   const akhir = A.w.e;
 
@@ -234,27 +226,16 @@ export function RingkasanView() {
   const D = useMemo(() => {
     const posts = postsIn(period, platform, 0, akhir);
     const prevPosts = postsIn(period, platform, 1, akhir);
-    const bt = bestTimes(posts);
-    const avg = sum(posts, (p) => p.views) / Math.max(1, posts.length);
-    const medPf = Object.fromEntries(DS.platforms.map((p) => [p, median(DS.posts.filter((x) => x.platform === p).map((x) => x.views))]));
     const cal = calendarDays(platform, period, akhir);
-    const vs = vsMedian(platform, 10, period, akhir);
     const lastPost = Math.max(-1, ...DS.posts.filter((p) => ps.includes(p.platform)).map((p) => p.day));
     return {
       posts,
       prevPosts,
-      bt,
-      btTimes: bt.best.v / Math.max(1, avg),
-      respon: responPer1000(posts),
-      medPf,
       cal,
       postDays: cal.filter((c) => c.posts > 0).length,
-      vs,
-      above: vs.filter((v) => v.ratio >= 1).length,
       top: [...posts].sort((a, b) => b.views - a.views).slice(0, 6),
       lastPost,
       saran: saranMingguIni(platform),
-      target: weeklyTarget(platform),
       covViews: cakupan("views", period, platform, 0, A.akhirGrafik),
       covInter: cakupan("interactions", period, platform, 0, A.akhirGrafik),
     };
@@ -264,7 +245,6 @@ export function RingkasanView() {
   const harianInter = D.covInter.status === "penuh" || D.covInter.status === "sebagian";
   const m: Metric = harianInter ? metric : "views";
   const line = useMemo(() => seriesByDay(period, platform, m as keyof Daily, A.akhirGrafik), [period, platform, m, ds, A.akhirGrafik]);
-  const pk = useMemo(() => (m === "views" ? peaks(period, platform, 2, A.akhirGrafik) : []), [period, platform, m, ds, A.akhirGrafik]);
 
   if (!hasData(ps))
     return (
@@ -275,7 +255,7 @@ export function RingkasanView() {
       </>
     );
 
-  const { a, prev, er, utama, w, cocok } = A;
+  const { a, prev, utama, w, cocok } = A;
   const simpan = (key: AkunKey) => (v: number | null) => satu && setPeriode((l) => isiManual(l, satu, w, key, v));
   const isi = (key: AkunKey, judul: string, minus = false) => (satu ? { judul, minus, simpan: simpan(key) } : undefined);
   const kosongTeks = satu ? undefined : "Pilih TikTok atau Instagram di atas untuk mengisi";
@@ -292,7 +272,7 @@ export function RingkasanView() {
   const kicker = satu || new Set(rentangPf.map((x) => x.r)).size === 1 ? rentangPendek(utama) : rentangPf.map((x) => `${PLATFORM_LABEL[x.p]} ${x.r}`).join(" · ");
 
   // kalimat utama hero
-  const judul = a.views ? t("{v} views dalam {h} terakhir", { v: compact(a.views.v), h: hariT }) : t("Views {h} terakhir belum ada", { h: hariT });
+  const judul = a.views ? t("{v} views dalam {h} terakhir", { v: tulisNilai(a.views), h: hariT }) : t("Views {h} terakhir belum ada", { h: hariT });
   const subJudul = a.views
     ? [
         dViews !== undefined ? `${dViews >= 0 ? "Naik" : "Turun"} ${pct(Math.abs(dViews), 0)} dari ${hari} sebelumnya (${rentangSebelum}).` : null,
@@ -308,27 +288,17 @@ export function RingkasanView() {
   // ---------- kotak hero ----------
   const net = a.netFollowers;
   const subNet = a.follows && a.unfollows ? `${num(a.follows.v)} follow, ${num(a.unfollows.v)} unfollow` : cocok?.akun.followers ? `Total followers sekarang ${num(cocok.akun.followers)}` : undefined;
-  const subEr = a.interactions ? `${num(a.interactions.v)} interaksi dari ${a.views ? compact(a.views.v) : "?"} views` : undefined;
-  const kosongEr = !a.views ? "Butuh angka views dulu" : undefined;
-  const subPv = [a.views && a.profileVisits ? `${pct(a.profileVisits.v / Math.max(1, a.views.v), 1)} dari views` : null, a.linkTaps ? `${num(a.linkTaps.v)} klik link bio` : null].filter(Boolean).join(" · ") || undefined;
-  const avgViews = D.posts.length ? sum(D.posts, (p) => p.views) / D.posts.length : 0;
+  // kotak ke-3: Instagram menampilkan Interaksi (total), TikTok menampilkan Suka, Komentar, Bagikan terpisah
+  const ig = satu === "instagram";
+  const k3: AkunKey = ig ? "interactions" : "likes";
+  const n3 = a[k3];
+  const subK3 = [ig && a.likes ? `${tulisNilai(a.likes)} suka` : null, a.comments ? `${tulisNilai(a.comments)} komentar` : null, a.shares ? `${tulisNilai(a.shares)} ${ig ? "dibagikan" : "bagikan"}` : null, ig && a.saves ? `${tulisNilai(a.saves)} disimpan` : null].filter(Boolean).join(" · ") || undefined;
+  const subPv = a.linkTaps ? `${num(a.linkTaps.v)} klik link bio` : undefined;
   const subPost = D.posts.length
-    ? `rata-rata ${compact(avgViews)} views per postingan`
+    ? "diunggah di periode ini"
     : D.lastPost >= 0 && D.lastPost < w.s
       ? `postingan terakhir yang diimpor: ${dateY(dateOf(D.lastPost))}`
       : "belum ada yang diunggah";
-
-  // ---------- corong: views → kunjungan profil → follow ----------
-  const fun = [
-    a.views && { label: "Views", value: a.views.v, hint: "kontenmu ditonton" },
-    a.profileVisits && { label: "Kunjungan profil", value: a.profileVisits.v, hint: "penasaran lalu buka profilmu" },
-    a.follows && { label: "Follow", value: a.follows.v, hint: "jadi followers" },
-  ].filter(Boolean) as { label: string; value: number; hint: string }[];
-  const showFunnel = fun.length >= 2 && fun[0].label === "Views";
-  const per1000 = (label: string) => {
-    const s = fun.find((x) => x.label === label);
-    return s && a.views ? num(Math.round((s.value / Math.max(1, a.views.v)) * 1000)) : null;
-  };
 
   // ---------- dari mana views (Instagram: followers vs bukan, per jenis konten) ----------
   const fv = cocok?.akun.followerViews;
@@ -341,21 +311,6 @@ export function RingkasanView() {
     : [];
   const showAsal = !!cocok && ((fv !== undefined && nfv !== undefined && fv + nfv > 0) || tipe.length >= 2);
   const tipeMaks = Math.max(1, ...tipe.map((t) => t.v));
-  const tipeTerbaik = tipe.filter((t) => t.i !== undefined && t.v >= 100).sort((x, y) => y.i! / y.v - x.i! / x.v)[0];
-
-  // ---------- gabungan: porsi tiap platform ----------
-  const kolomShare = (["views", "interactions", "profileVisits"] as AkunKey[])
-    .filter((key) => ps.every((p) => A.per[p]?.[key] && A.per[p][key]!.v >= 0) && ps.some((p) => A.per[p][key]!.v > 0))
-    .map((key) => {
-      const t = sum(ps, (p) => A.per[p][key]!.v) || 1;
-      return { label: key === "views" ? "Views" : key === "interactions" ? "Interaksi" : "Kunjungan profil", parts: ps.map((p) => ({ key: p, pct: A.per[p][key]!.v / t })) };
-    });
-  const showShare = !satu && ps.length > 1 && kolomShare.length > 0;
-  const shareTop = showShare ? [...kolomShare[0].parts].sort((x, y) => y.pct - x.pct)[0] : null;
-
-  const showBt = D.posts.length >= 3;
-  const lineTotal = line.series.reduce((acc, s) => acc + sum(s.values, (v) => v), 0);
-  const leader = [...line.series].sort((x, y) => sum(y.values, (v) => v) - sum(x.values, (v) => v))[0];
 
   // ---------- target: target bulanan disesuaikan ke panjang periode, dibanding angka yang SAMA dengan kotak di kiri ----------
   const skala = period === 365 ? 12 : period / 30;
@@ -369,7 +324,6 @@ export function RingkasanView() {
   ]
     .filter(Boolean)
     .join(" ");
-  const nBaris = [showFunnel, showShare || showAsal, showBt].filter(Boolean).length;
 
   return (
     <>
@@ -406,14 +360,14 @@ export function RingkasanView() {
             />
             <Ubin
               key={`e${k}`}
-              label="Engagement"
-              v={er}
-              f={(n) => pct(n, 1)}
-              sub={subEr}
-              asal={sumberTeks(a.interactions, utama)}
-              delta={er !== undefined && A.prevEr ? <Delta value={(er - A.prevEr) / A.prevEr} label={`vs ${hari} sebelumnya`} /> : undefined}
-              isi={a.views ? isi("interactions", `Total interaksi ${hari} terakhir (suka + komentar + bagikan${satu === "instagram" ? " + simpan" : ""})`) : undefined}
-              kosong={kosongEr ?? kosongTeks}
+              label={ig ? "Interaksi" : "Suka"}
+              v={n3?.v}
+              f={n3?.bulat ? singkat : num}
+              sub={subK3}
+              delta={naik(k3)}
+              asal={sumberTeks(n3, utama)}
+              isi={isi(k3, ig ? `Total interaksi ${hari} terakhir, seperti di Insights` : `Total suka ${hari} terakhir`)}
+              kosong={kosongTeks}
             />
             <Ubin key={`p${k}`} label="Kunjungan profil" v={a.profileVisits?.v} f={a.profileVisits?.bulat ? singkat : num} sub={subPv} delta={naik("profileVisits")} asal={sumberTeks(a.profileVisits, utama)} isi={isi("profileVisits", `Kunjungan profil ${hari} terakhir`)} kosong={kosongTeks} />
             <Ubin
@@ -450,7 +404,7 @@ export function RingkasanView() {
           <GoalRings
             animKey={k}
             goals={[
-              { label: "Views", value: a.views?.v ?? 0, target: tViews, display: a.views ? `${compact(a.views.v)} / ${compact(tViews)}` : `belum ada / ${compact(tViews)}`, color: "var(--d-blue)" },
+              { label: "Views", value: a.views?.v ?? 0, target: tViews, display: a.views ? `${tulisNilai(a.views)} / ${compact(tViews)}` : `belum ada / ${compact(tViews)}`, color: "var(--d-blue)" },
               { label: "Followers baru", value: net?.v ?? 0, target: tFol, display: net ? `${plus(net.v)} / ${num(tFol)}` : `belum ada / ${num(tFol)}`, color: "var(--d-soft)" },
               { label: "Postingan", value: D.posts.length, target: tPost, display: `${D.posts.length} / ${tPost} post`, color: "var(--d-ink)" },
             ]}
@@ -458,9 +412,6 @@ export function RingkasanView() {
           <Insight>{kalimatTarget}</Insight>
         </Card>
       </div>
-
-      {/* ---------- Temuan dari postingan di periode ini ---------- */}
-      <Temuan f={platform} days={period} akhir={akhir} />
 
       {/* ---------- Views per hari: hanya kalau angka per harinya memang ada ---------- */}
       {harianViews && line.series.length > 0 && (
@@ -490,49 +441,28 @@ export function RingkasanView() {
               labels={line.labels}
               format={num}
               yFormat={compact}
-              annotations={pk}
               series={line.series.map((s) => ({ key: s.platform, label: PLATFORM_LABEL[s.platform], color: PLATFORM_COLOR[s.platform], values: s.values }))}
             />
             <Insight>
-              {leader && line.series.length > 1 ? (
-                <>
-                  <b>{PLATFORM_LABEL[leader.platform]}</b> menyumbang {pct(sum(leader.values, (v) => v) / Math.max(1, lineTotal), 0)} {METRIC_LABEL[m].toLowerCase()} di periode ini.
-                  {pk[0] && <> Hari tertinggi dipicu {pk[0].text}.</>}
-                </>
-              ) : (
-                <>Total {compact(lineTotal)} {METRIC_LABEL[m].toLowerCase()} dalam {hari}.{pk[0] && <> Hari tertinggi dipicu {pk[0].text}.</>}</>
-              )}
+              Total {num(line.series.reduce((acc, x) => acc + sum(x.values, (v) => v), 0))} {METRIC_LABEL[m].toLowerCase()} dalam {hari}, dari file ekspor atau sinkron akun.
             </Insight>
           </ChartCard>
         </div>
       )}
 
-      {/* ---------- Corong, asal views / porsi platform, jam ---------- */}
-      {nBaris > 0 && (
-        <div className={`mt-3 grid gap-3 md:grid-cols-2 ${COLS[nBaris]}`}>
-          {showFunnel && (
-            <Card>
-              <CardHead title={t("Dari penonton jadi followers")} sub={`${hari} terakhir · persen dari langkah sebelumnya`} />
-              <Funnel animKey={k} steps={fun} />
-              <Insight>
-                Dari setiap 1.000 views, <b>{per1000("Kunjungan profil") ?? "?"}</b> membuka profilmu
-                {per1000("Follow") ? <> dan <b>{per1000("Follow")}</b> jadi followers</> : null}.
-              </Insight>
-            </Card>
-          )}
-
+      {/* ---------- Asal views (Instagram Insights) ---------- */}
           {showAsal && cocok && (
-            <Card>
+            <Card className="mt-3">
               <CardHead title={t("Dari mana views-mu")} sub={`Instagram · ${rentangPendek(cocok)}`} />
               {fv !== undefined && nfv !== undefined && fv + nfv > 0 && (
                 <div>
-                  <div className="flex h-7 overflow-hidden rounded-lg" role="img" aria-label={`Followers ${pct(fv / (fv + nfv), 0)}, belum follow ${pct(nfv / (fv + nfv), 0)}`}>
+                  <div className="flex h-7 overflow-hidden rounded-lg" role="img" aria-label={`Views dari followers ${num(fv)}, dari bukan followers ${num(nfv)}`}>
                     <motion.div key={`f${k}`} initial={{ width: 0 }} animate={{ width: `${(fv / (fv + nfv)) * 100}%` }} className="h-full bg-[var(--c1)]" />
                     <div className="h-full flex-1 bg-[var(--c3)]" />
                   </div>
                   <div className="mt-1 flex justify-between gap-2 text-[12px]">
-                    <span><b>{pct(fv / (fv + nfv), 0)}</b> dari followers ({num(fv)})</span>
-                    <span className="text-right"><b>{pct(nfv / (fv + nfv), 0)}</b> dari yang belum follow ({num(nfv)})</span>
+                    <span>Followers <b className="tnum">{num(fv)}</b></span>
+                    <span className="text-right">Bukan followers <b className="tnum">{num(nfv)}</b></span>
                   </div>
                 </div>
               )}
@@ -553,70 +483,10 @@ export function RingkasanView() {
                   ))}
                 </ul>
               )}
-              <Insight>
-                {fv !== undefined && nfv !== undefined && fv + nfv > 0 && (
-                  <>{nfv / (fv + nfv) < 0.3 ? "Kebanyakan views datang dari followers. Supaya ditemukan orang baru, perbanyak Reels." : "Banyak views datang dari orang yang belum follow, artinya kontenmu sedang menjangkau penonton baru."} </>
-                )}
-                {tipeTerbaik && <>Yang paling banyak direspons: <b>{tipeTerbaik.label}</b>, {num(Math.round((tipeTerbaik.i! / tipeTerbaik.v) * 1000))} interaksi tiap 1.000 views.</>}
-              </Insight>
+              <p className="mt-3 text-[11.5px] text-ink-2">Angka persis dari Insights. Seperti di Instagram, views dari followers dan bukan followers tidak selalu berjumlah sama dengan total views.</p>
             </Card>
           )}
 
-          {showShare && !showAsal && (
-            <Card>
-              <CardHead title={t("Platform mana yang menghasilkan?")} sub={`Porsi tiap platform, ${hari} terakhir`} />
-              <Ribbon animKey={k} cols={kolomShare.map((c) => ({ label: c.label, parts: c.parts }))} names={PLATFORM_LABEL} colors={PLATFORM_COLOR} />
-              {shareTop && (
-                <Insight>
-                  <b>{PLATFORM_LABEL[shareTop.key as Platform]}</b> memberi {pct(shareTop.pct, 0)} dari semua views di periode ini.
-                </Insight>
-              )}
-            </Card>
-          )}
-
-          {showBt && (
-            <ChartCard
-              title={t("Jam unggah terbaik")}
-              sub={`Rata-rata views per hari dan jam unggah, dari ${D.posts.length} postingan di ${hari} terakhir`}
-              table={{ columns: ["Hari", ...D.bt.blocks], rows: D.bt.grid.map((r, i) => [HARI[i], ...r.map((v) => ({ v, t: v ? compact(v) : "–" }))]), mode: "heat" }}
-            >
-              <Heatmap animKey={k} rows={HARI} cols={D.bt.blocks} values={D.bt.grid} format={(v) => (v ? `${compact(v)} views` : "belum ada post")} caption={(r, c, v) => `${r} ${c}: ${v}`} />
-              <Insight>
-                Postingan yang diunggah <b>{HARI_PANJANG[D.bt.best.d]} jam {D.bt.blocks[D.bt.best.b]}</b> dapat {x1(D.btTimes)} views dari rata-rata postinganmu di periode ini.
-              </Insight>
-            </ChartCard>
-          )}
-        </div>
-      )}
-
-      {/* ---------- Respons penonton, postingan vs biasanya ---------- */}
-      {D.vs.length >= 3 && (
-        <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-12">
-          {D.respon.rows.length >= 2 && <Respon r={D.respon} animKey={k} />}
-          <Card className={D.respon.rows.length >= 2 ? "lg:col-span-5" : "lg:col-span-12"}>
-            <CardHead title={`${D.vs.length} postingan terakhir di periode ini`} sub="Garis tengah = views biasanya di platformnya. Kanan = lebih tinggi." />
-            <Lollipop
-              animKey={k}
-              items={D.vs.map((v) => {
-                const t = dateOf(v.post.day);
-                return { id: v.post.id, label: v.post.title, sub: `${PLATFORM_LABEL[v.post.platform]} · ${dateY(t)}`, ratio: v.ratio, tag: `${t.getUTCDate()}/${t.getUTCMonth() + 1}` };
-              })}
-            />
-            {D.vs.length >= 3 && (
-              <Insight>
-                {(() => {
-                  const top = [...D.vs].sort((x, y) => y.ratio - x.ratio)[0];
-                  return (
-                    <>
-                      <b>{D.above} dari {D.vs.length}</b> postingan dapat views di atas biasanya. Tertinggi: “{top.post.title.slice(0, 50)}” ({kali(top.ratio)} dari biasanya).
-                    </>
-                  );
-                })()}
-              </Insight>
-            )}
-          </Card>
-        </div>
-      )}
 
       {/* ---------- Postingan teratas + kalender ---------- */}
       <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-12">
@@ -640,13 +510,13 @@ export function RingkasanView() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
                       <p className="truncate text-[13px] font-medium">{p.title}</p>
-                      <p className="tnum shrink-0 text-[13px] font-semibold">{compact(p.views)}</p>
+                      <p className="tnum shrink-0 text-[13px] font-semibold">{num(p.views)}</p>
                     </div>
                     <div className="mt-1 h-1.5 rounded-full bg-line/60">
                       <motion.div className="h-full rounded-full" style={{ background: PLATFORM_COLOR[p.platform] }} initial={{ width: 0 }} animate={{ width: `${(p.views / Math.max(1, mx)) * 100}%` }} transition={{ delay: 0.2 + i * 0.05, type: "spring", stiffness: 100, damping: 18 }} />
                     </div>
                     <p className="mt-0.5 text-[11px] text-ink-2">
-                      {PLATFORM_LABEL[p.platform]} · {p.format} · engagement {pct(engagement(p))} · {kali(p.views / Math.max(1, D.medPf[p.platform]))} dari biasanya
+                      {PLATFORM_LABEL[p.platform]} · {p.format} · {dateY(dateOf(p.day))} · {num(p.likes)} suka · {num(p.comments)} komentar
                     </p>
                   </div>
                 </motion.li>
@@ -659,11 +529,11 @@ export function RingkasanView() {
           <CardHead title={t("Kalender posting")} sub={`${hari} terakhir · warna lebih gelap = views lebih banyak`} />
           <CalendarHeat animKey={k} days={D.cal} />
           <Insight>
-            Kamu posting di <b>{D.postDays} dari {D.cal.length} hari</b>
-            {D.cal.length >= 14 ? <>, rata-rata {(D.cal.reduce((acc, c) => acc + c.posts, 0) / (D.cal.length / 7)).toFixed(1).replace(".", ",")} postingan per minggu (target {D.target})</> : null}.
+            Kamu posting di <b>{D.postDays} dari {D.cal.length} hari</b>.
           </Insight>
         </Card>
       </div>
+      <KenapaKosong className="mt-3" />
     </>
   );
 }
