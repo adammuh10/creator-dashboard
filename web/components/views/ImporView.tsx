@@ -430,7 +430,7 @@ export function ImporView() {
                       <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold ${h.status === "tersimpan" ? "bg-accent text-on-accent" : "border-2 border-line text-ink-2"}`} aria-hidden>
                         {h.status === "tersimpan" ? "✓" : h.status === "gagal" ? "!" : h.status === "dilewati" ? "=" : "?"}
                       </span>
-                      <span className="min-w-0 max-w-[260px] truncate font-semibold" title={h.file}>{h.file}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere] font-semibold" title={h.file}>{h.file}</span>
                       {h.platform && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11.5px] font-semibold text-link">{PLATFORM_LABEL[h.platform]}</span>}
                       <span className="min-w-0 flex-1 text-ink-2">{h.status === "gagal" ? h.pesan : h.status === "perlu-platform" ? `${h.ringkas}. File ini dari platform mana?` : h.ringkas}</span>
                       {!!h.catatan?.length && (
@@ -552,7 +552,7 @@ export function ImporView() {
                 {log.map((h) => (
                   <li key={h.id} className="flex gap-2">
                     <span className="shrink-0">{tgl(h.at)}</span>
-                    <span className="truncate">{PLATFORM_LABEL[h.platform]} · {h.file}</span>
+                    <span className="[overflow-wrap:anywhere]">{PLATFORM_LABEL[h.platform]} · {h.file}</span>
                   </li>
                 ))}
               </ul>
@@ -855,7 +855,7 @@ function LayarCek({ cek, rencana, onUbah, onBatal, onSimpan }: { cek: Cek; renca
                   )}
                   <div className="min-w-0 flex-1 text-[13px]">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <b className="truncate">{it.nama}</b>
+                      <b className="[overflow-wrap:anywhere]">{it.nama}</b>
                       {e && e.kind !== "other" && (
                         <span className="inline-flex rounded-full border border-line p-0.5" role="group" aria-label={`Platform ${it.nama}`}>
                           {(["tiktok", "instagram"] as Platform[]).map((p) => (

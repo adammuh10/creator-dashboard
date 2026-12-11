@@ -16,7 +16,7 @@ export function BarList({ items, max, animKey = "", color = "var(--accent)" }: {
     <ul className="space-y-1.5">
       {items.map((it, i) => (
         <li key={it.label} className="group grid grid-cols-[minmax(84px,34%)_1fr_auto] items-center gap-3 rounded-lg px-1 py-1 hover:bg-line/40" title={it.hint ?? `${it.label}: ${it.display}`}>
-          <span className="truncate text-[12.5px] text-ink">{it.label}</span>
+          <span className="[overflow-wrap:anywhere] text-[12.5px] text-ink">{it.label}</span>
           <span className="h-2.5 rounded-full bg-line/50">
             <motion.span
               key={animKey}

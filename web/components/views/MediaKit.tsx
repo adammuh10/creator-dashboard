@@ -191,7 +191,7 @@ export function MediaKit() {
                   {D.top.map((p) => (
                     <div key={p.id} className="min-w-0">
                       <Sampul p={p} className="dok-foto aspect-[4/5] w-full" fs={10.5} />
-                      <p className="mt-1.5 line-clamp-2 text-[12px] font-semibold leading-snug">{p.title}</p>
+                      <p className="mt-1.5 text-[12px] font-semibold leading-snug">{p.title}</p>
                       <p className="dok-mut tnum text-[11px]">{PLATFORM_LABEL[p.platform]} · {num(p.views)} views</p>
                     </div>
                   ))}
@@ -256,7 +256,7 @@ function MiniBars({ title, rows }: { title: string; rows: { label: string; pct: 
       <ul className="space-y-1.5">
         {rows.map((r) => (
           <li key={r.label} className="grid grid-cols-[minmax(0,1fr)_46px] items-center gap-x-2 text-[12px]">
-            <span className="truncate">{r.label}</span>
+            <span className="[overflow-wrap:anywhere]">{r.label}</span>
             <span className="tnum text-right font-semibold">{pctSmart(r.pct)}</span>
             <span className="dok-track col-span-2 h-1.5">
               <span className="dok-bar block h-1.5" style={{ width: `${(r.pct / max) * 100}%` }} />

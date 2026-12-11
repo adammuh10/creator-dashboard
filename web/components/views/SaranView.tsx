@@ -25,7 +25,7 @@ import { usePrefs } from "@/lib/prefs";
 import { medianPlatform, rasio, terbaikPer } from "@/lib/rapor";
 import { eksperimen, formatTujuan, polaJudul, seriKonten } from "@/lib/strategi";
 import { judulDariPencarian } from "@/lib/judul";
-import { checklistAwal, KONTEN, type Konten } from "@/lib/tugas";
+import { KONTEN, VERSI_ALUR, type Konten } from "@/lib/tugas";
 import type { Format, Platform } from "@/lib/types";
 
 type Tab = "judul" | "eks" | "prioritas" | "seri";
@@ -76,7 +76,8 @@ export function SaranView() {
       judul,
       hook: topik ? judulDariPencarian(topik.replace(/^#/, ""), [], judul, 5) : [],
       topik,
-      topHook: [...posts].sort((a, b) => rasio(b, med) - rasio(a, med)).slice(0, 5),
+      // judul yang isinya cuma tagar bukan hook: tidak dihitung
+      topHook: [...posts].filter((p) => p.title.replace(/#[\p{L}\p{N}_]+/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter((w) => w.length > 1).length >= 3).sort((a, b) => rasio(b, med) - rasio(a, med)).slice(0, 5),
       js,
       jadwal: jadwalJurus(platform, js),
       hindari: hindari(platform),
@@ -95,7 +96,7 @@ export function SaranView() {
   const keTugas = (items: ItemTugas[]) => {
     const baru = items.filter((i) => !diTugas(i.title));
     if (!baru.length) return kabari("Sudah ada di To-do list");
-    setKonten((l) => [...l, ...baru.map((i): Konten => ({ id: uid(), title: i.title, platform: i.platform, date: i.date, stage: 0, format: i.format, jam: i.jam, pilar: i.pilar, prioritas: "sedang", deskripsi: i.deskripsi, hook: i.hook?.slice(0, 100), asal: i.asal ?? "Saran", checklist: checklistAwal(i.format) }))]);
+    setKonten((l) => [...l, ...baru.map((i): Konten => ({ id: uid(), title: i.title, platform: i.platform, date: i.date, stage: 0, v: VERSI_ALUR, format: i.format, jam: i.jam, prioritas: "sedang", deskripsi: i.deskripsi, asal: i.asal ?? "Saran" }))]);
     kabari(`${baru.length} konten masuk ke To-do list`);
   };
   const tglNanti = (n: number) => addDays(TODAY, n);
@@ -243,8 +244,8 @@ export function SaranView() {
                     <p className="text-[11px] font-semibold text-ink-2">{HARI3[d.getUTCDay()]} {d.getUTCDate()}{x && <span className="sm:hidden"> · {x.jam.replace(":", ".")}</span>}</p>
                     {x ? (
                       <>
-                        <p className="mt-1 flex items-center gap-1 text-[10.5px] font-semibold text-ink-2"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: WARNA_JURUS[x.j.jenis] }} /><span className="truncate">{LABEL_JURUS[x.j.jenis]}</span></p>
-                        <p className="mt-0.5 line-clamp-3 text-[12px] font-semibold leading-snug">{judulOf(x.j)}</p>
+                        <p className="mt-1 flex items-center gap-1 text-[10.5px] font-semibold text-ink-2"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: WARNA_JURUS[x.j.jenis] }} /><span className="[overflow-wrap:anywhere]">{LABEL_JURUS[x.j.jenis]}</span></p>
+                        <p className="mt-0.5 text-[12px] font-semibold leading-snug">{judulOf(x.j)}</p>
                         <p className="mt-1 hidden text-[10.5px] text-ink-2 sm:block">{x.jam.replace(":", ".")} · {PLATFORM_LABEL[x.j.platform]}</p>
                       </>
                     ) : (
@@ -309,7 +310,7 @@ export function SaranView() {
                   <Card key={s.nama}>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="truncate text-[15px] font-semibold first-letter:uppercase">{s.nama}</h3>
+                        <h3 className="[overflow-wrap:anywhere] text-[15px] font-semibold first-letter:uppercase">{s.nama}</h3>
                         <p className="text-[12px] text-ink-2">{s.posts.length} bagian · median {kali(s.medR)} · terakhir {s.jeda} hari lalu · garis putus = median-mu</p>
                       </div>
                       <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-bold ${s.status === "Naik" ? "bg-[var(--c1)] text-[var(--on-c1)]" : s.status === "Turun" ? "bg-ink text-card" : "bg-hl-soft"}`}>
@@ -400,9 +401,9 @@ export function SaranView() {
                 <CardHead title="Hook terbaikmu sejauh ini" />
                 <ol className="space-y-1.5">
                   {S.topHook.map((p, i) => (
-                    <li key={p.id} className="flex items-center gap-2 text-[13px]">
-                      <span className="w-4 text-[12px] font-bold text-ink-2">{i + 1}</span>
-                      <span className="min-w-0 flex-1 truncate">{p.title}</span>
+                    <li key={p.id} className="flex items-start gap-2 text-[13px]">
+                      <span className="w-4 shrink-0 text-[12px] font-bold text-ink-2">{i + 1}</span>
+                      <span className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">{p.title.replace(/(\s#[\p{L}\p{N}_]+)+\s*$/u, "")}</span>
                       <span className="tnum shrink-0 text-[12px] font-semibold">{kali(rasio(p, S.med))}</span>
                     </li>
                   ))}

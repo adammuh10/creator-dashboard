@@ -98,7 +98,7 @@ export function LaporanKampanye() {
                       <input type="checkbox" className="accent-[var(--accent)]" checked={on} onChange={() => toggle(p.id)} />
                       <Sampul p={p} teks={false} className="aspect-[4/5] w-9 shrink-0 rounded-md" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[12.5px] font-medium">{p.title}</span>
+                        <span className="block [overflow-wrap:anywhere] text-[12.5px] font-medium">{p.title}</span>
                         <span className="block text-[11px] text-ink-2">{PLATFORM_LABEL[p.platform]} · {shortDate(dateOf(p.day))} · {compact(p.views)} views</span>
                       </span>
                     </label>

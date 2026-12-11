@@ -315,7 +315,7 @@ export function cleanTitle(caption: string) {
   let t = caption.replace(/#[\p{L}\p{N}_]+/gu, "").replace(/@[\w.]+(\s+[A-Z][\w&]*)*/g, "").replace(/\s+/g, " ").trim();
   const first = t.split(/(?<=[.!?✨💥🙌🏻])\s/u)[0] ?? t;
   t = (first.length >= 12 ? first : t).trim();
-  if (t.length > 90) t = `${t.slice(0, 87).replace(/\s+\S*$/, "")}…`;
+  if (t.length > 160) t = `${t.slice(0, 157).replace(/\s+\S*$/, "")}…`;
   return { title: t, tags: tags.slice(0, 5) };
 }
 

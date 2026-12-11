@@ -388,7 +388,7 @@ export function RingkasanView() {
               <Icon name="spark" className="h-5 w-5 shrink-0" />
               <span className="min-w-0 flex-1">
                 <span className="block text-[11.5px] opacity-70">{t("Saran utama untukmu")}</span>
-                <span className="block truncate text-[14px] font-semibold">{D.saran[0].judul}</span>
+                <span className="block [overflow-wrap:anywhere] text-[14px] font-semibold">{D.saran[0].judul}</span>
               </span>
               <Icon name="arrow" className="h-4 w-4 shrink-0" />
             </Link>
@@ -510,7 +510,7 @@ export function RingkasanView() {
                   <span className="font-display w-5 text-center text-[16px] font-bold text-ink-2">{i + 1}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <p className="truncate text-[13px] font-medium">{p.title}</p>
+                      <p className="[overflow-wrap:anywhere] text-[13px] font-medium">{p.title}</p>
                       <p className="tnum shrink-0 text-[13px] font-semibold">{num(p.views)}</p>
                     </div>
                     <div className="mt-1 h-1.5 rounded-full bg-line/60">

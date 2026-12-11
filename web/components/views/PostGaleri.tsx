@@ -21,8 +21,8 @@ function KartuPost({ p, onOpen, besar }: { p: Post; onOpen: () => void; besar?: 
   return (
     <button type="button" onClick={onOpen} className="group flex w-full flex-col justify-start text-left">
       <Sampul p={p} className={`aspect-[4/5] rounded-xl transition group-hover:-translate-y-0.5 group-hover:shadow-md ${besar ? "rounded-2xl" : ""}`} />
-      <p className="mt-1.5 line-clamp-2 text-[12.5px] font-semibold leading-snug group-hover:underline">{p.title}</p>
-      <p className="tnum mt-0.5 truncate text-[11.5px] text-ink-2">
+      <p className="mt-1.5 text-[12.5px] font-semibold leading-snug group-hover:underline">{p.title}</p>
+      <p className="tnum mt-0.5 [overflow-wrap:anywhere] text-[11.5px] text-ink-2">
         <b className="text-ink">{num(p.views)}</b> views · {dateY(dateOf(p.day))}
       </p>
     </button>
@@ -166,8 +166,8 @@ function Tabel({ posts, cols, onOpen }: { posts: Post[]; cols: Col[]; onOpen: (p
                   <div className="flex items-center gap-2.5">
                     <Sampul p={p} teks={false} className="aspect-[4/5] w-9 shrink-0 rounded-md" />
                     <div className="min-w-0">
-                      <p className="truncate font-semibold">{p.title}</p>
-                      <p className="truncate text-[11px] text-ink-2">{PLATFORM_LABEL[p.platform]} · {p.format} · {dateY(dateOf(p.day))}</p>
+                      <p className="[overflow-wrap:anywhere] font-semibold">{p.title}</p>
+                      <p className="[overflow-wrap:anywhere] text-[11px] text-ink-2">{PLATFORM_LABEL[p.platform]} · {p.format} · {dateY(dateOf(p.day))}</p>
                     </div>
                   </div>
                 </td>

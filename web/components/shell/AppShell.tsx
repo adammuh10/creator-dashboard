@@ -68,8 +68,8 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
       <div className="mt-4 flex items-center gap-2 rounded-2xl border border-line bg-card p-2.5">
         <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-[13px] font-bold text-on-accent">{nama.charAt(0).toUpperCase()}</span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-semibold">{nama}</p>
-          <p className="truncate text-[11px] text-ink-2">{demo ? t("Akun demo") : session?.user.email}</p>
+          <p className="[overflow-wrap:anywhere] text-[13px] font-semibold">{nama}</p>
+          <p className="[overflow-wrap:anywhere] text-[11px] text-ink-2">{demo ? t("Akun demo") : session?.user.email}</p>
           <button onClick={signOut} className="text-[11px] font-semibold text-link">{t("Keluar")}</button>
         </div>
         <ThemeButton onClick={onTheme} />

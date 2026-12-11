@@ -40,7 +40,7 @@ import { isoRel } from "@/lib/hari";
 import { PROFILE } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
 import { useData } from "@/lib/data-context";
-import { beres, dariCuan, KONTEN, langkahOf, postDariLink, tautkanOtomatis, tugasDariDeal, type Konten } from "@/lib/tugas";
+import { beres, KONTEN, lamaMenunggu, langkahOf, postDariLink, tautkanOtomatis, tugasDariDeal, type Konten } from "@/lib/tugas";
 
 const EMPTY_PENAGIH: Penagih = { nama: "", hp: "", nik: "", npwp: "", bank: "", rek: "", atasNama: "", kota: "", ttd: null };
 
@@ -255,7 +255,8 @@ export function CuanView() {
     const ubahDeal = (d: Deal): Deal => ({ ...d, bayar: v.status === "Lunas" ? "Lunas" : v.status === "Terkirim" ? "Ditagih" : v.status === "Telat" ? "Telat" : d.bayar, paidDate: v.paidDate ?? d.paidDate });
     setDeals((l) => l.map((d) => (d.id !== v.dealId ? d : ubahDeal(d))));
     const dl = deals.find((d) => d.id === v.dealId);
-    if (dl) setKonten((l) => dariCuan(l, ubahDeal(dl)));
+    // invoice terbit = kerja sama jalan: tugasnya langsung ada di To-do list, mulai dari Tulis storyline
+    if (dl && v.status !== "Draft") setKonten((l) => (l.some((k) => k.dealId === dl.id) ? l : [...l, tugasDariDeal(dl, uid())]));
     setEdit(null);
     flash(v.status === "Lunas" ? "Lunas. Kwitansi dibuat." : v.status === "Terkirim" ? "Invoice ditandai terkirim dan dikunci." : "Draft tersimpan");
   };
@@ -328,7 +329,7 @@ export function CuanView() {
                               {tunggu.slice(0, 4).map((d) => (
                                 <li key={d.id} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${d.bayar === "Telat" ? "bg-[color-mix(in_oklab,#e5484d_10%,var(--card))]" : "bg-hl-soft"}`}>
                                   <span className={`h-2 w-2 shrink-0 rounded-full ${d.bayar === "Telat" ? "bg-[#e5484d]" : "bg-[var(--c3)]"}`} />
-                                  <span className="min-w-0 flex-1 truncate text-[12.5px]">{d.brand}</span>
+                                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-[12.5px]">{d.brand}</span>
                                   <span className="tnum text-[12.5px] font-semibold">{compact(subtotal(d.items))}</span>
                                 </li>
                               ))}
@@ -367,8 +368,8 @@ export function CuanView() {
                         return (
                           <motion.li layout key={d.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-line/70 px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_104px_118px_106px] sm:px-5">
                             <div className="min-w-0">
-                              <p className="truncate text-[14px] font-semibold">{d.brand}</p>
-                              <p className="truncate text-[12px] text-ink-2">
+                              <p className="[overflow-wrap:anywhere] text-[14px] font-semibold">{d.brand}</p>
+                              <p className="[overflow-wrap:anywhere] text-[12px] text-ink-2">
                                 {d.items.map((i) => `${i.desc} ×${i.qty}`).join(", ")} · posting {tgl(d.postDate).replace(` ${TODAY.slice(0, 4)}`, "")}
                                 {post && <> · <b className="text-ink">{compact(post.views)}</b> views</>}
                               </p>
@@ -379,8 +380,8 @@ export function CuanView() {
                             </div>
                             {t ? (
                               <Link href="/tugas" className="block w-fit min-w-0 rounded-lg border border-line px-2 py-1 text-[11.5px] leading-tight hover:bg-hl-soft sm:order-2 sm:w-full" title="Buka di menu To-do list">
-                                <span className="block truncate font-semibold">{beres(t) ? "Beres" : t.menunggu ? "Followup brand" : langkahOf(t)?.nama}</span>
-                                <span className="block truncate text-ink-2">{beres(t) ? "semua langkah selesai" : t.menunggu ? langkahOf(t)?.tunggu?.replace(/^Tunggu /, "") : "di Tugas"}</span>
+                                <span className="block [overflow-wrap:anywhere] font-semibold">{beres(t) ? "Selesai" : `${langkahOf(t)?.nama}${t.revisi ? " (revisi)" : ""}`}</span>
+                                <span className="block [overflow-wrap:anywhere] text-ink-2">{beres(t) ? "semua langkah selesai" : t.menunggu ? `menunggu balasan brand ${lamaMenunggu(t)} hari` : "di To-do list"}</span>
                               </Link>
                             ) : (
                               <div className="flex w-fit items-center gap-1 sm:order-2 sm:w-full sm:flex-col sm:items-stretch">

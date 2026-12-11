@@ -406,7 +406,7 @@ function RaporView() {
                 <Sampul p={p} className="aspect-[4/5] w-full rounded-xl" fs={11}>
                   <span className="absolute bottom-2 right-2 rounded-full bg-ink px-2 py-0.5 text-[11.5px] font-bold text-card">{kali(rasio(p, D.med))}</span>
                 </Sampul>
-                <p className="mt-1.5 line-clamp-2 text-[12.5px] font-medium leading-snug"><b className="mr-1 text-link">#{i + 1}</b>{p.title}</p>
+                <p className="mt-1.5 text-[12.5px] font-medium leading-snug"><b className="mr-1 text-link">#{i + 1}</b>{p.title}</p>
                 <p className="tnum text-[11.5px] text-ink-2">{PLATFORM_LABEL[p.platform]} · {dateY(dateOf(p.day))}</p>
                 <p className="tnum text-[11.5px] text-ink-2">{num(p.views)} views · {num(p.likes)} suka · {num(p.comments)} komentar</p>
               </li>

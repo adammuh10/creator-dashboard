@@ -92,7 +92,7 @@ export function Respon({ r, animKey, className = "lg:col-span-7" }: { r: HasilRe
             {r.rows.map((b, i) => (
               <tr key={b.label} className="border-t border-line">
                 <td className="max-w-[160px] py-1.5 pr-2">
-                  <span className="block truncate font-medium" title={b.label}>{b.label}</span>
+                  <span className="block [overflow-wrap:anywhere] font-medium" title={b.label}>{b.label}</span>
                   <span className="text-[11px] text-ink-2">{b.n} postingan</span>
                 </td>
                 {kol.map((c) => {

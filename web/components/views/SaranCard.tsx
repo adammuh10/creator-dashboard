@@ -36,7 +36,7 @@ export function SaranCard({ s, i, compact = false, done, onDone }: { s: Saran; i
             <dl className="mt-2 grid gap-1.5 text-[12px] sm:grid-cols-2">
               {s.bukti.map((b) => (
                 <div key={b.label} className="min-w-0 rounded-lg border border-line px-2.5 py-1.5">
-                  <dt className="truncate text-[11px] text-ink-2">{b.label}</dt>
+                  <dt className="[overflow-wrap:anywhere] text-[11px] text-ink-2">{b.label}</dt>
                   <dd className="tnum font-semibold">{b.nilai}</dd>
                 </div>
               ))}

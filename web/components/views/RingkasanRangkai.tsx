@@ -24,7 +24,6 @@ const INTERAKSI: [AkunKey, string][] = [
   ["shares", "Bagikan"],
   ["saves", "Simpan"],
   ["reposts", "Repost"],
-  ["replies", "Balasan story"],
 ];
 const samaRentang = (a?: Nilai, b?: Nilai) => !!a && !!b && a.start === b.start && a.end === b.end;
 const per1000 = (v: number, views: number) => {
@@ -141,14 +140,9 @@ export function RingkasanRangkai({ satu, ps, a, cocok, periode, period, w, posts
   const papan = [...posts].sort((x, y) => y.views - x.views).slice(0, 8);
   const terbaik = Object.fromEntries(KAT_ADA.map((kt) => [kt.key, Math.max(...papan.map((p) => p[kt.key] ?? 0))]));
 
-  // ---------- 7. Story Instagram ----------
-  const stories = ps.includes("instagram") ? DS.stories.filter((s) => s.day >= w.s && s.day <= w.e) : [];
-  const stView = stories.reduce((s, x) => s + x.views, 0);
-  const stTop = [...stories].sort((x, y) => y.views - x.views)[0];
-
   const adaPenonton = (viewers && baru && kembali !== undefined) || trafik.length > 0 || kueri.length > 0 || !!corong;
   const adaInteraksi = ints.length >= 2 || kecil.length > 0;
-  const adaKonten = juara.length > 0 || rentang.length >= 2 || stories.length > 0;
+  const adaKonten = juara.length > 0 || rentang.length >= 2;
   if (!adaPenonton && !adaInteraksi && !adaKonten) return null;
 
   return (
@@ -192,7 +186,7 @@ export function RingkasanRangkai({ satu, ps, a, cocok, periode, period, w, posts
                   {kueri.map((q, i) => (
                     <li key={q.label} className="flex items-center gap-2 text-[13px]">
                       <span className="w-4 text-right text-[11.5px] font-semibold text-ink-2">{i + 1}</span>
-                      <Link href={`/ide?q=${encodeURIComponent(q.label)}`} className="min-w-0 flex-1 truncate font-medium hover:text-link hover:underline">
+                      <Link href={`/ide?q=${encodeURIComponent(q.label)}`} className="min-w-0 flex-1 [overflow-wrap:anywhere] font-medium hover:text-link hover:underline">
                         {q.label}
                       </Link>
                       <span className="tnum text-[12px] font-semibold">{pctSmart(q.pct)}</span>
@@ -268,7 +262,7 @@ export function RingkasanRangkai({ satu, ps, a, cocok, periode, period, w, posts
                       <p className="text-[11.5px] font-semibold text-ink-2">{x.label}</p>
                       <p className="font-display text-[19px] font-bold leading-tight tnum">{num(x.total)}</p>
                       <Sparkline animKey={`${k}${String(x.key)}`} values={x.values} color={WARNA[i % WARNA.length]} height={30} />
-                      <p className="mt-0.5 truncate text-[10.5px] text-ink-2">
+                      <p className="mt-0.5 [overflow-wrap:anywhere] text-[10.5px] text-ink-2">
                         puncak {num(x.puncak.v)} · {dateY(dateOf(x.puncak.day))}
                         {ps.length > 1 && x.ikutP.length < ps.length ? ` · hanya ${x.ikutP.map((p) => PLATFORM_LABEL[p]).join(", ")}` : ""}
                       </p>
@@ -301,7 +295,7 @@ export function RingkasanRangkai({ satu, ps, a, cocok, periode, period, w, posts
                               </span>
                             ))}
                           </div>
-                          <p className="mt-1 line-clamp-2 text-[12.5px] font-medium leading-snug">{j.p.title}</p>
+                          <p className="mt-1 text-[12.5px] font-medium leading-snug">{j.p.title}</p>
                           <p className="mt-0.5 text-[10.5px] text-ink-2">
                             <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: PLATFORM_COLOR[j.p.platform] }} />
                             {PLATFORM_LABEL[j.p.platform]} · {j.p.format} · {dateY(dateOf(j.p.day))}
@@ -325,7 +319,7 @@ export function RingkasanRangkai({ satu, ps, a, cocok, periode, period, w, posts
                       <tbody>
                         {papan.map((p) => (
                           <tr key={p.id} className="border-t border-line/60">
-                            <td className="max-w-[180px] truncate py-1.5 pr-2">
+                            <td className="[overflow-wrap:anywhere] py-1.5 pr-2">
                               <span className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ background: PLATFORM_COLOR[p.platform] }} />
                               {p.title}
                             </td>
@@ -348,7 +342,7 @@ export function RingkasanRangkai({ satu, ps, a, cocok, periode, period, w, posts
               </Card>
             )}
             {rentang.length >= 2 && pendek && panjang && (
-              <Card className={stories.length ? "lg:col-span-7" : "lg:col-span-12"}>
+              <Card className="lg:col-span-12">
                 <CardHead title="Rata-rata views per hari, tiap rentang" sub={`${PLATFORM_LABEL[satu!]} · dari angka screenshot yang tersimpan`} />
                 <ul className="space-y-2">
                   {rentang.map((r, i) => (
@@ -377,37 +371,6 @@ export function RingkasanRangkai({ satu, ps, a, cocok, periode, period, w, posts
                       : `sama dengan rata-rata ${labelHari(panjang.p.days)}: stabil.`}{" "}
                   (Views ÷ jumlah hari tiap rentang.)
                 </Insight>
-              </Card>
-            )}
-            {stories.length > 0 && (
-              <Card className={rentang.length >= 2 ? "lg:col-span-5" : "lg:col-span-12"}>
-                <CardHead
-                  title="Story Instagram"
-                  sub={`${stories.length} story · ${hari} terakhir`}
-                  right={
-                    <Link href="/postingan?jenis=story" className="text-[12.5px] font-semibold text-link">
-                      Semua story →
-                    </Link>
-                  }
-                />
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  {[
-                    { l: "Total views", v: num(stView) },
-                    { l: "Rata-rata", v: num(stView / stories.length) },
-                    { l: "Balasan", v: num(stories.reduce((s, x) => s + x.replies, 0)) },
-                  ].map((x) => (
-                    <div key={x.l} className="rounded-xl bg-hl-soft p-2">
-                      <p className="font-display text-[18px] font-bold tnum">{x.v}</p>
-                      <p className="text-[11px] text-ink-2">{x.l}</p>
-                    </div>
-                  ))}
-                </div>
-                {stTop && (
-                  <Insight>
-                    Story paling banyak dilihat: <b>{stTop.title}</b> ({num(stTop.views)} views, {dateY(dateOf(stTop.day))}).
-                    {stories.some((s) => s.linkClicks > 0) ? ` ${num(stories.reduce((s, x) => s + x.linkClicks, 0))} klik link dari story.` : ""}
-                  </Insight>
-                )}
               </Card>
             )}
           </div>

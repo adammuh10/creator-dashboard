@@ -1,43 +1,46 @@
 import { addDays, TODAY, type Deal, type StatusKonten } from "./cuan";
+export const selisihHari = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 import { dateOf } from "./dataset";
 import type { Format, Platform, Post } from "./types";
 
 /**
- * Alur kerja konten. Konten harian cukup 4 langkah; konten endorse mengikuti alur kerja sama
- * dengan brand, termasuk langkah "kirim ke brand" yang menunggu balasan (kolom Followup brand).
- * `off` = jatuh tempo langkah, dihitung mundur/maju dari tanggal posting.
+ * Alur kerja konten. Setiap to-do mulai dari Tulis storyline. Status pindah hanya lewat tombol konfirmasi
+ * di detail tugas. Langkah ber-`tunggu` adalah posisi menunggu balasan brand (kolom Followup brand).
+ * `off` = jatuh tempo langkah dari tanggal posting; `maks` = batas hari mengerjakan langkah itu.
  */
 export type Alur = "daily" | "endorse";
 export interface Langkah {
   id: string;
   nama: string;
   off: number;
-  /** setelah dikerjakan, kartu pindah ke Followup brand dengan keterangan ini */
+  /** posisi menunggu balasan brand, dengan keterangan ini */
   tunggu?: string;
-  /** label tombol selesai, mis. "Terkirim ✓" */
-  aksi?: string;
   /** langkah tujuan kalau brand minta revisi */
   revisi?: string;
+  /** batas hari mengerjakan langkah ini sebelum muncul peringatan */
+  maks?: number;
 }
 export const ALUR: Record<Alur, Langkah[]> = {
   daily: [
-    { id: "rencana", nama: "Rencana & naskah", off: -3 },
-    { id: "rekam", nama: "Rekam", off: -2 },
-    { id: "edit", nama: "Edit", off: -1 },
-    { id: "posting", nama: "Posting", off: 0, aksi: "Posting ✓" },
+    { id: "storyline", nama: "Tulis storyline", off: -3 },
+    { id: "take", nama: "Take konten", off: -2, maks: 3 },
+    { id: "draft", nama: "Edit video", off: -1, maks: 3 },
+    { id: "posting", nama: "Siap posting", off: 0 },
   ],
   endorse: [
-    { id: "ratecard", nama: "Kirim rate card", off: -14, tunggu: "Tunggu brand setuju rate", aksi: "Terkirim ✓", revisi: "ratecard" },
-    { id: "invoice", nama: "Buat & kirim invoice", off: -12, aksi: "Terkirim ✓" },
     { id: "storyline", nama: "Tulis storyline", off: -10 },
-    { id: "kirim-sl", nama: "Kirim storyline ke brand", off: -9, tunggu: "Tunggu approval storyline", aksi: "Terkirim ✓", revisi: "storyline" },
-    { id: "take", nama: "Take konten", off: -6 },
-    { id: "draft", nama: "Edit draft video", off: -4 },
-    { id: "kirim-draft", nama: "Kirim draft ke brand", off: -3, tunggu: "Tunggu approval draft", aksi: "Terkirim ✓", revisi: "draft" },
-    { id: "posting", nama: "Posting video", off: 0, aksi: "Posting ✓" },
-    { id: "lunas", nama: "Follow up pelunasan", off: 3, tunggu: "Tunggu pelunasan", aksi: "Ditagih ✓" },
-    { id: "insight", nama: "Kirim insight ke brand", off: 7, aksi: "Terkirim ✓" },
+    { id: "kirim-sl", nama: "Storyline terkirim ke brand", off: -8, tunggu: "Menunggu approval storyline", revisi: "storyline" },
+    { id: "take", nama: "Take konten", off: -6, maks: 3 },
+    { id: "draft", nama: "Edit draft video", off: -4, maks: 3 },
+    { id: "kirim-draft", nama: "Draft terkirim ke brand", off: -2, tunggu: "Menunggu approval draft", revisi: "draft" },
+    { id: "posting", nama: "Siap posting", off: 0 },
   ],
+};
+/** Versi alur di data tersimpan. Data tanpa versi memakai alur lama dan dimigrasi otomatis. */
+export const VERSI_ALUR = 2;
+const LAMA: Record<Alur, string[]> = {
+  daily: ["storyline", "take", "draft", "posting"],
+  endorse: ["ratecard", "invoice", "storyline", "kirim-sl", "take", "draft", "kirim-draft", "posting", "lunas", "insight"],
 };
 
 /** Kolom papan: berdasarkan kapan dikerjakan, plus kolom menunggu balasan brand. */
@@ -101,6 +104,10 @@ export interface Konten {
   docs?: string; // link Google Docs storyline
   link2?: string; // link postingan Instagram untuk konten mirroring
   asal?: string; // dari mana tugas ini dibuat, mis. "Bank ide · Tren" atau "Cuan"
+  v?: number; // versi alur (VERSI_ALUR)
+  briefLink?: string; // link brief dari brand
+  briefFile?: string; // nama dokumen brief yang diunggah (isinya masuk ke deskripsi)
+  gaya?: string; // gaya tulisan storyline: profesional, santai, …
 }
 
 /** Platform tempat konten tayang. Mirroring = TikTok dan Instagram. */
@@ -120,73 +127,90 @@ export const langkahOf = (k: Konten): Langkah | undefined => alurOf(k)[k.stage];
 export const idxLangkah = (alur: Alur, id: string) => ALUR[alur].findIndex((l) => l.id === id);
 /** Jatuh tempo langkah yang sedang dikerjakan. */
 export const dueOf = (k: Konten) => k.tenggat ?? addDays(k.date, langkahOf(k)?.off ?? 0);
-const selisih = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+const selisih = selisihHari;
 export const telatHari = (k: Konten) => (beres(k) || k.menunggu ? 0 : Math.max(0, selisih(dueOf(k), TODAY)));
 export const lamaMenunggu = (k: Konten) => (k.menunggu && k.sejak ? Math.max(0, selisih(k.sejak, TODAY)) : 0);
-
 export function kolomOf(k: Konten): KolomId {
   if (beres(k)) return "beres";
   if (k.menunggu) return "fu";
   const d = dueOf(k);
   return d <= TODAY ? "hari" : d === addDays(TODAY, 1) ? "besok" : "nanti";
 }
+/** Sudah berapa hari langkah ini dikerjakan, kalau melewati batasnya (take dan edit maks 3 hari). */
+export function macetHari(k: Konten): number {
+  const l = langkahOf(k);
+  if (!l?.maks || !k.sejak || beres(k)) return 0;
+  const d = selisih(k.sejak, TODAY);
+  return d > l.maks ? d : 0;
+}
+export const pesanMacet = (k: Konten, d = macetHari(k)) => (langkahOf(k)?.id === "take" ? `Sudah ${d} hari belum di-take` : `Sudah ${d} hari draft video belum dikerjakan`);
 
-const catat = (k: Konten, teks: string): CatatanFu[] => [...(k.fu ?? []), { id: Math.random().toString(36).slice(2, 9), tgl: TODAY, teks, auto: true }];
+/** Label tombol konfirmasi untuk maju dari langkah ini (dipakai di kartu dan detail). */
+export function aksiBerikut(k: Konten): string {
+  const id = langkahOf(k)?.id;
+  const e = k.alur === "endorse";
+  if (beres(k)) return "Lihat postingan";
+  if (id === "storyline") return !e ? "Mulai take konten" : k.naskah?.trim() || k.docs ? "Kirim storyline ke brand" : "Tulis storyline";
+  if (id === "kirim-sl") return "Take konten";
+  if (id === "take") return e ? "Edit draft video" : "Edit video";
+  if (id === "draft") return e ? "Kirim draft ke brand" : "Video siap diposting";
+  if (id === "kirim-draft") return "Video siap diposting";
+  return "Sudah terposting";
+}
 
-/** Pindah ke langkah berikutnya; lewati Follow up pelunasan kalau kerja samanya sudah lunas. */
-export function maju(k: Konten, deal?: Deal): Konten {
-  let stage = k.stage + 1;
+/** Ubah data tersimpan dari alur lama (rate card, invoice, pelunasan, insight) ke alur sekarang. */
+export function migrasiKonten(k: Konten): Konten {
+  if (k.v === VERSI_ALUR) return k;
+  const a = k.alur ?? "daily";
+  const baru = ALUR[a];
+  const id = LAMA[a][k.stage];
+  let stage = baru.length;
+  if (id) {
+    const i = baru.findIndex((l) => l.id === id);
+    if (i >= 0) stage = i;
+    else if (id === "ratecard" || id === "invoice") stage = 0;
+    // langkah lama "kirim ke brand" yang belum dikirim = storyline/draft siap dikirim
+    if (baru[stage]?.tunggu && !k.menunggu) stage = Math.max(0, stage - 1);
+  }
+  const t = !!baru[stage]?.tunggu;
+  return { ...k, stage, menunggu: t, sejak: t ? k.sejak ?? TODAY : k.sejak, v: VERSI_ALUR };
+}
+export const migrasiSemua = (l: Konten[]) => (l.some((k) => k.v !== VERSI_ALUR) ? l.map(migrasiKonten) : l);
+
+export const catat = (k: Konten, teks: string): CatatanFu[] => [...(k.fu ?? []), { id: Math.random().toString(36).slice(2, 9), tgl: TODAY, teks, auto: true }];
+
+/** Pindah ke langkah tertentu; posisi menunggu brand otomatis masuk kolom Followup brand. */
+export function keLangkah(k: Konten, stage: number, teks?: string, extra: Partial<Konten> = {}): Konten {
   const a = alurOf(k);
-  if (a[stage]?.id === "lunas" && deal?.bayar === "Lunas") stage++;
-  return { ...k, stage: Math.min(a.length, stage), menunggu: false, sejak: undefined, tenggat: undefined };
+  const s = Math.max(0, Math.min(a.length, stage));
+  return { ...k, ...extra, stage: s, menunggu: !!a[s]?.tunggu, sejak: TODAY, tenggat: undefined, v: VERSI_ALUR, fu: teks ? catat(k, teks) : k.fu };
 }
+export const maju = (k: Konten, teks?: string, extra: Partial<Konten> = {}) => keLangkah(k, k.stage + 1, teks, extra);
+/** Brand setuju: lanjut ke langkah berikutnya (catatan dari brand ikut tercatat). */
+export const disetujui = (k: Konten, catatan?: string, extra: Partial<Konten> = {}) =>
+  maju(k, `${langkahOf(k)?.id === "kirim-sl" ? "Storyline" : "Draft"} disetujui brand${catatan ? `. Catatan: ${catatan}` : ""}`, { revisi: false, ...extra });
 
-/** Tombol utama kartu: langkah "kirim" masuk ke Followup brand, langkah lain langsung maju. */
-export function selesaikan(k: Konten, deal?: Deal): Konten {
-  const l = langkahOf(k);
-  if (l?.tunggu && !k.menunggu) return { ...k, menunggu: true, sejak: TODAY, tenggat: undefined, fu: catat(k, `${l.nama}: terkirim`) };
-  return maju(k, deal);
-}
-
-/** Brand setuju / sudah bayar. */
-export function disetujui(k: Konten, deal?: Deal): Konten {
-  const l = langkahOf(k);
-  const teks = l?.id === "lunas" ? "Sudah dibayar lunas" : l?.id === "ratecard" ? "Brand setuju dengan rate" : `${l?.nama.replace(/^Kirim /, "").replace(/ ke brand$/, "")} disetujui brand`;
-  return { ...maju({ ...k, revisi: false, fu: catat(k, teks.charAt(0).toUpperCase() + teks.slice(1)) }, deal) };
-}
-
-/** Brand minta revisi: kembali ke langkah pengerjaan, tenggat hari ini. */
+/** Brand minta revisi: kembali ke langkah pengerjaan dengan tanda revisi. */
 export function mintaRevisi(k: Konten, alasan?: string): Konten {
   const l = langkahOf(k);
   const ke = l?.revisi ? idxLangkah(k.alur ?? "daily", l.revisi) : k.stage;
-  return { ...k, stage: ke, menunggu: false, sejak: undefined, tenggat: TODAY, revisi: true, fu: catat(k, `Revisi diminta${alasan ? `: ${alasan}` : ""}`) };
+  return keLangkah(k, ke, `Revisi diminta${alasan ? `: ${alasan}` : ""}`, { revisi: true, tenggat: TODAY });
 }
 
 /** Status konten di menu Cuan mengikuti langkah tugas endorse. */
 export function statusDeal(k: Konten): StatusKonten {
   const a = k.alur ?? "daily";
-  if (beres(k) || k.stage > idxLangkah(a, "posting")) return "Posted";
+  if (beres(k)) return "Posted";
   if (k.stage === idxLangkah(a, "posting")) return "Approved";
   if (k.revisi) return "Revisi";
   if (k.stage >= idxLangkah(a, "take")) return "Draft";
   return "Deal";
 }
 
-/** Saat invoice terkirim/lunas di Cuan, majukan tugas yang menunggu langkah itu. */
-export function dariCuan(list: Konten[], deal: Deal): Konten[] {
-  return list.map((k) => {
-    if (k.dealId !== deal.id) return k;
-    const l = langkahOf(k);
-    if (l?.id === "invoice" && deal.bayar !== "Belum") return maju({ ...k, fu: catat(k, "Invoice terkirim") }, deal);
-    if (l?.id === "lunas" && deal.bayar === "Lunas") return maju({ ...k, fu: catat(k, "Sudah dibayar lunas") }, deal);
-    return k;
-  });
-}
-
-/** Tugas endorse baru dari kerja sama di Cuan (rate sudah disetujui, lanjut invoice). */
+/** Tugas endorse baru dari kerja sama di Cuan: langsung mulai dari Tulis storyline. */
 export function tugasDariDeal(d: Deal, id: string): Konten {
   const pf: Platform = /tiktok/i.test(d.items.map((i) => i.desc).join(" ")) && !/reels|ig\b|instagram/i.test(d.items[0]?.desc ?? "") ? "tiktok" : /reels|ig\b|instagram|carousel/i.test(d.items[0]?.desc ?? "") ? "instagram" : "tiktok";
-  return { id, title: `${d.items[0]?.desc ?? "Konten"} ${d.brand}`, platform: pf, date: d.postDate, stage: 1, alur: "endorse", brand: d.brand, dealId: d.id, prioritas: "tinggi", asal: "Cuan", format: pf === "instagram" ? "Reels" : "Video" };
+  return { id, title: `${d.items[0]?.desc ?? "Konten"} ${d.brand}`, platform: pf, date: d.postDate, stage: 0, v: VERSI_ALUR, alur: "endorse", brand: d.brand, dealId: d.id, prioritas: "tinggi", asal: "Cuan", akun: d.akun || undefined, format: pf === "instagram" ? "Reels" : "Video" };
 }
 
 /** Cari postingan yang cocok dengan tautan (TikTok /video/ID, Instagram /p/ atau /reel/KODE). */
@@ -237,8 +261,9 @@ export function postUntuk(k: Konten, pf: Platform, posts: Post[], dipakai: Set<s
  * Sambungkan tugas ke postingan yang sudah terbit tanpa tempel link manual. Tugas yang belum melewati
  * langkah Posting ikut maju. Hasil null berarti tidak ada yang berubah.
  */
-export function tautkanOtomatis(list: Konten[], posts: Post[]): Konten[] | null {
-  if (!posts.length) return null;
+export function tautkanOtomatis(asli: Konten[], posts: Post[]): Konten[] | null {
+  const list = migrasiSemua(asli);
+  if (!posts.length) return list === asli ? null : list;
   const dipakai = new Set<string>();
   for (const k of list) for (const l of [k.link, k.link2]) { const p = postDariLink(posts, l); if (p) dipakai.add(p.id); }
   let ubah = false;
@@ -257,9 +282,9 @@ export function tautkanOtomatis(list: Konten[], posts: Post[]): Konten[] | null 
     if (nk === k) return k;
     ubah = true;
     const iPost = idxLangkah(k.alur ?? "daily", "posting");
-    return iPost >= 0 && nk.stage <= iPost ? { ...nk, stage: iPost + 1, menunggu: false, sejak: undefined, tenggat: undefined, revisi: false } : nk;
+    return iPost >= 0 && nk.stage <= iPost ? { ...nk, stage: iPost + 1, menunggu: false, sejak: TODAY, tenggat: undefined, revisi: false, v: VERSI_ALUR } : nk;
   });
-  return ubah ? out : null;
+  return ubah ? out : list === asli ? null : list;
 }
 
 /** Checklist awal per format, bisa diubah di form. */
@@ -277,7 +302,7 @@ const cek = (format: Format, n: number) => checklistAwal(format).map((c, i) => (
 /** Data contoh untuk akun demo, tanggalnya relatif ke hari ini supaya selalu terlihat aktif. */
 const d = (n: number) => addDays(TODAY, n);
 const fu = (n: number, teks: string): CatatanFu => ({ id: `f${n}${teks.length}`, tgl: d(n), teks });
-export const KONTEN: Konten[] = [
+const KONTEN_LAMA: Konten[] = [
   { id: "k1", title: "Cara bikin rate card part 4", platform: "tiktok", date: d(1), stage: 2, format: "Video", jam: "19:00", pilar: "Seri rate card", prioritas: "tinggi", hook: "Rate card pertamaku cuma 1 halaman, ini isinya", deskripsi: "Lanjutan seri: bagian syarat & ketentuan. Tunjukkan contoh 8 poin.", naskah: "Part 4: syarat yang wajib ada di rate card 📄 #ratecard #kontenkreator", checklist: cek("Video", 4), catatan: "Rekam layar dashboard rate card." },
   { id: "k2", title: "Reels Kreasi Studio", platform: "instagram", tayang: "mirror", date: d(6), stage: 6, alur: "endorse", menunggu: true, sejak: d(-2), dealId: "d1", brand: "Kreasi Studio", format: "Reels", jam: "12:00", pilar: "Kerja sama", prioritas: "tinggi", hook: "Edit 1 video cuma 10 menit pakai template ini", deskripsi: "Brief Kreasi Studio: 30–45 detik, tunjukkan 3 template, CTA kode diskon.", checklist: cek("Reels", 5), referensi: "https://www.instagram.com/", fu: [fu(-12, "Brand setuju dengan rate"), fu(-11, "Invoice terkirim"), fu(-8, "Storyline disetujui brand"), fu(-2, "Kirim draft ke brand: terkirim"), fu(0, "Sudah chat Rina di WA, katanya dicek tim hari ini")] },
   { id: "k3", title: "Setup ngonten di kamar kos", platform: "instagram", date: d(1), stage: 1, format: "Carousel", jam: "18:00", pilar: "Gear & setup", prioritas: "sedang", hook: "Modal 300 ribu, kamar kos jadi studio", checklist: cek("Carousel", 1) },
@@ -290,3 +315,4 @@ export const KONTEN: Konten[] = [
   { id: "k9", title: "Hook 3 detik biar ga di-skip", platform: "tiktok", date: d(-2), stage: 4, format: "Video", pilar: "Tips pemula", prioritas: "sedang", checklist: cek("Video", 6), link: "https://www.tiktok.com/@nayla.kreator/video/tiktok-33" },
   { id: "k10", title: "Ngonten sambil kerja di kafe", platform: "tiktok", date: d(-4), stage: 4, format: "Video", pilar: "Day in my life", prioritas: "rendah", checklist: cek("Video", 6) },
 ];
+export const KONTEN: Konten[] = KONTEN_LAMA.map(migrasiKonten);

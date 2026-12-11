@@ -166,3 +166,18 @@ export async function tulisGemini(perintah: string): Promise<string> {
   const body = { contents: [{ role: "user", parts: [{ text: perintah }] }], generationConfig: { temperature: 0.8 } };
   return jalankan(kunci, body);
 }
+
+/** Salin isi teks dokumen (PDF atau gambar brief) apa adanya. */
+export async function bacaDokumenGemini(f: File): Promise<string> {
+  const kunci = kunciGemini();
+  if (!kunci) throw new Gagal("Kunci Gemini belum disetel.");
+  const b = new Uint8Array(await f.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  const mimeType = f.type || (f.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/png");
+  const body = {
+    contents: [{ role: "user", parts: [{ text: "Salin seluruh isi teks dokumen brief ini apa adanya, urut dari atas ke bawah. Pertahankan poin dan penomoran. Teks polos tanpa markdown, tanpa komentar tambahan." }, { inlineData: { mimeType, data: btoa(bin) } }] }],
+    generationConfig: { temperature: 0 },
+  };
+  return jalankan(kunci, body);
+}

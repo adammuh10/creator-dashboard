@@ -7,6 +7,23 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.17",
+    tanggal: "2026-12-11",
+    judul: "To-do mengikuti alur kerja kreator",
+    poin: [
+      "Status to-do kini mengikuti alur kerja nyata: Tulis storyline, Storyline terkirim ke brand, Take konten, Edit draft video, Draft terkirim ke brand, Siap posting, lalu Selesai. To-do baru selalu mulai dari Tulis storyline, dan konten harian melewati storyline, take, edit, dan posting.",
+      "Status hanya pindah lewat tombol konfirmasi di detail tugas. Kirim storyline ke brand muncul setelah storyline ada. Saat menunggu brand ada kotak catatan revisi dengan tombol Revisi (kembali ke langkah sebelumnya dengan tanda revisi) atau lanjut. Video siap diposting meminta tanggal dan jam posting, dan Selesai meminta link videonya. Semua bisa diurungkan.",
+      "Take konten dan edit draft video punya batas 3 hari. Lewat dari itu muncul peringatan merah \"Sudah X hari belum di-take\" atau \"Sudah X hari draft video belum dikerjakan\" di kartu, tabel, dan detail.",
+      "Storyline punya editor seperti dokumen: unggah brief (.docx, .pdf, .txt, atau screenshot) atau tempel link brief, pilih gaya tulisan (gaya saya, santai, profesional, lucu, storytelling, edukatif, atau tulis sendiri), lalu AI menulis storyline, mengubah gayanya, atau menulis ulang bagian yang kamu blok. Hasil AI selalu tampil sebagai saran dulu.",
+      "Export ke Google Docs: akun yang masuk dengan Google bisa langsung membuat dokumennya di Drive (bisa dikomentari brand), dan link-nya otomatis tersimpan di tugas. Akun lain lewat salin-tempel ke dokumen baru.",
+      "Form to-do baru lebih ringkas: tanpa checklist, pilar, hook, dan pilihan tahap. Platform bisa TikTok, Instagram, atau TikTok + Instagram (mirroring), dengan pilihan owning untuk endorse. Akun terisi otomatis dari TikTok dan Instagram yang tersambung.",
+      "Invoice yang sudah terbit di Cuan langsung membuat to-do endorse di tahap Tulis storyline.",
+      "Tabel to-do tidak perlu digeser ke samping lagi: 4 kolom di laptop dan kartu bertumpuk di HP. Filter Semua ada paling depan dan jadi pilihan awal.",
+      "Teks penting tidak lagi dipotong dengan titik tiga: judul postingan, nama brand, hook, label, dan catatan tampil utuh di semua menu. Hook terbaikmu di Saran juga tidak lagi berisi judul yang cuma tagar.",
+      "Tab dan kartu Story Instagram dihapus dari Postingan dan Ringkasan.",
+    ],
+  },
+  {
     versi: "1.16",
     tanggal: "2026-12-11",
     judul: "Saran jadi Jurus, semua menu saling nyambung",

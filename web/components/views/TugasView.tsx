@@ -17,23 +17,23 @@ import { saranBasis } from "@/lib/insights";
 import { compact, HARI_PANJANG } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { useLocal } from "@/lib/store";
+import { eksporTertunda } from "@/lib/gdocs";
 import {
   alurOf,
   beres,
-  checklistAwal,
-  dariCuan,
-  disetujui,
+  VERSI_ALUR,
   dueOf,
   KOLOM,
   kolomOf,
   KONTEN,
   lamaMenunggu,
   langkahOf,
-  mintaRevisi,
   platformsOf,
   postDariLink,
   tautkanOtomatis,
-  selesaikan,
+  aksiBerikut,
+  macetHari,
+  pesanMacet,
   statusDeal,
   telatHari,
   type Alur,
@@ -51,25 +51,19 @@ const labelTelat = (n: number) => (n === 1 ? "Telat 1 hari" : `Telat ${n} hari`)
 const warnaKolom = (k: Konten) => KOLOM.find((c) => c.id === kolomOf(k))!.warna;
 const BESOK = addDays(TODAY, 1);
 
-/** Pindahkan kartu ke kolom lain (seret & lepas). */
+/** Seret ke Hari ini / Besok / Nanti menggeser tenggat. Status hanya berubah lewat tombol konfirmasi di detail. */
 function keKolom(k: Konten, kol: KolomId): Konten {
-  const a = alurOf(k);
-  const aktif = beres(k) ? { ...k, stage: a.length - 1 } : k;
-  if (kol === "hari") return { ...aktif, menunggu: false, sejak: undefined, tenggat: TODAY };
-  if (kol === "besok") return { ...aktif, menunggu: false, sejak: undefined, tenggat: BESOK };
-  if (kol === "nanti") return { ...aktif, menunggu: false, sejak: undefined, tenggat: dueOf({ ...aktif, tenggat: undefined }) > BESOK ? undefined : addDays(TODAY, 3) };
-  if (kol === "fu") return k.alur === "endorse" && !beres(k) ? { ...k, menunggu: true, sejak: TODAY, tenggat: undefined } : k;
-  return { ...k, stage: a.length, menunggu: false, sejak: undefined, tenggat: undefined };
+  if (beres(k) || k.menunggu) return k;
+  if (kol === "hari") return { ...k, tenggat: TODAY };
+  if (kol === "besok") return { ...k, tenggat: BESOK };
+  if (kol === "nanti") return { ...k, tenggat: dueOf({ ...k, tenggat: undefined }) > BESOK ? undefined : addDays(TODAY, 3) };
+  return k;
 }
 
-function KartuKanban({ k, post, onOpen, onAksi, onSetuju, onRevisi, onMundur, onGeser, onLink }: {
+function KartuKanban({ k, post, onOpen, onGeser, onLink }: {
   k: Konten;
   post?: Post;
   onOpen: () => void;
-  onAksi: () => void;
-  onSetuju: () => void;
-  onRevisi: () => void;
-  onMundur: () => void;
   onGeser: (iso: string) => void;
   onLink: () => void;
 }) {
@@ -93,24 +87,25 @@ function KartuKanban({ k, post, onOpen, onAksi, onSetuju, onRevisi, onMundur, on
         style={telat ? { boxShadow: `0 0 0 1.5px ${MERAH}` } : undefined}
       >
         <button type="button" onClick={onOpen} className="block w-full p-2.5 text-left">
-          <span className="line-clamp-2 text-[13px] font-semibold leading-snug">
+          <span className="block text-[13px] font-semibold leading-snug [overflow-wrap:anywhere]">
             {k.prioritas === "tinggi" && kol !== "beres" && <span className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: warnaPrio("tinggi") }} title="Prioritas tinggi" />}
             {k.title}
           </span>
           {/* baris 2: apa yang harus dikerjakan / sedang ditunggu */}
-          <span className="mt-1 block truncate text-[11.5px] font-medium">
+          <span className="mt-1 block text-[11.5px] font-medium">
             {kol === "beres" ? (
               post ? <span className="text-ink-2"><b className="tnum text-ink">{compact(post.views)}</b> views · {compact(post.likes)} suka</span> : <span className="text-ink-2">Terbit {tglPendek(k.date)}</span>
             ) : kol === "fu" ? (
               <span style={{ color: "color-mix(in oklab, #f5b100 50%, var(--ink))" }}>{l?.tunggu ?? "Menunggu balasan brand"}{tunggu ? ` · ${tunggu} hari` : ""}</span>
             ) : (
-              <span className={k.revisi ? "text-[var(--c2)]" : "text-ink"}>{k.revisi ? "Revisi: " : ""}{l?.nama}</span>
+              <span className={k.revisi ? "text-[var(--c2)]" : "text-ink"}>{l?.nama}{k.revisi ? " (revisi)" : ""}</span>
             )}
           </span>
+          {macetHari(k) > 0 && <span className="mt-0.5 block text-[11.5px] font-bold" style={{ color: MERAH }}>{pesanMacet(k)}</span>}
           {/* baris 3: platform, brand, tanggal, catatan */}
-          <span className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] text-ink-2">
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-ink-2">
             {platformsOf(k).map((p) => <span key={p} className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: PLATFORM_COLOR[p] }} title={PLATFORM_LABEL[p]} />)}
-            {k.brand ? <span className="truncate font-semibold text-ink">{k.brand}</span> : <span className="truncate">{k.tayang === "mirror" ? "Mirroring" : PLATFORM_LABEL[k.platform]}</span>}
+            {k.brand ? <span className="font-semibold text-ink">{k.brand}</span> : <span>{k.tayang === "mirror" ? "Mirroring" : PLATFORM_LABEL[k.platform]}</span>}
             {telat ? (
               <b className="shrink-0" style={{ color: MERAH }}>{labelTelat(nTelat)}</b>
             ) : kol === "besok" || kol === "nanti" ? (
@@ -125,32 +120,22 @@ function KartuKanban({ k, post, onOpen, onAksi, onSetuju, onRevisi, onMundur, on
           </span>
         </button>
         <div className="flex border-t border-line text-[11.5px]">
-          {kol === "fu" ? (
-            <>
-              {l?.revisi ? (
-                <button type="button" onClick={onRevisi} className={`flex-1 ${tombol}`}>{l.id === "ratecard" ? "Nego" : "Revisi"}</button>
-              ) : (
-                <span className="flex-1" />
-              )}
-              <button type="button" onClick={onSetuju} className={`flex-1 border-l border-line ${tombol}`} style={{ color: "var(--ink)" }}>
-                {l?.id === "lunas" ? "Lunas ✓" : l?.id === "ratecard" ? "Deal ✓" : "Disetujui ✓"}
-              </button>
-            </>
-          ) : kol === "beres" ? (
+          {kol === "beres" ? (
             k.link ? (
               <a href={k.link} target="_blank" rel="noreferrer" className={`flex flex-1 items-center justify-center gap-1 ${tombol}`}>
                 <Icon name="link" className="h-3.5 w-3.5" />Lihat postingan
               </a>
             ) : (
-              <button type="button" onClick={onLink} className={`flex-1 text-ink-2 ${tombol}`}>+ Link postingan</button>
+              <button type="button" onClick={onLink} className={`flex-1 text-ink-2 ${tombol}`}>Tempel link postingan</button>
             )
           ) : (
             <>
-              <button type="button" onClick={onMundur} disabled={k.stage === 0} className={`w-9 text-ink-2 ${tombol}`} aria-label="Mundur satu langkah">‹</button>
-              <button type="button" onClick={() => onGeser(kol === "hari" ? BESOK : TODAY)} className={`flex-1 border-l border-line ${tombol}`} style={telat ? { color: MERAH } : { color: "var(--ink-2)" }}>
-                {kol === "hari" && !telat ? "Besok" : "Hari ini"}
-              </button>
-              <button type="button" onClick={onAksi} className={`border-l border-line px-3 ${tombol}`}>{l?.aksi ?? "Selesai ✓"}</button>
+              {kol !== "fu" && (
+                <button type="button" onClick={() => onGeser(kol === "hari" ? BESOK : TODAY)} className={`px-3 ${tombol}`} style={telat ? { color: MERAH } : { color: "var(--ink-2)" }}>
+                  {kol === "hari" && !telat ? "Besok" : "Hari ini"}
+                </button>
+              )}
+              <button type="button" onClick={onOpen} className={`flex-1 ${kol !== "fu" ? "border-l border-line" : ""} ${tombol}`}>{kol === "fu" ? "Balasan brand ›" : `${aksiBerikut(k)} ›`}</button>
             </>
           )}
         </div>
@@ -166,10 +151,6 @@ function Papan({ list, posts, onOpen, onAdd, act }: {
   onAdd: (kol: KolomId) => void;
   act: {
     pindah: (id: string, kol: KolomId) => void;
-    aksi: (k: Konten) => void;
-    setuju: (k: Konten) => void;
-    revisi: (k: Konten) => void;
-    mundur: (k: Konten) => void;
     geser: (k: Konten, iso: string) => void;
     link: (k: Konten) => void;
   };
@@ -234,10 +215,6 @@ function Papan({ list, posts, onOpen, onAdd, act }: {
                     k={k}
                     post={kolomOf(k) === "beres" ? postDariLink(posts, k.link) : undefined}
                     onOpen={() => onOpen(k)}
-                    onAksi={() => act.aksi(k)}
-                    onSetuju={() => act.setuju(k)}
-                    onRevisi={() => act.revisi(k)}
-                    onMundur={() => act.mundur(k)}
                     onGeser={(iso) => act.geser(k, iso)}
                     onLink={() => act.link(k)}
                   />
@@ -323,42 +300,21 @@ export function TugasView() {
     if (k.alur === "endorse" && k.dealId) setDeals((l) => l.map((d) => (d.id === k.dealId ? { ...d, konten: statusDeal(k), postDate: k.date } : d)));
   };
   const ubah = (k: Konten, f: (k: Konten) => Konten) => simpan(f(k));
-  // tugas yang menunggu invoice/pelunasan ikut maju kalau di Cuan sudah terkirim/lunas
+  // kembali dari izin Google Drive: buka lagi tugas yang storyline-nya mau diekspor
   useEffect(() => {
-    const next = deals.reduce((l, d) => dariCuan(l, d), list);
-    if (next.some((k, i) => k !== list[i])) setList(next);
-  }, [deals, list]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!siap) return;
+    const id = eksporTertunda();
+    const k = id && list.find((x) => x.id === id);
+    if (k) setForm({ open: true, k });
+  }, [siap]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const act = {
     pindah: (id: string, kol: KolomId) => {
       const k = list.find((x) => x.id === id);
-      if (k) ubah(k, (x) => keKolom(x, kol));
+      if (!k) return;
+      if (kol === "fu" || kol === "beres") return buka(k);
+      ubah(k, (x) => keKolom(x, kol));
     },
-    aksi: (k: Konten) => {
-      if (langkahOf(k)?.id === "posting" && !k.link) {
-        setTanya({
-          judul: "Sudah posting?",
-          label: "Link postingan",
-          placeholder: "https://www.tiktok.com/@kamu/video/…",
-          url: true,
-          simpan: "Simpan & lanjut",
-          lewati: "Nanti saja",
-          onOk: (v) => ubah(k, (x) => selesaikan({ ...x, link: v || undefined }, dealOf(x))),
-        });
-        return;
-      }
-      ubah(k, (x) => selesaikan(x, dealOf(x)));
-    },
-    setuju: (k: Konten) => ubah(k, (x) => disetujui(x, dealOf(x))),
-    revisi: (k: Konten) =>
-      setTanya({
-        judul: langkahOf(k)?.id === "ratecard" ? "Brand menawar rate" : "Brand minta revisi",
-        label: "Catatan dari brand",
-        placeholder: langkahOf(k)?.id === "ratecard" ? "mis. minta diskon 10% untuk 2 video" : "mis. logo kurang jelas di detik 5",
-        simpan: "Simpan",
-        onOk: (v) => ubah(k, (x) => mintaRevisi(x, v)),
-      }),
-    mundur: (k: Konten) => ubah(k, (x) => ({ ...x, stage: Math.max(0, x.stage - 1), menunggu: false, sejak: undefined, tenggat: undefined })),
     geser: (k: Konten, iso: string) => ubah(k, (x) => ({ ...x, tenggat: iso })),
     link: (k: Konten) =>
       setTanya({ judul: "Link postingan", label: "Tempel link TikTok/Instagram", placeholder: "https://…", url: true, simpan: "Simpan", onOk: (v) => v && ubah(k, (x) => ({ ...x, link: v })) }),
@@ -367,7 +323,7 @@ export function TugasView() {
   const buka = (k: Konten | null) => setForm({ open: true, k });
   const baru = (alur: Alur, kol: KolomId = "nanti") => {
     const tenggat = kol === "hari" ? TODAY : kol === "besok" ? BESOK : undefined;
-    buka({ id: "", title: "", platform: "tiktok", format: "Video", date: addDays(TODAY, alur === "endorse" ? 14 : 4), stage: 0, alur, prioritas: alur === "endorse" ? "tinggi" : "sedang", checklist: checklistAwal("Video"), tenggat });
+    buka({ id: "", title: "", platform: "tiktok", format: "Video", date: addDays(TODAY, alur === "endorse" ? 14 : 4), stage: 0, v: VERSI_ALUR, alur, prioritas: alur === "endorse" ? "tinggi" : "sedang", tenggat });
   };
   const pilarList = useMemo(
     () => Array.from(new Set([...list.map((k) => k.pilar).filter(Boolean), ...ds.posts.map((p) => p.topic).filter((t) => t.startsWith("#"))] as string[])).slice(0, 20),
@@ -380,7 +336,7 @@ export function TugasView() {
 
   return (
     <>
-      <PageHeader title="To-do list" sub="Apa yang dikerjakan hari ini, besok, dan siapa brand yang perlu di-follow up. Konten endorse mengikuti alur dari rate card sampai insight.">
+      <PageHeader title="To-do list" sub="Apa yang dikerjakan hari ini, besok, dan siapa brand yang perlu di-follow up. Status pindah lewat tombol di detail tugas: storyline, take, edit, sampai posting.">
         <div className="flex gap-2">
           <button className={btnGhost} onClick={() => baru("endorse")}>Endorse</button>
           <button className={btnCls} onClick={() => baru("daily")}><Icon name="plus" className="h-4 w-4 shrink-0" />Konten</button>
@@ -404,9 +360,7 @@ export function TugasView() {
           list={list}
           deals={deals}
           invoices={invoices}
-          akunList={Array.from(new Set([...deals.map((d) => d.akun), ...list.map((k) => k.akun)].filter(Boolean) as string[]))}
           onOpen={buka}
-          onUbah={simpan}
           onBayar={(id, s) => setDeals((l) => l.map((d) => (d.id === id ? { ...d, bayar: s, paidDate: s === "Lunas" ? d.paidDate ?? TODAY : undefined } : d)))}
           onBaru={(e) => baru(e ? "endorse" : "daily")}
         />
@@ -500,12 +454,12 @@ function Kalender({ list, best, onOpen }: { list: Konten[]; best: number; onOpen
                   key={k.id}
                   type="button"
                   onClick={() => onOpen(k)}
-                  className="mt-0.5 flex w-full items-center gap-1 truncate rounded px-1 py-0.5 text-left text-[10.5px] font-semibold"
+                  className="mt-0.5 flex w-full items-center gap-1 [overflow-wrap:anywhere] rounded px-1 py-0.5 text-left text-[10.5px] font-semibold"
                   style={{ background: tint(warnaKolom(k), 32), borderLeft: `3px solid ${telatHari(k) > 0 ? MERAH : warnaKolom(k)}` }}
                   title={`${k.title} · ${beres(k) ? "Beres" : langkahOf(k)?.nama}${telatHari(k) > 0 ? ` · ${labelTelat(telatHari(k))}` : ""}`}
                 >
                   {telatHari(k) > 0 && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: MERAH }} />}
-                  <span className="truncate">{k.title}</span>
+                  <span className="[overflow-wrap:anywhere]">{k.title}</span>
                 </button>
               ))}
             </motion.div>

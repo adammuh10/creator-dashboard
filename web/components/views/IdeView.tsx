@@ -25,7 +25,7 @@ import { uid, useLocal } from "@/lib/store";
 import { polaJudul } from "@/lib/strategi";
 import { judulDariPencarian } from "@/lib/judul";
 import { rentangPendek, type Periode } from "@/lib/periode";
-import { checklistAwal, KONTEN, miripJudul, type Konten } from "@/lib/tugas";
+import { KONTEN, miripJudul, VERSI_ALUR, type Konten } from "@/lib/tugas";
 import type { Platform, Post } from "@/lib/types";
 
 type Prioritas = "Tinggi" | "Sedang" | "Rendah";
@@ -196,7 +196,7 @@ export function IdeView() {
   const jadwalkan = (i: Ide) => {
     const date = i.tgl && i.tgl > TODAY ? addDays(i.tgl, -1) : addDays(TODAY, 5);
     const format = i.platform === "instagram" ? "Reels" : "Video";
-    setKonten((l) => [...l, { id: uid(), title: i.text, platform: i.platform, date, stage: 0, format, pilar: i.pilar, prioritas: i.prioritas === "Tinggi" ? "tinggi" : i.prioritas === "Rendah" ? "rendah" : "sedang", checklist: checklistAwal(format), asal: `Bank ide · ${i.sumber}` }]);
+    setKonten((l) => [...l, { id: uid(), title: i.text, platform: i.platform, date, stage: 0, v: VERSI_ALUR, format, prioritas: i.prioritas === "Tinggi" ? "tinggi" : i.prioritas === "Rendah" ? "rendah" : "sedang", asal: `Bank ide · ${i.sumber}` }]);
     setIde((l) => l.filter((x) => x.id !== i.id));
     flash(`Masuk ke To-do list, terbit ${tglPendek(date)}`);
   };
@@ -251,7 +251,7 @@ export function IdeView() {
             {!niche ? (
               <p className="mt-1 text-[13px] opacity-85">Tren di luar niche-mu tidak ditampilkan. Konfirmasi niche-mu di bawah supaya trennya tepat.</p>
             ) : judulAtas.length > 1 ? (
-              <p className="mt-1 line-clamp-2 text-[13px] opacity-85">Juga: {judulAtas.slice(1, 3).join(" · ")}</p>
+              <p className="mt-1 text-[13px] opacity-85">Juga: {judulAtas.slice(1, 3).join(" · ")}</p>
             ) : null}
           </div>
           <div className="grid grid-cols-3 gap-2">
@@ -261,7 +261,7 @@ export function IdeView() {
               { l: "Bank ide", v: String(ide.length), on: () => setTab("bank") },
             ].map((k) => (
               <button key={k.l} onClick={k.on} className="rounded-2xl relative bg-[color-mix(in_oklab,var(--on-hero)_12%,var(--hero))] p-2.5 text-left transition hover:bg-[color-mix(in_oklab,var(--on-hero)_20%,var(--hero))]">
-                <span className="block truncate text-[11px] opacity-80">{k.l}</span>
+                <span className="block [overflow-wrap:anywhere] text-[11px] opacity-80">{k.l}</span>
                 <span className="tnum block text-[20px] font-bold leading-tight">{k.v}</span>
               </button>
             ))}
@@ -678,7 +678,7 @@ function CariTab({ q0, topik, tambah, ada, pf }: { q0?: string; topik: string[];
                       <motion.li key={s.teks} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.02 }}>
                         <button onClick={() => tambah(kapital(s.teks), "Pencarian")} disabled={ada(kapital(s.teks))} className="group flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-hl-soft disabled:opacity-50">
                           <Cari className="h-3.5 w-3.5 shrink-0 text-ink-2" />
-                          <span className="min-w-0 flex-1 truncate">{tebal(s.teks, hasil.q)}</span>
+                          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{tebal(s.teks, hasil.q)}</span>
                           <span className="shrink-0 text-[11.5px] font-semibold text-link opacity-0 transition group-hover:opacity-100">{ada(kapital(s.teks)) ? "✓" : "+ Ide"}</span>
                         </button>
                       </motion.li>
@@ -707,7 +707,7 @@ function CariTab({ q0, topik, tambah, ada, pf }: { q0?: string; topik: string[];
                 {h.naik && <span className="rounded-full bg-[var(--c1)] px-1.5 text-[10px] text-[var(--on-c1)]">naik</span>}
               </p>
               <p className="text-[13.5px] font-semibold leading-snug">{h.h}</p>
-              {h.dari && <p className="mt-0.5 truncate text-[11px] text-ink-2">dari pencarian “{h.dari}”</p>}
+              {h.dari && <p className="mt-0.5 [overflow-wrap:anywhere] text-[11px] text-ink-2">dari pencarian “{h.dari}”</p>}
               <button onClick={() => tambah(h.h, "Pencarian")} disabled={ada(h.h)} className="mt-1 text-[12px] font-semibold text-link disabled:text-ink-2">{ada(h.h) ? "✓ Di Bank ide" : "+ Bank ide"}</button>
             </motion.li>
           ))}
@@ -925,7 +925,7 @@ function BankTab({
               >
                 <div className="flex items-center gap-2 px-3 py-2" style={{ background: `linear-gradient(120deg, ${n.a}, ${n.b})`, color: "#1d1d1f" }}>
                   <span className="grid h-6 w-6 place-items-center rounded-full bg-white/80 text-[12px] font-bold" style={{ color: SUMBER[s].warna }} title={s}>{SUMBER[s].ikon}</span>
-                  <span className="min-w-0 flex-1 truncate text-[11.5px] font-bold">{i.pilar ?? s}</span>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-[11.5px] font-bold">{i.pilar ?? s}</span>
                   <button
                     onClick={() => setIde((l) => l.map((x) => (x.id === i.id ? { ...x, prioritas: top ? "Sedang" : "Tinggi" } : x)))}
                     aria-pressed={top}

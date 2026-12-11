@@ -47,7 +47,8 @@ const x = (r: number) => (r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1).repla
 const per1k = (a: number, v: number) => (v > 0 ? (a / v) * 1000 : 0);
 const satuDesimal = (n: number) => n.toFixed(1).replace(".", ",");
 const bersih = (t: string) => t.replace(/\(carousel\)/i, "").replace(/\bpart\s*\d+\b|\(\d+\)/gi, "").replace(/\s+/g, " ").trim();
-const potong = (t: string, n = 46) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
+/** Judul utuh tanpa tagar di ujung (tidak dipotong supaya informasinya tetap lengkap). */
+const potong = (t: string, _n?: number) => t.replace(/(\s*#[\p{L}\p{N}_]+)+\s*$/u, "").trim() || t;
 const topikDari = (p: Post) => (p.topic && !p.topic.startsWith("#") ? p.topic : bersih(p.title));
 
 /** Kartu jurus untuk minggu ini, paling kuat di atas. Kosong kalau datanya belum cukup. */

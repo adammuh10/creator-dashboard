@@ -295,7 +295,7 @@ export function WorldMap({ countries, cities }: { countries: Share[]; cities: Sh
                   <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${i === 0 ? "bg-[var(--c1)] text-[var(--on-c1)]" : "bg-hl-soft text-ink"}`}>{i + 1}</span>
                   <span className="min-w-0 flex-1">
                     <span className="flex justify-between gap-2">
-                      <span className="truncate font-medium">{x.label}</span>
+                      <span className="[overflow-wrap:anywhere] font-medium">{x.label}</span>
                       <span className="tnum shrink-0 font-semibold">{pctSmart(x.pct)}</span>
                     </span>
                     <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-hl-soft">
