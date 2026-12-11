@@ -432,6 +432,44 @@ async function igTotal(s: Secret, since: number, until: number, log: string[], n
   return { m, follow: pecahDari(follow), viewsFollow: pecahDari(viewsFollow), viewsType: pecahDari(viewsType), interType: pecahDari(interType) };
 }
 
+/** Metrik yang boleh dijumlah antar rentang (akun yang dijangkau/berinteraksi itu unik, jadi tidak boleh dijumlah). */
+const BISA_DIJUMLAH = ["views", "total_interactions", "likes", "comments", "shares", "saves", "replies", "reposts", "profile_views", "profile_links_taps"];
+const isi = (t: { m: Num; follow: Num }) => Object.keys(t.m).length > 0 || Object.keys(t.follow).length > 0;
+const jumlah = (xs: Num[], keys?: string[]) => {
+  const out: Num = {};
+  for (const x of xs) for (const [k, v] of Object.entries(x)) if (!keys || keys.includes(k)) out[k] = (out[k] ?? 0) + v;
+  return out;
+};
+
+/**
+ * Instagram hanya memberi maksimal 30 hari per permintaan. 60 dan 90 hari = beberapa potongan 30 hari yang dijumlah,
+ * hanya untuk angka yang memang bisa dijumlah, dan hanya kalau SEMUA potongan ada (kalau tidak, rentang itu dilewati).
+ */
+async function igTotals(s: Secret, k: ReturnType<typeof kalender>, galat: string[]): Promise<InstagramData["totals"]> {
+  const end = k.geser(k.today, -1);
+  const potong = (dari: number, sampai: number) => igTotal(s, k.mid(k.geser(k.today, -dari)), k.mid(k.geser(k.today, -sampai)), galat, `total ${dari} hari`);
+  const [t7, t14, t30, t60, t90] = await Promise.all([potong(7, 0), potong(14, 0), potong(30, 0), potong(60, 30), potong(90, 60)]);
+  const out: InstagramData["totals"] = [];
+  for (const [days, t] of [[7, t7], [14, t14], [30, t30]] as const) if (isi(t)) out.push({ days, start: k.geser(k.today, -days), end, ...t });
+  const gabung = (days: number, ts: (typeof t7)[]) => {
+    if (!ts.every((t) => Object.keys(t.m).length)) return;
+    out.push({
+      days,
+      start: k.geser(k.today, -days),
+      end,
+      m: jumlah(ts.map((t) => t.m), BISA_DIJUMLAH),
+      // follow/unfollow dan pecahan per jenis hanya kalau ada di semua potongan
+      follow: ts.every((t) => Object.keys(t.follow).length) ? jumlah(ts.map((t) => t.follow)) : {},
+      viewsFollow: ts.every((t) => Object.keys(t.viewsFollow).length) ? jumlah(ts.map((t) => t.viewsFollow)) : {},
+      viewsType: ts.every((t) => Object.keys(t.viewsType).length) ? jumlah(ts.map((t) => t.viewsType)) : {},
+      interType: ts.every((t) => Object.keys(t.interType).length) ? jumlah(ts.map((t) => t.interType)) : {},
+    });
+  };
+  gabung(60, [t30, t60]);
+  gabung(90, [t30, t60, t90]);
+  return out;
+}
+
 async function igFetch(s: Secret, first: boolean, tz = 0): Promise<InstagramData> {
   const p = await igProfile(s);
   // postingan terbaru (pertama kali: sampai 150, berikutnya: 50)
@@ -486,15 +524,8 @@ async function igFetch(s: Secret, first: boolean, tz = 0): Promise<InstagramData
     (async () =>
       (await soft(() => ig("me/insights", s, { metric: "online_followers", period: "lifetime" }))) ??
       (await coba(galat, "jam aktif followers", () => ig("me/insights", s, { metric: "online_followers", period: "lifetime", since: String(since), until: String(until) }))))(),
-    // total akun 7 dan 30 hari terakhir (sampai kemarin, seperti di Insight)
-    Promise.all(
-      [7, 30].map(async (days) => {
-        const start = k.geser(k.today, -days);
-        const end = k.geser(k.today, -1);
-        const t = await igTotal(s, k.mid(start), k.mid(k.today), galat, `total ${days} hari`);
-        return Object.keys(t.m).length || Object.keys(t.follow).length ? [{ days, start, end, ...t }] : [];
-      }),
-    ).then((x) => x.flat()),
+    // total akun 7, 14, 30, 60, 90 hari terakhir (sampai kemarin, seperti pilihan di Insight)
+    igTotals(s, k, galat),
     // views dan interaksi per hari, 30 hari terakhir
     pool(tgl, 6, async (date) => {
       const m = totalDari(await coba(galat, "views per hari", () => ig("me/insights", s, { metric: "views,total_interactions", period: "day", metric_type: "total_value", since: String(k.mid(date)), until: String(k.mid(k.geser(date, 1))) })));

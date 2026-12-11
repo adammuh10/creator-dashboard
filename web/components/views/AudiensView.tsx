@@ -10,6 +10,7 @@ import { BarList } from "../charts/BarList";
 import { ChartCard } from "../charts/ChartCard";
 import { Heatmap } from "../charts/Heatmap";
 import { MirrorBars, type MirrorBucket } from "../charts/MirrorBars";
+import { SplitBar } from "../charts/SplitBar";
 import { WorldMap } from "../charts/WorldMap";
 import { Card, CardHead } from "../ui/Card";
 import { Insight } from "../ui/Insight";
@@ -98,7 +99,7 @@ function Demografi({ s, judul, siapa, kosong, k }: { s?: Set; judul: string; sia
 }
 
 /** Naik turun followers per hari: hanya dari angka per hari yang benar-benar ada (file ekspor / sinkron). */
-function GrafikFollow({ p, period, akhir, k }: { p: Platform; period: number; akhir: number; k: string }) {
+function GrafikFollow({ p, period, akhir, k, total }: { p: Platform; period: number; akhir: number; k: string; total?: { follows: Nilai; unfollows: Nilai } }) {
   const d = useMemo(() => {
     const growth = seriesByDay(period, p, "follows", akhir);
     const unf = seriesByDay(period, p, "unfollows", akhir);
@@ -136,8 +137,32 @@ function GrafikFollow({ p, period, akhir, k }: { p: Platform; period: number; ak
       table={{ columns: [d.satuan === "hari" ? "Tanggal" : "Periode", lNaik, lTurun, "Bersih"], rows: d.buckets.map((b) => (b.ada === false ? [b.full, "–", "–", "tidak ada data"] : [b.full + (b.ket ? ` (${b.ket})` : ""), { v: b.up, t: num(b.up) }, { v: b.down, t: d.jf === "follow" ? "–" : num(b.down) }, { v: b.up - b.down, t: d.jf === "follow" ? "–" : plusNum(b.up - b.down) }])), total: d.lengkap, warna: [undefined, "var(--c1)", "var(--c2)", "#30a46c"] }}
     >
       <MirrorBars animKey={k} buckets={d.buckets} format={num} labels={bersih ? ["naik", "turun"] : undefined} />
+      {/* Instagram: unfollow hanya ada totalnya, jadi dibandingkan di sini (bukan disebar ke hari) */}
+      {d.jf === "follow" && total && total.follows.v + total.unfollows.v > 0 && (
+        <div className="mt-3 rounded-xl border border-line/70 p-3">
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 text-[12.5px]">
+            <span className="font-semibold">Follow vs unfollow · {rentangPendek(total.follows)}</span>
+            <span className="tnum text-ink-2">
+              bersih <b className="text-ink">{plusNum(total.follows.v - total.unfollows.v)}</b>
+            </span>
+          </div>
+          <SplitBar
+            animKey={`${k}fu`}
+            parts={[
+              { label: `Follow ${num(total.follows.v)}`, pct: total.follows.v / (total.follows.v + total.unfollows.v), color: "var(--c1)" },
+              { label: `Unfollow ${num(total.unfollows.v)}`, pct: total.unfollows.v / (total.follows.v + total.unfollows.v), color: "var(--c2)" },
+            ]}
+          />
+        </div>
+      )}
       <Insight>
-        {!d.lengkap ? <>Angka per hari baru ada untuk <b>{d.nAda} dari {d.nHari} hari</b>, jadi tidak dijumlah. Total periode ada di kotak di atas.</> : d.jf === "follow" ? <>Total <b>{num(d.naik)}</b> followers baru di periode ini.</> : <>{lNaik} <b>{num(d.naik)}</b>, {lTurun.toLowerCase()} <b>{num(d.turun)}</b>, bersih <b>{plusNum(d.naik - d.turun)}</b> di periode ini.</>}
+        {!d.lengkap ? <>Angka per hari baru ada untuk <b>{d.nAda} dari {d.nHari} hari</b>, jadi tidak dijumlah. Total periode ada di kotak di atas.</> : d.jf === "follow" ? (
+          total && total.follows.v !== d.naik ? (
+            <>Batang di grafik dijumlah: <b>{num(d.naik)}</b> follow. Kotak Follows memakai total resmi Instagram, <b>{num(total.follows.v)}</b> ({rentangPendek(total.follows)}). Instagram menghitung angka per hari dan total secara terpisah, jadi bisa beda sedikit.</>
+          ) : (
+            <>Total <b>{num(d.naik)}</b> followers baru di periode ini.</>
+          )
+        ) : <>{lNaik} <b>{num(d.naik)}</b>, {lTurun.toLowerCase()} <b>{num(d.turun)}</b>, bersih <b>{plusNum(d.naik - d.turun)}</b> di periode ini.</>}
       </Insight>
     </ChartCard>
   );
@@ -175,7 +200,7 @@ function BagianPlatform({ p, period, periode, judul }: { p: Platform; period: nu
           </>
         )}
       </div>
-      <GrafikFollow p={p} period={period} akhir={w.e} k={k} />
+      <GrafikFollow p={p} period={period} akhir={w.e} k={k} total={a.follows && a.unfollows && a.follows.start === a.unfollows.start && a.follows.end === a.unfollows.end ? { follows: a.follows, unfollows: a.unfollows } : undefined} />
       <Demografi
         s={aud}
         k={`${k}-f`}

@@ -51,6 +51,8 @@ async function minta(path: string, kunci: string, body?: unknown) {
   if (r.status === 429) throw new Gagal("Kuota gratis Gemini-mu untuk saat ini habis. Coba lagi nanti, atau pakai cara salin-tempel.");
   if (r.status === 404) throw new Gagal("Model Gemini ini sudah tidak ada di kuncimu.", true, 404);
   if (r.status === 503 || r.status === 500 || r.status === 502 || r.status === 504) throw new Gagal("Server Gemini sedang penuh karena banyak yang memakai. Coba lagi 1–2 menit lagi.", true, 503);
+  // model yang wajib "berpikir" menolak thinkingBudget 0: dicoba lagi tanpa pengaturan itu
+  if (r.status === 400 && /thinking/i.test(pesan)) throw new Gagal(pesan, true, 4001);
   throw new Gagal(pesan ? `Gemini menolak: ${pesan.slice(0, 140)}` : "Gemini belum bisa membaca screenshot. Coba lagi.");
 }
 
@@ -73,20 +75,33 @@ async function modelAktif(kunci: string): Promise<string[]> {
   return daftarModel;
 }
 
+/** Tanpa "berpikir" jawaban datang jauh lebih cepat; untuk menyalin dokumen dan menulis storyline itu sudah cukup. */
+const CEPAT = { thinkingConfig: { thinkingBudget: 0 } };
+const hapusPikir = (body: unknown) => {
+  const b = body as { generationConfig?: Record<string, unknown> };
+  const { thinkingConfig: _, ...g } = b.generationConfig ?? {};
+  return { ...b, generationConfig: g };
+};
+
 /** Kirim ke model pertama yang bisa; server penuh dicoba ulang sekali, model hilang diganti model aktif lain. */
 async function jalankan(kunci: string, body: unknown): Promise<string> {
   const calon = Array.from(new Set([...MODEL, ...(await modelAktif(kunci).catch(() => []))])).slice(0, 6);
   let akhir: Error = new Gagal("Gemini belum bisa dipakai. Coba lagi.");
   let penuh = false;
+  let tanpaPikir = false;
   for (const m of calon) {
     for (let coba = 0; coba < 2; coba++) {
       try {
-        const j = await minta(`models/${m}:generateContent`, kunci, body);
+        const j = await minta(`models/${m}:generateContent`, kunci, coba === 1 && tanpaPikir ? hapusPikir(body) : body);
         const out = (j?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
         if (!out) throw new Gagal("Gemini tidak membalas apa pun. Coba lagi.");
         return out;
       } catch (e) {
         akhir = e instanceof Error ? e : akhir;
+        if (e instanceof Gagal && e.kode === 4001 && coba === 0) {
+          tanpaPikir = true;
+          continue;
+        }
         if (e instanceof Gagal && e.kode === 503) {
           penuh = true;
           if (coba === 0) {
@@ -163,7 +178,7 @@ export async function bacaGemini(files: File[], today: string, progres: (t: stri
 export async function tulisGemini(perintah: string): Promise<string> {
   const kunci = kunciGemini();
   if (!kunci) throw new Gagal("Kunci Gemini belum disetel.");
-  const body = { contents: [{ role: "user", parts: [{ text: perintah }] }], generationConfig: { temperature: 0.8 } };
+  const body = { contents: [{ role: "user", parts: [{ text: perintah }] }], generationConfig: { temperature: 0.8, ...CEPAT } };
   return jalankan(kunci, body);
 }
 
@@ -177,7 +192,7 @@ export async function bacaDokumenGemini(f: File): Promise<string> {
   const mimeType = f.type || (f.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/png");
   const body = {
     contents: [{ role: "user", parts: [{ text: "Salin seluruh isi teks dokumen brief ini apa adanya, urut dari atas ke bawah. Pertahankan poin dan penomoran. Teks polos tanpa markdown, tanpa komentar tambahan." }, { inlineData: { mimeType, data: btoa(bin) } }] }],
-    generationConfig: { temperature: 0 },
+    generationConfig: { temperature: 0, ...CEPAT },
   };
   return jalankan(kunci, body);
 }

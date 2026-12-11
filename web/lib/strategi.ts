@@ -105,26 +105,73 @@ const CIRI: { nama: string; ket: string; tes: (t: string) => boolean }[] = [
 export interface CiriJudul {
   nama: string;
   ket: string;
+  /** kata/frasa yang sering dipakai kreator ini sendiri (bukan ciri umum) */
+  khas?: string;
   n: number;
   dengan: number; // median ×median judul dengan ciri ini
   tanpa: number;
   lift: number;
   contoh?: Post;
 }
+/* kata yang tidak bermakna sebagai ciri judul */
+const STOP = new Set(
+  "yang di ke dari dan ini itu buat untuk aja ya kalian kamu aku ada bisa juga jadi lagi nih deh sih kok yg dgn dengan pada atau tapi biar kalau kalo udah sudah banget bgt gak ga nggak tidak mau sama the an to of and in for is my your on with this that you it eps ep episode part bagian next apalagi pake pakai gitu kali dong kan aja juga mana punya kita kami lebih paling semua satu".split(" "),
+);
+const kataJudul = (t: string) =>
+  bersih(t)
+    .toLowerCase()
+    .replace(/#[\p{L}\p{N}_]+/gu, " ")
+    .replace(/[^\p{L}\p{N} ]/gu, " ")
+    .split(/\s+/)
+    .map((w) => w.replace(/(.)\1{2,}/gu, "$1"))
+    .filter((w) => w.length >= 3 && !STOP.has(w) && !/^\d+$/.test(w));
+
+/** Kata dan frasa dua kata yang sering muncul di judul kreator ini sendiri, diuji seperti ciri umum. */
+function kataKhas(ps: Post[], med: Map<Platform, number>): CiriJudul[] {
+  const doc = new Map<string, Set<string>>();
+  for (const p of ps) {
+    const w = kataJudul(p.title);
+    const terms = new Set([...w, ...w.slice(1).map((x, i) => `${w[i]} ${x}`)]);
+    for (const t of terms) doc.set(t, (doc.get(t) ?? new Set()).add(p.id));
+  }
+  const kandidat = [...doc.entries()]
+    .filter(([, ids]) => ids.size >= 3 && ps.length - ids.size >= 3 && ids.size <= ps.length * 0.7)
+    .map(([t, ids]) => {
+      const ya = ps.filter((p) => ids.has(p.id));
+      const tidak = ps.filter((p) => !ids.has(p.id));
+      const dengan = median(ya.map((p) => rasio(p, med)));
+      const tanpa = median(tidak.map((p) => rasio(p, med)));
+      const contoh = [...ya].sort((a, b) => rasio(b, med) - rasio(a, med))[0];
+      return { t, ids, c: { nama: `Kata “${t}”`, ket: `kata khasmu, ada di ${ids.size} judul`, khas: t, n: ids.size, dengan, tanpa, lift: tanpa ? dengan / tanpa : 0, contoh } as CiriJudul };
+    })
+    .sort((a, b) => b.c.n * Math.abs(Math.log(b.c.lift || 1)) - a.c.n * Math.abs(Math.log(a.c.lift || 1)));
+  // frasa dua kata menggantikan kata tunggalnya kalau isinya hampir sama ("sound effect" vs "sound")
+  const pilih: typeof kandidat = [];
+  for (const k of kandidat) {
+    const mirip = pilih.find((x) => (x.t.includes(k.t) || k.t.includes(x.t)) && [...k.ids].filter((id) => x.ids.has(id)).length >= Math.min(k.ids.size, x.ids.size) * 0.8);
+    if (!mirip) pilih.push(k);
+    if (pilih.length >= 4) break;
+  }
+  return pilih.map((x) => x.c);
+}
+
 export function polaJudul(f: PlatformFilter): CiriJudul[] {
   const med = medianPlatform();
   const ps = basis(f);
-  return CIRI.map((c) => {
+  const umum = CIRI.map((c) => {
     const ya = ps.filter((p) => c.tes(p.title));
     const tidak = ps.filter((p) => !c.tes(p.title));
     const dengan = median(ya.map((p) => rasio(p, med)));
     const tanpa = median(tidak.map((p) => rasio(p, med)));
     const contoh = [...ya].sort((a, b) => rasio(b, med) - rasio(a, med))[0];
     return { nama: c.nama, ket: c.ket, n: ya.length, dengan, tanpa, lift: tanpa ? dengan / tanpa : 0, contoh };
-  })
-    .filter((c) => c.n >= 3 && ps.length - c.n >= 3)
-    .sort((a, b) => Math.abs(Math.log(b.lift || 1)) - Math.abs(Math.log(a.lift || 1)));
+  }).filter((c) => c.n >= 3 && ps.length - c.n >= 3);
+  return [...kataKhas(ps, med), ...umum].sort((a, b) => Math.abs(Math.log(b.lift || 1)) - Math.abs(Math.log(a.lift || 1)));
 }
+
+/** Topik untuk rumus hook: kata khas yang terbukti menaikkan views, bukan "Tanpa hashtag". */
+// kata khas jadi topik hook hanya kalau jelas menaikkan views (≥1,3×); kalau tidak, pakai topik/niche
+export const topikHook = (ciri: CiriJudul[]) => ciri.find((c) => c.khas && c.lift >= 1.3)?.khas ?? null;
 
 /** Rumus hook siap pakai, diisi topik terkuat. */
 export function rumusHook(topik: string, ciri: CiriJudul[]) {

@@ -447,7 +447,7 @@ function makePeriode(daily: Daily[]): Periode[] {
     });
   };
   for (const n of [7, 28, 60, 365]) buat("tiktok", n);
-  for (const n of [7, 30, 180, 365]) buat("instagram", n);
+  for (const n of [7, 14, 30, 60, 90]) buat("instagram", n);
   // rentang sebelumnya, seperti kalau minggu/bulan lalu juga di-screenshot
   buat("tiktok", 7, 7);
   buat("tiktok", 28, 28);

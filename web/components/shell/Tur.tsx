@@ -59,11 +59,38 @@ export function TurProvider({ children }: { children: ReactNode }) {
   const l = i === null ? null : LANGKAH[i];
   const akhir = i === LANGKAH.length - 1;
 
+  // latar digelapkan supaya fokus ke tur; menu yang sedang dibahas tetap terang (lubang sorot)
+  const [sorot, setSorot] = useState<DOMRect | null>(null);
+  useEffect(() => {
+    if (!l?.href) return setSorot(null);
+    const ukur = () => {
+      const el = [...document.querySelectorAll<HTMLElement>(`[data-nav="${l.href}"]`)].find((x) => x.offsetParent !== null && x.getBoundingClientRect().width > 0);
+      setSorot(el ? el.getBoundingClientRect() : null);
+    };
+    const t = setTimeout(ukur, 60);
+    window.addEventListener("resize", ukur);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("resize", ukur);
+    };
+  }, [l?.href, path]);
+
   return (
     <Ctx.Provider value={{ mulai: () => ke(0) }}>
       {children}
-      {l?.href && <style>{`[data-nav="${l.href}"]{box-shadow:0 0 0 2px var(--on-side,#fff);animation:tur-nadi 1.4s ease-in-out infinite}@keyframes tur-nadi{50%{box-shadow:0 0 0 5px color-mix(in oklab,var(--on-side,#fff) 35%,transparent)}}`}</style>}
       <AnimatePresence>
+        {l && i !== null && (
+          <motion.div key="latar" aria-hidden className="fixed inset-0 z-[55]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            {sorot ? (
+              <span
+                className="absolute rounded-xl ring-2 ring-white transition-all duration-300"
+                style={{ left: sorot.left - 4, top: sorot.top - 4, width: sorot.width + 8, height: sorot.height + 8, boxShadow: "0 0 0 200vmax rgba(10,12,20,.6)" }}
+              />
+            ) : (
+              <span className="absolute inset-0 bg-[rgba(10,12,20,.6)]" />
+            )}
+          </motion.div>
+        )}
         {l && i !== null && (
           <div className="pointer-events-none fixed inset-x-0 bottom-[84px] z-[60] flex justify-center px-3 lg:bottom-6 lg:pl-[260px]">
             <motion.div

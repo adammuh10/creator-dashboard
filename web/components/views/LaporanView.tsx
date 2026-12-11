@@ -129,7 +129,7 @@ function TabelPlatform({ p, period }: { p: Platform; period: number }) {
         <p className="m-4 rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2 sm:m-5">
           Belum ada angka {PLATFORM_LABEL[p]} untuk {labelHari(period)} ini.{" "}
           {p === "instagram" ? (
-            <>Kalau Instagram sudah terhubung, tekan <b>Sinkronkan</b> di <Link href="/impor" className="font-semibold text-link">Impor</Link>; angka 7 dan 30 hari terisi sendiri. Rentang lain: upload screenshot periode yang sama.</>
+            <>Kalau Instagram sudah terhubung, tekan <b>Sinkronkan</b> di <Link href="/impor" className="font-semibold text-link">Impor</Link>; angka 7 sampai 90 hari terisi sendiri.</>
           ) : (
             <>Upload screenshot periode yang sama di <Link href="/impor" className="font-semibold text-link">Impor</Link>.</>
           )}

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Field, Modal, btnCls, btnGhost, inputCls } from "../ui/Modal";
+import { JamInput } from "../ui/JamInput";
 import { Icon } from "../ui/Icon";
 import { Sampul } from "../ui/Sampul";
 import { Segmented } from "../ui/Segmented";
@@ -42,6 +43,7 @@ import {
   type Alur,
   type Konten,
   type Prioritas,
+  jamSekarang,
 } from "@/lib/tugas";
 import type { Format, Platform, Post } from "@/lib/types";
 
@@ -108,6 +110,20 @@ const kecil = "!px-3 !py-2 !text-[13px]";
 
 type ModeAi = "baru" | "gaya" | "bagian";
 
+/** Teks panjang yang sudah terisi: tampil beberapa baris dulu, ketuk untuk membuka dan mengubah. */
+function TeksRingkas({ teks, onBuka, tinggi = "max-h-[132px]" }: { teks: string; onBuka: () => void; tinggi?: string }) {
+  const kata = teks.trim().split(/\s+/).length;
+  return (
+    <button type="button" onClick={onBuka} className="group relative mt-2 block w-full rounded-xl border border-line bg-card px-3 pb-2.5 pt-2.5 text-left hover:border-accent">
+      <span className={`relative block overflow-hidden whitespace-pre-wrap text-[13px] leading-relaxed text-ink ${tinggi}`}>
+        {teks}
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[var(--card)] to-transparent" />
+      </span>
+      <span className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold text-link">Buka semua & ubah · {kata} kata</span>
+    </button>
+  );
+}
+
 /** Form konten. Baru: stepper 3 langkah. Ubah: detail dengan status, storyline, komentar. */
 export function KontenForm({
   open,
@@ -159,6 +175,8 @@ export function KontenForm({
   const [info, setInfo] = useState<{ teks: string; lama: Konten } | null>(null);
   const [buka, setBuka] = useState(false); // buka kunci tanggal yang diambil dari Endorsement
   const [step, setStep] = useState(0); // langkah stepper untuk tugas baru
+  // teks panjang yang sudah terisi tampil ringkas dulu supaya tidak perlu scroll jauh
+  const [lipat, setLipat] = useState({ brief: false, naskah: false });
   const file = useRef<HTMLInputElement>(null);
   const fileBrief = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -176,9 +194,10 @@ export function KontenForm({
       setInfo(null);
       setBuka(false);
       setStep(0);
+      setLipat({ brief: (a.deskripsi?.length ?? 0) > 400, naskah: (a.naskah?.length ?? 0) > 700 });
       setBukaInfo(false);
       setSemuaLangkah(false);
-      setAi({ status: "diam" });
+      setAi(a.aiSaran ? { status: "hasil", ...a.aiSaran } : { status: "diam" });
       setDocs({ status: "diam" });
       setBrief({ status: "diam" });
       setUbahDocs(false);
@@ -251,7 +270,7 @@ export function KontenForm({
 
   const tambahFu = () => {
     if (!fuBaru.trim()) return;
-    const nk = { ...k, fu: [...(k.fu ?? []), { id: uid(), tgl: TODAY, teks: fuBaru.trim() }] };
+    const nk = { ...k, fu: [...(k.fu ?? []), { id: uid(), tgl: TODAY, jam: jamSekarang(), teks: fuBaru.trim() }] };
     setK(nk);
     if (edit) onSave(nk);
     setFuBaru("");
@@ -291,7 +310,17 @@ export function KontenForm({
     setAi({ status: "jalan", mode });
     try {
       const p = mode === "baru" ? perintah() : mode === "gaya" ? perintahGaya(k) : perintahBagian(k, bagian);
-      setAi({ status: "hasil", mode, teks: (await tulisGemini(p)).replace(/\*\*/g, "").trim(), rentang: mode === "bagian" ? [a, b] : undefined });
+      const teks = (await tulisGemini(p)).replace(/\*\*/g, "").trim();
+      // storyline pertama langsung masuk editor (bisa diurungkan); selebihnya jadi saran yang disimpan di tugas
+      if (mode === "baru" && !(k.naskah ?? "").trim()) {
+        setAi({ status: "diam" });
+        setInfo({ teks: "Storyline dari AI sudah masuk ke editor.", lama: k });
+        setK((x) => ({ ...x, naskah: teks, aiSaran: undefined }));
+        return;
+      }
+      const saran = { mode, teks, rentang: mode === "bagian" ? ([a, b] as [number, number]) : undefined };
+      setAi({ status: "hasil", ...saran });
+      setK((x) => ({ ...x, aiSaran: saran }));
     } catch (x) {
       setAi({ status: "gagal", mode, pesan: x instanceof Error ? x.message : "Gemini belum bisa menulis. Coba lagi." });
     }
@@ -299,7 +328,7 @@ export function KontenForm({
   const terimaAi = () => {
     if (!ai.teks) return;
     const n = k.naskah ?? "";
-    set("naskah", ai.mode === "bagian" && ai.rentang ? n.slice(0, ai.rentang[0]) + ai.teks + n.slice(ai.rentang[1]) : ai.teks);
+    setK((x) => ({ ...x, naskah: ai.mode === "bagian" && ai.rentang ? n.slice(0, ai.rentang[0]) + ai.teks + n.slice(ai.rentang[1]) : ai.teks, aiSaran: undefined }));
     setAi({ status: "diam" });
     setPilih([0, 0]);
   };
@@ -309,11 +338,21 @@ export function KontenForm({
     try {
       const teks = (await bacaBrief(f)).trim();
       if (!teks) throw new Error("Dokumen ini tidak berisi teks yang bisa dibaca.");
-      setK((x) => ({ ...x, briefFile: f.name, deskripsi: x.briefFile || !x.deskripsi?.trim() ? teks : `${x.deskripsi.trim()}\n\n${teks}` }));
+      setK((x) => {
+        // ganti dokumen: hanya isi dokumen lama yang diganti, tulisan sendiri tetap
+        const sendiri = (x.briefTeks ? (x.deskripsi ?? "").replace(x.briefTeks, "") : x.briefFile ? "" : x.deskripsi ?? "").trim();
+        return { ...x, briefFile: f.name, briefTeks: teks, deskripsi: sendiri ? `${sendiri}\n\n${teks}` : teks };
+      });
+      setLipat((l) => ({ ...l, brief: teks.length > 400 }));
       setBrief({ status: "diam" });
     } catch (x) {
       setBrief({ status: "gagal", pesan: x instanceof Error ? x.message : "Dokumen tidak bisa dibaca." });
     }
+  };
+
+  const hapusBrief = () => {
+    const sisa = (k.briefTeks ? (k.deskripsi ?? "").replace(k.briefTeks, "") : "").trim();
+    terapkan({ ...k, briefFile: undefined, briefTeks: undefined, deskripsi: sisa || undefined }, `Dokumen ${k.briefFile} dan isinya dihapus dari brief.`);
   };
 
   const manualDocs = async () => {
@@ -379,9 +418,9 @@ export function KontenForm({
           if (edit && k.stage > 0 && !confirm("Ganti jenis konten? Statusnya mulai lagi dari Tulis storyline.")) return;
           setK((x) => ({ ...x, alur: v, stage: 0, v: VERSI_ALUR, menunggu: false, sejak: undefined, tenggat: undefined, revisi: false, dealId: v === "daily" ? undefined : x.dealId, tayang: v === "daily" && x.tayang === "owning" ? undefined : x.tayang }));
         }}
-        options={[{ value: "daily", label: "Konten harian" }, { value: "endorse", label: "Endorse" }]}
+        options={[{ value: "daily", label: "Non-endorse" }, { value: "endorse", label: "Endorse" }]}
       />
-      <p className="text-[12px] text-ink-2">{e ? "Storyline, approval brand, take, edit, kirim draft, posting." : "Storyline, take, edit, posting."}</p>
+      <p className="text-[12px] text-ink-2">{e ? "Konten dari brand: storyline, approval brand, take, edit, kirim draft, posting." : "Konten sendiri: storyline, take, edit, posting."}</p>
     </div>
   );
 
@@ -529,7 +568,7 @@ export function KontenForm({
         {deal && buka && <p className="mt-1 text-[11px] text-ink-2">Tanggal di Endorsement ikut berubah.</p>}
       </div>
       <Field label="Jam unggah">
-        <input type="time" className={inputCls} value={k.jam ?? ""} onChange={(ev) => set("jam", ev.target.value || undefined)} />
+        <JamInput value={k.jam} onChange={(v) => set("jam", v)} />
         {saranJam && !k.jam && <button type="button" onClick={pakaiSaran} className="mt-1 block text-left text-[11.5px] font-semibold text-link">Pakai jam terbaikmu: {saranJam}</button>}
       </Field>
       <div className="col-span-2 flex flex-wrap items-center gap-2">
@@ -623,7 +662,7 @@ export function KontenForm({
           <input type="date" className={inputCls} value={jadwal.date} onChange={(ev) => setJadwal({ ...jadwal, date: ev.target.value })} />
         </Field>
         <Field label="Jam">
-          <input type="time" className={inputCls} value={jadwal.jam} onChange={(ev) => setJadwal({ ...jadwal, jam: ev.target.value })} />
+          <JamInput value={jadwal.jam || undefined} onChange={(v) => setJadwal({ ...jadwal, jam: v ?? "" })} />
         </Field>
       </div>
       {deal && <p className="mt-1.5 text-[11.5px] text-ink-2">Tanggal posting di Endorsement ikut berubah.</p>}
@@ -816,22 +855,36 @@ export function KontenForm({
       <div className="rounded-xl border border-line p-3">
         <div className="flex flex-wrap items-center gap-2">
           <p className="flex-1 text-[13.5px] font-semibold">{e ? "Brief dari brand" : "Ide & brief"}</p>
-          <button type="button" className={`${btnGhost} !px-3 !py-1.5 !text-[12.5px]`} disabled={brief.status === "jalan"} onClick={() => fileBrief.current?.click()}>
-            {brief.status === "jalan" ? "Membaca dokumen…" : k.briefFile ? "Ganti dokumen" : "Unggah dokumen brief"}
-          </button>
+          {!k.briefFile && (
+            <button type="button" className={`${btnGhost} !px-3 !py-1.5 !text-[12.5px]`} disabled={brief.status === "jalan"} onClick={() => fileBrief.current?.click()}>
+              {brief.status === "jalan" ? "Membaca dokumen…" : "Unggah dokumen brief"}
+            </button>
+          )}
         </div>
         {k.briefFile && (
-          <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-2">
-            <Icon name="file" className="h-3.5 w-3.5" />
-            <span className="font-semibold text-ink [overflow-wrap:anywhere]">{k.briefFile}</span> · isinya sudah masuk ke kotak di bawah
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-hl-soft px-3 py-2 text-[12.5px]">
+            <Icon name="file" className="h-4 w-4 shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold [overflow-wrap:anywhere]">{k.briefFile}</span>
+              <span className="text-[11.5px] text-ink-2">{brief.status === "jalan" ? "Membaca dokumen baru…" : "Isinya sudah masuk ke kotak brief di bawah"}</span>
+            </span>
+            <button type="button" className="font-semibold text-link disabled:opacity-40" disabled={brief.status === "jalan"} onClick={() => fileBrief.current?.click()}>Ganti</button>
+            <button type="button" className="font-semibold text-ink-2 hover:text-ink disabled:opacity-40" disabled={brief.status === "jalan"} onClick={hapusBrief}>Hapus</button>
+          </div>
         )}
         {brief.status === "gagal" && <p className="mt-1.5 text-[12.5px] font-semibold" style={{ color: MERAH }} role="alert">{brief.pesan}</p>}
         <div className="mt-2 flex gap-2">
           <input type="url" aria-label="Link brief" className={inputCls} value={k.briefLink ?? ""} onChange={(ev) => set("briefLink", ev.target.value.trim() || undefined)} placeholder="Link brief (Drive, Docs, Notion)" />
           {k.briefLink && <a href={k.briefLink} target="_blank" rel="noreferrer" className={`${btnGhost} shrink-0 !px-3`}>Buka ↗</a>}
         </div>
-        <textarea aria-label="Isi brief" className={`${inputCls} mt-2 min-h-[90px] [field-sizing:content]`} value={k.deskripsi ?? ""} onChange={(ev) => set("deskripsi", ev.target.value || undefined)} placeholder={e ? "Isi brief: poin wajib, larangan, tagar, durasi… (terisi sendiri dari dokumen yang diunggah)" : "Poin isi, urutan adegan…"} />
+        {lipat.brief && k.deskripsi ? (
+          <TeksRingkas teks={k.deskripsi} onBuka={() => setLipat((l) => ({ ...l, brief: false }))} />
+        ) : (
+          <>
+            <textarea aria-label="Isi brief" className={`${inputCls} mt-2 min-h-[90px] [field-sizing:content]`} value={k.deskripsi ?? ""} onChange={(ev) => set("deskripsi", ev.target.value || undefined)} placeholder={e ? "Isi brief: poin wajib, larangan, tagar, durasi… (terisi sendiri dari dokumen yang diunggah)" : "Poin isi, urutan adegan…"} />
+            {(k.deskripsi?.length ?? 0) > 400 && <button type="button" className="mt-1 text-[12px] font-semibold text-link" onClick={() => setLipat((l) => ({ ...l, brief: true }))}>Ringkas tampilan</button>}
+          </>
+        )}
         <p className="mt-1 text-[11.5px] text-ink-2">Dokumen bisa .docx, .pdf, .txt, atau screenshot brief. PDF dan gambar dibaca dengan Gemini.</p>
       </div>
 
@@ -890,9 +943,14 @@ export function KontenForm({
               </button>
             </>
           )}
-          <button type="button" className="ml-auto px-1 text-[12px] font-semibold text-link" onClick={() => kopi(perintah(), "Perintah disalin. Tempel di ChatGPT, Gemini, atau Claude, lalu tempel hasilnya di editor.", true)}>Salin perintah AI</button>
+          <button type="button" className="ml-auto px-1 text-[12px] font-semibold text-link" onClick={() => { const p = perintah(); void kopi(p, "Perintah disalin. Tempel di ChatGPT, Gemini, atau Claude, lalu tempel hasilnya di editor."); setAi({ status: "salin", teks: p }); }}>Pakai AI milikmu</button>
         </div>
         <div className="bg-[color-mix(in_oklab,var(--grid)_55%,var(--card))] p-2 sm:p-4">
+          {lipat.naskah && k.naskah ? (
+            <div className="mx-auto max-w-[680px]">
+              <TeksRingkas teks={k.naskah} onBuka={() => setLipat((l) => ({ ...l, naskah: false }))} tinggi="max-h-[220px]" />
+            </div>
+          ) : (
           <textarea
             aria-label="Isi storyline"
             className="mx-auto block min-h-[300px] w-full max-w-[680px] resize-y rounded-lg bg-card px-4 py-5 text-[16px] leading-[1.75] text-ink shadow-[0_1px_3px_rgba(0,0,0,.1)] outline-none [field-sizing:content] focus:ring-2 focus:ring-[var(--c1)] sm:px-10 sm:py-8 sm:text-[14.5px]"
@@ -901,8 +959,10 @@ export function KontenForm({
             onSelect={(ev) => setPilih([ev.currentTarget.selectionStart, ev.currentTarget.selectionEnd])}
             placeholder={"JUDUL:\nHOOK (0-3 detik):\nSCENE 1: Visual … | Ucapan …\nCTA:\nCAPTION:"}
           />
+          )}
         </div>
         <p className="border-t border-line px-3 py-1.5 text-[11.5px] text-ink-2">
+          {kata > 120 && !lipat.naskah && <button type="button" className="mr-2 font-semibold text-link" onClick={() => setLipat((l) => ({ ...l, naskah: true }))}>Ringkas tampilan</button>}
           {kata} kata{adaPilih ? ` · ${(k.naskah ?? "").slice(pilih[0], pilih[1]).trim().split(/\s+/).length} kata terpilih` : ""} · Blok sebagian teks lalu klik <b>Perbaiki bagian terpilih</b> untuk ditulis ulang AI.
         </p>
       </div>
@@ -932,20 +992,31 @@ export function KontenForm({
         </div>
       )}
       {ai.status === "salin" && (
-        <div className="mt-3">
-          <p className="text-[12px] text-ink-2">Pilih semua teks di kotak ini, salin, lalu tempel di ChatGPT, Gemini, atau Claude. Tempel hasilnya di editor.</p>
-          <textarea readOnly aria-label="Perintah AI" className={`${inputCls} mt-1 min-h-[120px] text-[12.5px]`} value={ai.teks} onFocus={(ev) => ev.currentTarget.select()} />
+        <div className="mt-3 rounded-xl border border-line p-3">
+          <p className="text-[13px] font-semibold">Pakai ChatGPT, Claude, atau Gemini milikmu</p>
+          <p className="mt-0.5 text-[12px] text-ink-2">Perintah lengkap (brief, gaya tulisan, contoh naskahmu) sudah disalin. Buka aplikasinya, tempel, lalu salin jawabannya ke editor di atas. Tidak perlu kunci API.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {[["ChatGPT", "https://chatgpt.com/"], ["Claude", "https://claude.ai/new"], ["Gemini", "https://gemini.google.com/app"]].map(([n, u]) => (
+              <a key={n} href={u} target="_blank" rel="noreferrer" className={`${btnGhost} ${kecil}`}>Buka {n} ↗</a>
+            ))}
+            <button type="button" className="px-1 text-[12.5px] font-semibold text-ink-2 hover:text-ink" onClick={() => setAi({ status: "diam" })}>Tutup</button>
+          </div>
+          <details className="mt-2">
+            <summary className="cursor-pointer text-[12px] font-semibold text-link">Lihat perintahnya (kalau tidak tersalin otomatis)</summary>
+            <textarea readOnly aria-label="Perintah AI" className={`${inputCls} mt-1 min-h-[120px] text-[12.5px]`} value={ai.teks} onFocus={(ev) => ev.currentTarget.select()} />
+          </details>
         </div>
       )}
       {ai.status === "gagal" && <p className="mt-3 text-[12.5px]" role="alert">{ai.pesan} Kamu tetap bisa pakai <b>Salin perintah AI</b>.</p>}
       {ai.status === "hasil" && ai.teks && (
         <div className="mt-3 rounded-xl border-2 p-3" style={{ borderColor: "var(--c1)" }}>
           <p className="flex items-center gap-1.5 text-[12.5px] font-bold"><Icon name="spark" className="h-4 w-4" />Saran AI · {ai.mode === "bagian" ? "bagian terpilih" : ai.mode === "gaya" ? `gaya ${namaGaya}` : "storyline dari brief"}</p>
+          <p className="mt-0.5 text-[11.5px] text-ink-2">Tersimpan di tugas ini sampai kamu pakai atau buang, walau detailnya ditutup.</p>
           <p className="mt-1.5 max-h-[340px] overflow-y-auto whitespace-pre-wrap text-[13.5px] leading-relaxed">{ai.teks}</p>
           <div className="mt-2.5 flex flex-wrap gap-2">
             <button type="button" className={`${btnCls} ${kecil}`} onClick={terimaAi}><Icon name="check" className="h-4 w-4 shrink-0" />{ai.mode === "bagian" ? "Ganti bagian itu" : k.naskah?.trim() ? "Ganti storyline" : "Pakai storyline ini"}</button>
             <button type="button" className={`${btnGhost} ${kecil}`} onClick={() => jalankanAi(ai.mode ?? "baru")}>Coba lagi</button>
-            <button type="button" className={`${btnGhost} ${kecil}`} onClick={() => setAi({ status: "diam" })}>Buang</button>
+            <button type="button" className={`${btnGhost} ${kecil}`} onClick={() => { setAi({ status: "diam" }); set("aiSaran", undefined); }}>Buang</button>
           </div>
         </div>
       )}
@@ -1005,7 +1076,7 @@ export function KontenForm({
     <Modal
       open={open}
       onClose={onClose}
-      title={edit ? "Detail tugas" : e ? "Endorse baru" : "Konten baru"}
+      title={edit ? "Detail tugas" : "Tugas baru"}
       wide={edit ? "xl" : true}
       footer={
         <>
@@ -1191,24 +1262,35 @@ export function KontenForm({
                     aria-label="Tulis komentar"
                   />
                   {fuBaru.trim() && <button type="button" className={`${btnCls} mt-2 !py-2`} onClick={tambahFu}><Icon name="save" className="h-4 w-4 shrink-0" />Simpan komentar</button>}
-                  <ol className="mt-3 space-y-3">
-                    {[...(k.fu ?? [])].reverse().map((c) =>
-                      c.auto ? (
-                        <li key={c.id} className="flex gap-2 text-[12.5px]">
-                          <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[var(--c1)]" />
-                          <p className="min-w-0 flex-1 [overflow-wrap:anywhere]"><span className="text-ink-2">{tglPendek(c.tgl)} · </span>{c.teks}</p>
-                        </li>
-                      ) : (
-                        <li key={c.id} className="group">
-                          <p className="text-[11.5px] text-ink-2">{tglPendek(c.tgl)} · komentar</p>
-                          <div className="mt-0.5 flex items-start gap-1 rounded-xl border border-line bg-card px-3 py-2 shadow-[0_1px_0_rgba(0,0,0,.04)]">
-                            <p className="min-w-0 flex-1 whitespace-pre-wrap text-[13px] [overflow-wrap:anywhere]">{c.teks}</p>
-                            <button type="button" onClick={() => hapusFu(c.id)} className="px-1 text-[12px] text-ink-2 opacity-40 hover:opacity-100" aria-label="Hapus komentar">✕</button>
-                          </div>
-                        </li>
-                      ),
-                    )}
-                  </ol>
+                  {/* timeline: garis vertikal, titik per kejadian, komentar sebagai balon */}
+                  {nFu > 0 && (
+                    <ol className="relative mt-4 space-y-3.5 before:absolute before:bottom-2 before:left-[7px] before:top-2 before:w-px before:bg-[var(--line)]">
+                      {[...(k.fu ?? [])].reverse().map((c) => {
+                        const waktu = `${tglPendek(c.tgl)}${c.jam ? ` · ${c.jam.replace(":", ".")}` : ""}`;
+                        return (
+                          <li key={c.id} className="group relative pl-6">
+                            <span
+                              className={`absolute left-0 top-1 grid h-[15px] w-[15px] place-items-center rounded-full ring-4 ring-[var(--card)] ${c.auto ? "bg-[var(--c1)]" : "border-2 border-[var(--btn)] bg-[var(--card)]"}`}
+                              aria-hidden
+                            >
+                              {c.auto && <span className="h-1.5 w-1.5 rounded-full bg-[var(--card)]" />}
+                            </span>
+                            <p className="text-[11px] text-ink-2">
+                              {waktu} · {c.auto ? "aktivitas" : "komentar"}
+                            </p>
+                            {c.auto ? (
+                              <p className="mt-0.5 text-[13px] font-medium leading-snug [overflow-wrap:anywhere]">{c.teks}</p>
+                            ) : (
+                              <div className="mt-1 flex items-start gap-1 rounded-xl rounded-tl-sm border border-line bg-hl-soft px-3 py-2">
+                                <p className="min-w-0 flex-1 whitespace-pre-wrap text-[13px] [overflow-wrap:anywhere]">{c.teks}</p>
+                                <button type="button" onClick={() => hapusFu(c.id)} className="px-1 text-[12px] text-ink-2 opacity-50 hover:opacity-100" aria-label="Hapus komentar">✕</button>
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
                   {!nFu && <p className="mt-3 text-[12px] text-ink-2">Belum ada aktivitas. Kirim, revisi, dan persetujuan brand tercatat otomatis di sini.</p>}
                 </Bagian>
               </aside>

@@ -18,9 +18,10 @@ export interface Jendela { start: string; end: string; days: number }
 /** Pilihan periode seperti di aplikasinya masing-masing. */
 export const PERIODE_PLATFORM: Record<"tiktok" | "instagram" | "all", number[]> = {
   tiktok: [7, 28, 60, 365],
-  instagram: [7, 30, 180, 365, 730],
+  // seperti pilihan di Insight Instagram
+  instagram: [7, 14, 30, 60, 90],
   // Gabungan: hanya rentang yang ada di kedua aplikasi, supaya angkanya tidak dicampur dari rentang berbeda
-  all: [7, 365],
+  all: [7, 60],
 };
 export const periodeUntuk = (f: PlatformFilter) => PERIODE_PLATFORM[f === "tiktok" || f === "instagram" ? f : "all"];
 export const labelHari = (n: number) => (n === 365 ? "1 tahun" : n === 730 ? "2 tahun" : `${n} hari`);

@@ -16,14 +16,15 @@ import { DS, hasData } from "@/lib/dataset";
 import { useData } from "@/lib/data-context";
 import { useAuth } from "@/lib/auth";
 import { PROFILE } from "@/lib/demo";
-import { compact } from "@/lib/format";
+import { compact, num } from "@/lib/format";
 import { saranBasis, saranMingguIni, type Kategori } from "@/lib/insights";
 import { hindari, jadwalJurus, jurusMingguIni, LABEL_JURUS, type JenisJurus, type Jurus } from "@/lib/jurus";
 import { uid, useLocal } from "@/lib/store";
 import { PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
 import { medianPlatform, rasio, terbaikPer } from "@/lib/rapor";
-import { eksperimen, formatTujuan, polaJudul, seriKonten } from "@/lib/strategi";
+import { eksperimen, formatTujuan, polaJudul, seriKonten, topikHook } from "@/lib/strategi";
+import { Sampul } from "../ui/Sampul";
 import { judulDariPencarian } from "@/lib/judul";
 import { KONTEN, VERSI_ALUR, type Konten } from "@/lib/tugas";
 import type { Format, Platform } from "@/lib/types";
@@ -64,8 +65,15 @@ export function SaranView() {
   const S = useMemo(() => {
     const med = medianPlatform();
     const posts = DS.posts.filter((p) => platformsOf(platform).includes(p.platform));
-    const topik = terbaikPer(posts.slice(-60), med, (p) => (p.topic && !p.topic.startsWith("#") ? p.topic : null))[0]?.v ?? terbaikPer(posts.slice(-60), med, (p) => p.topic || null)[0]?.v ?? null;
     const judul = polaJudul(platform);
+    // topik hook: kata khas di judulmu yang terbukti naik, lalu hashtag terkuat; "Tanpa hashtag" bukan topik
+    const bukanTopik = (t?: string) => !t || /^tanpa hashtag$/i.test(t);
+    const topik =
+      topikHook(judul) ??
+      terbaikPer(posts.slice(-60), med, (p) => (!bukanTopik(p.topic) && !p.topic.startsWith("#") ? p.topic : null))[0]?.v ??
+      terbaikPer(posts.slice(-60), med, (p) => (bukanTopik(p.topic) ? null : p.topic))[0]?.v ??
+      nc?.nama ??
+      null;
     const js = jurusMingguIni(platform, periode, nicheTeks, merek);
     return {
       med,
@@ -345,9 +353,9 @@ export function SaranView() {
         )}
 
         {tab === "judul" && (
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-start">
             <Card className="min-w-0 lg:col-span-7">
-              <CardHead title="Ciri judul yang menaikkan views" sub="Median views (× median platform) judul dengan ciri ini dibanding tanpa" />
+              <CardHead title="Ciri judul yang menaikkan views" sub="Dari judulmu sendiri: kata yang sering kamu pakai, plus ciri umum. Angkanya median views (× median-mu) judul dengan ciri ini dibanding tanpa." />
               {!S.judul.length && <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">Butuh lebih banyak variasi judul untuk dibandingkan.</p>}
               <ul className="space-y-3.5">
                 {S.judul.map((c) => {
@@ -357,7 +365,10 @@ export function SaranView() {
                   return (
                     <li key={c.nama}>
                       <div className="flex min-w-0 items-baseline justify-between gap-2">
-                        <p className="min-w-0 text-[13px] [overflow-wrap:anywhere]"><b>{c.nama}</b> <span className="text-ink-2">· {c.ket} · {c.n} post</span></p>
+                        <p className="min-w-0 text-[13px] [overflow-wrap:anywhere]">
+                          {c.khas && <span className="mr-1.5 rounded-md bg-accent-soft px-1.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-link">khas kamu</span>}
+                          <b>{c.nama}</b> <span className="text-ink-2">· {c.khas ? c.ket : `${c.ket} · ${c.n} post`}</span>
+                        </p>
                         <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-bold ${naik ? "bg-[var(--c1)] text-[var(--on-c1)]" : "bg-hl-soft text-ink-2"}`}>{naik ? `${kali(c.lift)} lebih tinggi` : setara ? "setara" : `${kali(c.lift)}, lebih rendah`}</span>
                       </div>
                       <div className="mt-1.5 grid grid-cols-[52px_1fr_40px] items-center gap-x-2 gap-y-1 text-[11px] text-ink-2">
@@ -398,13 +409,21 @@ export function SaranView() {
                 </ul>
               </Card>
               <Card>
-                <CardHead title="Hook terbaikmu sejauh ini" />
-                <ol className="space-y-1.5">
-                  {S.topHook.map((p, i) => (
-                    <li key={p.id} className="flex items-start gap-2 text-[13px]">
-                      <span className="w-4 shrink-0 text-[12px] font-bold text-ink-2">{i + 1}</span>
-                      <span className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">{p.title.replace(/(\s#[\p{L}\p{N}_]+)+\s*$/u, "")}</span>
-                      <span className="tnum shrink-0 text-[12px] font-semibold">{kali(rasio(p, S.med))}</span>
+                <CardHead title="3 hook terbaikmu sejauh ini" sub="× = berapa kali views biasanya di platform itu" />
+                <ol className="space-y-2">
+                  {S.topHook.slice(0, 3).map((p, i) => (
+                    <li key={p.id} className="flex items-center gap-3 rounded-2xl border border-line/70 p-2 pr-3">
+                      <div className="relative shrink-0">
+                        <Sampul p={p} className="aspect-[4/5] w-12 rounded-lg" />
+                        <span className="absolute -left-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-[var(--btn)] text-[10.5px] font-bold text-[var(--on-btn)] ring-2 ring-[var(--card)]">{i + 1}</span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="line-clamp-2 text-[13px] font-medium leading-snug">{p.title.replace(/(\s#[\p{L}\p{N}_]+)+\s*$/u, "")}</p>
+                        <p className="mt-0.5 text-[11px] text-ink-2">
+                          {PLATFORM_LABEL[p.platform]} · {p.format} · {num(p.views)} views
+                        </p>
+                      </div>
+                      <span className="tnum shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[12.5px] font-bold text-link">{kali(rasio(p, S.med))}</span>
                     </li>
                   ))}
                 </ol>

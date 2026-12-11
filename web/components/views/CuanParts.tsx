@@ -96,7 +96,9 @@ export function Paper({ inv, p, kwitansi = false, gaya = "minimalis", warna = "m
               <>
                 {(() => {
                   const semua = rekeningPenagih(p);
-                  const pilih = inv.rekening === 0 ? semua : semua.filter((r) => r.n === (inv.rekening ?? 1));
+                  // bawaan: semua rekening yang terisi ikut tercetak, kecuali dipilih satu
+                  const pilih = !inv.rekening ? semua : semua.filter((r) => r.n === inv.rekening);
+                  if (!semua.length) return <p className="text-[10px] opacity-60">(rekening belum diisi di Data penagih)</p>;
                   return (pilih.length ? pilih : semua.slice(0, 1)).map((r) => (
                     <div key={r.n} className="mb-0.5">
                       <p className="font-semibold">{r.bank} {r.rek}</p>
@@ -106,10 +108,9 @@ export function Paper({ inv, p, kwitansi = false, gaya = "minimalis", warna = "m
                 })()}
               </>
             )}
-            {h.billed > 5_000_000 && !kwitansi && <p className="mt-1 text-[10px]">Meterai Rp10.000</p>}
           </div>
           <div className="text-center">
-            <p>{p.kota}, {tanggal}</p>
+            <p>{p.kota ? `${p.kota}, ` : ""}{tanggal}</p>
             <div className="mx-auto my-1 grid h-14 w-32 place-items-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {p.ttd ? <img src={p.ttd} alt="Tanda tangan" className="max-h-14" /> : <span className="dok-mut text-[10px]">(tanda tangan belum diisi)</span>}
@@ -217,6 +218,8 @@ function SignaturePad({ value, onChange }: { value: string | null; onChange: (v:
 }
 
 export function PenagihTab({ p, setP }: { p: Penagih; setP: (fn: (x: Penagih) => Penagih) => void }) {
+  // rekening kedua baru tampil kalau diminta (atau sudah pernah diisi)
+  const [rek2, setRek2] = useState(() => !!(p.bank2 || p.rek2));
   const [toast, setToast] = useState<string | null>(null);
   const tInv = useGayaDok("invoice", "minimalis");
   const f = (k: keyof Penagih) => ({
@@ -242,9 +245,20 @@ export function PenagihTab({ p, setP }: { p: Penagih; setP: (fn: (x: Penagih) =>
           <Field label="Bank (rekening 1)"><input {...f("bank")} placeholder="mis. BCA" /></Field>
           <Field label="No rekening 1"><input {...f("rek")} inputMode="numeric" /></Field>
           <Field label="Atas nama rekening 1"><input {...f("atasNama")} /></Field>
-          <Field label="Bank (rekening 2, opsional)"><input {...f("bank2")} placeholder="mis. Mandiri" /></Field>
-          <Field label="No rekening 2"><input {...f("rek2")} inputMode="numeric" /></Field>
-          <Field label="Atas nama rekening 2"><input {...f("atasNama2")} placeholder={p.atasNama || "Sama dengan rekening 1"} /></Field>
+          {rek2 ? (
+            <>
+              <Field label="Bank (rekening 2)"><input {...f("bank2")} placeholder="mis. Mandiri" autoFocus={!p.bank2} /></Field>
+              <Field label="No rekening 2"><input {...f("rek2")} inputMode="numeric" /></Field>
+              <Field label="Atas nama rekening 2"><input {...f("atasNama2")} placeholder={p.atasNama || "Sama dengan rekening 1"} /></Field>
+              <div className="flex items-end pb-2.5">
+                <button type="button" className="text-[12.5px] font-semibold text-ink-2 hover:text-ink" onClick={() => { setP((x) => ({ ...x, bank2: undefined, rek2: undefined, atasNama2: undefined })); setRek2(false); }}>Hapus rekening 2</button>
+              </div>
+            </>
+          ) : (
+            <div className="flex items-end pb-2.5 sm:col-span-2">
+              <button type="button" className="text-[13px] font-semibold text-link" onClick={() => setRek2(true)}>+ Tambah rekening kedua</button>
+            </div>
+          )}
           <Field label="Kota (untuk tanggal tanda tangan)"><input {...f("kota")} /></Field>
         </div>
         <h3 className="mb-2 mt-5 text-[14px] font-semibold">Tanda tangan</h3>
@@ -318,7 +332,8 @@ export function useRateCard() {
   const [syarat, setSyarat] = useLocal<string[]>("rc-syarat-list", demo ? SYARAT_DEMO : SYARAT_AWAL);
   const auto = rateOtomatis(tarif);
   const rows: Row[] = cara === "manual" ? manual : auto.map((a) => ({ id: a.label, label: a.label, harga: override[a.label] ?? a.harga }));
-  const hargaOf = (label: string) => rows.find((r) => r.label === label)?.harga ?? 0;
+  // isi paket bisa format konten maupun add-on
+  const hargaOf = (label: string) => rows.find((r) => r.label === label)?.harga ?? addon.find((r) => r.label === label)?.harga ?? 0;
   const paketHarga = (pk: Paket) => {
     const full = pk.isi.reduce((a, i) => a + hargaOf(i.label) * i.qty, 0);
     return { full, harga: Math.round((full * (1 - pk.diskon / 100)) / 50_000) * 50_000 };
@@ -404,7 +419,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
         <button onClick={() => setAddon((l) => [...l, { id: uid(), label: "Add-on baru", harga: 200_000 }])} className="mt-2 text-[13px] font-semibold text-link">+ Tambah add-on</button>
 
         <h3 className="mb-1 mt-5 text-[13px] font-semibold">Paket bundling</h3>
-        <p className="mb-2 text-[12px] text-ink-2">Gabungan beberapa format dengan harga lebih hemat. Bisa lebih dari satu.</p>
+        <p className="mb-2 text-[12px] text-ink-2">Gabungan beberapa format dan add-on dengan harga lebih hemat. Bisa lebih dari satu.</p>
         {paket.map((pk) => {
           const ph = paketHarga(pk);
           return (
@@ -417,14 +432,15 @@ export function RateCardTab({ p }: { p: Penagih }) {
                 </label>
                 <button onClick={() => setPaket((l) => l.filter((x) => x.id !== pk.id))} className="rounded-lg px-2 py-1.5 text-ink-2 hover:bg-hl-soft" aria-label={`Hapus paket ${pk.nama}`} title="Hapus paket">✕</button>
               </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {rows.map((r) => {
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                {[...rows, ...addon.filter((a) => !rows.some((r) => r.label === a.label)).map((a) => ({ ...a, addon: true }))].map((r) => {
                   const q = pk.isi.find((i) => i.label === r.label)?.qty ?? 0;
                   const setQ = (n: number) =>
                     setPaket((l) => l.map((x) => (x.id !== pk.id ? x : { ...x, isi: n <= 0 ? x.isi.filter((i) => i.label !== r.label) : x.isi.some((i) => i.label === r.label) ? x.isi.map((i) => (i.label === r.label ? { ...i, qty: n } : i)) : [...x.isi, { label: r.label, qty: n }] })));
                   return (
-                    <span key={r.id} className={`flex items-center gap-1 rounded-full border px-2 py-1 text-[12px] ${q ? "border-accent bg-accent-soft" : "border-line"}`}>
+                    <span key={r.id} className={`flex items-center gap-1 rounded-full border px-2 py-1 text-[12px] ${q ? "border-accent bg-accent-soft" : "border-line"} ${"addon" in r ? "border-dashed" : ""}`}>
                       <button onClick={() => setQ(q - 1)} aria-label={`Kurangi ${r.label}`} className="px-1">−</button>
+                      {"addon" in r && <span className="text-[10px] font-bold uppercase text-ink-2">add-on</span>}
                       {r.label} ×{q}
                       <button onClick={() => setQ(q + 1)} aria-label={`Tambah ${r.label}`} className="px-1">+</button>
                     </span>

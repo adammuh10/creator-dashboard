@@ -339,7 +339,7 @@ export function hindari(f: PlatformFilter): { judul: string; ket: string; r: num
   const ps = DS.posts.filter((p) => platformsOf(f).includes(p.platform));
   const out: { judul: string; ket: string; r: number }[] = [];
   for (const c of polaJudul(f))
-    if (c.lift > 0 && c.lift <= 0.85) out.push({ judul: `Judul "${c.nama.toLowerCase()}"`, ket: `${c.n} postingan dengan ciri ini dapat ${x(c.dengan)} median, yang tanpa ${x(c.tanpa)}.`, r: c.lift });
+    if (c.lift > 0 && c.lift <= 0.85) out.push({ judul: c.khas ? `Judul dengan kata “${c.khas}”` : `Judul ${c.nama.toLowerCase()}`, ket: `${c.n} postingan dengan ciri ini dapat ${x(c.dengan)} median, yang tanpa ${x(c.tanpa)}.`, r: c.lift });
   const vid = ps.filter((p) => p.durationSec);
   const panjang = vid.filter((p) => p.durationSec! > 60);
   const pendek = vid.filter((p) => p.durationSec! <= 60);

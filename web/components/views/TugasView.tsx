@@ -131,9 +131,27 @@ function KartuKanban({ k, post, onOpen, onGeser, onLink }: {
           ) : (
             <>
               {kol !== "fu" && (
-                <button type="button" onClick={() => onGeser(kol === "hari" ? BESOK : TODAY)} className={`px-3 ${tombol}`} style={telat ? { color: MERAH } : { color: "var(--ink-2)" }}>
-                  {kol === "hari" && !telat ? "Besok" : "Hari ini"}
-                </button>
+                // pindah jadwal pengerjaan tanpa seret (seret tidak bisa di HP)
+                <label className={`relative flex items-center gap-0.5 px-3 ${tombol}`} style={telat ? { color: MERAH } : { color: "var(--ink-2)" }}>
+                  Pindah <span aria-hidden>▾</span>
+                  <select
+                    aria-label={`Pindahkan ${k.title} ke`}
+                    className="absolute inset-0 cursor-pointer opacity-0"
+                    value=""
+                    onChange={(ev) => {
+                      const v = ev.target.value;
+                      if (v) onGeser(v);
+                    }}
+                  >
+                    <option value="" disabled>
+                      Kerjakan kapan?
+                    </option>
+                    {(kol !== "hari" || telat) && <option value={TODAY}>Hari ini</option>}
+                    {kol !== "besok" && <option value={BESOK}>Besok</option>}
+                    <option value={addDays(TODAY, 2)}>Lusa ({tglPendek(addDays(TODAY, 2))})</option>
+                    <option value={addDays(TODAY, 7)}>Minggu depan ({tglPendek(addDays(TODAY, 7))})</option>
+                  </select>
+                </label>
               )}
               <button type="button" onClick={onOpen} className={`flex-1 ${kol !== "fu" ? "border-l border-line" : ""} ${tombol}`}>{kol === "fu" ? "Balasan brand ›" : `${aksiBerikut(k)} ›`}</button>
             </>
@@ -235,7 +253,7 @@ function Papan({ list, posts, onOpen, onAdd, act }: {
           );
         })}
       </div>
-      <p className="mt-1 text-[12px] text-ink-2">Seret kartu antar kolom atau pakai tombol di kartu. Konten endorse yang sudah dikirim ke brand pindah ke <b>Followup brand</b> sampai brand membalas.</p>
+      <p className="mt-1 text-[12px] text-ink-2">Seret kartu antar kolom, atau ketuk <b>Pindah</b> di kartu untuk memindahkan ke hari ini, besok, atau nanti. Konten endorse yang sudah dikirim ke brand pindah ke <b>Followup brand</b> sampai brand membalas.</p>
     </>
   );
 }
@@ -338,8 +356,7 @@ export function TugasView() {
     <>
       <PageHeader title="To-do list" sub="Apa yang dikerjakan hari ini, besok, dan siapa brand yang perlu di-follow up. Status pindah lewat tombol di detail tugas: storyline, take, edit, sampai posting.">
         <div className="flex gap-2">
-          <button className={btnGhost} onClick={() => baru("endorse")}>Endorse</button>
-          <button className={btnCls} onClick={() => baru("daily")}><Icon name="plus" className="h-4 w-4 shrink-0" />Konten</button>
+          <button className={btnCls} onClick={() => baru("daily")}><Icon name="plus" className="h-4 w-4 shrink-0" />Tambah tugas</button>
         </div>
       </PageHeader>
       <div className="mb-4 flex flex-wrap items-center gap-3">

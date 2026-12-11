@@ -555,7 +555,10 @@ export function mergeDaily(prev: ImpDaily[], add: ImpDaily[]) {
   for (const d of add) {
     const old = m.get(`${d.platform}|${d.date}`);
     const clean = Object.fromEntries(Object.entries(d).filter(([k, v]) => v !== undefined && !(k === "views" && v === 0 && old?.views)));
-    m.set(`${d.platform}|${d.date}`, { ...old, ...clean } as ImpDaily);
+    const baru = { ...old, ...clean } as Record<string, unknown>;
+    // null = angka lama untuk hari itu ternyata belum final: dihapus, bukan ditulis 0
+    for (const [k, v] of Object.entries(baru)) if (v === null) delete baru[k];
+    m.set(`${d.platform}|${d.date}`, baru as unknown as ImpDaily);
   }
   return [...m.values()];
 }

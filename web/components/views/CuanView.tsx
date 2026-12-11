@@ -132,7 +132,7 @@ function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; 
               <p className="mb-1 text-[12px] font-medium text-ink-2">Transfer ke rekening</p>
               <Segmented
                 label="Rekening tujuan"
-                value={d.rekening ?? 1}
+                value={d.rekening ?? 0}
                 onChange={(v) => setD({ ...d, rekening: v })}
                 options={[
                   ...rekeningPenagih(p).map((r) => ({ value: r.n as 0 | 1 | 2, label: `${r.bank || "Rekening"} ${r.rek.slice(-4)}`.trim() })),

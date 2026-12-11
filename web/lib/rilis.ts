@@ -7,6 +7,28 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.21",
+    tanggal: "2026-12-12",
+    judul: "Tampilan lebih rapi, To-do lebih gampang, invoice lebih bersih",
+    poin: [
+      "Periode Instagram sekarang 7, 14, 30, 60, dan 90 hari, sama seperti pilihan di Insight Instagram. Pilihan 180 hari dan 1 tahun yang selalu kosong dihapus. Buka dashboard sekali supaya sinkron menarik angka 14, 60, dan 90 hari.",
+      "Ringkasan lebih rapi: tabel Juara per kategori punya kolom yang jelas dan tidak berdempetan, kartu menyesuaikan isinya, dan tidak ada lagi kartu yang berdiri sendiri dengan ruang kosong di sampingnya.",
+      "Audiens: kalau Instagram tidak memberi unfollow per hari, sekarang ada perbandingan follow vs unfollow untuk periode yang sama, lengkap dengan angka bersihnya.",
+      "Saran AI: Ciri judul yang menaikkan views kini juga membaca kata-kata khas dari judulmu sendiri (tanda \"khas kamu\"), jadi tidak sama untuk semua kreator. Kartu hook terbaik tampil dengan sampul, peringkat, dan kelipatan views.",
+      "Ide & Tren: kalau belum ada pencarian Google Indonesia yang pas dengan niche-mu, kamu tetap melihat berita terbaru seputar niche-mu dan tren umum hari ini. Niche yang sudah tersimpan juga langsung terbaca, tidak perlu diisi ulang.",
+      "To-do list: cukup satu tombol Tambah tugas. Pilih Endorse atau Non-endorse di dalam formnya.",
+      "Jam unggah sekarang dipilih dari daftar jam (per 15 menit), jadi pasti bisa diisi.",
+      "Dokumen brief yang salah unggah bisa diganti atau dihapus. Brief dan naskah yang panjang tampil ringkas dulu, buka semua saat mau mengubah.",
+      "Komentar dan aktivitas tampil sebagai timeline bergaris, lengkap dengan tanggal dan jam.",
+      "Saran AI dan baca brief lebih cepat. Saran AI yang belum dipakai tetap tersimpan walau detail tugas ditutup. Mau pakai ChatGPT, Claude, atau Gemini milikmu sendiri? Tekan Pakai AI milikmu: perintahnya tersalin dan aplikasinya terbuka.",
+      "Pindahkan tugas ke hari ini, besok, lusa, atau minggu depan lewat tombol Pindah di kartu.",
+      "Invoice: rekening kedua sekarang ikut tercetak. Kolom rekening kedua baru muncul setelah kamu menekan Tambah rekening kedua. Tulisan meterai dihapus.",
+      "Rate card: paket bundling bisa berisi add-on juga.",
+      "Kolom yang belum diisi sekarang berwarna abu-abu, jadi tidak terlihat seperti sudah terisi.",
+      "Saat tur dimulai, latar di belakang kartu tur jadi gelap dan menu yang sedang dijelaskan disorot, supaya fokus ke tur.",
+    ],
+  },
+  {
     versi: "1.20",
     tanggal: "2026-12-12",
     judul: "Menu Cuan jadi Endorsement, data Instagram langsung terisi",

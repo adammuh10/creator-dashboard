@@ -123,7 +123,7 @@ function Ubin({ label, v, f, sub, asal, delta, isi, kosong }: {
           <span className="block text-[18px] font-bold text-ink-2 sm:text-[22px]">–</span>
         )
       ) : (
-        <CountUp value={v} format={f} className="block whitespace-nowrap text-[18px] font-bold sm:text-[22px]" />
+        <CountUp value={v} format={f} className={`block whitespace-nowrap font-bold tnum ${f(v).length > 8 ? "text-[17px] sm:text-[18px]" : "text-[18px] sm:text-[22px]"}`} />
       )}
       {!buka && delta}
       {!buka && (v === undefined ? kosong : sub) && <p className="mt-0.5 text-[10.5px] leading-tight text-ink-2">{v === undefined ? kosong : sub}</p>}

@@ -65,7 +65,9 @@ export interface CatatanFu {
   tgl: string; // YYYY-MM-DD
   teks: string;
   auto?: boolean; // dicatat otomatis oleh app (aktivitas), bukan komentar pengguna
+  jam?: string; // HH:MM saat dicatat (catatan lama tidak punya)
 }
+export const jamSekarang = () => new Date().toTimeString().slice(0, 5);
 /** Di mana konten tayang: kosong = akun sendiri di satu platform. */
 export type Tayang = "mirror" | "owning";
 export const TAYANG: { v: Tayang | "sendiri"; l: string; ket: string }[] = [
@@ -95,6 +97,8 @@ export interface Konten {
   hook?: string; // 3 detik pertama
   deskripsi?: string; // ide / alur
   naskah?: string; // naskah atau caption
+  /** saran AI yang belum dipakai/dibuang: tetap ada walau detail tugas ditutup */
+  aiSaran?: { mode: "baru" | "gaya" | "bagian"; teks: string; rentang?: [number, number] };
   referensi?: string; // tautan inspirasi
   sampul?: string; // gambar kecil (data URL terkompres)
   checklist?: Cek[];
@@ -107,6 +111,7 @@ export interface Konten {
   v?: number; // versi alur (VERSI_ALUR)
   briefLink?: string; // link brief dari brand
   briefFile?: string; // nama dokumen brief yang diunggah (isinya masuk ke deskripsi)
+  briefTeks?: string; // isi dokumen brief yang dimasukkan ke deskripsi (supaya bisa dihapus/diganti tanpa menghapus tulisan sendiri)
   gaya?: string; // gaya tulisan storyline: profesional, santai, …
 }
 
@@ -177,7 +182,7 @@ export function migrasiKonten(k: Konten): Konten {
 }
 export const migrasiSemua = (l: Konten[]) => (l.some((k) => k.v !== VERSI_ALUR) ? l.map(migrasiKonten) : l);
 
-export const catat = (k: Konten, teks: string): CatatanFu[] => [...(k.fu ?? []), { id: Math.random().toString(36).slice(2, 9), tgl: TODAY, teks, auto: true }];
+export const catat = (k: Konten, teks: string): CatatanFu[] => [...(k.fu ?? []), { id: Math.random().toString(36).slice(2, 9), tgl: TODAY, jam: jamSekarang(), teks, auto: true }];
 
 /** Pindah ke langkah tertentu; posisi menunggu brand otomatis masuk kolom Followup brand. */
 export function keLangkah(k: Konten, stage: number, teks?: string, extra: Partial<Konten> = {}): Konten {

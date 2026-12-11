@@ -51,7 +51,7 @@ export interface Hasil {
 }
 
 /** Naikkan kalau sinkron menarik data baru: sinkron otomatis langsung jalan lagi, tanpa menunggu 6 jam. */
-export const VERSI_SINKRON: Record<Prov, number> = { tiktok: 1, instagram: 2 };
+export const VERSI_SINKRON: Record<Prov, number> = { tiktok: 1, instagram: 3 };
 export interface InfoSinkron { v: number; at: string; kosong: string[]; galat: string[] }
 const KUNCI_INFO = "cd-sync-info";
 export function infoSinkron(): Partial<Record<Prov, InfoSinkron>> {
@@ -163,8 +163,11 @@ export function dariInstagram(d: InstagramData): Hasil {
     if (!byDate.has(date)) byDate.set(date, { platform: "instagram", date, views: 0 });
     return byDate.get(date)!;
   };
-  for (const v of d.series.reach) at(v.end).reach = v.value;
-  for (const v of d.series.follower_count) at(v.end).follows = v.value;
+  // hari yang belum selesai di Instagram (end_time masih di depan) belum punya angka final: dilewati, bukan ditulis 0
+  const selesai = (v: { end: string }) => new Date(v.end).getTime() <= Date.now();
+  const hapus = null as unknown as undefined; // dihapus saat digabung (mergeDaily)
+  for (const v of d.series.reach) at(v.end).reach = selesai(v) ? v.value : hapus;
+  for (const v of d.series.follower_count) at(v.end).follows = selesai(v) ? v.value : hapus;
   for (const h of d.harian ?? []) {
     if (!byDate.has(h.date)) byDate.set(h.date, { platform: "instagram", date: h.date, views: 0 });
     const row = byDate.get(h.date)!;
@@ -212,7 +215,7 @@ export function dariInstagram(d: InstagramData): Hasil {
   const t7 = periode.find((x) => x.days === 7);
   const kosong = [
     !t7 ? "total 7 hari (views, interaksi, kunjungan profil)" : t7.akun.profileVisits === undefined ? "kunjungan profil" : "",
-    !periode.some((x) => x.days === 30) ? "total 30 hari" : "",
+    ...[14, 30, 60, 90].filter((n) => !periode.some((x) => x.days === n)).map((n) => `total ${n} hari`),
     (d.harian ?? []).length < 7 ? "views per hari" : "",
     !d.series.follower_count.length ? "followers baru per hari" : "",
     t7 && t7.akun.follows === undefined ? "follow/unfollow" : "",

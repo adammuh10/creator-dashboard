@@ -1,14 +1,14 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardHead } from "../ui/Card";
 import { Icon } from "../ui/Icon";
 import { Toast, btnCls, inputCls } from "../ui/Modal";
 import { nadaTopik } from "../ui/Sampul";
 import { Segmented } from "../ui/Segmented";
 import { PageHeader } from "./PageHeader";
-import type { Saran, TrenItem } from "@/app/api/tren/route";
+import type { Berita, Saran, TrenItem } from "@/app/api/tren/route";
 import { addDays, TODAY } from "@/lib/cuan";
 import { sum } from "@/lib/data";
 import { DS } from "@/lib/dataset";
@@ -114,6 +114,28 @@ function useTren() {
     muat();
   }, [muat]);
   return { ...st, muat };
+}
+
+/** Berita 3 hari terakhir di Google News Indonesia untuk kata kunci niche (dipakai kalau tren harian tidak ada yang masuk niche). */
+function useBerita(kata: string[] | undefined, aktif: boolean) {
+  const [st, setSt] = useState<{ status: "diam" | "muat" | "ok" | "gagal"; list: Berita[] }>({ status: "diam", list: [] });
+  const kunci = (kata ?? []).filter((k) => !/^(tiktok|instagram|ig|konten|kreator|youtube|video)$/i.test(k)).slice(0, 6).join("|");
+  useEffect(() => {
+    if (!kunci || !aktif) return;
+    let hidup = true;
+    setSt((x) => ({ ...x, status: "muat" }));
+    fetch(`/api/tren?berita=${encodeURIComponent(kunci)}`)
+      .then(async (r) => {
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error);
+        if (hidup) setSt({ status: "ok", list: j.berita as Berita[] });
+      })
+      .catch(() => hidup && setSt({ status: "gagal", list: [] }));
+    return () => {
+      hidup = false;
+    };
+  }, [kunci, aktif]);
+  return st;
 }
 
 /** Yang sedang diketik orang di Google & YouTube untuk tiap kata kunci niche (saran pencarian, gratis). */
@@ -317,6 +339,15 @@ function NicheKartu({ niche, simpan, calon, usulNama }: { niche: Niche | null; s
   const [nama, setNama] = useState(niche?.nama ?? usulNama ?? "");
   const [kata, setKata] = useState<string[]>(niche?.kata ?? calon.slice(0, 5).map((c) => c.kata));
   const [baru, setBaru] = useState("");
+  // niche tersimpan baru terbaca setelah halaman dimuat: isi form dan tutup editornya
+  const awal = useRef(niche);
+  useEffect(() => {
+    if (awal.current || !niche) return;
+    awal.current = niche;
+    setUbah(false);
+    setNama(niche.nama);
+    setKata(niche.kata);
+  }, [niche]);
   const tambahKata = () => {
     const k = rapikanKata([baru])[0];
     if (k && !kata.includes(k)) setKata((l) => [...l, k]);
@@ -428,6 +459,8 @@ function TrenTab({ tren, list, dicari, kueriTT, keCari, niche, simpanNiche, calo
   ada: (t: string) => boolean;
 }) {
   const [buka, setBuka] = useState<string | null>(null);
+  // tren harian Google hanya ±10 judul dan jarang masuk niche: kalau kosong, ambil berita 3 hari terakhir seputar niche
+  const berita = useBerita(niche?.kata, tren.status === "ok" && !list.length);
   const sudut = (j: string) => [
     `Kenapa semua orang lagi cari "${j}"? Penjelasan 30 detik`,
     `${kapital(j)}: apa artinya buat penontonku?`,
@@ -527,9 +560,46 @@ function TrenTab({ tren, list, dicari, kueriTT, keCari, niche, simpanNiche, calo
               {tren.status === "muat" && !list.length && <div className="h-20 animate-pulse rounded-2xl bg-hl-soft" />}
               {tren.status === "gagal" && <p className="rounded-2xl bg-hl-soft p-4 text-[13px]">Google Trends sedang tidak menjawab. Coba muat ulang sebentar lagi.</p>}
               {tren.status === "ok" && !list.length && (
-                <p className="rounded-2xl bg-hl-soft p-4 text-[13px] text-ink-2">
-                  Dari <b className="text-ink">{tren.tren.length}</b> pencarian yang sedang naik di Google Indonesia hari ini, belum ada yang masuk niche-mu. Tren di luar niche sengaja tidak ditampilkan.
-                </p>
+                <div className="space-y-3">
+                  <p className="text-[12.5px] text-ink-2">
+                    Dari {tren.tren.length} pencarian yang naik di Google Indonesia hari ini, belum ada yang pas dengan niche-mu.
+                    {berita.list.length > 0 ? " Ini yang sedang ramai diberitakan seputar niche-mu (3 hari terakhir):" : berita.status === "gagal" ? " Kata yang dicari orang seputar niche-mu ada di atas; tren umum hari ini di bawah sebagai referensi." : ""}
+                  </p>
+                  {berita.status === "muat" && <div className="h-20 animate-pulse rounded-2xl bg-hl-soft" />}
+                  {berita.status === "ok" && !berita.list.length && <p className="rounded-2xl bg-hl-soft p-3 text-[13px] text-ink-2">Belum ada berita baru untuk kata kunci niche-mu. Coba tambah kata kunci yang lebih umum di niche-mu.</p>}
+                  {berita.list.length > 0 && (
+                    <ul className="grid gap-2 sm:grid-cols-2">
+                      {berita.list.slice(0, 6).map((b) => (
+                        <li key={b.url} className="flex flex-col rounded-2xl border border-line bg-card p-3">
+                          <p className="text-[11px] text-ink-2">
+                            {b.sumber} · {lalu(b.waktu)}
+                          </p>
+                          <a href={b.url} target="_blank" rel="noreferrer" className="mt-0.5 text-[13.5px] font-semibold leading-snug hover:text-link hover:underline">
+                            {b.judul}
+                          </a>
+                          <div className="mt-auto pt-2">
+                            <button onClick={() => setBuka(buka === b.url ? null : b.url)} className="text-[12px] font-semibold text-link">
+                              {buka === b.url ? "Tutup" : "Jadikan ide →"}
+                            </button>
+                          </div>
+                          <Ide k={b.url} l={[`Tanggapanku soal: ${b.judul}`, `${b.judul}: apa artinya buat kamu?`, `Aku coba bahas ${b.judul.split(/[,:–-]/)[0].trim()} dalam 30 detik`]} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {tren.tren.length > 0 && (
+                    <div>
+                      <p className="mb-1.5 text-[12px] font-semibold text-ink-2">Tren umum hari ini (di luar niche-mu, sebagai referensi)</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[...tren.tren].sort((a, b) => b.angka - a.angka).map((t) => (
+                          <a key={t.judul} href={`https://www.google.com/search?q=${encodeURIComponent(t.judul)}`} target="_blank" rel="noreferrer" className="rounded-full border border-line bg-card px-2.5 py-1 text-[12px] hover:bg-hl-soft">
+                            {kapital(t.judul)} <span className="text-ink-2">· {t.trafik}</span>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
               )}
               <ul className="grid gap-2.5 sm:grid-cols-2">
                 {list.map((t, i) => {

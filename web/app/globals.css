@@ -301,6 +301,12 @@ table { color: inherit; font-size: inherit; }
 .tbl .heat { padding: 3px; }
 .tbl .heat > span { display: block; border-radius: 7px; padding: 6px 8px; text-align: center; font-variant-numeric: tabular-nums; }
 .tbl.rapat td { padding-top: 6px; padding-bottom: 6px; }
+/* tabel di dalam kartu: kartu sudah punya padding, jadi kolom pertama/terakhir rata dengan isi kartu */
+.tbl.dalam th:first-child, .tbl.dalam td:first-child { padding-left: 0; }
+.tbl.dalam th:last-child, .tbl.dalam td:last-child { padding-right: 0; }
+.tbl.dalam thead th { position: static; background: transparent; }
+.tbl.dalam td { background: transparent; }
+.tbl.dalam tbody tr:hover td { background: var(--hl-soft); }
 
 /* ---------- Gaya dashboard: data-style di <html> ("ceria" bawaan, "minimalis", "kaca").
    Terpisah dari 5 palet. Palet asli disalin ke --p-* di <html>; gaya menimpa variabel di <body>
@@ -422,3 +428,9 @@ table { color: inherit; font-size: inherit; }
 [data-style="kaca"] .ilus [fill="var(--il-hero)"] { fill: url(#kaca-h); }
 [data-style="kaca"] .ilus [fill]:not([fill="none"])[stroke] { stroke: rgba(255, 255, 255, 0.95); stroke-width: 1.4px; }
 [data-style="kaca"] .ilus [stroke="var(--il-c)"]:not([fill]), [data-style="kaca"] .ilus [stroke="var(--il-c)"][fill="none"] { stroke: color-mix(in oklab, var(--p-il-c) 70%, transparent); }
+
+/* ---------- Field kosong: teks contoh abu muda, jelas beda dari isian (dasar UX) ---------- */
+input::placeholder, textarea::placeholder { color: color-mix(in oklab, var(--ink) 40%, transparent); opacity: 1; }
+select:has(> option[value=""]:checked) { color: color-mix(in oklab, var(--ink) 40%, transparent); }
+select option { color: var(--ink); }
+input[type="date"][value=""], input[type="month"][value=""] { color: color-mix(in oklab, var(--ink) 40%, transparent); }
