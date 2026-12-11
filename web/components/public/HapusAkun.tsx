@@ -4,6 +4,7 @@ import { Icon } from "../ui/Icon";
 import { useEffect, useState } from "react";
 import { Field, btnCls, inputCls } from "../ui/Modal";
 import { supabase, supabaseReady } from "@/lib/supabase";
+import { hapusSemuaGambar } from "@/lib/gambar";
 import { SITE } from "@/lib/site";
 
 export function HapusAkun() {
@@ -29,6 +30,8 @@ export function HapusAkun() {
             onClick={async () => {
               const sb = supabase();
               if (!sb) return;
+              const { data: u } = await sb.auth.getUser();
+              if (u.user) await hapusSemuaGambar(u.user.id);
               const { error } = await sb.rpc("delete_my_account");
               if (error) return setStatus("Gagal menghapus. Kirim permintaan lewat email di bawah.");
               await sb.auth.signOut();

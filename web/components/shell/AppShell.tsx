@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AuthProvider, resetDemo, useAuth } from "@/lib/auth";
+import { rapikanGambar } from "@/lib/gambar";
 import { DataProvider, useData } from "@/lib/data-context";
 import { useLocal } from "@/lib/store";
 import { PrefsProvider } from "@/lib/prefs";
@@ -197,6 +198,13 @@ function Shell({ children }: { children: ReactNode }) {
     setMenuOpen(false);
   }, [path]);
   usePerangkat(session, demo);
+  // pindahkan gambar lama ke Storage dan buang file yang tak terpakai, setelah halaman tenang
+  const uidSaya = session?.user.id;
+  useEffect(() => {
+    if (!uidSaya) return;
+    const t = setTimeout(() => rapikanGambar(uidSaya), 5000);
+    return () => clearTimeout(t);
+  }, [uidSaya]);
 
   return (
     <PrefsProvider>

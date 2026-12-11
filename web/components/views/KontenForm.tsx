@@ -11,6 +11,7 @@ import { addDays, subtotal, tgl, TODAY, type Deal } from "@/lib/cuan";
 import { HARI_PANJANG, num, rupiah } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { uid, useLocal } from "@/lib/store";
+import { simpanGambar } from "@/lib/gambar";
 import { useAuth } from "@/lib/auth";
 import { PROFILE } from "@/lib/demo";
 import { akunDari, useAkunSaya } from "@/lib/akun";
@@ -175,6 +176,7 @@ export function KontenForm({
   const [lk, setLk] = useState({ link: "", link2: "" });
   const [ubahAkun, setUbahAkun] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [unggah, setUnggah] = useState(false);
   const [info, setInfo] = useState<{ teks: string; lama: Konten } | null>(null);
   const [buka, setBuka] = useState(false); // buka kunci tanggal yang diambil dari Endorsement
   const [step, setStep] = useState(0); // langkah stepper untuk tugas baru
@@ -1177,11 +1179,14 @@ export function KontenForm({
             const f = ev.target.files?.[0];
             ev.target.value = "";
             if (!f) return;
+            setUnggah(true);
             try {
-              set("sampul", await kecilkan(f));
+              set("sampul", await simpanGambar(await kecilkan(f), "sampul"));
               setErr(null);
             } catch {
               setErr("Gambar tidak bisa dibaca. Coba JPG atau PNG.");
+            } finally {
+              setUnggah(false);
             }
           }}
         />
@@ -1231,9 +1236,9 @@ export function KontenForm({
                   <div className="grid gap-3 sm:grid-cols-[96px_1fr]">
                     <div>
                       <span className="mb-1 block text-[12px] font-medium text-ink-2">Sampul</span>
-                      <button type="button" onClick={() => file.current?.click()} className="relative block w-24" aria-label="Pilih gambar sampul">
+                      <button type="button" onClick={() => file.current?.click()} disabled={unggah} className="relative block w-24" aria-label="Pilih gambar sampul">
                         <Sampul p={{ title: k.title || "Judul kontenmu", topic: k.title || "x", format: k.format ?? "Video", platform: k.platform, cover: k.sampul }} teks={false} className="aspect-[4/5] rounded-xl" />
-                        <span className="absolute inset-x-1.5 bottom-1.5 rounded-md bg-black/60 py-0.5 text-center text-[11px] font-semibold text-white">{k.sampul ? "Ganti" : "Upload"}</span>
+                        <span className="absolute inset-x-1.5 bottom-1.5 rounded-md bg-black/60 py-0.5 text-center text-[11px] font-semibold text-white">{unggah ? "Mengunggah…" : k.sampul ? "Ganti" : "Upload"}</span>
                       </button>
                       {k.sampul && <button type="button" onClick={() => set("sampul", undefined)} className="mt-1 text-[11.5px] font-semibold text-link">Hapus</button>}
                     </div>

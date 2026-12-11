@@ -7,6 +7,16 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.24",
+    tanggal: "2026-12-12",
+    judul: "Gambar sampul dan foto profil lebih ringan",
+    poin: [
+      "Gambar sampul konten dan foto profil sekarang disimpan sebagai file terpisah, bukan di dalam datamu. Sinkron antar perangkat jadi lebih ringan, dan memori browser tidak penuh walau sampulmu sudah ratusan.",
+      "Gambar lama dipindahkan otomatis saat kamu membuka aplikasi. Tidak ada yang perlu kamu lakukan, dan tidak ada gambar yang hilang.",
+      "Saat memilih sampul, tombolnya menampilkan \"Mengunggah…\" sebentar sampai gambarnya tersimpan.",
+    ],
+  },
+  {
     versi: "1.23",
     tanggal: "2026-12-12",
     judul: "Impor lewat AI-mu sendiri, kerja sama bisa dihapus, grafik Ringkasan & Audiens baru",

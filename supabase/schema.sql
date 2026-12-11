@@ -65,3 +65,5 @@ end;
 $$;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- 5. Tempat file gambar (sampul, foto profil): lihat supabase/gambar.sql

@@ -52,6 +52,19 @@ export function useLocal<T>(key: string, initial: T) {
     };
   }, [key, lsKey, userId]);
 
+  // nilai diperbarui dari luar hook ini (mis. gambar lama dipindah ke Storage)
+  useEffect(() => {
+    const dengar = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== lsKey) return;
+      try {
+        const s = localStorage.getItem(lsKey);
+        if (s) setV(JSON.parse(s));
+      } catch {}
+    };
+    window.addEventListener("cd-ganti", dengar);
+    return () => window.removeEventListener("cd-ganti", dengar);
+  }, [lsKey]);
+
   const set = useCallback(
     (next: T | ((p: T) => T)) => {
       setV((prev) => {

@@ -10,6 +10,7 @@ import { ThemePicker } from "../shell/ThemePicker";
 import { HARI, NOTIF_AWAL, type Notif } from "../shell/PengingatImpor";
 import { Card, CardHead } from "../ui/Card";
 import { AVATAR, FotoProfil, kecilkanFoto, useFoto } from "../ui/FotoProfil";
+import { hapusSemuaGambar, simpanGambar } from "@/lib/gambar";
 import { JamInput } from "../ui/JamInput";
 import { Field, PasswordInput, Toast, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
@@ -102,7 +103,7 @@ function KartuFoto({ nama }: { nama: string }) {
             if (!f) return;
             setGalat("");
             try {
-              setFoto({ jenis: "foto", src: await kecilkanFoto(f) });
+              setFoto({ jenis: "foto", src: await simpanGambar(await kecilkanFoto(f), "foto") });
             } catch {
               setGalat("Gambar tidak bisa dibaca. Coba file JPG atau PNG.");
             }
@@ -363,6 +364,7 @@ export function AkunView() {
                       onClick={async () => {
                         const sb = supabase();
                         if (!sb || !uid) return;
+                        await hapusSemuaGambar(uid);
                         const { error } = await sb.rpc("delete_my_account");
                         if (error) return flash("Gagal menghapus. Coba keluar, masuk lagi, lalu ulangi.");
                         try {

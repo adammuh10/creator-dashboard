@@ -9,7 +9,6 @@
     "preview:build": "vite build --config preview/vite.config.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.18.0",
     "@supabase/supabase-js": "^2.118.0",
     "d3-geo": "^3.1.2",
     "html-to-image": "^1.11.13",

@@ -4,6 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState } from "react";
 import { supabase, supabaseReady } from "./supabase";
 import { lupakanPerangkatIni } from "./perangkat";
+import { hapusSemuaGambar } from "./gambar";
 
 /** Akun demo = akun Supabase biasa (masuk dengan email dan kata sandi) yang ditandai
  *  `user_metadata.demo = true` saat dibuat. Isinya selalu data contoh, dan tidak ada
@@ -15,6 +16,7 @@ export async function resetDemo(session: Session | null) {
   const uid = session?.user.id;
   if (!uid) return;
   await supabase()?.from("user_state").delete().eq("user_id", uid);
+  await hapusSemuaGambar(uid);
   try {
     Object.keys(localStorage)
       .filter((k) => k.startsWith(`cd-u-${uid}-`))
