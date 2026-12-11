@@ -2,7 +2,6 @@
 // "Data apa dari mana": daftar data yang diberikan tiap sumber (screenshot, file ekspor, sinkron akun).
 // Dashboard hanya menampilkan data yang benar-benar ada dari salah satu sumber ini, jadi panel ini
 // menjelaskan kenapa sebuah grafik belum muncul.
-import Link from "next/link";
 import { useState } from "react";
 import { Card, CardHead } from "../ui/Card";
 import { Segmented } from "../ui/Segmented";
@@ -98,7 +97,7 @@ export function SumberData() {
       <Card>
         <CardHead
           title="Data apa saja dari tiap sumber"
-          sub="Dashboard hanya menampilkan data yang memang diberikan TikTok dan Instagram. Kalau ada grafik yang tidak muncul, datanya belum masuk dari sumber mana pun."
+          sub="Dashboard hanya menampilkan data yang diberikan TikTok dan Instagram. Makin lengkap yang kamu masukkan, makin banyak grafik yang tampil. Kalau datanya kurang, grafik yang butuh data itu tidak akan muncul."
           right={<Segmented<Pf> size="sm" label="Platform" value={pf} onChange={setPf} options={[{ value: "tiktok", label: "TikTok" }, { value: "instagram", label: "Instagram" }]} />}
         />
         <div className="grid gap-3 md:grid-cols-3">
@@ -131,14 +130,5 @@ export function SumberData() {
         </details>
       </Card>
     </div>
-  );
-}
-
-/** Tautan kecil ke panel di atas, untuk halaman yang grafiknya bisa tidak muncul. */
-export function KenapaKosong({ className = "" }: { className?: string }) {
-  return (
-    <Link href="/impor#sumber-data" className={`inline-block text-[12.5px] font-semibold text-link underline-offset-2 hover:underline ${className}`}>
-      Kenapa ada grafik yang tidak muncul? →
-    </Link>
   );
 }

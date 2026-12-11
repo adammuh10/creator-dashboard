@@ -5,7 +5,6 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { KelengkapanBanner } from "./Kelengkapan";
-import { KenapaKosong } from "./SumberData";
 import { BarList } from "../charts/BarList";
 import { ChartCard } from "../charts/ChartCard";
 import { Heatmap } from "../charts/Heatmap";
@@ -250,7 +249,6 @@ export function AudiensView() {
           <p className="text-[13.5px]">Upload screenshot tab Penonton dan Pengikut (TikTok) atau Audience (Instagram) di <Link href="/impor" className="font-semibold text-link">Impor data</Link>.</p>
         </Card>
       )}
-      <KenapaKosong className="mt-3" />
     </>
   );
 }

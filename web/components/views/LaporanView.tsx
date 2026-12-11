@@ -19,7 +19,6 @@ import { Filters, PageHeader } from "./PageHeader";
 import { EmptyData } from "./EmptyData";
 import { MediaKit } from "./MediaKit";
 import { LaporanKampanye } from "./LaporanKampanye";
-import { KenapaKosong } from "./SumberData";
 import { BARIS } from "./DataPeriode";
 import { addDays, DEALS, TODAY, tgl, type Deal } from "@/lib/cuan";
 import { cakupan, goalTargets, peaks, platformsOf, postsIn, seriesByDay, weeklyTarget } from "@/lib/data";
@@ -446,7 +445,6 @@ function RaporView() {
             ))}
           </ol>
         </section>
-        {DS.platforms.length > 0 && <KenapaKosong />}
       </div>
     </>
   );

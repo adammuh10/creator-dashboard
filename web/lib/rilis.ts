@@ -7,6 +7,17 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.22",
+    tanggal: "2026-12-12",
+    judul: "SOW langsung dari rate card, pilih jam lebih enak",
+    poin: [
+      "Kerja sama baru: SOW tinggal dipilih dari rate card-mu (format, add-on, dan paket). Harganya langsung terisi dan tetap bisa diubah untuk deal itu saja. Klik lagi untuk menambah jumlahnya. Ada juga pilihan tulis SOW sendiri.",
+      "Jam unggah dipilih dari panel kecil berisi jam 00–23 dan menit .00/.15/.30/.45, bukan daftar panjang lagi.",
+      "Tabel To-do list kini berwarna selang-seling per baris supaya mudah dibaca. Inisial di depan nama dihapus.",
+      "Di menu Impor ada penjelasan: makin lengkap data yang kamu masukkan, makin banyak grafik yang tampil. Tautan \"Kenapa ada grafik yang tidak muncul?\" di halaman lain dihapus.",
+    ],
+  },
+  {
     versi: "1.21",
     tanggal: "2026-12-12",
     judul: "Tampilan lebih rapi, To-do lebih gampang, invoice lebih bersih",

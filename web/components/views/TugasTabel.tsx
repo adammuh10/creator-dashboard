@@ -10,6 +10,8 @@ import { aksiBerikut, beres, labelTayang, lamaMenunggu, langkahOf, macetHari, pe
 
 const tint = (c: string, n: number) => `color-mix(in oklab, ${c} ${n}%, var(--card))`;
 const MERAH = "#e5484d";
+// baris selang-seling: sedikit warna aksen palet, buram supaya kolom pertama yang menempel tetap menutup isi di belakangnya
+const ZEBRA = "color-mix(in oklab, var(--accent) 6%, var(--card))";
 const BAYAR: { v: StatusBayar; l: string; c: string }[] = [
   { v: "Belum", l: "Belum ditagih", c: "#8b8d98" },
   { v: "Ditagih", l: "Sudah ditagih", c: "#3e7bfa" },
@@ -105,7 +107,7 @@ export function TugasTabel({ list, deals, invoices, onOpen, onBayar, onBaru }: {
             </tr>
           </thead>
           <tbody>
-            {tampil.map((k) => {
+            {tampil.map((k, i) => {
               const d = dealOf(k);
               const telat = telatHari(k);
               const macet = macetHari(k);
@@ -116,12 +118,10 @@ export function TugasTabel({ list, deals, invoices, onOpen, onBayar, onBaru }: {
               const lt = labelTayang(k);
               const catatan = macet > 0 ? pesanMacet(k, macet) : telat > 0 ? `Telat ${telat} hari` : tunggu > 0 ? `Menunggu brand ${tunggu} hari` : "";
               return (
-                <tr key={k.id} className="group hover:bg-hl-soft/50">
-                  <td className="sticky left-0 z-[1] max-w-[150px] border-b border-line/70 bg-card px-3 py-2.5 align-middle text-[13px] group-last:border-b-0 sm:max-w-[260px] group-hover:bg-[color-mix(in_oklab,var(--hl-soft)_50%,var(--card))]">
-                    <button type="button" onClick={() => onOpen(k)} className="flex w-full min-w-[110px] items-center gap-2.5 text-left sm:min-w-[170px]" title="Buka detail">
-                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[12px] font-bold" style={{ background: tint(warnaTayang(lt), 18), color: `color-mix(in oklab, ${warnaTayang(lt)} 60%, var(--ink))` }} aria-hidden>
-                        {(k.brand || k.title).trim().charAt(0).toUpperCase()}
-                      </span>
+                <tr key={k.id} className="group" style={{ background: i % 2 ? ZEBRA : "var(--card)" }}>
+                  <td className="sticky left-0 z-[1] max-w-[150px] border-b border-line/70 px-3 py-2.5 align-middle text-[13px] group-last:border-b-0 sm:max-w-[260px]" style={{ background: i % 2 ? ZEBRA : "var(--card)" }}>
+                    <button type="button" onClick={() => onOpen(k)} className="block w-full min-w-[110px] text-left sm:min-w-[170px]" title="Buka detail">
+                      
                       <span className="min-w-0">
                         <span className="block truncate font-semibold group-hover:underline group-hover:decoration-line group-hover:underline-offset-2">{k.brand || k.title}</span>
                         {k.brand && <span className="block truncate text-[11.5px] text-ink-2">{k.title}</span>}

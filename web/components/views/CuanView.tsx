@@ -12,7 +12,7 @@ import { Field, Modal, Pill, Toast, btnCls, btnGhost, inputCls } from "../ui/Mod
 import { Segmented } from "../ui/Segmented";
 import { GAYA, GayaWarnaPicker, useGayaDok, WARNA } from "../ui/Gaya";
 import { PageHeader } from "./PageHeader";
-import { Paper, PenagihTab, RateCardTab } from "./CuanParts";
+import { Paper, PenagihTab, RateCardTab, useRateCard } from "./CuanParts";
 import {
   addDays,
   DEALS,
@@ -163,10 +163,92 @@ function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; 
   );
 }
 
+/* ---------- SOW: dipilih dari rate card ---------- */
+type Pilihan = { label: string; harga: number; grup: "Format" | "Add-on" | "Paket" };
+function SowPilih({ items, setItems }: { items: Item[]; setItems: (f: (l: Item[]) => Item[]) => void }) {
+  const { rows, addon, paket, paketHarga } = useRateCard();
+  const pilihan: Pilihan[] = [
+    ...rows.filter((r) => r.label.trim()).map((r) => ({ label: r.label, harga: r.harga, grup: "Format" as const })),
+    ...addon.filter((r) => r.label.trim()).map((r) => ({ label: r.label, harga: r.harga, grup: "Add-on" as const })),
+    ...paket.filter((p) => p.nama.trim()).map((p) => ({ label: p.nama, harga: paketHarga(p).harga, grup: "Paket" as const })),
+  ];
+  const [sendiri, setSendiri] = useState<boolean[]>([]);
+  const tambah = (it: Item, bebas = false) => {
+    const ada = bebas ? -1 : items.findIndex((x) => x.desc === it.desc);
+    if (ada >= 0) return setItems((l) => l.map((x, k) => (k === ada ? { ...x, qty: x.qty + 1 } : x)));
+    setItems((l) => [...l, it]);
+    setSendiri((b) => [...Array.from({ length: items.length }, (_, k) => b[k] ?? false), bebas]);
+  };
+  const ubah = (i: number, patch: Partial<Item>) => setItems((l) => l.map((x, k) => (k === i ? { ...x, ...patch } : x)));
+  const hapus = (i: number) => {
+    setItems((l) => l.filter((_, k) => k !== i));
+    setSendiri((b) => b.filter((_, k) => k !== i));
+  };
+  return (
+    <div>
+      <p className="mb-1 text-[12px] font-medium text-ink-2">SOW: pilih dari rate card</p>
+      {pilihan.length === 0 ? (
+        <p className="rounded-xl bg-hl-soft px-3 py-2 text-[12.5px] text-ink-2">Rate card-mu masih kosong. Isi harga per format di tab Rate card supaya bisa dipilih di sini, atau tulis SOW sendiri.</p>
+      ) : (
+        <div className="space-y-1.5">
+          {(["Format", "Add-on", "Paket"] as const).map((g) => {
+            const l = pilihan.filter((p) => p.grup === g);
+            if (!l.length) return null;
+            return (
+              <div key={g} className="flex flex-wrap items-center gap-1.5">
+                <span className="w-[54px] shrink-0 text-[11.5px] text-ink-2">{g}</span>
+                {l.map((p) => {
+                  const n = items.find((x) => x.desc === p.label)?.qty ?? 0;
+                  return (
+                    <button
+                      key={g + p.label}
+                      type="button"
+                      onClick={() => tambah({ desc: p.label, qty: 1, price: p.harga })}
+                      aria-label={`Tambah ${p.label}`}
+                      className={`rounded-full border px-2.5 py-1 text-[12.5px] transition-colors ${n ? "border-[var(--accent)] bg-hl-soft font-semibold" : "border-line hover:bg-hl-soft"}`}
+                    >
+                      {p.label} <span className="tnum text-ink-2">{p.harga ? compact(p.harga) : "harga kosong"}</span>
+                      {n > 0 && <span className="ml-1 tnum">×{n}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {items.length > 0 && (
+        <ul className="mt-2.5 divide-y divide-line rounded-xl border border-line">
+          {items.map((it, i) => (
+            <li key={i} className="grid grid-cols-[auto_1fr_auto] items-center gap-1.5 px-2.5 py-1.5 sm:grid-cols-[1fr_auto_112px_auto]">
+              {sendiri[i] ? (
+                <input aria-label="Nama SOW" className={`${inputCls} col-span-3 sm:col-span-1`} value={it.desc} placeholder="mis. Live 1 jam" onChange={(e) => ubah(i, { desc: e.target.value })} />
+              ) : (
+                <span className="col-span-3 truncate text-[13.5px] font-medium sm:col-span-1">{it.desc}</span>
+              )}
+              <span className="flex items-center rounded-lg border border-line">
+                <button type="button" onClick={() => (it.qty <= 1 ? hapus(i) : ubah(i, { qty: it.qty - 1 }))} className="px-2 py-1 text-ink-2 hover:text-ink" aria-label={`Kurangi ${it.desc}`}>−</button>
+                <span className="tnum w-5 text-center text-[13px]">{it.qty}</span>
+                <button type="button" onClick={() => ubah(i, { qty: it.qty + 1 })} className="px-2 py-1 text-ink-2 hover:text-ink" aria-label={`Tambah ${it.desc}`}>+</button>
+              </span>
+              <input aria-label={`Harga ${it.desc}`} className={`${inputCls} tnum text-right`} inputMode="numeric" value={it.price ? num(it.price) : ""} placeholder="0" onChange={(e) => ubah(i, { price: Number(e.target.value.replace(/\D/g, "")) || 0 })} />
+              <button type="button" onClick={() => hapus(i)} className="rounded-lg px-1.5 text-ink-2 hover:bg-hl-soft" aria-label={`Hapus ${it.desc}`} title="Hapus">✕</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onClick={() => tambah({ desc: "", qty: 1, price: 0 }, true)} className="text-[13px] font-semibold text-link">+ SOW lain (tulis sendiri)</button>
+        {items.length > 0 && <span className="text-[12px] text-ink-2">Harga bisa diubah untuk deal ini saja. Semua baris jadi item invoice.</span>}
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Kerja sama baru ---------- */
 function DealBaru({ open, onClose, onSave }: { open: boolean; onClose: () => void; onSave: (d: Deal) => void }) {
   const { demo } = useAuth();
-  const blank = (): Deal => ({ id: "", brand: "", akun: demo ? PROFILE.handle : "", items: [{ desc: "Reels IG", qty: 1, price: 1_200_000 }], postDate: addDays(TODAY, 7), konten: "Deal", bayar: "Belum", billTo: { name: "", address: "", pic: "", email: "" } });
+  const blank = (): Deal => ({ id: "", brand: "", akun: demo ? PROFILE.handle : "", items: [], postDate: addDays(TODAY, 7), konten: "Deal", bayar: "Belum", billTo: { name: "", address: "", pic: "", email: "" } });
   const [d, setD] = useState<Deal>(blank);
   return (
     <Modal
@@ -195,24 +277,12 @@ function DealBaru({ open, onClose, onSave }: { open: boolean; onClose: () => voi
           <Field label="Brand"><input id="deal-brand" className={inputCls} value={d.brand} onChange={(e) => setD({ ...d, brand: e.target.value })} placeholder="mis. GlowLab" /></Field>
           <Field label="Tanggal posting"><input id="deal-tgl" type="date" className={inputCls} value={d.postDate} onChange={(e) => setD({ ...d, postDate: e.target.value })} /></Field>
         </div>
-        <div>
-          <p className="mb-1 text-[12px] font-medium text-ink-2">SOW</p>
-          {d.items.map((it, i) => (
-            <div key={i} className="mb-1.5 grid grid-cols-[1fr_52px_112px_auto] gap-1.5">
-              <input aria-label="Deskripsi" className={inputCls} value={it.desc} onChange={(e) => setD({ ...d, items: d.items.map((x, k) => (k === i ? { ...x, desc: e.target.value } : x)) })} />
-              <input aria-label="Qty" className={`${inputCls} text-right`} inputMode="numeric" value={it.qty} onChange={(e) => setD({ ...d, items: d.items.map((x, k) => (k === i ? { ...x, qty: Number(e.target.value.replace(/\D/g, "")) || 0 } : x)) })} />
-              <input aria-label="Harga" className={`${inputCls} tnum text-right`} inputMode="numeric" value={num(it.price)} onChange={(e) => setD({ ...d, items: d.items.map((x, k) => (k === i ? { ...x, price: Number(e.target.value.replace(/\D/g, "")) || 0 } : x)) })} />
-              <button type="button" disabled={d.items.length === 1} onClick={() => setD((x) => ({ ...x, items: x.items.filter((_, k) => k !== i) }))} className="rounded-lg px-1.5 text-ink-2 hover:bg-hl-soft disabled:opacity-30" aria-label={`Hapus baris SOW ${it.desc}`} title="Hapus baris">✕</button>
-            </div>
-          ))}
-          <button type="button" onClick={() => setD({ ...d, items: [...d.items, { desc: "IG Story", qty: 1, price: 150_000 }] })} className="text-[13px] font-semibold text-link">+ Baris SOW</button>
-        </div>
+        <SowPilih items={d.items} setItems={(f) => setD((x) => ({ ...x, items: f(x.items) }))} />
         <div className="grid grid-cols-2 gap-2">
           <Field label="Nama perusahaan (bill to)"><input id="deal-pt" className={inputCls} value={d.billTo.name} onChange={(e) => setD({ ...d, billTo: { ...d.billTo, name: e.target.value } })} /></Field>
           <Field label="PIC"><input id="deal-pic" className={inputCls} value={d.billTo.pic} onChange={(e) => setD({ ...d, billTo: { ...d.billTo, pic: e.target.value } })} /></Field>
         </div>
-        <p className="text-[12.5px] text-ink-2">Baris SOW otomatis jadi item invoice.</p>
-      </form>
+              </form>
     </Modal>
   );
 }
