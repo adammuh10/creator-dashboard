@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "../ui/Icon";
 import { useEffect, type ReactNode } from "react";
 import { PLATFORM_LABEL } from "@/lib/platforms";
 import { useData } from "@/lib/data-context";
@@ -104,8 +105,8 @@ export function Filters({ period = true, ringkasan = false }: { period?: boolean
           <span className="flex-1">
             Belum ada postingan dalam {periods.find((o) => o.value === p)?.label.toLowerCase()} terakhir. Postingan terbarumu <b>{kosong.last}</b> ({kosong.ago} hari lalu).
           </span>
-          <button onClick={() => setPeriod(kosong.to.value)} className="rounded-lg bg-[var(--btn)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--on-btn)]">
-            Lihat {kosong.to.label === "Semua" ? "semua data" : kosong.to.label}
+          <button onClick={() => setPeriod(kosong.to.value)} className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--btn)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--on-btn)]">
+            <Icon name="arrow" className="h-4 w-4 shrink-0" />Lihat {kosong.to.label === "Semua" ? "semua data" : kosong.to.label}
           </button>
         </div>
       )}

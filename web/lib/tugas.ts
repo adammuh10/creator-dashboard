@@ -1,4 +1,5 @@
 import { addDays, TODAY, type Deal, type StatusKonten } from "./cuan";
+import { dateOf } from "./dataset";
 import type { Format, Platform, Post } from "./types";
 
 /**
@@ -99,6 +100,7 @@ export interface Konten {
   akun?: string; // akun yang mengunggah, mis. @tipscareer
   docs?: string; // link Google Docs storyline
   link2?: string; // link postingan Instagram untuk konten mirroring
+  asal?: string; // dari mana tugas ini dibuat, mis. "Bank ide · Tren" atau "Cuan"
 }
 
 /** Platform tempat konten tayang. Mirroring = TikTok dan Instagram. */
@@ -184,7 +186,7 @@ export function dariCuan(list: Konten[], deal: Deal): Konten[] {
 /** Tugas endorse baru dari kerja sama di Cuan (rate sudah disetujui, lanjut invoice). */
 export function tugasDariDeal(d: Deal, id: string): Konten {
   const pf: Platform = /tiktok/i.test(d.items.map((i) => i.desc).join(" ")) && !/reels|ig\b|instagram/i.test(d.items[0]?.desc ?? "") ? "tiktok" : /reels|ig\b|instagram|carousel/i.test(d.items[0]?.desc ?? "") ? "instagram" : "tiktok";
-  return { id, title: `${d.items[0]?.desc ?? "Konten"} ${d.brand}`, platform: pf, date: d.postDate, stage: 1, alur: "endorse", brand: d.brand, dealId: d.id, prioritas: "tinggi", format: pf === "instagram" ? "Reels" : "Video" };
+  return { id, title: `${d.items[0]?.desc ?? "Konten"} ${d.brand}`, platform: pf, date: d.postDate, stage: 1, alur: "endorse", brand: d.brand, dealId: d.id, prioritas: "tinggi", asal: "Cuan", format: pf === "instagram" ? "Reels" : "Video" };
 }
 
 /** Cari postingan yang cocok dengan tautan (TikTok /video/ID, Instagram /p/ atau /reel/KODE). */
@@ -196,7 +198,68 @@ export function postDariLink(posts: Post[], link?: string): Post | undefined {
     return posts.find((p) => p.id === kunci || re.test(p.link ?? "") || re.test(p.id));
   }
   const bersih = link.trim().replace(/[?#].*$/, "").replace(/\/$/, "");
-  return posts.find((p) => (p.link ?? "").replace(/\/$/, "") === bersih);
+  return posts.find((p) => (p.link ?? "").replace(/\/$/, "") === bersih || p.id === bersih);
+}
+
+const UMUM = new Set(["yang", "dan", "untuk", "ini", "itu", "dari", "dengan", "part", "video", "konten", "tiktok", "reels", "instagram", "aku", "kamu", "biar", "jadi", "buat", "cara", "tips", "fyp"]);
+const kataJudul = (s: string) => new Set(s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 2 && !UMUM.has(w)));
+/** Seberapa mirip dua judul: porsi kata penting yang sama (0..1). */
+export function miripJudul(a: string, b: string) {
+  const A = kataJudul(a);
+  const B = kataJudul(b);
+  if (A.size < 2 || B.size < 2) return 0;
+  let n = 0;
+  A.forEach((w) => B.has(w) && n++);
+  return n / Math.min(A.size, B.size);
+}
+const tglPost = (p: Post) => dateOf(p.day).toISOString().slice(0, 10);
+
+/**
+ * Postingan hasil impor/sinkron yang jelas milik tugas ini: platform sama, terbit paling jauh 5 hari dari
+ * rencana, dan judulnya mirip atau menyebut brand. Kalau ada dua calon sama kuat, tidak dipilih (tidak menebak).
+ */
+export function postUntuk(k: Konten, pf: Platform, posts: Post[], dipakai: Set<string>): Post | undefined {
+  const brand = (k.alur === "endorse" && k.brand?.trim().toLowerCase()) || "";
+  const skor = posts
+    .filter((p) => p.platform === pf && !dipakai.has(p.id) && Math.abs(selisih(k.date, tglPost(p))) <= 5)
+    .map((p) => {
+      const m = miripJudul(k.title, p.title);
+      const b = brand.length > 2 && `${p.title} ${p.topic}`.toLowerCase().includes(brand) ? 0.6 : 0;
+      return { p, s: Math.max(m, b) + (m >= 0.5 && b ? 0.3 : 0) - Math.abs(selisih(k.date, tglPost(p))) * 0.01 };
+    })
+    .filter((x) => x.s >= 0.5)
+    .sort((a, b) => b.s - a.s);
+  if (!skor.length || (skor[1] && skor[0].s - skor[1].s < 0.05)) return undefined;
+  return skor[0].p;
+}
+
+/**
+ * Sambungkan tugas ke postingan yang sudah terbit tanpa tempel link manual. Tugas yang belum melewati
+ * langkah Posting ikut maju. Hasil null berarti tidak ada yang berubah.
+ */
+export function tautkanOtomatis(list: Konten[], posts: Post[]): Konten[] | null {
+  if (!posts.length) return null;
+  const dipakai = new Set<string>();
+  for (const k of list) for (const l of [k.link, k.link2]) { const p = postDariLink(posts, l); if (p) dipakai.add(p.id); }
+  let ubah = false;
+  const out = list.map((k) => {
+    if (k.tayang === "owning") return k;
+    let nk = k;
+    const pasang = (f: "link" | "link2", pf: Platform) => {
+      if (nk[f]) return;
+      const p = postUntuk(nk, pf, posts, dipakai);
+      if (!p) return;
+      dipakai.add(p.id);
+      nk = { ...nk, [f]: p.link || p.id, fu: catat(nk, `Tersambung otomatis ke postingan ${pf === "instagram" ? "Instagram" : "TikTok"} "${p.title.slice(0, 60)}"`) };
+    };
+    pasang("link", k.tayang === "mirror" ? "tiktok" : k.platform);
+    if (k.tayang === "mirror") pasang("link2", "instagram");
+    if (nk === k) return k;
+    ubah = true;
+    const iPost = idxLangkah(k.alur ?? "daily", "posting");
+    return iPost >= 0 && nk.stage <= iPost ? { ...nk, stage: iPost + 1, menunggu: false, sejak: undefined, tenggat: undefined, revisi: false } : nk;
+  });
+  return ubah ? out : null;
 }
 
 /** Checklist awal per format, bisa diubah di form. */

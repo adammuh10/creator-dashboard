@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "../ui/Icon";
 import { KePengaturan } from "./PageHeader";
 import { IlKardus } from "../ui/Ilustrasi";
 import { AnimatePresence, motion } from "motion/react";
@@ -85,7 +86,7 @@ export function AkunView() {
                       flash(sandi ? "Profil dan kata sandi tersimpan" : "Profil tersimpan");
                     }}
                   >
-                    Simpan
+                    <Icon name="save" className="h-4 w-4 shrink-0" />Simpan
                   </button>
                 </div>
               </Card>
@@ -173,7 +174,7 @@ export function AkunView() {
                     }
                     setTerhapus(true);
                   }}>
-                  Hapus akun permanen
+                  <Icon name="trash" className="h-4 w-4 shrink-0" />Hapus akun permanen
                 </button>
               </Card>
             </div>

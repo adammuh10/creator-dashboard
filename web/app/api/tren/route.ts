@@ -3,6 +3,7 @@
  *   GET /api/tren          -> pencarian yang sedang naik di Google Indonesia (RSS Google Trends)
  *   GET /api/tren?q=kata   -> apa yang orang ketik di Google dan YouTube seputar kata itu
  *   GET /api/tren?berita=a|b -> berita 3 hari terakhir di Google News Indonesia untuk kata kunci niche
+ *   GET /api/tren?niche=a|b  -> yang sedang diketik orang di Google & YouTube untuk tiap kata kunci niche
  * Tanpa kunci API. Hasil disimpan di CDN Vercel supaya tidak memanggil Google di setiap kunjungan.
  */
 
@@ -142,6 +143,25 @@ async function berita(kata: string[]): Promise<Berita[]> {
     .slice(0, 12);
 }
 
+/** Saran pencarian per kata kunci niche: apa yang orang ketik sekarang di Google dan YouTube. */
+async function dicariNiche(kata: string[]) {
+  return Promise.all(
+    kata.map(async (k) => {
+      const [g, y] = await Promise.all([saranDari(k, false), saranDari(k, true)]);
+      const lihat = new Set<string>([k.toLowerCase()]);
+      const saran: Saran[] = [];
+      for (const [l, sumber] of [[g, "Google"], [y, "YouTube"]] as const)
+        for (const s of l.slice(0, 7)) {
+          const t = s.trim();
+          if (!t || lihat.has(t.toLowerCase())) continue;
+          lihat.add(t.toLowerCase());
+          saran.push({ teks: t, sumber });
+        }
+      return { k, saran };
+    }),
+  );
+}
+
 const jawab = (data: unknown, detik: number) =>
   Response.json(data, { headers: { "Cache-Control": `public, s-maxage=${detik}, stale-while-revalidate=${detik * 2}` } });
 
@@ -149,7 +169,9 @@ export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
   const q = sp.get("q")?.replace(/\s+/g, " ").trim().slice(0, 60) ?? "";
   const kata = (sp.get("berita") ?? "").split("|").map((k) => k.replace(/["\s]+/g, " ").trim().slice(0, 40)).filter(Boolean).slice(0, 8);
+  const niche = (sp.get("niche") ?? "").split("|").map((k) => k.replace(/["\s]+/g, " ").trim().slice(0, 40)).filter(Boolean).slice(0, 6);
   try {
+    if (niche.length) return jawab({ kata: await dicariNiche(niche) }, 3600);
     if (kata.length) return jawab({ berita: await berita(kata) }, 1800);
     if (q) return jawab({ q, saran: await saran(q) }, 3600);
     return jawab({ tren: await harian(), diambil: new Date().toISOString() }, 1800);

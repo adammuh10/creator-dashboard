@@ -8,7 +8,7 @@ import { Toast, btnCls, inputCls } from "../ui/Modal";
 import { nadaTopik } from "../ui/Sampul";
 import { Segmented } from "../ui/Segmented";
 import { PageHeader } from "./PageHeader";
-import type { Berita, Saran, TrenItem } from "@/app/api/tren/route";
+import type { Saran, TrenItem } from "@/app/api/tren/route";
 import { addDays, TODAY } from "@/lib/cuan";
 import { sum } from "@/lib/data";
 import { DS } from "@/lib/dataset";
@@ -18,13 +18,15 @@ import { compact } from "@/lib/format";
 import { calonNiche, masukNiche, NICHE_UMUM, rapikanKata, type Calon, type Niche } from "@/lib/niche";
 import { PROFILE } from "@/lib/demo";
 import { isoRel } from "@/lib/hari";
-import { momenMendatang, sisaHari, type JenisMomen } from "@/lib/momen";
+import { kategoriDari, KATEGORI, momenMendatang, sisaHari, sudutNiche, type JenisMomen, type KategoriNiche } from "@/lib/momen";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
 import { uid, useLocal } from "@/lib/store";
-import { polaJudul, rumusHook } from "@/lib/strategi";
-import { checklistAwal, KONTEN, type Konten } from "@/lib/tugas";
-import type { Platform } from "@/lib/types";
+import { polaJudul } from "@/lib/strategi";
+import { judulDariPencarian } from "@/lib/judul";
+import { rentangPendek, type Periode } from "@/lib/periode";
+import { checklistAwal, KONTEN, miripJudul, type Konten } from "@/lib/tugas";
+import type { Platform, Post } from "@/lib/types";
 
 type Prioritas = "Tinggi" | "Sedang" | "Rendah";
 type Sumber = "Manual" | "Tren" | "Pencarian" | "Momen" | "Dari datamu";
@@ -114,19 +116,21 @@ function useTren() {
   return { ...st, muat };
 }
 
-/** Berita 3 hari terakhir untuk kata kunci niche (Google News Indonesia). */
-function useBerita(kata: string[] | undefined) {
-  const [st, setSt] = useState<{ status: "diam" | "muat" | "ok" | "gagal"; list: Berita[] }>({ status: "diam", list: [] });
-  const kunci = (kata ?? []).slice(0, 8).join("|");
+/** Yang sedang diketik orang di Google & YouTube untuk tiap kata kunci niche (saran pencarian, gratis). */
+type Dicari = { k: string; saran: Saran[] };
+function useDicari(kata: string[] | undefined) {
+  const [st, setSt] = useState<{ status: "diam" | "muat" | "ok" | "gagal"; list: Dicari[] }>({ status: "diam", list: [] });
+  // kata kunci yang terlalu umum ("tiktok", "konten") tidak memberi saran yang berguna
+  const kunci = (kata ?? []).filter((k) => !/^(tiktok|instagram|ig|konten|kreator|youtube|video)$/i.test(k)).slice(0, 6).join("|");
   useEffect(() => {
     if (!kunci) return setSt({ status: "diam", list: [] });
     let hidup = true;
     setSt((x) => ({ ...x, status: "muat" }));
-    fetch(`/api/tren?berita=${encodeURIComponent(kunci)}`)
+    fetch(`/api/tren?niche=${encodeURIComponent(kunci)}`)
       .then(async (r) => {
         const j = await r.json();
         if (!r.ok) throw new Error(j.error);
-        if (hidup) setSt({ status: "ok", list: j.berita });
+        if (hidup) setSt({ status: "ok", list: (j.kata as Dicari[]).filter((x) => x.saran.length) });
       })
       .catch(() => hidup && setSt({ status: "gagal", list: [] }));
     return () => {
@@ -154,7 +158,19 @@ export function IdeView() {
   const tren = useTren();
   const [niche, setNiche] = useLocal<Niche | null>("niche", demo ? NICHE_DEMO : null);
   const [mk] = useLocal<{ niche?: string }>("mediakit", {});
-  const berita = useBerita(niche?.kata);
+  const dicari = useDicari(niche?.kata);
+  const { periode } = useData();
+  // TikTok Studio: kueri pencarian yang membawa penonton ke akunmu (dari screenshot terbaru)
+  const kueriTT = useMemo(() => [...periode].filter((p) => p.platform === "tiktok" && p.kueri?.length).sort((a, b) => b.end.localeCompare(a.end) || a.days - b.days)[0], [periode]);
+  const [qAwal, setQAwal] = useState<string | undefined>();
+  useEffect(() => {
+    // dari Ringkasan: /ide?q=kata → langsung cari ide dari kata itu
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) {
+      setQAwal(q);
+      setTab("cari");
+    }
+  }, []);
   const calon = useMemo(() => calonNiche(DS.posts), [ds]); // eslint-disable-line react-hooks/exhaustive-deps
   const platformAwal: Platform = pf === "instagram" ? "instagram" : "tiktok";
 
@@ -180,18 +196,18 @@ export function IdeView() {
   const jadwalkan = (i: Ide) => {
     const date = i.tgl && i.tgl > TODAY ? addDays(i.tgl, -1) : addDays(TODAY, 5);
     const format = i.platform === "instagram" ? "Reels" : "Video";
-    setKonten((l) => [...l, { id: uid(), title: i.text, platform: i.platform, date, stage: 0, format, pilar: i.pilar, prioritas: i.prioritas === "Tinggi" ? "tinggi" : i.prioritas === "Rendah" ? "rendah" : "sedang", checklist: checklistAwal(format) }]);
+    setKonten((l) => [...l, { id: uid(), title: i.text, platform: i.platform, date, stage: 0, format, pilar: i.pilar, prioritas: i.prioritas === "Tinggi" ? "tinggi" : i.prioritas === "Rendah" ? "rendah" : "sedang", checklist: checklistAwal(format), asal: `Bank ide · ${i.sumber}` }]);
     setIde((l) => l.filter((x) => x.id !== i.id));
     flash(`Masuk ke To-do list, terbit ${tglPendek(date)}`);
   };
 
   const trenUrut = useMemo(() => tren.tren.filter(cocok).sort((a, b) => b.angka - a.angka), [tren.tren, niche]); // eslint-disable-line react-hooks/exhaustive-deps
-  const judulAtas = [...trenUrut.map((t) => kapital(t.judul)), ...berita.list.map((b) => b.judul)];
+  const judulAtas = [...trenUrut.map((t) => kapital(t.judul)), ...(kueriTT?.kueri ?? []).map((k) => kapital(k.label)), ...dicari.list.flatMap((d) => d.saran.slice(0, 1).map((x) => kapital(x.teks)))];
   const momenDekat = momen.find((m) => m.jenis !== "Gajian");
 
   return (
     <>
-      <PageHeader title="Ide & Tren" sub="Tren dan berita yang masuk niche-mu, kata kunci yang diketik orang di Google dan YouTube, inspo di TikTok dan Instagram, momen yang akan datang, dan bank ide kontenmu." />
+      <PageHeader title="Ide & Tren" sub="Yang dicari penontonmu di TikTok, yang diketik orang di Google dan YouTube seputar niche-mu, tren Google Indonesia, momen yang akan datang, dan bank ide kontenmu." />
 
       {/* Pita utama: tren teratas + ringkasan */}
       <motion.section
@@ -224,12 +240,12 @@ export function IdeView() {
             </p>
             <AnimatePresence mode="wait">
               <motion.p
-                key={judulAtas[0] ?? `${tren.status}${berita.status}`}
+                key={judulAtas[0] ?? `${tren.status}${dicari.status}`}
                 initial={reduce ? false : { opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="font-display mt-1 text-[28px] font-bold leading-tight sm:text-[36px]"
               >
-                {!niche ? "Pastikan dulu niche-mu" : judulAtas[0] ?? (tren.status === "muat" || berita.status === "muat" ? "Mengambil tren…" : "Belum ada tren besar di niche-mu hari ini")}
+                {!niche ? "Pastikan dulu niche-mu" : judulAtas[0] ?? (tren.status === "muat" || dicari.status === "muat" ? "Mengambil tren…" : "Belum ada tren besar di niche-mu hari ini")}
               </motion.p>
             </AnimatePresence>
             {!niche ? (
@@ -240,7 +256,7 @@ export function IdeView() {
           </div>
           <div className="grid grid-cols-3 gap-2">
             {[
-              { l: "Kabar niche", v: niche ? String(trenUrut.length + berita.list.length) : "–", on: () => setTab("tren") },
+              { l: "Dicari orang", v: niche ? String(trenUrut.length + (kueriTT?.kueri?.length ?? 0) + dicari.list.reduce((a, d) => a + d.saran.length, 0)) : "–", on: () => setTab("tren") },
               { l: momenDekat ? `${momenDekat.nama}` : "Momen terdekat", v: momenDekat ? (sisaHari(momenDekat.tgl) === 0 ? "Hari ini" : `H-${sisaHari(momenDekat.tgl)}`) : "–", on: () => setTab("momen") },
               { l: "Bank ide", v: String(ide.length), on: () => setTab("bank") },
             ].map((k) => (
@@ -272,7 +288,12 @@ export function IdeView() {
           <TrenTab
             tren={tren}
             list={trenUrut}
-            berita={berita}
+            dicari={dicari}
+            kueriTT={kueriTT}
+            keCari={(q) => {
+              setQAwal(q);
+              setTab("cari");
+            }}
             niche={niche}
             simpanNiche={(n) => setNiche({ ...n, kata: rapikanKata(n.kata), dicek: TODAY })}
             calon={calon}
@@ -281,9 +302,9 @@ export function IdeView() {
             ada={ada}
           />
         )}
-        {tab === "cari" && <CariTab topik={niche?.kata.length ? niche.kata : topik.map((t) => t.t)} tambah={tambah} ada={ada} pf={platformAwal} />}
-        {tab === "momen" && <MomenTab list={momen} topik={topik[0]?.t} tambah={tambah} ada={ada} />}
-        {tab === "bank" && <BankTab ide={ide} setIde={setIde} pilarList={pilarList} platformAwal={platformAwal} jadwalkan={jadwalkan} tambah={tambah} topik={topik} />}
+        {tab === "cari" && <CariTab key={qAwal ?? ""} q0={qAwal} topik={niche?.kata.length ? niche.kata : topik.map((t) => t.t)} tambah={tambah} ada={ada} pf={platformAwal} />}
+        {tab === "momen" && <MomenTab list={momen} niche={niche} tambah={tambah} ada={ada} />}
+        {tab === "bank" && <BankTab ide={ide} setIde={setIde} pilarList={pilarList} platformAwal={platformAwal} jadwalkan={jadwalkan} tambah={tambah} topik={topik} posts={ds.posts} />}
       </motion.div>
       <Toast text={toast} />
     </>
@@ -383,7 +404,7 @@ function NicheKartu({ niche, simpan, calon, usulNama }: { niche: Niche | null; s
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" className={btnCls} disabled={!nama.trim() || kata.length < 2} onClick={() => { simpan({ nama: nama.trim(), kata }); setUbah(false); }}>
-          Ya, ini niche-ku
+          <Icon name="save" className="h-4 w-4 shrink-0" />Ya, ini niche-ku
         </button>
         {niche && <button type="button" className="rounded-xl px-3 py-2 text-[13px] font-semibold text-ink-2 hover:bg-hl-soft" onClick={() => setUbah(false)}>Batal</button>}
         {(!nama.trim() || kata.length < 2) && <span className="text-[12px] text-ink-2">Isi nama niche dan minimal 2 kata kunci.</span>}
@@ -393,10 +414,12 @@ function NicheKartu({ niche, simpan, calon, usulNama }: { niche: Niche | null; s
 }
 
 /* ---------- Tren hari ini (hanya yang masuk niche) ---------- */
-function TrenTab({ tren, list, berita, niche, simpanNiche, calon, usulNama, tambah, ada }: {
+function TrenTab({ tren, list, dicari, kueriTT, keCari, niche, simpanNiche, calon, usulNama, tambah, ada }: {
   tren: ReturnType<typeof useTren>;
   list: TrenItem[];
-  berita: ReturnType<typeof useBerita>;
+  dicari: ReturnType<typeof useDicari>;
+  kueriTT?: Periode;
+  keCari: (q: string) => void;
   niche: Niche | null;
   simpanNiche: (n: Omit<Niche, "dicek">) => void;
   calon: Calon[];
@@ -407,10 +430,9 @@ function TrenTab({ tren, list, berita, niche, simpanNiche, calon, usulNama, tamb
   const [buka, setBuka] = useState<string | null>(null);
   const sudut = (j: string) => [
     `Kenapa semua orang lagi cari "${j}"? Penjelasan 30 detik`,
-    `${kapital(j)} dari sudut ${niche?.nama.toLowerCase() ?? "niche-ku"}: apa artinya buat penontonku?`,
+    `${kapital(j)}: apa artinya buat penontonku?`,
     `3 hal yang orang lewatkan soal ${j}`,
   ];
-  const sudutBerita = (j: string) => [`Reaksi 30 detik: ${j}`, `Apa dampaknya buat penontonku? ${j}`, `Mitos vs fakta: ${j}`];
   const Ide = ({ k, l }: { k: string; l: string[] }) => (
     <AnimatePresence>
       {buka === k && (
@@ -428,12 +450,73 @@ function TrenTab({ tren, list, berita, niche, simpanNiche, calon, usulNama, tamb
     </AnimatePresence>
   );
   const tagOf = (k: string) => k.replace(/\s+/g, "");
+  const kueri = kueriTT?.kueri ?? [];
   return (
     <div>
       <NicheKartu key={niche?.dicek ?? "baru"} niche={niche} simpan={simpanNiche} calon={calon} usulNama={usulNama} />
       {niche && (
         <div className="grid gap-3 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-8">
+            {/* TikTok Studio: kueri pencarian penontonmu sendiri */}
+            <section>
+              <div className="mb-2 flex flex-wrap items-baseline gap-x-2">
+                <h3 className="text-[15px] font-bold">Dicari penontonmu di TikTok</h3>
+                <span className="text-[12px] text-ink-2">{kueriTT ? `TikTok Studio · Kueri pencarian · ${rentangPendek(kueriTT)}` : "dari screenshot TikTok Studio"}</span>
+              </div>
+              {kueri.length ? (
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {kueri.map((k, i) => (
+                    <motion.li key={k.label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} className="rounded-2xl border border-accent bg-card p-3">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h4 className="min-w-0 text-[15px] font-bold leading-snug">{kapital(k.label)}</h4>
+                        <span className="tnum shrink-0 text-[12px] font-semibold text-ink-2">{Math.round(k.pct * 1000) / 10}%</span>
+                      </div>
+                      <div className="mt-1 h-1.5 rounded-full bg-line/60">
+                        <motion.div className="h-full rounded-full bg-[var(--seq)]" initial={{ width: 0 }} animate={{ width: `${Math.min(100, (k.pct / kueri[0].pct) * 100)}%` }} />
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-1.5 text-[12px] font-semibold">
+                        <button onClick={() => keCari(k.label)} className="inline-flex items-center gap-1 rounded-lg bg-[var(--btn)] px-2.5 py-1.5 text-[var(--on-btn)]"><Icon name="search" className="h-4 w-4 shrink-0" />Cari judul</button>
+                        <button onClick={() => setBuka(buka === k.label ? null : k.label)} className="rounded-lg border border-line px-2.5 py-1.5 hover:bg-hl-soft">{buka === k.label ? "Tutup" : "Sudut konten"}</button>
+                      </div>
+                      <Ide k={k.label} l={[`Jawaban lengkap: ${k.label}`, `${kapital(k.label)} versi aku, step by step`, `Yang orang salah paham soal ${k.label}`]} />
+                    </motion.li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="rounded-2xl bg-hl-soft p-4 text-[13px] text-ink-2">
+                  Upload screenshot TikTok Studio → Analisis → Ikhtisar bagian <b className="text-ink">Kueri pencarian</b> di menu Impor. Kata yang dicari penontonmu sendiri akan muncul di sini dan jadi bahan judul paling tepat.
+                </p>
+              )}
+            </section>
+
+            {/* Saran pencarian Google & YouTube per kata kunci niche */}
+            <section>
+              <div className="mb-2 flex flex-wrap items-baseline gap-x-2">
+                <h3 className="text-[15px] font-bold">Lagi dicari seputar niche-mu</h3>
+                <span className="text-[12px] text-ink-2">yang diketik orang di Google dan YouTube sekarang · ketuk untuk bikin judul</span>
+              </div>
+              {dicari.status === "muat" && <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-xl bg-hl-soft" />)}</div>}
+              {dicari.status === "gagal" && <p className="rounded-2xl bg-hl-soft p-4 text-[13px]">Saran pencarian belum bisa diambil. Coba lagi sebentar.</p>}
+              {dicari.status === "ok" && !dicari.list.length && <p className="rounded-2xl bg-hl-soft p-4 text-[13px] text-ink-2">Belum ada saran pencarian untuk kata kunci niche-mu. Coba kata kunci yang lebih spesifik di atas.</p>}
+              <div className="space-y-2">
+                {dicari.list.map((d) => (
+                  <div key={d.k} className="rounded-2xl border border-line bg-card p-3">
+                    <p className="mb-1.5 text-[12px] font-semibold text-ink-2">
+                      Kata kunci <b className="text-ink">{d.k}</b>
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {d.saran.map((x) => (
+                        <button key={x.teks} onClick={() => keCari(x.teks)} className="flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[12.5px] hover:border-accent hover:bg-hl-soft">
+                          <span className="h-2 w-2 rounded-full" style={{ background: x.sumber === "Google" ? "#4285f4" : "#ff0033" }} />
+                          {x.teks}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
             {/* Google Trends yang masuk niche */}
             <section>
               <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -445,7 +528,7 @@ function TrenTab({ tren, list, berita, niche, simpanNiche, calon, usulNama, tamb
               {tren.status === "gagal" && <p className="rounded-2xl bg-hl-soft p-4 text-[13px]">Google Trends sedang tidak menjawab. Coba muat ulang sebentar lagi.</p>}
               {tren.status === "ok" && !list.length && (
                 <p className="rounded-2xl bg-hl-soft p-4 text-[13px] text-ink-2">
-                  Dari <b className="text-ink">{tren.tren.length}</b> pencarian yang sedang naik di Google Indonesia, belum ada yang masuk niche-mu hari ini. Tren di luar niche sengaja tidak ditampilkan. Lihat berita niche di bawah dan inspo di TikTok/Instagram.
+                  Dari <b className="text-ink">{tren.tren.length}</b> pencarian yang sedang naik di Google Indonesia hari ini, belum ada yang masuk niche-mu. Tren di luar niche sengaja tidak ditampilkan.
                 </p>
               )}
               <ul className="grid gap-2.5 sm:grid-cols-2">
@@ -468,40 +551,14 @@ function TrenTab({ tren, list, berita, niche, simpanNiche, calon, usulNama, tamb
                           <h4 className="mt-0.5 text-[15px] font-bold leading-snug">{kapital(t.judul)}</h4>
                         </div>
                       </div>
-                      {t.berita[0] && (
-                        <a href={t.berita[0].url} target="_blank" rel="noreferrer" className="mt-2 line-clamp-2 rounded-lg bg-hl-soft px-2.5 py-1.5 text-[12px] leading-snug text-ink-2 hover:text-ink">
-                          <b className="text-ink">{t.berita[0].sumber}:</b> {t.berita[0].judul} ↗
-                        </a>
-                      )}
                       <div className="mt-2 flex flex-wrap gap-1.5 text-[12px] font-semibold">
-                        <button onClick={() => setBuka(buka === t.judul ? null : t.judul)} className="rounded-lg bg-[var(--btn)] px-2.5 py-1.5 text-[var(--on-btn)]">{buka === t.judul ? "Tutup" : "Jadikan ide"}</button>
+                        <button onClick={() => setBuka(buka === t.judul ? null : t.judul)} className="inline-flex items-center gap-1 rounded-lg bg-[var(--btn)] px-2.5 py-1.5 text-[var(--on-btn)]"><Icon name={buka === t.judul ? "x" : "spark"} className="h-4 w-4 shrink-0" />{buka === t.judul ? "Tutup" : "Jadikan ide"}</button>
                         <a href={`https://www.tiktok.com/search?q=${encodeURIComponent(t.judul)}`} target="_blank" rel="noreferrer" className="rounded-lg border border-line px-2.5 py-1.5 hover:bg-hl-soft">TikTok ↗</a>
-                        <a href={`https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(t.judul)}`} target="_blank" rel="noreferrer" className="rounded-lg border border-line px-2.5 py-1.5 hover:bg-hl-soft">Instagram ↗</a>
                       </div>
                       <Ide k={t.judul} l={sudut(t.judul)} />
                     </motion.li>
                   );
                 })}
-              </ul>
-            </section>
-
-            {/* Berita niche */}
-            <section>
-              <h3 className="mb-2 text-[15px] font-bold">Berita 3 hari terakhir di niche-mu</h3>
-              {berita.status === "muat" && <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-xl bg-hl-soft" />)}</div>}
-              {berita.status === "gagal" && <p className="rounded-2xl bg-hl-soft p-4 text-[13px]">Berita belum bisa diambil. Coba lagi sebentar.</p>}
-              {berita.status === "ok" && !berita.list.length && <p className="rounded-2xl bg-hl-soft p-4 text-[13px] text-ink-2">Belum ada berita baru dengan kata kunci niche-mu dalam 3 hari terakhir. Coba tambah kata kunci di atas.</p>}
-              <ul className="space-y-2">
-                {berita.list.map((b) => (
-                  <li key={b.url} className="rounded-xl border border-line bg-card p-3">
-                    <a href={b.url} target="_blank" rel="noreferrer" className="block text-[14px] font-semibold leading-snug hover:underline">{b.judul} ↗</a>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-ink-2">
-                      <span>{b.sumber} · {lalu(b.waktu)}</span>
-                      <button onClick={() => setBuka(buka === b.url ? null : b.url)} className="ml-auto rounded-lg bg-[var(--btn)] px-2.5 py-1 font-semibold text-[var(--on-btn)]">{buka === b.url ? "Tutup" : "Jadikan ide"}</button>
-                    </div>
-                    <Ide k={b.url} l={sudutBerita(b.judul)} />
-                  </li>
-                ))}
               </ul>
             </section>
           </div>
@@ -519,11 +576,13 @@ function TrenTab({ tren, list, berita, niche, simpanNiche, calon, usulNama, tamb
                   </li>
                 ))}
               </ul>
-              <a href="https://ads.tiktok.com/business/creativecenter/inspiration/popular/hashtag/pc/en?region=ID" target="_blank" rel="noreferrer" className="mt-2 block text-[12.5px] font-semibold text-link">Hashtag yang naik di TikTok Indonesia ↗</a>
-              <p className="mt-2 text-[11.5px] text-ink-2">TikTok dan Instagram tidak membagikan data tren gratis ke aplikasi lain, jadi tombol ini membuka hasil pencarian langsung di aplikasinya.</p>
+              <a href="https://ads.tiktok.com/business/creativecenter/inspiration/popular/hashtag/pc/en?region=ID" target="_blank" rel="noreferrer" className="mt-2 block text-[12.5px] font-semibold text-link">Hashtag yang naik di TikTok Indonesia (Creative Center) ↗</a>
+              <a href="https://ads.tiktok.com/business/creativecenter/inspiration/popular/music/pc/en?region=ID" target="_blank" rel="noreferrer" className="mt-1 block text-[12.5px] font-semibold text-link">Lagu yang naik di TikTok Indonesia ↗</a>
+              <a href={`https://trends.google.com/trends/explore?geo=ID&date=today%203-m&q=${encodeURIComponent(niche.kata.filter((k) => !/^(tiktok|instagram|konten|kreator)$/i.test(k)).slice(0, 5).join(","))}`} target="_blank" rel="noreferrer" className="mt-1 block text-[12.5px] font-semibold text-link">Bandingkan kata kunci niche-mu di Google Trends ↗</a>
+              <p className="mt-2 text-[11.5px] text-ink-2">TikTok dan Instagram tidak membagikan data tren gratis ke aplikasi lain, jadi tombol ini membuka halamannya langsung.</p>
             </Card>
             <div className="rounded-2xl border border-dashed border-line p-3 text-[12.5px] text-ink-2">
-              <b className="text-ink">Cara pakai:</b> pilih tren atau berita, ketuk <b className="text-ink">Jadikan ide</b>, lalu pilih sudut kontennya. Tren cepat basi, jadwalkan dalam 1–2 hari.
+              <b className="text-ink">Cara pakai:</b> ketuk kata yang dicari orang, lalu pilih judul di tab Cari ide. Kata dari TikTok Studio paling tepat karena itu pencarian penontonmu sendiri.
             </div>
           </div>
         </div>
@@ -533,9 +592,9 @@ function TrenTab({ tren, list, berita, niche, simpanNiche, calon, usulNama, tamb
 }
 
 /* ---------- Cari ide dari kata kunci ---------- */
-function CariTab({ topik, tambah, ada, pf }: { topik: string[]; tambah: (t: string, s: Sumber, x?: Partial<Ide>) => void; ada: (t: string) => boolean; pf: Platform }) {
+function CariTab({ q0, topik, tambah, ada, pf }: { q0?: string; topik: string[]; tambah: (t: string, s: Sumber, x?: Partial<Ide>) => void; ada: (t: string) => boolean; pf: Platform }) {
   const kunci = (t: string) => t.split("&")[0].replace(/#/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
-  const awal = topik[0] ? kunci(topik[0]) : "konten kreator";
+  const awal = q0 ? kunci(q0) : topik[0] ? kunci(topik[0]) : "konten kreator";
   const [q, setQ] = useState(awal);
   const [hasil, setHasil] = useState<{ q: string; saran: Saran[]; status: "muat" | "ok" | "gagal" } | null>(null);
   const [semua, setSemua] = useState(false);
@@ -557,7 +616,8 @@ function CariTab({ topik, tambah, ada, pf }: { topik: string[]; tambah: (t: stri
     cari(awal);
   }, [awal, cari]);
   const chips = Array.from(new Set(topik.slice(0, 8).map(kunci)));
-  const hooks = rumusHook(kapital(hasil?.q ?? awal), polaJudul(pf));
+  const ciri = useMemo(() => polaJudul(pf), [pf]);
+  const hooks = useMemo(() => judulDariPencarian(hasil?.q ?? awal, hasil?.status === "ok" ? hasil.saran.map((x) => x.teks) : [], ciri), [hasil, awal, ciri]);
   const tebal = (s: string, k: string) => {
     const i = s.toLowerCase().indexOf(k.toLowerCase());
     if (i < 0) return <b>{s}</b>;
@@ -584,7 +644,7 @@ function CariTab({ topik, tambah, ada, pf }: { topik: string[]; tambah: (t: stri
             <Cari className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-2" />
             <input id="ide-cari" className={`${inputCls} pl-9`} value={q} onChange={(e) => setQ(e.target.value)} placeholder="mis. rate card, edit video, brand deal" />
           </label>
-          <button className={btnCls}>Cari</button>
+          <button className={btnCls}><Icon name="search" className="h-4 w-4 shrink-0" />Cari</button>
         </form>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {chips.map((c) => (
@@ -637,8 +697,9 @@ function CariTab({ topik, tambah, ada, pf }: { topik: string[]; tambah: (t: stri
         )}
       </Card>
       <Card className="min-w-0 lg:col-span-4">
-        <CardHead title="Rumus judul" sub={`Untuk “${hasil?.q ?? awal}”. Yang bertanda naik terbukti di akunmu.`} />
-        <ul className="space-y-2">
+        <CardHead title="Usulan judul" sub={`${hooks.length} judul dari pencarian asli seputar “${hasil?.q ?? awal}”. Bertanda naik = pola yang terbukti di akunmu.`} />
+        {hasil?.status === "muat" && <div className="space-y-2">{Array.from({ length: 4 }, (_, i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-hl-soft" />)}</div>}
+        <ul className={`space-y-2 ${hasil?.status === "muat" ? "hidden" : ""}`}>
           {hooks.map((h, i) => (
             <motion.li key={h.h} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="rounded-xl border border-line p-2.5">
               <p className="mb-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-ink-2">
@@ -646,6 +707,7 @@ function CariTab({ topik, tambah, ada, pf }: { topik: string[]; tambah: (t: stri
                 {h.naik && <span className="rounded-full bg-[var(--c1)] px-1.5 text-[10px] text-[var(--on-c1)]">naik</span>}
               </p>
               <p className="text-[13.5px] font-semibold leading-snug">{h.h}</p>
+              {h.dari && <p className="mt-0.5 truncate text-[11px] text-ink-2">dari pencarian “{h.dari}”</p>}
               <button onClick={() => tambah(h.h, "Pencarian")} disabled={ada(h.h)} className="mt-1 text-[12px] font-semibold text-link disabled:text-ink-2">{ada(h.h) ? "✓ Di Bank ide" : "+ Bank ide"}</button>
             </motion.li>
           ))}
@@ -656,13 +718,24 @@ function CariTab({ topik, tambah, ada, pf }: { topik: string[]; tambah: (t: stri
 }
 
 /* ---------- Momen ---------- */
-function MomenTab({ list, topik, tambah, ada }: { list: ReturnType<typeof momenMendatang>; topik?: string; tambah: (t: string, s: Sumber, x?: Partial<Ide>) => void; ada: (t: string) => boolean }) {
+function MomenTab({ list, niche, tambah, ada }: { list: ReturnType<typeof momenMendatang>; niche: Niche | null; tambah: (t: string, s: Sumber, x?: Partial<Ide>) => void; ada: (t: string) => boolean }) {
   const [jenis, setJenis] = useState<JenisMomen | "Semua">("Semua");
-  const tampil = list.filter((m) => jenis === "Semua" || m.jenis === jenis);
+  const kat = useMemo<KategoriNiche[]>(() => (niche ? kategoriDari([niche.nama, ...niche.kata].join(" ")) : []), [niche]);
+  const [hanyaCocok, setHanyaCocok] = useState(false);
+  const isi = list.map((m) => ({ m, khusus: sudutNiche(m, kat) }));
+  const tampil = isi.filter(({ m, khusus }) => (jenis === "Semua" || m.jenis === jenis) && (!hanyaCocok || khusus.length > 0));
   const jenisAda = Array.from(new Set(list.map((m) => m.jenis)));
+  const nCocok = isi.filter((x) => x.khusus.length).length;
   return (
     <Card>
-      <CardHead title="Momen 75 hari ke depan" sub="Siapkan konten 3–7 hari sebelum momennya. Tanggal hari raya berbasis bulan adalah perkiraan." />
+      <CardHead
+        title="Momen 75 hari ke depan"
+        sub={
+          kat.length
+            ? `Sudut khusus hanya muncul kalau momennya nyambung dengan niche ${kat.map((k) => KATEGORI[k].label).join(" & ")} (${nCocok} dari ${list.length} momen). Sisanya sudut umum.`
+            : "Siapkan konten 3–7 hari sebelum momennya. Isi niche di tab Tren hari ini supaya muncul sudut yang cocok dengan niche-mu."
+        }
+      />
       <div className="mb-3 flex flex-wrap gap-1.5">
         {(["Semua", ...jenisAda] as (JenisMomen | "Semua")[]).map((j) => (
           <button key={j} onClick={() => setJenis(j)} className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-semibold ${jenis === j ? "border-transparent bg-[var(--btn)] text-[var(--on-btn)]" : "border-line hover:bg-hl-soft"}`}>
@@ -670,14 +743,20 @@ function MomenTab({ list, topik, tambah, ada }: { list: ReturnType<typeof momenM
             {j}
           </button>
         ))}
+        {kat.length > 0 && (
+          <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-[12px] font-semibold">
+            <input type="checkbox" checked={hanyaCocok} onChange={(e) => setHanyaCocok(e.target.checked)} className="accent-[var(--accent)]" />
+            Hanya yang nyambung dengan niche-mu
+          </label>
+        )}
       </div>
+      {!tampil.length && <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">Tidak ada momen yang cocok dengan pilihan ini.</p>}
       <ol className="relative space-y-2.5">
-        {tampil.map((m, i) => {
+        {tampil.map(({ m, khusus }, i) => {
           const h = sisaHari(m.tgl);
           const d = new Date(`${m.tgl}T00:00:00Z`);
-          const sudut = [...m.sudut, ...(topik ? [`${m.nama} × ${topik}`] : [])];
           return (
-            <motion.li key={`${m.tgl}${m.nama}`} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(i, 12) * 0.03 }} className="grid grid-cols-[58px_1fr] gap-3">
+            <motion.li key={`${m.tgl}${m.nama}`} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(i, 12) * 0.03 }} className={`grid grid-cols-[58px_1fr] gap-3 ${kat.length && !khusus.length ? "opacity-75" : ""}`}>
               <div className="flex flex-col items-center self-start rounded-2xl py-2.5 text-white" style={{ background: WARNA_MOMEN[m.jenis] }}>
                 <span className="tnum text-[22px] font-bold leading-none">{d.getUTCDate()}</span>
                 <span className="text-[11px] font-semibold uppercase">{tglPendek(m.tgl).split(" ")[1]}</span>
@@ -689,9 +768,19 @@ function MomenTab({ list, topik, tambah, ada }: { list: ReturnType<typeof momenM
                     {h === 0 ? "Hari ini" : `H-${h}`}
                   </span>
                   <span className="text-[11.5px] text-ink-2">{m.jenis}{m.kira ? " · perkiraan" : ""}</span>
+                  {khusus.length > 0 && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-link">Cocok untuk niche-mu</span>}
                 </div>
+                {khusus.length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {khusus.map(({ s }) => (
+                      <button key={s} onClick={() => tambah(s, "Momen", { tgl: m.tgl })} disabled={ada(s)} className="rounded-full border border-accent bg-accent-soft/40 px-2.5 py-1 text-left text-[12px] font-medium hover:bg-hl-soft disabled:opacity-50">
+                        {ada(s) ? "✓" : "+"} {s}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {sudut.map((s) => (
+                  {m.umum.map((s) => (
                     <button key={s} onClick={() => tambah(s, "Momen", { tgl: m.tgl })} disabled={ada(s)} className="rounded-full border border-dashed border-line px-2.5 py-1 text-left text-[12px] hover:border-accent hover:bg-hl-soft disabled:opacity-50">
                       {ada(s) ? "✓" : "+"} {s}
                     </button>
@@ -715,6 +804,7 @@ function BankTab({
   jadwalkan,
   tambah,
   topik,
+  posts,
 }: {
   ide: Ide[];
   setIde: (f: (l: Ide[]) => Ide[]) => void;
@@ -723,8 +813,16 @@ function BankTab({
   jadwalkan: (i: Ide) => void;
   tambah: (t: string, s: Sumber, x?: Partial<Ide>) => void;
   topik: { t: string; n: number; rata: number }[];
+  posts: Post[];
 }) {
   const [text, setText] = useState("");
+  /** Postingan lama yang mirip ide ini: biar tahu hasilnya dulu, bukan menebak. */
+  const miripLama = (t: string) =>
+    posts.map((p) => ({ p, m: miripJudul(t, p.title) })).filter((x) => x.m >= 0.5).sort((a, b) => b.m - a.m || b.p.views - a.p.views)[0]?.p;
+  const medianPf = (pf: Platform) => {
+    const v = posts.filter((p) => p.platform === pf).map((p) => p.views).sort((a, b) => a - b);
+    return v.length ? v[Math.floor(v.length / 2)] : 0;
+  };
   const [platform, setPlatform] = useState<Platform>(platformAwal);
   const [pilar, setPilar] = useState<string>("");
   const [penting, setPenting] = useState(false);
@@ -749,7 +847,7 @@ function BankTab({
         >
           <div className="flex gap-2">
             <input id="ide-baru" className={`${inputCls} flex-1 !py-3 !text-[16px]`} value={text} onChange={(e) => setText(e.target.value)} placeholder="Tulis ide konten, tekan Enter…" />
-            <button className={btnCls} disabled={!text.trim()}>Simpan</button>
+            <button className={btnCls} disabled={!text.trim()}><Icon name="save" className="h-4 w-4 shrink-0" />Simpan</button>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
             {(["tiktok", "instagram"] as Platform[]).map((p) => (
@@ -846,8 +944,19 @@ function BankTab({
                     {i.dibuat && <span>{hariLalu(i.dibuat)}</span>}
                     {i.tgl && i.tgl >= TODAY && <span className="font-semibold text-ink">untuk {tglPendek(i.tgl)}</span>}
                   </p>
+                  {(() => {
+                    const lama = miripLama(i.text);
+                    if (!lama) return null;
+                    const r = lama.views / Math.max(1, medianPf(lama.platform));
+                    return (
+                      <p className="mt-2 rounded-lg bg-hl-soft px-2 py-1.5 text-[11.5px] leading-snug">
+                        Mirip postinganmu &ldquo;{lama.title}&rdquo;: <b className="tnum">{compact(lama.views)}</b> views,{" "}
+                        {r >= 1.2 ? <b>{r.toFixed(1).replace(".", ",")}× biasanya. Layak dibuat lagi.</b> : r <= 0.8 ? "di bawah biasanya. Coba sudut lain." : "setara biasanya."}
+                      </p>
+                    );
+                  })()}
                   <div className="mt-auto flex gap-1.5 pt-3 text-[12px] font-semibold">
-                    <button onClick={() => jadwalkan(i)} className="flex-1 rounded-lg bg-[var(--btn)] py-1.5 text-[var(--on-btn)]">Jadwalkan →</button>
+                    <button onClick={() => jadwalkan(i)} className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-[var(--btn)] py-1.5 text-[var(--on-btn)]"><Icon name="calendar" className="h-4 w-4 shrink-0" />Jadwalkan</button>
                     <button onClick={() => setIde((l) => l.filter((x) => x.id !== i.id))} className="rounded-lg border border-line px-2.5 py-1.5 text-ink-2 hover:bg-hl-soft" aria-label={`Hapus ide ${i.text}`}>
                       <Icon name="x" className="h-3.5 w-3.5" />
                     </button>

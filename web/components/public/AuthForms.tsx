@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "../ui/Icon";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -75,7 +76,7 @@ export function MasukForm() {
         <Field label="Email"><input id="masuk-email" type="email" required autoComplete="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Field label="Kata sandi"><PasswordInput id="masuk-sandi" required autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
         <Link href="/lupa-sandi" className="block text-[13px] font-semibold text-link">Lupa kata sandi?</Link>
-        <button className={`${btnCls} w-full`} disabled={!supabaseReady || busy}>{busy ? "Memproses…" : "Masuk"}</button>
+        <button className={`${btnCls} w-full`} disabled={!supabaseReady || busy}><Icon name="arrow" className="h-4 w-4 shrink-0" />{busy ? "Memproses…" : "Masuk"}</button>
       </form>
       <Msg text={msg} />
       <p className="mt-4 text-center text-[13px] text-ink-2">Belum punya akses? <Link href="/daftar" className="font-semibold text-link">Cara mendapatkannya</Link></p>
@@ -144,7 +145,7 @@ export function DaftarForm() {
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--accent)]" checked={setuju} onChange={(e) => setSetuju(e.target.checked)} />
           <span>Saya setuju dengan <Link href="/syarat" className="font-semibold text-link">Syarat</Link> dan <Link href="/privasi" className="font-semibold text-link">Kebijakan privasi</Link>.</span>
         </label>
-        <button className={`${btnCls} w-full`} disabled={!supabaseReady || busy}>{busy ? "Mendaftarkan…" : "Daftar"}</button>
+        <button className={`${btnCls} w-full`} disabled={!supabaseReady || busy}><Icon name="arrow" className="h-4 w-4 shrink-0" />{busy ? "Mendaftarkan…" : "Daftar"}</button>
       </form>
       <Msg text={msg?.t ?? null} ok={msg?.ok} />
       <p className="mt-4 text-center text-[13px] text-ink-2">Sudah punya akun? <Link href="/masuk" className="font-semibold text-link">Masuk</Link></p>
@@ -172,7 +173,7 @@ export function AksesInfo() {
         ))}
       </ol>
       {SITE.beli && (
-        <a href={SITE.beli} target="_blank" rel="noopener" className={`${btnCls} mt-5 w-full`}>Beli akses di lynk.id ↗</a>
+        <a href={SITE.beli} target="_blank" rel="noopener" className={`${btnCls} mt-5 w-full`}><Icon name="arrow" className="h-4 w-4 shrink-0" />Beli akses di lynk.id ↗</a>
       )}
       <p className="mt-4 text-center text-[13px] text-ink-2">Sudah beli? <Link href="/masuk" className="font-semibold text-link">Masuk</Link></p>
     </Box>
@@ -193,7 +194,7 @@ export function LupaForm() {
         }}
       >
         <Field label="Email"><input id="lupa-email" type="email" required className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-        <button className={`${btnCls} w-full`} disabled={!supabaseReady}>Kirim link</button>
+        <button className={`${btnCls} w-full`} disabled={!supabaseReady}><Icon name="send" className="h-4 w-4 shrink-0" />Kirim link</button>
       </form>
       {/* pesan sama walau email tidak terdaftar, supaya akun tidak bisa ditebak */}
       <Msg text={sent ? "Kalau email itu terdaftar, link sudah dikirim. Berlaku 1 jam." : null} ok />
@@ -220,7 +221,7 @@ export function SandiBaruForm() {
       >
         <Field label="Kata sandi baru"><PasswordInput id="sandi-baru" required minLength={8} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
         <Field label="Ulangi"><PasswordInput id="sandi-ulang" required minLength={8} autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></Field>
-        <button className={`${btnCls} w-full`} disabled={!supabaseReady}>Simpan & masuk</button>
+        <button className={`${btnCls} w-full`} disabled={!supabaseReady}><Icon name="save" className="h-4 w-4 shrink-0" />Simpan & masuk</button>
       </form>
       <Msg text={msg} />
     </Box>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "../ui/Icon";
 import { useEffect, useState } from "react";
 import { Field, btnCls, inputCls } from "../ui/Modal";
 import { supabase, supabaseReady } from "@/lib/supabase";
@@ -34,7 +35,7 @@ export function HapusAkun() {
               setStatus("Akunmu sudah dihapus. Data hilang dari cadangan paling lambat 30 hari.");
             }}
           >
-            Hapus akun permanen
+            <Icon name="trash" className="h-4 w-4 shrink-0" />Hapus akun permanen
           </button>
         </>
       ) : (

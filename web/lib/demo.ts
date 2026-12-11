@@ -258,7 +258,12 @@ function makeDaily(posts: Post[]): Daily[] {
 }
 
 function makeStories(): Story[] {
-  const titles = ["Polling: fee video pertamamu?", "Behind the scene syuting brand", "Q&A rate card", "Link template di bio", "Repost Reels baru", "Lagi ngedit apa hari ini?"];
+  const titles = [
+    "Polling: fee video pertamamu?", "Behind the scene syuting brand", "Q&A rate card", "Link template di bio", "Repost Reels baru", "Lagi ngedit apa hari ini?",
+    "Kuis: berapa fee 1 Reels?", "Unboxing paket dari brand", "Setup meja kerja pagi ini", "Tanya aku soal kontrak endorse", "Countdown video baru", "Hasil voting topik minggu ini",
+    "Draft caption, pilih A atau B?", "Ngopi sambil balas DM brand", "Sneak peek Reels besok", "Cerita ditolak brand", "Template media kit gratis", "Rekap angka minggu ini",
+    "Q&A: mulai dari 0 followers", "Lagi syuting di kafe", "Polling: jam posting favoritmu", "Link webinar kreator", "Testimoni brand terakhir", "Terima kasih 30 ribu followers",
+  ];
   const out: Story[] = [];
   for (let i = 0; i < 24; i++) {
     const views = round(between(900, 1700));

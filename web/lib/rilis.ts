@@ -7,6 +7,21 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.16",
+    tanggal: "2026-12-11",
+    judul: "Saran jadi Jurus, semua menu saling nyambung",
+    poin: [
+      "Saran dirombak jadi Jurus: konten siap dibuat yang disusun dari datamu sendiri, misalnya lanjutkan video yang melesat, jawab kata yang dicari penonton di TikTok, pemikat follower, balas komentar jadi video, bangunkan topik lama, dan momen yang memang nyambung dengan niche-mu. Tiap jurus punya judul (plus judul lain), hook 3 detik, isi, ajakan, alasan berangka, dan jadwal di jam terbaikmu.",
+      "Jadwal 7 hari kini berisi jurus, bukan judul umum. Ada juga daftar Yang sebaiknya dikurangi: kebiasaan yang di datamu justru menurunkan views.",
+      "Ide & Tren: berita umum diganti kata yang dicari penontonmu di TikTok Studio dan yang sedang dicari seputar niche-mu. Usulan judul kini dibuat dari tiap pencarian nyata, jadi tiap topik dapat judul yang berbeda. Momen hanya menawarkan sudut khusus niche kalau memang nyambung; sisanya ditandai sebagai sudut umum.",
+      "Bank ide menunjukkan postingan lamamu yang mirip beserta hasilnya, supaya tahu ide itu layak diulang atau perlu sudut lain.",
+      "Bikin to-do baru kini lewat 3 langkah pendek: Jenis & judul, Tayang di mana, lalu Jadwal. Tekan Enter untuk lanjut. Jam terbaikmu bisa dipakai dengan sekali ketuk, sekalian mengisi harinya.",
+      "Tautan otomatis: ketik nama brand endorse dan to-do langsung tersambung ke kerja samanya di Cuan, lengkap dengan tanggal dan tahapnya. Postingan dari impor atau sinkron yang judulnya cocok langsung tersambung ke to-do-nya dan to-do ikut maju, tanpa tempel link. To-do dari Bank ide atau Saran mencatat asalnya.",
+      "Postingan Instagram punya tab terpisah: Reels & carousel, dan Story (views tiap story, story teratas, balasan, klik link, dan yang keluar).",
+      "Tombol utama kini selalu berikon dan berwarna penuh, tombol kedua tanpa ikon dengan garis tepi, supaya mudah dibedakan.",
+    ],
+  },
+  {
     versi: "1.15",
     tanggal: "2026-12-11",
     judul: "Ringkasan lebih kaya, Rapor lengkap lagi",

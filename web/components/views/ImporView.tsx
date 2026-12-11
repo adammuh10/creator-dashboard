@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "../ui/Icon";
 import { DataPeriode } from "./DataPeriode";
 import { IlUnggah } from "../ui/Ilustrasi";
 import { AnimatePresence, motion } from "motion/react";
@@ -418,7 +419,7 @@ export function ImporView() {
                 right={
                   <div className="flex flex-wrap gap-2">
                     {undo && <button type="button" onClick={batalkan} className={btnGhost}>Batalkan impor ini</button>}
-                    {tersimpan && !demo && <Link href="/ringkasan" className={btnCls}>Lihat Ringkasan</Link>}
+                    {tersimpan && !demo && <Link href="/ringkasan" className={btnCls}><Icon name="arrow" className="h-4 w-4 shrink-0" />Lihat Ringkasan</Link>}
                   </div>
                 }
               />
@@ -629,7 +630,7 @@ function AturGemini({ kunci, tunda, onKunci, onSalinTempel }: { kunci: string; t
                   spellCheck={false}
                   className="min-w-0 flex-1 rounded-xl border border-line bg-card px-3 py-2 font-mono text-[13px] outline-none focus:border-accent"
                 />
-                <button type="button" className={btnCls} disabled={!isi.trim() || cekKunci} onClick={simpan}>{cekKunci ? "Mengecek…" : tunda ? "Simpan & baca" : "Simpan"}</button>
+                <button type="button" className={btnCls} disabled={!isi.trim() || cekKunci} onClick={simpan}><Icon name="save" className="h-4 w-4 shrink-0" />{cekKunci ? "Mengecek…" : tunda ? "Simpan & baca" : "Simpan"}</button>
               </div>
               {salah && <p className="mt-1.5 text-[12.5px] font-semibold text-bad">{salah}</p>}
             </div>
@@ -935,7 +936,7 @@ function LayarCek({ cek, rencana, onUbah, onBatal, onSimpan }: { cek: Cek; renca
                           <div className="mt-2 rounded-xl border border-bad p-2.5">
                             <p className="text-[12.5px]"><b>Angka berbeda dengan yang sudah tersimpan</b> untuk {ok.konflik.label}: {ok.konflik.beda.join(", ")}. Pakai yang mana?</p>
                             <div className="mt-2 flex flex-wrap gap-2">
-                              <button type="button" className={`${btnCls} !px-3 !py-1.5 !text-[12.5px]`} onClick={() => onUbah({ ...cek, pilihan: { ...cek.pilihan, [ok.konflik!.id]: "ganti" } })}>Pakai angka baru</button>
+                              <button type="button" className={`${btnCls} !px-3 !py-1.5 !text-[12.5px]`} onClick={() => onUbah({ ...cek, pilihan: { ...cek.pilihan, [ok.konflik!.id]: "ganti" } })}><Icon name="save" className="h-4 w-4 shrink-0" />Pakai angka baru</button>
                               <button type="button" className={`${btnGhost} !px-3 !py-1.5 !text-[12.5px]`} onClick={() => onUbah({ ...cek, pilihan: { ...cek.pilihan, [ok.konflik!.id]: "biarkan" } })}>Biarkan yang lama</button>
                             </div>
                           </div>
@@ -962,7 +963,7 @@ function LayarCek({ cek, rencana, onUbah, onBatal, onSimpan }: { cek: Cek; renca
             {perlu ? <b className="text-bad">Pilih dulu platform untuk {perlu} screenshot.</b> : konflik ? <b className="text-bad">Pilih dulu {konflik} angka yang berbeda.</b> : `${akanDisimpan} dari ${cek.items.length} screenshot akan menyimpan data baru.`}
           </p>
           <button type="button" className={btnGhost} onClick={onBatal}>Batal</button>
-          <button type="button" className={btnCls} disabled={perlu > 0 || konflik > 0 || !akanDisimpan} onClick={onSimpan}>Simpan ke dashboard</button>
+          <button type="button" className={btnCls} disabled={perlu > 0 || konflik > 0 || !akanDisimpan} onClick={onSimpan}><Icon name="save" className="h-4 w-4 shrink-0" />Simpan ke dashboard</button>
         </div>
       </Card>
     </div>
@@ -1013,7 +1014,7 @@ function SalinTempel({ onBaca }: { onBaca: (teks: string) => boolean }) {
         <div className="min-w-0 flex-1">
           <p>Salin perintah, buka AI-mu, tempel perintahnya, lampirkan semua screenshot, lalu kirim.</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className={btnCls} onClick={salin}>{disalin ? "Tersalin ✓" : "Salin perintah"}</button>
+            <button type="button" className={btnCls} onClick={salin}><Icon name="copy" className="h-4 w-4 shrink-0" />{disalin ? "Tersalin ✓" : "Salin perintah"}</button>
             {AI_GRATIS.map((a) => (
               <a key={a.nama} href={a.url} target="_blank" rel="noopener noreferrer" className={btnGhost}>Buka {a.nama} ↗</a>
             ))}
@@ -1025,7 +1026,7 @@ function SalinTempel({ onBaca }: { onBaca: (teks: string) => boolean }) {
         <div className="min-w-0 flex-1">
           <p>Salin seluruh balasan AI, lalu tekan Tempel. Hasilnya dicek dulu sebelum disimpan.</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className={btnCls} onClick={tempel}>Tempel balasan AI</button>
+            <button type="button" className={btnCls} onClick={tempel}><Icon name="spark" className="h-4 w-4 shrink-0" />Tempel balasan AI</button>
           </div>
           <textarea
             id="balasan-ai"

@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "../ui/Icon";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, CardHead } from "../ui/Card";
@@ -113,7 +114,7 @@ export function HubungkanAkun({ onInfo }: { onInfo: (t: string) => void }) {
                 ) : c ? (
                   <>
                     <button className={`${btnCls} !px-3 !py-1.5 !text-[12.5px]`} disabled={!!b || !on} onClick={() => sinkron(p)}>
-                      {b === "sinkron" ? "Mengambil data…" : "Sinkronkan"}
+                      <Icon name="refresh" className="h-4 w-4 shrink-0" />{b === "sinkron" ? "Mengambil data…" : "Sinkronkan"}
                     </button>
                     <button
                       className={`${btnGhost} !px-3 !py-1.5 !text-[12.5px]`}
@@ -155,7 +156,7 @@ export function HubungkanAkun({ onInfo }: { onInfo: (t: string) => void }) {
                       }
                     }}
                   >
-                    {b === "hubung" ? "Membuka…" : `Hubungkan ${label}`}
+                    <Icon name="link" className="h-4 w-4 shrink-0" />{b === "hubung" ? "Membuka…" : `Hubungkan ${label}`}
                   </button>
                 ) : (
                   <span className="rounded-lg bg-hl-soft px-2.5 py-1 text-[12px] font-semibold text-ink-2">Segera hadir</span>

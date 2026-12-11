@@ -156,7 +156,7 @@ function TargetEditor({ open, onClose }: { open: boolean; onClose: () => void })
       footer={
         <>
           <button type="button" className={btnGhost} onClick={() => setV({ views: "", followers: "", posts: "" })}>Pakai otomatis</button>
-          <button className={btnCls} type="submit" form="form-target">Simpan</button>
+          <button className={btnCls} type="submit" form="form-target"><Icon name="save" className="h-4 w-4 shrink-0" />Simpan</button>
         </>
       }
     >

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "../ui/Icon";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Card, CardHead } from "../ui/Card";
@@ -255,7 +256,7 @@ export function PenagihTab({ p, setP }: { p: Penagih; setP: (fn: (x: Penagih) =>
             setTimeout(() => setToast(null), 2000);
           }}
         >
-          Simpan
+          <Icon name="save" className="h-4 w-4 shrink-0" />Simpan
         </button>
         <Insight>NIK, NPWP, dan rekening hanya tercetak di PDF invoice yang kamu unduh sendiri. Saat tersambung ke server, data ini disimpan terenkripsi.</Insight>
       </Card>
@@ -538,7 +539,7 @@ export function RateCardTab({ p }: { p: Penagih }) {
               <p className="dok-garis border-t pt-2 text-[12px]"><span className="dok-lbl mr-1">Kontak</span> <b>{p.hp || "isi di tab Data penagih"}</b></p>
             </div>
           </Dok>
-          <button onClick={() => cetak(`Rate card ${p.nama || ""}`.trim())} className={`${btnCls} mt-3 w-full`}>Unduh PDF</button>
+          <button onClick={() => cetak(`Rate card ${p.nama || ""}`.trim())} className={`${btnCls} mt-3 w-full`}><Icon name="download" className="h-4 w-4 shrink-0" />Unduh PDF</button>
         </div>
       </div>
     </div>

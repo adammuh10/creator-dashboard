@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "../ui/Icon";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Modal, btnCls, btnGhost } from "../ui/Modal";
@@ -48,7 +49,7 @@ function Rincian({ open, onClose, p = "tiktok" }: { open: boolean; onClose: () =
       footer={
         <>
           <button className={btnGhost} onClick={onClose}>Tutup</button>
-          {c.kurang.length > 0 && <Link href={ss ? "/impor" : "/impor#pakai-ai"} className={btnCls} onClick={onClose}>Lengkapi dengan screenshot</Link>}
+          {c.kurang.length > 0 && <Link href={ss ? "/impor" : "/impor#pakai-ai"} className={btnCls} onClick={onClose}><Icon name="arrow" className="h-4 w-4 shrink-0" />Lengkapi dengan screenshot</Link>}
         </>
       }
     >
@@ -138,7 +139,7 @@ function RincianIG({ open, onClose, c }: { open: boolean; onClose: () => void; c
       footer={
         <>
           <button className={btnGhost} onClick={onClose}>Tutup</button>
-          {ss && <Link href="/impor" className={btnCls} onClick={onClose}>Lengkapi dengan screenshot</Link>}
+          {ss && <Link href="/impor" className={btnCls} onClick={onClose}><Icon name="arrow" className="h-4 w-4 shrink-0" />Lengkapi dengan screenshot</Link>}
         </>
       }
     >
@@ -184,7 +185,7 @@ export function KelengkapanBanner() {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <button className={`${btnGhost} !px-3 !py-1.5 !text-[12.5px]`} onClick={() => setOpen(true)}>Lihat rincian</button>
-          {c.p === "tiktok" && <Link href="/impor" className={`${btnCls} !px-3 !py-1.5 !text-[12.5px]`}>Lengkapi</Link>}
+          {c.p === "tiktok" && <Link href="/impor" className={`${btnCls} !px-3 !py-1.5 !text-[12.5px]`}><Icon name="arrow" className="h-4 w-4 shrink-0" />Lengkapi</Link>}
           <button className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-lg text-ink-2 hover:bg-hl-soft sm:static" aria-label="Sembunyikan pemberitahuan" onClick={() => setTutup(sig)}>×</button>
         </div>
       </div>

@@ -21,6 +21,15 @@ const P: Record<string, string> = {
   calendar: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
   chat: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5",
   gift: "M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C10.5 4 7 4 7 5.8S10 7 12 7zM12 7c1.5-3 5-3 5-1.2S14 7 12 7z",
+  plus: "M12 5v14M5 12h14",
+  download: "M12 4v12M7 11l5 5 5-5M4 20h16",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
+  send: "M4 12 20 4l-6 16-3-7zM11 13l9-9",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6",
+  copy: "M8 8h12v12H8zM16 8V4H4v12h4",
+  pencil: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
+  save: "M5 12l4 4 10-10",
+  refresh: "M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4",
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
 };
 

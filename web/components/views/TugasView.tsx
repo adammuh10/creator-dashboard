@@ -32,6 +32,7 @@ import {
   mintaRevisi,
   platformsOf,
   postDariLink,
+  tautkanOtomatis,
   selesaikan,
   statusDeal,
   telatHari,
@@ -274,7 +275,7 @@ function Tanya({ q, onClose }: { q: { judul: string; label: string; placeholder:
       footer={
         <>
           {q?.lewati && <button type="button" className={btnGhost} onClick={() => { q.onOk(""); onClose(); }}>{q.lewati}</button>}
-          <button type="submit" form="form-tanya" className={btnCls}>{q?.simpan}</button>
+          <button type="submit" form="form-tanya" className={btnCls}><Icon name="save" className="h-4 w-4 shrink-0" />{q?.simpan}</button>
         </>
       }
     >
@@ -301,7 +302,7 @@ function Tanya({ q, onClose }: { q: { judul: string; label: string; placeholder:
 export function TugasView() {
   const [tab, setTab] = useState<Tab>("papan");
   const { demo } = useAuth();
-  const [list, setList] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
+  const [list, setList, siap] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
   const [deals, setDeals] = useLocal<Deal[]>("deals", demo ? DEALS : []);
   const [invoices] = useLocal<Invoice[]>("invoices", demo ? INVOICES : []);
   const [form, setForm] = useState<{ open: boolean; k: Konten | null }>({ open: false, k: null });
@@ -309,6 +310,12 @@ export function TugasView() {
   const { ds } = useData();
   const bt = useMemo(() => bestTimes(saranBasis("all").posts), [ds]);
   const dealOf = (k: Konten) => deals.find((d) => d.id === k.dealId);
+  // postingan dari impor/sinkron yang cocok langsung tersambung ke tugasnya, tanpa tempel link
+  useEffect(() => {
+    if (!siap) return;
+    const baru = tautkanOtomatis(list, ds.posts);
+    if (baru) setList(baru);
+  }, [siap, ds, list, setList]);
 
   /** Ubah satu konten; status kerja sama di Cuan ikut diperbarui. */
   const simpan = (k: Konten) => {
@@ -375,8 +382,8 @@ export function TugasView() {
     <>
       <PageHeader title="To-do list" sub="Apa yang dikerjakan hari ini, besok, dan siapa brand yang perlu di-follow up. Konten endorse mengikuti alur dari rate card sampai insight.">
         <div className="flex gap-2">
-          <button className={btnGhost} onClick={() => baru("endorse")}>+ Endorse</button>
-          <button className={btnCls} onClick={() => baru("daily")}>+ Konten</button>
+          <button className={btnGhost} onClick={() => baru("endorse")}>Endorse</button>
+          <button className={btnCls} onClick={() => baru("daily")}><Icon name="plus" className="h-4 w-4 shrink-0" />Konten</button>
         </div>
       </PageHeader>
       <div className="mb-4 flex flex-wrap items-center gap-3">

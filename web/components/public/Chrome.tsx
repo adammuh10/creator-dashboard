@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "../ui/Icon";
 import { Logo } from "../ui/Brand";
 import { SITE } from "@/lib/site";
 
@@ -17,7 +18,7 @@ export function PublicHeader() {
         </nav>
         <div className="flex items-center gap-2">
           {SITE.beli && <a href={SITE.beli} target="_blank" rel="noopener" className="hidden whitespace-nowrap rounded-xl px-2.5 py-2 text-[14px] font-semibold hover:bg-hl-soft sm:block">Beli akses</a>}
-          <Link href="/masuk" className="whitespace-nowrap rounded-xl bg-[var(--btn)] px-4 py-2 text-[14px] font-semibold text-[var(--on-btn)]">Masuk</Link>
+          <Link href="/masuk" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--btn)] px-4 py-2 text-[14px] font-semibold text-[var(--on-btn)]"><Icon name="arrow" className="h-4 w-4 shrink-0" />Masuk</Link>
         </div>
       </div>
     </header>

@@ -7,7 +7,7 @@ import { Icon } from "../ui/Icon";
 import { Sampul } from "../ui/Sampul";
 import { Segmented } from "../ui/Segmented";
 import { addDays, subtotal, tgl, TODAY, type Deal } from "@/lib/cuan";
-import { compact, num, pct, rupiah } from "@/lib/format";
+import { compact, HARI_PANJANG, num, pct, rupiah } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
 import { uid, useLocal } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
@@ -114,6 +114,7 @@ export function KontenForm({
   const [err, setErr] = useState<string | null>(null);
   const [info, setInfo] = useState<{ teks: string; lama: Konten } | null>(null);
   const [buka, setBuka] = useState(false); // buka kunci tanggal yang diambil dari Cuan
+  const [step, setStep] = useState(0); // langkah stepper untuk tugas baru
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (open) {
@@ -126,6 +127,7 @@ export function KontenForm({
       setFuBaru("");
       setInfo(null);
       setBuka(false);
+      setStep(0);
       setUbahDesk(null);
       setUbahTgl(null);
       setBukaInfo(false);
@@ -278,9 +280,25 @@ export function KontenForm({
     </div>
   );
 
-  const dasar = (
-    <>
-    {/* jenis */}
+  /** Brand yang diketik sama dengan kerja sama di Cuan: langsung tersambung tanpa pilih manual. */
+  const dealCocok = (brand: string) => {
+    const b = brand.trim().toLowerCase();
+    if (!b) return undefined;
+    const dipakai = new Set(semua.filter((x) => x.id !== k.id && x.dealId).map((x) => x.dealId));
+    const jarak = (d: Deal) => Math.abs(+new Date(d.postDate) - +new Date(TODAY));
+    return deals.filter((d) => d.brand.trim().toLowerCase() === b && !dipakai.has(d.id)).sort((x, y) => jarak(x) - jarak(y))[0];
+  };
+  /** Tahap awal endorse dari status di Cuan: sudah deal berarti rate card beres. */
+  const tahapDeal = (d: Deal) => {
+    const id = d.bayar === "Lunas" ? "insight" : d.konten === "Posted" ? "lunas" : d.konten === "Approved" ? "posting" : d.konten === "Draft" || d.konten === "Revisi" ? "kirim-draft" : d.bayar === "Ditagih" ? "storyline" : "invoice";
+    return Math.max(0, ALUR.endorse.findIndex((x) => x.id === id));
+  };
+  const isiBrand = (v: string) => {
+    const d = !k.dealId ? dealCocok(v) : undefined;
+    setK((x) => ({ ...x, brand: v || undefined, ...(d ? { dealId: d.id, brand: d.brand, date: d.postDate, akun: x.akun || d.akun || undefined, stage: edit ? x.stage : tahapDeal(d) } : {}) }));
+  };
+
+  const pilihJenis = (
     <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
       <Segmented<Alur>
         label="Jenis konten"
@@ -294,9 +312,10 @@ export function KontenForm({
       />
       <p className="text-[12px] text-ink-2">{alur === "endorse" ? "Kerja sama brand, dari rate card sampai insight." : "Konten sendiri, dari rencana sampai posting."}</p>
     </div>
+  );
 
-    {/* isian dasar */}
-    <div className="grid grid-cols-2 gap-3">
+  const isiJudul = (
+    <>
       {!edit && (
         <Field label="Judul *" className="col-span-2">
           <input className={inputCls} value={k.title} onChange={(e) => set("title", e.target.value)} placeholder={alur === "endorse" ? "mis. Reels Kopi Kerja" : "mis. Hair oil part 8"} autoFocus />
@@ -305,7 +324,7 @@ export function KontenForm({
       {alur === "endorse" && (
         <>
           <Field label={kunci ? "Brand · dari Cuan" : "Brand *"}>
-            <input className={inputCls} list="brand-list" disabled={kunci} value={k.brand ?? ""} onChange={(e) => set("brand", e.target.value || undefined)} placeholder="mis. Kopi Kerja" />
+            <input className={inputCls} list="brand-list" disabled={kunci} value={k.brand ?? ""} onChange={(e) => isiBrand(e.target.value)} placeholder="mis. Kopi Kerja" />
             <datalist id="brand-list">{Array.from(new Set(deals.map((d) => d.brand))).map((b) => <option key={b} value={b} />)}</datalist>
           </Field>
           <div>
@@ -322,7 +341,7 @@ export function KontenForm({
                 value=""
                 onChange={(e) => {
                   const d = deals.find((x) => x.id === e.target.value);
-                  if (d) setK((x) => ({ ...x, dealId: d.id, brand: d.brand, date: d.postDate }));
+                  if (d) setK((x) => ({ ...x, dealId: d.id, brand: d.brand, date: d.postDate, akun: x.akun || d.akun || undefined, stage: edit ? x.stage : tahapDeal(d) }));
                 }}
               >
                 <option value="">Belum terhubung (masih nego)</option>
@@ -333,9 +352,15 @@ export function KontenForm({
             ) : (
               <p className="flex min-h-[42px] items-center rounded-xl bg-hl-soft px-3 text-[12px] text-ink-2">Belum ada. Catat di Cuan setelah deal.</p>
             )}
+            {deal && !edit && <p className="mt-1 text-[11.5px] text-ink-2">Tersambung otomatis dari nama brand. Tanggal posting ikut Cuan.</p>}
           </div>
         </>
       )}
+    </>
+  );
+
+  const isiTayang = (
+    <>
       <div className="col-span-2">
         <span className="mb-1 block text-[12px] font-medium text-ink-2">Tayang di</span>
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Tayang di">
@@ -396,6 +421,24 @@ export function KontenForm({
         <input className={inputCls} list="akun-list" value={k.akun ?? ""} onChange={(e) => set("akun", e.target.value || undefined)} placeholder={deal?.akun || mk.user || "@akunmu"} />
         <datalist id="akun-list">{akunList.map((a) => <option key={a} value={a} />)}</datalist>
       </Field>
+    </>
+  );
+
+  /** Saran "Kamis jam 18–21": isi jam mulai, dan hari Kamis terdekat kalau tanggal belum dikunci Cuan. */
+  const pakaiSaran = () => {
+    if (!saranJam) return;
+    const jam = saranJam.match(/jam (\d{2})/)?.[1];
+    const h = HARI_PANJANG.findIndex((n) => saranJam.startsWith(n));
+    let date = k.date;
+    if (!kunci && h >= 0) {
+      const now = (new Date(TODAY + "T00:00:00").getDay() + 6) % 7; // 0 = Senin
+      date = addDays(TODAY, ((h - now + 7) % 7) || 7);
+    }
+    setK((x) => ({ ...x, date, jam: jam ? `${jam}:00` : x.jam }));
+  };
+
+  const isiJadwal = (
+    <>
       <div>
         <span className="mb-1 flex items-center justify-between text-[12px] font-medium text-ink-2">
           {kunci ? "Tanggal posting · dari Cuan" : "Tanggal posting"}
@@ -406,7 +449,7 @@ export function KontenForm({
       </div>
       <Field label="Jam unggah">
         <input type="time" className={inputCls} value={k.jam ?? ""} onChange={(e) => set("jam", e.target.value || undefined)} />
-        {saranJam && !k.jam && <span className="mt-1 block text-[11px] text-ink-2">Saran: {saranJam}</span>}
+        {saranJam && !k.jam && <button type="button" onClick={pakaiSaran} className="mt-1 block text-left text-[11.5px] font-semibold text-link">Pakai jam terbaikmu: {saranJam}</button>}
       </Field>
       <div className="col-span-2 flex flex-wrap items-center gap-2">
         <span className="text-[12px] font-medium text-ink-2">Prioritas</span>
@@ -419,7 +462,64 @@ export function KontenForm({
           ))}
         </div>
       </div>
-    </div>
+    </>
+  );
+
+  const dasar = (
+    <>
+      {pilihJenis}
+      <div className="grid grid-cols-2 gap-3">
+        {isiJudul}
+        {isiTayang}
+        {isiJadwal}
+      </div>
+    </>
+  );
+
+  /** Stepper untuk tugas baru: tiga langkah pendek supaya tidak kewalahan. */
+  const LANGKAH_BARU = ["Jenis & judul", "Tayang di mana", "Jadwal"];
+  const cekLangkah = (i: number) => {
+    if (i >= 1 && !k.title.trim()) return "Judul wajib diisi.";
+    if (i >= 1 && alur === "endorse" && !k.brand?.trim()) return "Isi nama brand untuk konten endorse.";
+    return null;
+  };
+  useEffect(() => {
+    if (!edit && err && !cekLangkah(step + 1)) setErr(null);
+  }, [k.title, k.brand]); // eslint-disable-line react-hooks/exhaustive-deps
+  const keLangkah = (i: number) => {
+    const e = cekLangkah(i);
+    setErr(e);
+    if (!e) setStep(i);
+  };
+  const ringkas = [k.title.trim(), alur === "endorse" && k.brand, k.tayang === "mirror" ? "TikTok + Instagram" : PLATFORM_LABEL[k.platform], k.format].filter(Boolean).join(" · ");
+  const stepper = (
+    <>
+      <ol className="mb-4 grid grid-cols-3 gap-2" aria-label="Langkah">
+        {LANGKAH_BARU.map((n, i) => (
+          <li key={n}>
+            <button type="button" onClick={() => keLangkah(i)} aria-current={i === step ? "step" : undefined} className="block w-full text-left">
+              <span className={`block h-1.5 rounded-full ${i <= step ? "bg-[var(--btn)]" : "bg-[var(--grid)]"}`} />
+              <span className={`mt-1.5 block text-[11.5px] font-semibold leading-tight ${i === step ? "" : "text-ink-2"}`}>{i + 1}. {n}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      {step > 0 && ringkas && <p className="mb-3 truncate rounded-xl bg-hl-soft px-3 py-2 text-[12.5px] font-semibold">{ringkas}</p>}
+      {step === 0 && (
+        <>
+          {pilihJenis}
+          <div className="grid grid-cols-2 gap-3">{isiJudul}</div>
+          {alur === "endorse" && (
+            <Field label="Sudah sampai mana?" className="mt-3">
+              <select className={inputCls} value={k.stage} onChange={(e) => set("stage", Number(e.target.value))}>
+                {langkah.map((x, i) => <option key={x.id} value={i}>{i + 1}. {x.nama}</option>)}
+              </select>
+            </Field>
+          )}
+        </>
+      )}
+      {step === 1 && <div className="grid grid-cols-2 gap-3">{isiTayang}</div>}
+      {step === 2 && <div className="grid grid-cols-2 gap-3">{isiJadwal}</div>}
     </>
   );
 
@@ -448,12 +548,17 @@ export function KontenForm({
           {edit ? (
             <>
               <span className={`min-w-0 flex-1 text-right text-[12px] ${salin || !sah ? "" : "hidden sm:block"} ${sah ? "text-ink-2" : "font-semibold text-[#e5484d]"}`} role="status">{salin ?? (sah ? "Semua perubahan tersimpan otomatis" : !k.title.trim() ? "Judul kosong, perubahan belum tersimpan" : "Isi nama brand di Info konten supaya tersimpan")}</span>
-              <button type="button" className={btnCls} onClick={onClose}>Selesai</button>
+              <button type="button" className={btnCls} onClick={onClose}><Icon name="save" className="h-4 w-4 shrink-0" />Selesai</button>
             </>
           ) : (
             <>
-              <button type="button" className={btnGhost} onClick={onClose}>Batal</button>
-              <button className={btnCls} type="submit" form="form-konten">Buat</button>
+              <span className="mr-auto text-[12px] text-ink-2">Langkah {step + 1} dari 3</span>
+              <button type="button" className={btnGhost} onClick={() => (step ? setStep(step - 1) : onClose())}>{step ? "Kembali" : "Batal"}</button>
+              {step < 2 ? (
+                <button key="lanjut" className={btnCls} type="submit" form="form-konten">Lanjut<Icon name="arrow" className="h-4 w-4 shrink-0" /></button>
+              ) : (
+                <button key="buat" className={btnCls} type="submit" form="form-konten"><Icon name="spark" className="h-4 w-4 shrink-0" />Buat</button>
+              )}
             </>
           )}
         </>
@@ -463,6 +568,7 @@ export function KontenForm({
         id="form-konten"
         onSubmit={(e) => {
           e.preventDefault();
+          if (!edit && step < 2) return keLangkah(step + 1);
           if (!k.title.trim()) return setErr("Judul wajib diisi.");
           if (alur === "endorse" && !k.brand?.trim()) return setErr("Isi nama brand untuk konten endorse.");
           const fu = fuBaru.trim() ? [...(k.fu ?? []), { id: uid(), tgl: TODAY, teks: fuBaru.trim() }] : k.fu;
@@ -487,17 +593,10 @@ export function KontenForm({
               }
             }}
           />
-        {!edit && dasar}
-
         {!edit ? (
           <>
-            {alur === "endorse" && (
-              <Field label="Sudah sampai mana?" className="mt-4">
-                <select className={inputCls} value={k.stage} onChange={(e) => set("stage", Number(e.target.value))}>
-                  {langkah.map((x, i) => <option key={x.id} value={i}>{i + 1}. {x.nama}</option>)}
-                </select>
-              </Field>
-            )}
+            {stepper}
+            {step === 2 && (
             <details className="mt-4 rounded-2xl border border-line [&[open]>summary_.panah]:rotate-90">
               <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-[13.5px] font-semibold">
                 <span className="panah text-ink-2 transition-transform">›</span>
@@ -506,6 +605,7 @@ export function KontenForm({
               </summary>
               <div className="border-t border-line p-4">{detail}</div>
             </details>
+            )}
           </>
         ) : (
           <div>
@@ -516,6 +616,7 @@ export function KontenForm({
                 di kolom {kolInfo.nama}
               </span>
               <span className="rounded-md bg-hl-soft px-2 py-1 font-semibold text-ink-2">{alur === "endorse" ? `Endorse${k.brand ? ` · ${k.brand}` : ""}` : "Konten harian"}</span>
+              {k.asal && <span className="rounded-md border border-line px-2 py-1 text-ink-2">dari {k.asal}</span>}
             </div>
             <textarea
               aria-label="Judul"
@@ -607,7 +708,7 @@ export function KontenForm({
                           }}
                           className={`${btnCls} !px-3 !py-2`}
                         >
-                          {labelMaju} ›
+                          <Icon name="arrow" className="h-4 w-4 shrink-0" />{labelMaju} ›
                         </button>
                       )}
                     </div>
@@ -705,7 +806,7 @@ export function KontenForm({
                     <div>
                       <textarea className={`${inputCls} min-h-[120px]`} value={ubahDesk} onChange={(e) => setUbahDesk(e.target.value)} autoFocus placeholder={alur === "endorse" ? "Tempel brief dari brand: poin wajib, larangan, tagar, durasi…" : "Poin isi, urutan adegan…"} />
                       <div className="mt-2 flex gap-2">
-                        <button type="button" className={`${btnCls} !py-2`} onClick={() => { set("deskripsi", ubahDesk.trim() || undefined); setUbahDesk(null); }}>Simpan</button>
+                        <button type="button" className={`${btnCls} !py-2`} onClick={() => { set("deskripsi", ubahDesk.trim() || undefined); setUbahDesk(null); }}><Icon name="save" className="h-4 w-4 shrink-0" />Simpan</button>
                         <button type="button" className={`${btnGhost} !py-2`} onClick={() => setUbahDesk(null)}>Batal</button>
                       </div>
                     </div>
@@ -725,7 +826,7 @@ export function KontenForm({
                     <p className="mt-0.5 text-[12px] text-ink-2">Brand lebih mudah memberi revisi langsung di Google Docs. Simpan link dokumennya di sini supaya tidak tercecer.</p>
                     {k.docs && !ubahDocs ? (
                       <div className="mt-2 flex flex-wrap gap-2">
-                        <a href={k.docs} target="_blank" rel="noreferrer" className={`${btnCls} !py-2`}>Buka Google Docs ↗</a>
+                        <a href={k.docs} target="_blank" rel="noreferrer" className={`${btnCls} !py-2`}><Icon name="arrow" className="h-4 w-4 shrink-0" />Buka Google Docs ↗</a>
                         <button type="button" className={`${btnGhost} !py-2`} onClick={() => kopi(k.docs!, "Link Google Docs disalin. Tempel di chat ke brand.")}>Salin link untuk brand</button>
                         <button type="button" className="px-2 text-[12.5px] font-semibold text-link" onClick={() => setUbahDocs(true)}>Ganti link</button>
                       </div>
@@ -775,7 +876,7 @@ export function KontenForm({
                     )}
                     {!(k.deskripsi ?? "").trim() && <p className="mt-2 text-[12px] font-semibold" style={{ color: "color-mix(in oklab, #f5b100 55%, var(--ink))" }}>Isi {alur === "endorse" ? "brief dari brand" : "deskripsi"} dulu supaya hasilnya sesuai.</p>}
                     <div className="mt-2.5 flex flex-wrap gap-2">
-                      <button type="button" className={`${btnCls} !py-2`} disabled={ai.status === "jalan"} onClick={buatAi}>{ai.status === "jalan" ? "Menulis…" : k.naskah ? "Buat versi baru" : "Buat storyline"}</button>
+                      <button type="button" className={`${btnCls} !py-2`} disabled={ai.status === "jalan"} onClick={buatAi}><Icon name="spark" className="h-4 w-4 shrink-0" />{ai.status === "jalan" ? "Menulis…" : k.naskah ? "Buat versi baru" : "Buat storyline"}</button>
                       <button type="button" className={`${btnGhost} !py-2`} onClick={() => kopi(perintah(), "Perintah disalin. Tempel di ChatGPT, Gemini, atau Claude, lalu tempel hasilnya di bawah.", true)}>Salin perintah</button>
                     </div>
                     {ai.status === "kunci" && (
@@ -796,7 +897,7 @@ export function KontenForm({
                               void buatAi();
                             }}
                           >
-                            Simpan & buat
+                            <Icon name="save" className="h-4 w-4 shrink-0" />Simpan & buat
                           </button>
                         </div>
                         {ai.pesan && <p className="mt-1.5 text-[12px] text-[#e5484d]">{ai.pesan}</p>}
@@ -814,7 +915,7 @@ export function KontenForm({
                         <p className="text-[11.5px] font-semibold text-ink-2">Hasil AI · cek dulu sebelum dipakai</p>
                         <p className="mt-1 max-h-[280px] overflow-y-auto whitespace-pre-wrap text-[13px] leading-relaxed">{ai.teks}</p>
                         <div className="mt-2 flex flex-wrap gap-2">
-                          <button type="button" className={`${btnCls} !py-2`} onClick={() => { set("naskah", ai.teks); setAi({ status: "diam" }); }}>{k.naskah ? "Ganti storyline" : "Pakai storyline ini"}</button>
+                          <button type="button" className={`${btnCls} !py-2`} onClick={() => { set("naskah", ai.teks); setAi({ status: "diam" }); }}><Icon name="spark" className="h-4 w-4 shrink-0" />{k.naskah ? "Ganti storyline" : "Pakai storyline ini"}</button>
                           <button type="button" className={`${btnGhost} !py-2`} onClick={() => setAi({ status: "diam" })}>Buang</button>
                         </div>
                       </div>
@@ -937,7 +1038,7 @@ export function KontenForm({
                     placeholder={alur === "endorse" ? "Tulis komentar, mis. sudah chat PIC di WA" : "Tulis komentar…"}
                     aria-label="Tulis komentar"
                   />
-                  {fuBaru.trim() && <button type="button" className={`${btnCls} mt-2 !py-2`} onClick={tambahFu}>Simpan komentar</button>}
+                  {fuBaru.trim() && <button type="button" className={`${btnCls} mt-2 !py-2`} onClick={tambahFu}><Icon name="save" className="h-4 w-4 shrink-0" />Simpan komentar</button>}
                   <ol className="mt-3 space-y-3">
                     {[...(k.fu ?? [])].reverse().map((c) =>
                       c.auto ? (

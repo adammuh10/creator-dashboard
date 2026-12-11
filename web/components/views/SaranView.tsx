@@ -1,74 +1,88 @@
 "use client";
+import { Icon } from "../ui/Icon";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Card, CardHead } from "../ui/Card";
-import { CountUp } from "../ui/CountUp";
-import { Delta } from "../ui/Delta";
 import { Toast, btnCls } from "../ui/Modal";
-import { Sampul } from "../ui/Sampul";
 import { Segmented } from "../ui/Segmented";
 import { kali } from "../charts/Lollipop";
 import { Filters, PageHeader } from "./PageHeader";
 import { SaranCard } from "./SaranCard";
 import { EmptyData } from "./EmptyData";
-import { addDays, TODAY, tgl } from "@/lib/cuan";
-import { platformsOf, range } from "@/lib/data";
-import { dateOf, DS, hasData } from "@/lib/dataset";
+import { addDays, DEALS, TODAY, type Deal } from "@/lib/cuan";
+import { platformsOf } from "@/lib/data";
+import { DS, hasData } from "@/lib/dataset";
 import { useData } from "@/lib/data-context";
 import { useAuth } from "@/lib/auth";
-import { compact, pct, plus, shortDate } from "@/lib/format";
-import { ringkasanMinggu, saranBasis, saranMingguIni, type Kategori } from "@/lib/insights";
+import { PROFILE } from "@/lib/demo";
+import { compact } from "@/lib/format";
+import { saranBasis, saranMingguIni, type Kategori } from "@/lib/insights";
+import { hindari, jadwalJurus, jurusMingguIni, LABEL_JURUS, type JenisJurus, type Jurus } from "@/lib/jurus";
 import { uid, useLocal } from "@/lib/store";
 import { PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
 import { medianPlatform, rasio, terbaikPer } from "@/lib/rapor";
-import { daurUlang, eksperimen, formatTujuan, polaJudul, rencana7, rumusHook, seriKonten, type Slot } from "@/lib/strategi";
+import { eksperimen, formatTujuan, polaJudul, seriKonten } from "@/lib/strategi";
+import { judulDariPencarian } from "@/lib/judul";
 import { checklistAwal, KONTEN, type Konten } from "@/lib/tugas";
 import type { Format, Platform } from "@/lib/types";
 
-type Tab = "rencana" | "prioritas" | "seri" | "daur" | "judul" | "eks";
-const WARNA_JENIS: Record<Slot["jenis"], string> = { Seri: "var(--c1)", "Daur ulang": "var(--c3)", Andalan: "var(--c2)", Eksperimen: "var(--c4)" };
+type Tab = "judul" | "eks" | "prioritas" | "seri";
 type EksStatus = "belum" | "jalan" | "selesai";
+const WARNA_JURUS: Record<JenisJurus, string> = { sekuel: "var(--c1)", dicari: "var(--c2)", pindah: "var(--c3)", pemikat: "var(--c4)", komentar: "var(--c2)", tidur: "var(--c3)", momen: "var(--c1)", simpan: "var(--c4)" };
+const HARI3 = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const hariTgl = (iso: string) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  return `${HARI3[d.getUTCDay()]}, ${d.getUTCDate()} ${BULAN[d.getUTCMonth()]}`;
+};
+const kecilUtama = "inline-flex items-center gap-1 rounded-lg bg-[var(--btn)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--on-btn)] transition active:scale-95 disabled:opacity-50";
+const kecilKedua = "rounded-lg border border-line bg-card px-3 py-1.5 text-[12.5px] font-semibold hover:bg-hl-soft";
 
 export function SaranView() {
   const { platform } = usePrefs();
-  const { ds } = useData();
+  const { ds, periode } = useData();
   const { demo } = useAuth();
-  const [tab, setTab] = useState<Tab>("rencana");
+  const [tab, setTab] = useState<Tab>("judul");
   const [kat, setKat] = useState<Kategori | "Semua">("Semua");
   const [done, setDone] = useLocal<Record<string, boolean>>("saran-done", {});
   const [konten, setKonten] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
+  const [deals] = useLocal<Deal[]>("deals", demo ? DEALS : []);
+  const [nc] = useLocal<{ nama: string; kata: string[] } | null>("niche", null);
+  const [mk] = useLocal<{ niche?: string }>("mediakit", demo ? { niche: PROFILE.niche } : {});
   const [eksSt, setEksSt] = useLocal<Record<string, EksStatus>>("eksperimen", {});
   const [toast, setToast] = useState<string | null>(null);
   const [salin, setSalin] = useState<string | null>(null);
+  const [buka, setBuka] = useState<string | null>(null);
+  const [pilihJudul, setPilihJudul] = useState<Record<string, string>>({});
+
+  const nicheTeks = nc ? `${nc.nama} ${nc.kata.join(" ")}` : `${mk.niche ?? ""}${demo ? " kreator konten endorse rate card" : ""}`;
+  const merek = Array.from(new Set([...deals.map((d) => d.brand), ...konten.filter((k) => k.alur === "endorse" && k.brand).map((k) => k.brand!)]));
+  const kunciMerek = merek.join("|");
 
   const S = useMemo(() => {
     const med = medianPlatform();
     const posts = DS.posts.filter((p) => platformsOf(platform).includes(p.platform));
-    const topik = terbaikPer(posts.slice(-60), med, (p) => p.topic || null)[0]?.v ?? null;
-    const seri = seriKonten(platform);
-    const daur = daurUlang(platform);
-    const eks = eksperimen(platform);
+    const topik = terbaikPer(posts.slice(-60), med, (p) => (p.topic && !p.topic.startsWith("#") ? p.topic : null))[0]?.v ?? terbaikPer(posts.slice(-60), med, (p) => p.topic || null)[0]?.v ?? null;
     const judul = polaJudul(platform);
+    const js = jurusMingguIni(platform, periode, nicheTeks, merek);
     return {
       med,
       all: saranMingguIni(platform),
-      week: ringkasanMinggu(platform),
       basis: saranBasis(platform),
-      seri,
-      daur,
-      eks,
+      seri: seriKonten(platform),
+      eks: eksperimen(platform),
       judul,
-      hook: rumusHook(topik ?? "konten ini", judul),
+      hook: topik ? judulDariPencarian(topik.replace(/^#/, ""), [], judul, 5) : [],
       topik,
       topHook: [...posts].sort((a, b) => rasio(b, med) - rasio(a, med)).slice(0, 5),
-      plan: rencana7(platform, seri, daur, eks, topik),
+      js,
+      jadwal: jadwalJurus(platform, js),
+      hindari: hindari(platform),
     };
-  }, [platform, ds]);
+  }, [platform, ds, periode, nicheTeks, kunciMerek]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const r = range(7);
-  const doneCount = S.all.filter((s) => done[s.id]).length;
   const cats = ["Semua", ...Array.from(new Set(S.all.map((s) => s.kategori)))] as (Kategori | "Semua")[];
   const list = kat === "Semua" ? S.all : S.all.filter((s) => s.kategori === kat);
 
@@ -77,14 +91,30 @@ export function SaranView() {
     setToast(t);
     setTimeout(() => setToast(null), 2600);
   };
-  const keTugas = (items: { title: string; platform: Platform; format: Format; date: string; jam?: string; pilar?: string; deskripsi?: string }[]) => {
+  type ItemTugas = { title: string; platform: Platform; format: Format; date: string; jam?: string; pilar?: string; deskripsi?: string; hook?: string; asal?: string };
+  const keTugas = (items: ItemTugas[]) => {
     const baru = items.filter((i) => !diTugas(i.title));
     if (!baru.length) return kabari("Sudah ada di To-do list");
-    setKonten((l) => [...l, ...baru.map((i): Konten => ({ id: uid(), title: i.title, platform: i.platform, date: i.date, stage: 0, format: i.format, jam: i.jam, pilar: i.pilar, prioritas: "sedang", deskripsi: i.deskripsi, checklist: checklistAwal(i.format) }))]);
+    setKonten((l) => [...l, ...baru.map((i): Konten => ({ id: uid(), title: i.title, platform: i.platform, date: i.date, stage: 0, format: i.format, jam: i.jam, pilar: i.pilar, prioritas: "sedang", deskripsi: i.deskripsi, hook: i.hook?.slice(0, 100), asal: i.asal ?? "Saran", checklist: checklistAwal(i.format) }))]);
     kabari(`${baru.length} konten masuk ke To-do list`);
   };
-  const slotKe = (s: Slot) => ({ title: s.judul, platform: s.platform, format: s.format, date: s.date, jam: s.jam, pilar: s.pilar, deskripsi: s.alasan });
   const tglNanti = (n: number) => addDays(TODAY, n);
+  const judulOf = (j: Jurus) => pilihJudul[j.id] ?? j.judul;
+  const slotOf = (j: Jurus) => S.jadwal.find((x) => x.j.id === j.id);
+  const itemJurus = (j: Jurus): ItemTugas => {
+    const s = slotOf(j);
+    return {
+      title: judulOf(j),
+      platform: j.platform,
+      format: j.format,
+      date: s?.date ?? (j.sebelum && j.sebelum > TODAY ? j.sebelum : tglNanti(2)),
+      jam: s?.jam,
+      pilar: j.pilar,
+      hook: j.hook,
+      asal: `Saran · ${LABEL_JURUS[j.jenis]}`,
+      deskripsi: `Hook: ${j.hook}\n${j.isi.map((x, i) => `${i + 1}. ${x}`).join("\n")}\nAjakan: ${j.cta}\n\nKenapa: ${j.kenapa}`,
+    };
+  };
 
   if (!hasData(platformsOf(platform)))
     return (
@@ -96,137 +126,158 @@ export function SaranView() {
     );
 
   const tabs: { value: Tab; label: string }[] = [
-    { value: "rencana", label: "Rencana 7 hari" },
-    { value: "prioritas", label: `Prioritas (${S.all.length})` },
-    { value: "seri", label: `Seri (${S.seri.length})` },
-    { value: "daur", label: `Daur ulang (${S.daur.length})` },
     { value: "judul", label: "Judul & hook" },
     { value: "eks", label: `Eksperimen (${S.eks.length})` },
+    { value: "prioritas", label: `Saran cepat (${S.all.length})` },
+    ...(S.seri.length ? [{ value: "seri" as Tab, label: `Seri (${S.seri.length})` }] : []),
   ];
+  const utama = S.js[0];
+  const sisa = S.js.slice(1);
+  const sUtama = utama ? slotOf(utama) : undefined;
+  const nDiTugas = S.jadwal.filter((x) => diTugas(judulOf(x.j))).length;
+  const jamJadwal = S.jadwal[0]?.jam.replace(":", ".");
 
   return (
     <>
-      <PageHeader title="Saran" sub={S.basis.all ? `Dihitung dari ${S.basis.posts.length} postingan terakhirmu.` : `${shortDate(dateOf(r.start))} – ${shortDate(dateOf(r.end))} · dari angka insight-mu, bisa dicek satu per satu.`} />
+      <PageHeader title="Saran" sub={`Jurus konten dari ${S.basis.posts.length} postingan terakhirmu. Tiap angka bisa dicek.`} />
       <Filters period={false} />
 
-      <div className="grid gap-3 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <p className="text-[12.5px] text-ink-2">Minggu ini</p>
-          <p className="mt-1 text-[15px] font-semibold leading-snug">{S.week.kalimat}</p>
-          {S.week.sub && <p className="mt-0.5 text-[12.5px] text-ink-2">{S.week.sub}</p>}
-          <div className="mt-4 grid grid-cols-3 gap-3">
-            <div>
-              <p className="text-[12px] text-ink-2">Views</p>
-              {S.week.cur.cov.views.status === "kosong" ? <p className="text-[22px] font-bold text-ink-2">–</p> : <CountUp value={S.week.cur.views} format={compact} className="text-[22px] font-bold" />}
-              {S.week.d !== undefined && <div><Delta value={S.week.d} label="vs minggu lalu" /></div>}
-            </div>
-            <div>
-              <p className="text-[12px] text-ink-2">Followers baru</p>
-              {S.week.cur.cov.net.status === "kosong" ? <p className="text-[22px] font-bold text-ink-2">–</p> : <CountUp value={S.week.cur.netFollowers} format={plus} className="text-[22px] font-bold" />}
-            </div>
-            <div>
-              <p className="text-[12px] text-ink-2">Postingan</p>
-              <CountUp value={S.week.cur.posts} format={(n) => `${Math.round(n)}`} className="text-[22px] font-bold" />
-            </div>
-          </div>
-        </Card>
-        <Card>
-          <p className="text-[12.5px] text-ink-2">Yang sudah dijalankan</p>
-          <div className="mt-2 space-y-2.5 text-[12.5px]">
-            {[
-              ["Saran prioritas", doneCount, S.all.length],
-              ["Rencana minggu ini di To-do list", S.plan.filter((s) => diTugas(s.judul)).length, S.plan.length],
-              ["Eksperimen selesai", S.eks.filter((e) => eksSt[e.id] === "selesai").length, S.eks.length],
-            ].map(([l, a, b]) => (
-              <div key={l as string}>
-                <div className="flex justify-between"><span>{l}</span><b className="tnum">{a}/{b}</b></div>
-                <div className="mt-1 h-2 rounded-full bg-hl-soft">
-                  <motion.div initial={{ width: 0 }} animate={{ width: `${((a as number) / Math.max(1, b as number)) * 100}%` }} className="h-2 rounded-full bg-[var(--c1)]" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
+      {!utama && <Kosong>Belum ada jurus yang cukup kuat. Jurus muncul setelah ada minimal 3 postingan dan satu konten yang jelas di atas rata-ratamu.</Kosong>}
 
-      <div className="scroll-x -mx-1 mt-4 px-1 pb-1">
+      {utama && (
+        <motion.section key={`${platform}-${utama.id}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="relative overflow-hidden rounded-3xl bg-hero p-5 text-on-hero sm:p-7">
+          <motion.span aria-hidden className="absolute -right-12 -top-16 h-56 w-56 rounded-full bg-on-hero/15" animate={{ scale: [1, 1.08, 1] }} transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }} />
+          <div className="relative grid gap-5 lg:grid-cols-[1fr_220px]">
+            <div className="min-w-0">
+              <p className="text-[12px] font-semibold uppercase tracking-wide opacity-80">Jurus utama minggu ini · {LABEL_JURUS[utama.jenis]}</p>
+              <h2 className="font-display mt-2 text-[24px] font-bold leading-tight sm:text-[30px]">{judulOf(utama)}</h2>
+              <p className="mt-2 max-w-[62ch] text-[13.5px] leading-relaxed opacity-90">{utama.kenapa}</p>
+              {utama.opsi.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[12px] opacity-80">Judul lain:</span>
+                  {[utama.judul, ...utama.opsi].filter((t) => t !== judulOf(utama)).map((t) => (
+                    <button key={t} type="button" onClick={() => setPilihJudul({ ...pilihJudul, [utama.id]: t })} className="rounded-full border border-on-hero/30 px-2.5 py-1 text-left text-[12px] font-semibold hover:bg-on-hero/10">{t}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="self-start rounded-2xl bg-on-hero/10 p-4">
+              <p className="font-display tnum text-[40px] font-bold leading-none">{utama.angka}</p>
+              <p className="mt-1 text-[12px] opacity-80">{utama.angkaKet}</p>
+              <p className="mt-3 text-[12.5px] leading-snug">
+                {PLATFORM_LABEL[utama.platform]} · {utama.format}
+                {sUtama && <><br />Tayang <b>{hariTgl(sUtama.date)}</b>, jam <b>{sUtama.jam.replace(":", ".")}</b></>}
+              </p>
+            </div>
+          </div>
+          <ol className="relative mt-5 grid gap-2 sm:grid-cols-3">
+            {[["Hook 3 detik", utama.hook], ["Isi", utama.isi.join(" → ")], ["Ajakan di akhir", utama.cta]].map(([l, t], i) => (
+              <li key={l} className="rounded-2xl bg-on-hero/10 p-3">
+                <p className="text-[11.5px] font-semibold uppercase tracking-wide opacity-75">{i + 1}. {l}</p>
+                <p className="mt-1 text-[13px] leading-snug">{t}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="relative mt-4 flex flex-wrap items-center gap-2">
+            <button type="button" disabled={diTugas(judulOf(utama))} onClick={() => keTugas([itemJurus(utama)])} className="inline-flex items-center gap-1.5 rounded-xl bg-on-hero px-4 py-2.5 text-[13.5px] font-semibold text-hero transition active:scale-[0.97] disabled:opacity-60">
+              <Icon name={diTugas(judulOf(utama)) ? "check" : "plus"} className="h-4 w-4 shrink-0" />
+              {diTugas(judulOf(utama)) ? "Sudah di To-do list" : "Masukkan ke To-do list"}
+            </button>
+            <span className="text-[12px] opacity-80">Brief, hook, dan jadwalnya ikut tersimpan.</span>
+          </div>
+        </motion.section>
+      )}
+
+      {sisa.length > 0 && (
+        <>
+          <h2 className="font-display mb-2 mt-6 text-[18px] font-bold text-on-page">Jurus lain dari datamu</h2>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {sisa.map((j, i) => {
+              const s = slotOf(j);
+              const ada = diTugas(judulOf(j));
+              const terbuka = buka === j.id;
+              return (
+                <motion.div key={j.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
+                  <Card className="flex h-full flex-col" >
+                    <div className="flex items-start gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-ink-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: WARNA_JURUS[j.jenis] }} />{LABEL_JURUS[j.jenis]}</p>
+                        <h3 className="mt-1 text-[15.5px] font-bold leading-snug">{judulOf(j)}</h3>
+                      </div>
+                      <div className="shrink-0 rounded-xl bg-hl-soft px-2.5 py-1.5 text-right">
+                        <p className="tnum text-[18px] font-bold leading-none">{j.angka}</p>
+                        <p className="mt-0.5 max-w-[92px] text-[10.5px] leading-tight text-ink-2">{j.angkaKet}</p>
+                      </div>
+                    </div>
+                    <p className="mt-2 text-[12.5px] leading-relaxed text-ink-2">{j.kenapa}</p>
+                    {terbuka && <Brief j={j} judul={judulOf(j)} pilih={(t) => setPilihJudul({ ...pilihJudul, [j.id]: t })} />}
+                    <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
+                      <span className="mr-auto text-[11.5px] text-ink-2">{PLATFORM_LABEL[j.platform]} · {j.format}{s ? ` · ${hariTgl(s.date)} ${s.jam.replace(":", ".")}` : ""}</span>
+                      <button type="button" className={kecilKedua} onClick={() => setBuka(terbuka ? null : j.id)} aria-expanded={terbuka}>{terbuka ? "Tutup" : "Lihat brief"}</button>
+                      <button type="button" className={kecilUtama} disabled={ada} onClick={() => keTugas([itemJurus(j)])}>
+                        <Icon name={ada ? "check" : "plus"} className="h-3.5 w-3.5 shrink-0" />{ada ? "Di To-do" : "To-do"}
+                      </button>
+                    </div>
+                  </Card>
+                </motion.div>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {S.jadwal.length > 0 && (
+        <div className="mt-4 grid gap-3 lg:grid-cols-3">
+          <Card className={S.hindari.length ? "lg:col-span-2" : "lg:col-span-3"}>
+            <CardHead
+              title="Jadwal 7 hari dari jurus"
+              sub={`${S.jadwal.length} konten di jam terbaikmu${jamJadwal ? ` (${jamJadwal})` : ""}. ${nDiTugas ? `${nDiTugas} sudah di To-do list.` : "Hari kosong dipakai untuk produksi."}`}
+              right={<button className={btnCls} disabled={nDiTugas === S.jadwal.length} onClick={() => keTugas(S.jadwal.map((x) => itemJurus(x.j)))}><Icon name="send" className="h-4 w-4 shrink-0" />Kirim semua ke To-do</button>}
+            />
+            <ol className="grid gap-1.5 sm:grid-cols-7">
+              {Array.from({ length: 7 }, (_, i) => tglNanti(i + 1)).map((date) => {
+                const x = S.jadwal.find((v) => v.date === date);
+                const d = new Date(`${date}T00:00:00Z`);
+                return (
+                  <li key={date} className={`${x ? "" : "hidden sm:block"} rounded-xl border p-2 ${x ? "border-transparent bg-hl-soft" : "border-dashed border-line"}`}>
+                    <p className="text-[11px] font-semibold text-ink-2">{HARI3[d.getUTCDay()]} {d.getUTCDate()}{x && <span className="sm:hidden"> · {x.jam.replace(":", ".")}</span>}</p>
+                    {x ? (
+                      <>
+                        <p className="mt-1 flex items-center gap-1 text-[10.5px] font-semibold text-ink-2"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: WARNA_JURUS[x.j.jenis] }} /><span className="truncate">{LABEL_JURUS[x.j.jenis]}</span></p>
+                        <p className="mt-0.5 line-clamp-3 text-[12px] font-semibold leading-snug">{judulOf(x.j)}</p>
+                        <p className="mt-1 hidden text-[10.5px] text-ink-2 sm:block">{x.jam.replace(":", ".")} · {PLATFORM_LABEL[x.j.platform]}</p>
+                      </>
+                    ) : (
+                      <p className="mt-1 text-[11px] text-ink-2">Produksi & balas komentar</p>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+            <p className="mt-2 text-[11.5px] text-ink-2 sm:hidden">Hari lain dipakai untuk produksi dan membalas komentar.</p>
+          </Card>
+          {S.hindari.length > 0 && (
+            <Card>
+              <CardHead title="Yang sebaiknya dikurangi" sub="Dari datamu sendiri, bukan aturan umum" />
+              <ul className="space-y-2.5">
+                {S.hindari.map((h) => (
+                  <li key={h.judul} className="rounded-xl border border-line p-2.5">
+                    <p className="flex items-baseline justify-between gap-2 text-[13px] font-semibold">{h.judul}<span className="tnum shrink-0 rounded-full bg-hl-soft px-2 py-0.5 text-[11px]">{kali(h.r)}</span></p>
+                    <p className="mt-0.5 text-[12px] leading-snug text-ink-2">{h.ket}</p>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </div>
+      )}
+
+      <h2 className="font-display mb-2 mt-6 text-[18px] font-bold text-on-page">Lebih dalam</h2>
+      <div className="scroll-x -mx-1 px-1 pb-1">
         <Segmented<Tab> label="Jenis saran" value={tab} onChange={setTab} options={tabs} />
       </div>
 
       <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-3">
-        {tab === "rencana" && (
-          <Card>
-            <CardHead
-              title="Rencana unggah 7 hari ke depan"
-              sub={S.plan.length ? `${S.plan.length} konten, ${tgl(tglNanti(1))} – ${tgl(tglNanti(7))}. Hari dan jam dari aktivitas followers-mu.` : "Butuh minimal 3 postingan untuk menyusun rencana."}
-              right={S.plan.length > 0 && <button className={btnCls} onClick={() => keTugas(S.plan.map(slotKe))}>Kirim semua ke To-do list</button>}
-            />
-            <div className="mb-3 flex flex-wrap gap-3 text-[11.5px] text-ink-2">
-              {(Object.keys(WARNA_JENIS) as Slot["jenis"][]).map((j) => (
-                <span key={j} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: WARNA_JENIS[j] }} />{j}</span>
-              ))}
-            </div>
-            <ol className="relative">
-              {Array.from({ length: 7 }, (_, i) => tglNanti(i + 1)).map((date, i) => {
-                const s = S.plan.find((x) => x.date === date);
-                const d = new Date(date + "T00:00:00Z");
-                const hari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][d.getUTCDay()];
-                const bulan = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][d.getUTCMonth()];
-                const ada = s ? diTugas(s.judul) : false;
-                return (
-                  <motion.li
-                    key={date}
-                    initial={{ opacity: 0, x: -8 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.05 }}
-                    className="grid grid-cols-[56px_1fr] gap-3 sm:grid-cols-[72px_1fr] sm:gap-4"
-                  >
-                    {/* kolom tanggal + garis waktu */}
-                    <div className="relative flex flex-col items-center pt-3">
-                      <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-2">{hari.slice(0, 3)}</span>
-                      <span className="tnum text-[26px] font-bold leading-none">{d.getUTCDate()}</span>
-                      <span className="text-[11px] text-ink-2">{bulan}</span>
-                      {i < 6 && <span aria-hidden className="mt-2 w-px flex-1 bg-line" />}
-                    </div>
-                    {s ? (
-                      <div className="mb-2.5 flex flex-col gap-3 rounded-2xl border border-line bg-card p-3.5 transition-shadow hover:shadow-[0_6px_20px_-10px_rgba(0,0,0,.25)] sm:flex-row sm:items-center sm:p-4" style={{ boxShadow: `inset 4px 0 0 ${WARNA_JENIS[s.jenis]}` }}>
-                        <div className="flex shrink-0 items-baseline gap-2 sm:w-[92px] sm:flex-col sm:gap-0.5">
-                          <span className="tnum text-[22px] font-bold leading-none">{s.jam.replace(":", ".")}</span>
-                          <span className="text-[11.5px] text-ink-2">{hari}</span>
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[11.5px] font-semibold">
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-0.5">
-                              <span className="h-2 w-2 rounded-full ring-1 ring-line" style={{ background: WARNA_JENIS[s.jenis] }} />
-                              {s.jenis}
-                            </span>
-                            <span className="rounded-full bg-hl-soft px-2 py-0.5">{PLATFORM_LABEL[s.platform]} · {s.format}</span>
-                            {s.pilar && <span className="rounded-full bg-hl-soft px-2 py-0.5 text-ink-2">{s.pilar}</span>}
-                          </div>
-                          <p className="text-[15px] font-semibold leading-snug">{s.judul}</p>
-                          <p className="mt-1 text-[12.5px] leading-relaxed text-ink-2">{s.alasan}</p>
-                        </div>
-                        <button
-                          onClick={() => keTugas([slotKe(s)])}
-                          disabled={ada}
-                          className={`shrink-0 self-start rounded-full px-3.5 py-2 text-[12.5px] font-semibold transition active:scale-95 sm:self-center ${ada ? "bg-hl-soft text-ink-2" : "bg-[var(--btn)] text-[var(--on-btn)] hover:opacity-90"}`}
-                        >
-                          {ada ? "✓ Ada di To-do list" : "+ Ke To-do list"}
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="mb-2.5 flex items-center gap-3 rounded-2xl border border-dashed border-line px-4 py-3 text-[12.5px] text-ink-2">
-                        <span aria-hidden className="text-[18px]">☕</span>
-                        <span><b className="text-ink">Hari tanpa unggahan.</b> Rekam beberapa konten sekaligus, atau balas komentar di video terakhir.</span>
-                      </div>
-                    )}
-                  </motion.li>
-                );
-              })}
-            </ol>
-          </Card>
-        )}
-
         {tab === "prioritas" && (
           <>
             {cats.length > 2 && (
@@ -281,8 +332,8 @@ export function SaranView() {
                     </div>
                     <p className="mt-3 rounded-xl bg-hl-soft p-2.5 text-[12.5px]">{s.saran}</p>
                     {s.status !== "Turun" && (
-                      <button onClick={() => keTugas([{ title: judul, platform: s.platform, format: s.posts.at(-1)!.format, date: S.plan.find((x) => x.judul === judul)?.date ?? tglNanti(2), pilar: s.posts.at(-1)!.topic, deskripsi: s.saran }])} disabled={diTugas(judul)} className="mt-2 text-[12.5px] font-semibold text-link disabled:text-ink-2">
-                        {diTugas(judul) ? "✓ Bagian berikutnya ada di To-do list" : `+ Bagian ${s.posts.length + 1} ke To-do list`}
+                      <button onClick={() => keTugas([{ title: judul, platform: s.platform, format: s.posts.at(-1)!.format, date: tglNanti(2), pilar: s.posts.at(-1)!.topic, deskripsi: s.saran }])} disabled={diTugas(judul)} className="mt-2 text-[12.5px] font-semibold text-link disabled:text-ink-2">
+                        {diTugas(judul) ? "✓ Bagian berikutnya ada di To-do list" : `Bagian ${s.posts.length + 1} ke To-do list`}
                       </button>
                     )}
                   </Card>
@@ -292,38 +343,9 @@ export function SaranView() {
           </>
         )}
 
-        {tab === "daur" && (
-          <>
-            {!S.daur.length && <Kosong>{DS.platforms.length < 2 ? "Daur ulang lintas platform butuh data dari minimal 2 platform." : "Belum ada konten yang melesat ≥1,4× median dan belum diunggah ke platform lain."}</Kosong>}
-            <p className="mb-3 text-[13px] text-on-page-2">Konten yang sudah terbukti di satu platform tapi belum pernah diunggah di platform lain. Cara paling murah menambah views.</p>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {S.daur.map((d) => (
-                <Card key={d.post.id} className="flex gap-3">
-                  <Sampul p={d.post} className="aspect-[4/5] w-24 shrink-0 rounded-xl" fs={10} />
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <p className="line-clamp-2 text-[13.5px] font-semibold leading-snug">{d.post.title}</p>
-                    <p className="mt-0.5 text-[12px] text-ink-2">{compact(d.post.views)} views di {PLATFORM_LABEL[d.post.platform]} · <b className="text-ink">{kali(d.r)}</b> median</p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {d.ke.map((p) => {
-                        const t = d.post.title.replace(/\s*\(carousel\)/i, "");
-                        const ada = konten.some((k) => k.title === t && k.platform === p);
-                        return (
-                          <button key={p} disabled={ada} onClick={() => { setKonten((l) => [...l, { id: uid(), title: t, platform: p, date: tglNanti(2), stage: 0, format: formatTujuan(p), pilar: d.post.topic, prioritas: "tinggi", deskripsi: `Daur ulang dari ${PLATFORM_LABEL[d.post.platform]} (${kali(d.r)} median). Sesuaikan rasio, teks, dan audio.`, checklist: checklistAwal(formatTujuan(p)) }]); kabari(`Masuk ke To-do list untuk ${PLATFORM_LABEL[p]}`); }} className={`rounded-full border px-2.5 py-1 text-[12px] font-semibold ${ada ? "border-line text-ink-2" : "border-accent text-link hover:bg-accent-soft"}`}>
-                            {ada ? `✓ ${PLATFORM_LABEL[p]}` : `→ ${PLATFORM_LABEL[p]} ${formatTujuan(p)}`}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          </>
-        )}
-
         {tab === "judul" && (
-          <div className="grid gap-3 lg:grid-cols-12">
-            <Card className="lg:col-span-7">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+            <Card className="min-w-0 lg:col-span-7">
               <CardHead title="Ciri judul yang menaikkan views" sub="Median views (× median platform) judul dengan ciri ini dibanding tanpa" />
               {!S.judul.length && <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">Butuh lebih banyak variasi judul untuk dibandingkan.</p>}
               <ul className="space-y-3.5">
@@ -333,8 +355,8 @@ export function SaranView() {
                   const setara = !naik && c.lift > 0.95;
                   return (
                     <li key={c.nama}>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <p className="text-[13px]"><b>{c.nama}</b> <span className="text-ink-2">· {c.ket} · {c.n} post</span></p>
+                      <div className="flex min-w-0 items-baseline justify-between gap-2">
+                        <p className="min-w-0 text-[13px] [overflow-wrap:anywhere]"><b>{c.nama}</b> <span className="text-ink-2">· {c.ket} · {c.n} post</span></p>
                         <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-bold ${naik ? "bg-[var(--c1)] text-[var(--on-c1)]" : "bg-hl-soft text-ink-2"}`}>{naik ? `${kali(c.lift)} lebih tinggi` : setara ? "setara" : `${kali(c.lift)}, lebih rendah`}</span>
                       </div>
                       <div className="mt-1.5 grid grid-cols-[52px_1fr_40px] items-center gap-x-2 gap-y-1 text-[11px] text-ink-2">
@@ -350,7 +372,7 @@ export function SaranView() {
                 })}
               </ul>
             </Card>
-            <div className="grid content-start gap-3 lg:col-span-5">
+            <div className="grid min-w-0 grid-cols-1 content-start gap-3 lg:col-span-5">
               <Card>
                 <CardHead title={`Rumus hook${S.topik ? ` untuk ${S.topik}` : ""}`} sub="Diurutkan dari ciri judul yang terbukti naik di datamu" />
                 <ul className="space-y-2">
@@ -411,8 +433,8 @@ export function SaranView() {
                     <p className="mt-2 rounded-xl bg-accent-soft p-2.5 text-[12.5px]"><b className="text-link">Caranya: </b>{e.cara}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <Segmented<EksStatus> size="sm" label={`Status ${e.judul}`} value={st} onChange={(v) => setEksSt({ ...eksSt, [e.id]: v })} options={[{ value: "belum", label: "Belum" }, { value: "jalan", label: "Berjalan" }, { value: "selesai", label: "Selesai" }]} />
-                      <button onClick={() => keTugas([{ title: judul, platform: e.platform, format: formatTujuan(e.platform), date: S.plan.find((x) => x.judul === judul)?.date ?? tglNanti(3), jam: e.jam != null ? `${String(e.jam).padStart(2, "0")}:00` : undefined, pilar: "Eksperimen", deskripsi: `${e.hipotesis}\n\nCaranya: ${e.cara}\nTarget: ≥ ${compact(e.target)} views.` }])} disabled={diTugas(judul)} className="text-[12.5px] font-semibold text-link disabled:text-ink-2">
-                        {diTugas(judul) ? "✓ Ada di To-do list" : "+ To-do list"}
+                      <button onClick={() => keTugas([{ title: judul, platform: e.platform, format: formatTujuan(e.platform), date: tglNanti(3), jam: e.jam != null ? `${String(e.jam).padStart(2, "0")}:00` : undefined, pilar: "Eksperimen", deskripsi: `${e.hipotesis}\n\nCaranya: ${e.cara}\nTarget: ≥ ${compact(e.target)} views.` }])} disabled={diTugas(judul)} className="text-[12.5px] font-semibold text-link disabled:text-ink-2">
+                        {diTugas(judul) ? "✓ Ada di To-do list" : "Ke To-do list"}
                       </button>
                     </div>
                   </Card>
@@ -424,11 +446,30 @@ export function SaranView() {
       </motion.div>
 
       <p className="mt-4 text-[12px] text-ink-2">
-        Semua saran dihitung dari pola di datamu, jadi tiap angkanya bisa dicek. Hasil tiap konten tetap bisa berbeda. Rencana yang dikirim muncul di <Link href="/tugas" className="font-semibold text-link">To-do list</Link>.
-        {S.week.er > 0 && ` Engagement minggu ini ${pct(S.week.er)}.`}
+        Semua jurus dihitung dari pola di datamu, jadi tiap angkanya bisa dicek. Hasil tiap konten tetap bisa berbeda. Yang dikirim muncul di <Link href="/tugas" className="font-semibold text-link">To-do list</Link> lengkap dengan brief-nya.
       </p>
       <Toast text={toast} />
     </>
+  );
+}
+
+function Brief({ j, judul, pilih }: { j: Jurus; judul: string; pilih: (t: string) => void }) {
+  const lain = [j.judul, ...j.opsi].filter((t) => t !== judul);
+  return (
+    <div className="mt-3 space-y-2 rounded-xl bg-hl-soft p-3 text-[12.5px]">
+      {lain.length > 0 && (
+        <div>
+          <p className="font-semibold">Judul lain</p>
+          <div className="mt-1 flex flex-wrap gap-1">
+            {lain.map((t) => <button key={t} type="button" onClick={() => pilih(t)} className="rounded-full border border-line bg-card px-2 py-0.5 text-left text-[11.5px] hover:border-ink">{t}</button>)}
+          </div>
+        </div>
+      )}
+      <p><b>Hook 3 detik:</b> {j.hook}</p>
+      <ol className="list-decimal space-y-0.5 pl-4">{j.isi.map((x) => <li key={x}>{x}</li>)}</ol>
+      <p><b>Ajakan:</b> {j.cta}</p>
+      {j.dasar && <p className="text-[11.5px] text-ink-2">Dasar: &ldquo;{j.dasar.title}&rdquo; · {compact(j.dasar.views)} views</p>}
+    </div>
   );
 }
 

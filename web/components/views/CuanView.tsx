@@ -1,8 +1,9 @@
 "use client";
 
+import { Icon } from "../ui/Icon";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardHead } from "../ui/Card";
 import { CountUp } from "../ui/CountUp";
 import { Insight } from "../ui/Insight";
@@ -39,7 +40,7 @@ import { isoRel } from "@/lib/hari";
 import { PROFILE } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
 import { useData } from "@/lib/data-context";
-import { beres, dariCuan, KONTEN, langkahOf, postDariLink, tugasDariDeal, type Konten } from "@/lib/tugas";
+import { beres, dariCuan, KONTEN, langkahOf, postDariLink, tautkanOtomatis, tugasDariDeal, type Konten } from "@/lib/tugas";
 
 const EMPTY_PENAGIH: Penagih = { nama: "", hp: "", nik: "", npwp: "", bank: "", rek: "", atasNama: "", kota: "", ttd: null };
 
@@ -68,11 +69,11 @@ function InvoiceEditor({ inv, p, onSave, onClose }: { inv: Invoice; p: Penagih; 
           {d.status === "Draft" && (
             <>
               <button className={btnGhost} onClick={() => onSave(d)}>Simpan draft</button>
-              <button className={btnCls} onClick={() => onSave({ ...d, status: "Terkirim" })}>Tandai terkirim</button>
+              <button className={btnCls} onClick={() => onSave({ ...d, status: "Terkirim" })}><Icon name="save" className="h-4 w-4 shrink-0" />Tandai terkirim</button>
             </>
           )}
           {(d.status === "Terkirim" || d.status === "Telat") && (
-            <button className={btnCls} onClick={() => onSave({ ...d, status: "Lunas", paidDate: TODAY })}>Tandai lunas + buat kwitansi</button>
+            <button className={btnCls} onClick={() => onSave({ ...d, status: "Lunas", paidDate: TODAY })}><Icon name="save" className="h-4 w-4 shrink-0" />Tandai lunas + buat kwitansi</button>
           )}
         </>
       }
@@ -175,7 +176,7 @@ function DealBaru({ open, onClose, onSave }: { open: boolean; onClose: () => voi
       footer={
         <>
           <span className="mr-auto text-[12.5px] text-ink-2">Fee <b className="text-ink">{rupiah(subtotal(d.items))}</b></span>
-          <button className={btnCls} type="submit" form="form-deal" disabled={!d.brand.trim()}>Simpan</button>
+          <button className={btnCls} type="submit" form="form-deal" disabled={!d.brand.trim()}><Icon name="save" className="h-4 w-4 shrink-0" />Simpan</button>
         </>
       }
     >
@@ -223,8 +224,9 @@ export function CuanView() {
   const [invs, setInvs] = useLocal<Invoice[]>("invoices", demo ? INVOICES : []);
   const [p, setP] = useLocal<Penagih>("penagih", demo ? DEFAULT_PENAGIH : EMPTY_PENAGIH);
   // tugas endorse yang terhubung ke kerja sama (alur di menu To-do list)
-  const [konten, setKonten] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
+  const [simpanan, setKonten] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
   const { ds } = useData();
+  const konten = useMemo(() => tautkanOtomatis(simpanan, ds.posts) ?? simpanan, [simpanan, ds]);
   const tugasOf = (d: Deal) => konten.find((k) => k.dealId === d.id);
   const [edit, setEdit] = useState<Invoice | null>(null);
   const [newDeal, setNewDeal] = useState(false);
@@ -277,7 +279,7 @@ export function CuanView() {
   return (
     <>
       <PageHeader title="Cuan" sub="Kerja sama yang sudah deal, invoice dengan pajak dan tanda tangan, dan rate card. Khusus untuk kreator.">
-        {tab === "deal" && <button className={btnCls} onClick={() => setNewDeal(true)}>+ Kerja sama</button>}
+        {tab === "deal" && <button className={btnCls} onClick={() => setNewDeal(true)}><Icon name="plus" className="h-4 w-4 shrink-0" />Kerja sama</button>}
       </PageHeader>
       <div className="scroll-x -mx-4 mb-4 px-4 sm:mx-0 sm:px-0">
         <Segmented<Tab> label="Bagian Cuan" value={tab} onChange={setTab} options={[{ value: "deal", label: "Kerja sama" }, { value: "invoice", label: `Invoice (${invs.length})` }, { value: "rate", label: "Rate card" }, { value: "penagih", label: "Data penagih" }]} />
@@ -354,7 +356,7 @@ export function CuanView() {
                 </Card>
                 <Card className="!p-0 lg:col-span-8">
                   <div className="p-4 pb-2 sm:p-5 sm:pb-2">
-                    <CardHead title={`${deals.length} kerja sama`} sub={deals.length ? "Progres konten mengikuti menu To-do list" : "Belum ada. Klik + Kerja sama untuk menambah deal pertamamu."} />
+                    <CardHead title={`${deals.length} kerja sama`} sub={deals.length ? "Progres konten mengikuti menu To-do list" : "Belum ada. Klik Kerja sama untuk menambah deal pertamamu."} />
                   </div>
                   <ul className="border-t border-line">
                     <AnimatePresence initial={false}>
@@ -390,8 +392,8 @@ export function CuanView() {
                                 {d.konten !== "Posted" && <button type="button" onClick={() => buatTugas(d)} className="whitespace-nowrap text-[11.5px] font-semibold text-link">+ Tugas</button>}
                               </div>
                             )}
-                            <button onClick={() => buatInvoice(d)} className={`justify-self-end whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12px] font-semibold sm:order-4 sm:w-full ${ada ? "border border-line hover:bg-hl-soft" : "bg-[var(--btn)] text-[var(--on-btn)]"}`}>
-                              {ada ? "Lihat invoice" : "+ Invoice"}
+                            <button onClick={() => buatInvoice(d)} className={`justify-self-end whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12px] font-semibold sm:order-4 sm:w-full ${ada ? "border border-line hover:bg-hl-soft" : "inline-flex items-center gap-1 bg-[var(--btn)] text-[var(--on-btn)]"}`}>
+                              {ada ? "Lihat invoice" : <><Icon name="plus" className="h-4 w-4 shrink-0" />Invoice</>}
                             </button>
                           </motion.li>
                         );

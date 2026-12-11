@@ -11,6 +11,8 @@ import { NumBar } from "../ui/Tabel";
 import { CountUp } from "../ui/CountUp";
 import { Icon } from "../ui/Icon";
 import { Filters, PageHeader } from "./PageHeader";
+import { Segmented } from "../ui/Segmented";
+import { Insight } from "../ui/Insight";
 import { postsIn, sum } from "@/lib/data";
 import { dateOf, DS, hasData } from "@/lib/dataset";
 import { useData } from "@/lib/data-context";
@@ -24,7 +26,7 @@ import { usePrefs } from "@/lib/prefs";
 import type { Post } from "@/lib/types";
 import { useAuth } from "@/lib/auth";
 import { useLocal } from "@/lib/store";
-import { KONTEN, postDariLink, type Konten } from "@/lib/tugas";
+import { KONTEN, postDariLink, tautkanOtomatis, type Konten } from "@/lib/tugas";
 
 
 const COLS: Col[] = [
@@ -57,8 +59,9 @@ function PostDetail({ p, onClose }: { p: Post; onClose: () => void }) {
   // metrik yang tidak diberikan sumber datanya tidak ditampilkan; simpan hanya untuk Instagram
   const { ds } = useData();
   const { demo } = useAuth();
-  const [konten] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
-  const tugas = konten.find((k) => k.link && postDariLink([p], k.link));
+  const [simpanan] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
+  const konten = tautkanOtomatis(simpanan, ds.posts) ?? simpanan;
+  const tugas = konten.find((k) => [k.link, k.link2].some((l) => l && postDariLink([p], l)));
   const sama = ds.posts.filter((x) => x.platform === p.platform);
   const ada = (f: (x: Post) => boolean) => sama.some(f);
   const metrics: [string, string][] = [["Views", num(p.views)]];
@@ -140,11 +143,15 @@ export function PostinganView() {
   const posts = useMemo(() => postsIn(period, platform), [period, platform, ds]);
   const semua = useMemo(() => postsIn(ds.days, platform).length, [platform, ds]);
   const [open, setOpen] = useState<Post | null>(null);
+  // Instagram: Story dipisah dari Reels/carousel (TikTok tidak punya Story)
+  const [jenis, setJenis] = useState<"feed" | "story">("feed");
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("jenis") === "story") setJenis("story");
+  }, []);
+  const story = platform === "instagram" && jenis === "story";
   // Kolom yang tidak ada di file mana pun tidak ditampilkan
   const ALWAYS = new Set(["views", "likes", "comments", "shares"]);
   const cols = COLS.filter((c) => (!c.only || platform === c.only) && (ALWAYS.has(c.key) || posts.some((p) => c.get(p) > 0)));
-  const maxStory = Math.max(0, ...DS.stories.map((s) => s.views));
-  const maxKeluar = Math.max(0, ...DS.stories.map((s) => s.exits));
 
   // jumlah dari angka tiap postingan (sinkron akun / screenshot Konten / file Content), ditulis lengkap
   const kpis: { label: string; value: number; format: (n: number) => string }[] = [
@@ -174,51 +181,35 @@ export function PostinganView() {
           <span>
             Menampilkan <b>{posts.length}</b> postingan dalam {period} hari terakhir. Ada <b>{semua - posts.length}</b> postingan lebih lama.
           </span>
-          <button onClick={() => setPeriod(ds.days > 90 && ds.days !== 365 ? ds.days : ds.days > 30 ? (ds.days > 90 ? 365 : 90) : 30)} className="ml-auto rounded-lg bg-[var(--btn)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--on-btn)]">Tampilkan semua ({semua})</button>
+          <button onClick={() => setPeriod(ds.days > 90 && ds.days !== 365 ? ds.days : ds.days > 30 ? (ds.days > 90 ? 365 : 90) : 30)} className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-[var(--btn)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--on-btn)]"><Icon name="arrow" className="h-4 w-4 shrink-0" />Tampilkan semua ({semua})</button>
         </div>
       )}
       <KelengkapanBanner />
+      {platform === "instagram" && (
+        <div className="mb-3">
+          <Segmented<"feed" | "story">
+            label="Jenis konten Instagram"
+            value={jenis}
+            onChange={setJenis}
+            options={[
+              { value: "feed", label: "Reels & carousel" },
+              { value: "story", label: `Story${DS.stories.length ? ` (${DS.stories.length})` : ""}` },
+            ]}
+          />
+        </div>
+      )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {kpis.map((x) => (
-          <Stat key={x.label} {...x} />
-        ))}
-      </div>
-
-      <PostGaleri key={k} posts={posts} cols={cols} onOpen={setOpen} />
-
-      {platform === "instagram" && DS.stories.length > 0 && (
-        <Card className="mt-3 !p-0">
-          <div className="p-4 pb-2 sm:p-5 sm:pb-2">
-            <CardHead title="Story" sub="30 hari terakhir" />
+      {story ? (
+        <StoryView period={period} />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {kpis.map((x) => (
+              <Stat key={x.label} {...x} />
+            ))}
           </div>
-          <div className="max-h-[70vh] overflow-auto">
-            <table className="tbl min-w-[860px]">
-              <thead>
-                <tr>
-                  {["Story", "Views", "Maju", "Kembali", "Keluar", "Story berikutnya", "Balasan", "Klik link", "Tap stiker"].map((h, i) => (
-                    <th key={h} className={i ? "num" : "pin"}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {[...DS.stories].reverse().map((s) => (
-                  <tr key={s.id}>
-                    <td className="pin">
-                      <p className="max-w-[220px] truncate font-semibold">{s.title}</p>
-                      <p className="text-[11px] text-ink-2">{dateY(dateOf(s.day))}</p>
-                    </td>
-                    {[s.views, s.forward, s.back, s.exits, s.nextStory, s.replies, s.linkClicks, s.stickerTaps].map((v, i) => (
-                      <td key={i} className="num">
-                        {i === 0 ? <NumBar v={v} max={maxStory} puncak={v === maxStory}>{num(v)}</NumBar> : v ? <span className={i === 3 && v === maxKeluar ? "font-bold text-[#e5484d]" : ""}>{num(v)}</span> : <span className="text-ink-2">–</span>}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+          <PostGaleri key={k} posts={posts} cols={cols} onOpen={setOpen} />
+        </>
       )}
 
       {platform === "tiktok" && DS.lives.length > 0 && (
@@ -270,6 +261,123 @@ export function PostinganView() {
       )}
 
       <AnimatePresence>{open && <PostDetail p={open} onClose={() => setOpen(null)} />}</AnimatePresence>
+    </>
+  );
+}
+
+/* ---------- Story Instagram: terpisah dari Reels & carousel ---------- */
+function StoryView({ period }: { period: number }) {
+  const { ds } = useData();
+  const akhir = ds.days - 1;
+  const list = useMemo(() => DS.stories.filter((s) => s.day > akhir - period && s.day <= akhir).sort((a, b) => a.day - b.day), [period, ds]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!list.length)
+    return (
+      <Card>
+        <CardHead title="Story" sub={`${period} hari terakhir`} />
+        <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">
+          Belum ada data Story di periode ini. Story datang dari sinkron akun Instagram atau file ekspor Story dari Meta Business Suite (Insight → Konten → Story → Ekspor). Story hanya tersimpan 24 jam di Instagram, jadi sinkron rutin supaya tidak hilang.
+        </p>
+      </Card>
+    );
+  const tot = (f: (s: (typeof list)[number]) => number) => list.reduce((a, s) => a + f(s), 0);
+  const views = tot((s) => s.views);
+  const maxV = Math.max(...list.map((s) => s.views));
+  const maxKeluar = Math.max(...list.map((s) => s.exits));
+  const top = [...list].sort((a, b) => b.views - a.views).slice(0, 4);
+  const paling = (f: (s: (typeof list)[number]) => number) => [...list].sort((a, b) => f(b) - f(a))[0];
+  const balas = paling((s) => s.replies);
+  const klik = paling((s) => s.linkClicks);
+  const keluar = paling((s) => s.exits / Math.max(1, s.views));
+  const kpis = [
+    { label: `Views ${list.length} story`, value: views, format: num },
+    { label: "Rata-rata per story", value: Math.round(views / list.length), format: num },
+    { label: "Balasan", value: tot((s) => s.replies), format: num },
+    { label: "Klik link", value: tot((s) => s.linkClicks), format: num },
+  ];
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {kpis.map((x) => (
+          <Stat key={x.label} {...x} />
+        ))}
+      </div>
+      <div className="mt-3 grid gap-3 lg:grid-cols-12">
+        <Card className="lg:col-span-7">
+          <CardHead title="Views tiap story" sub={`Urut tanggal · ${period} hari terakhir · batang tertinggi = story terbaik`} />
+          <div className="flex h-40 items-end gap-[3px]" role="img" aria-label="Views tiap story">
+            {list.map((s, i) => (
+              <motion.div
+                key={s.id}
+                title={`${s.title} · ${num(s.views)} views · ${dateY(dateOf(s.day))}`}
+                className="min-w-[4px] flex-1 rounded-t-[4px]"
+                style={{ background: s.views === maxV ? "var(--c1)" : "color-mix(in oklab, var(--seq) 55%, var(--card))" }}
+                initial={{ height: 0 }}
+                animate={{ height: `${(s.views / maxV) * 100}%` }}
+                transition={{ delay: i * 0.015, type: "spring", stiffness: 120, damping: 18 }}
+              />
+            ))}
+          </div>
+          <div className="mt-1 flex justify-between text-[11px] text-ink-2">
+            <span>{dateY(dateOf(list[0].day))}</span>
+            <span>{dateY(dateOf(list.at(-1)!.day))}</span>
+          </div>
+          <Insight>
+            Story paling banyak dibalas: <b>{balas.title}</b> ({num(balas.replies)} balasan).
+            {klik.linkClicks > 0 ? <> Paling banyak klik link: <b>{klik.title}</b> ({num(klik.linkClicks)}).</> : null} Paling banyak ditinggal: <b>{keluar.title}</b> ({num(keluar.exits)} keluar dari {num(keluar.views)} views).
+          </Insight>
+        </Card>
+        <Card className="lg:col-span-5">
+          <CardHead title="Story teratas" sub="Views terbanyak" />
+          <ol className="grid grid-cols-2 gap-2.5">
+            {top.map((s, i) => (
+              <li key={s.id} className="min-w-0">
+                <div className="relative aspect-[9/16] max-h-48 w-full overflow-hidden rounded-xl" style={{ background: `linear-gradient(165deg, ${PLATFORM_COLOR.instagram}, color-mix(in oklab, ${PLATFORM_COLOR.instagram} 35%, #f59e0b))` }}>
+                  <div className="absolute inset-x-2 top-2 flex gap-0.5">
+                    {[0, 1, 2].map((x) => (
+                      <span key={x} className="h-0.5 flex-1 rounded-full bg-white/70" />
+                    ))}
+                  </div>
+                  <p className="absolute inset-x-2 bottom-2 line-clamp-3 text-[12px] font-bold leading-snug text-white">{s.title}</p>
+                  <span className="absolute right-2 top-4 rounded-full bg-black/55 px-1.5 text-[10.5px] font-bold text-white">#{i + 1}</span>
+                </div>
+                <p className="tnum mt-1 text-[12px] font-semibold">{num(s.views)} views</p>
+                <p className="text-[11px] text-ink-2">{dateY(dateOf(s.day))} · {num(s.replies)} balasan</p>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      </div>
+      <Card className="mt-3 !p-0">
+        <div className="p-4 pb-2 sm:p-5 sm:pb-2">
+          <CardHead title="Semua story" sub="Angka dari Instagram per story" />
+        </div>
+        <div className="max-h-[70vh] overflow-auto">
+          <table className="tbl min-w-[860px]">
+            <thead>
+              <tr>
+                {["Story", "Views", "Jangkauan", "Maju", "Kembali", "Keluar", "Story berikutnya", "Balasan", "Klik link", "Tap stiker"].map((h, i) => (
+                  <th key={h} className={i ? "num" : "pin"}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {[...list].reverse().map((s) => (
+                <tr key={s.id}>
+                  <td className="pin">
+                    <p className="max-w-[220px] truncate font-semibold">{s.title}</p>
+                    <p className="text-[11px] text-ink-2">{dateY(dateOf(s.day))}</p>
+                  </td>
+                  {[s.views, s.reach, s.forward, s.back, s.exits, s.nextStory, s.replies, s.linkClicks, s.stickerTaps].map((v, i) => (
+                    <td key={i} className="num">
+                      {i === 0 ? <NumBar v={v} max={maxV} puncak={v === maxV}>{num(v)}</NumBar> : v ? <span className={i === 4 && v === maxKeluar ? "font-bold text-[#e5484d]" : ""}>{num(v)}</span> : <span className="text-ink-2">–</span>}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
     </>
   );
 }
