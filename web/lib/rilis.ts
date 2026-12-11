@@ -9,11 +9,11 @@ export const RILIS: Rilis[] = [
   {
     versi: "1.24",
     tanggal: "2026-12-12",
-    judul: "Gambar sampul dan foto profil lebih ringan",
+    judul: "Sampul tugas otomatis dari postingan, foto profil lebih ringan",
     poin: [
-      "Gambar sampul konten dan foto profil sekarang disimpan sebagai file terpisah, bukan di dalam datamu. Sinkron antar perangkat jadi lebih ringan, dan memori browser tidak penuh walau sampulmu sudah ratusan.",
-      "Gambar lama dipindahkan otomatis saat kamu membuka aplikasi. Tidak ada yang perlu kamu lakukan, dan tidak ada gambar yang hilang.",
-      "Saat memilih sampul, tombolnya menampilkan \"Mengunggah…\" sebentar sampai gambarnya tersimpan.",
+      "To-do list: kotak upload sampul di detail tugas dihapus. Sampul sekarang muncul otomatis dari thumbnail postingan setelah link postingannya ditempel dan cocok dengan datamu.",
+      "Detail tugas yang sudah tayang menampilkan postingan yang cocok (thumbnail, judul, views, suka, komentar, bagikan), dan kartu di kolom Beres ikut menampilkan thumbnail-nya.",
+      "Foto profil sekarang disimpan sebagai file terpisah, bukan di dalam datamu, jadi sinkron antar perangkat lebih ringan. Gambar lama dipindahkan otomatis saat kamu membuka aplikasi.",
     ],
   },
   {

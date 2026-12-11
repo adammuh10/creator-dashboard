@@ -100,7 +100,7 @@ export interface Konten {
   /** saran AI yang belum dipakai/dibuang: tetap ada walau detail tugas ditutup */
   aiSaran?: { mode: "baru" | "gaya" | "bagian"; teks: string; rentang?: [number, number] };
   referensi?: string; // tautan inspirasi
-  sampul?: string; // gambar kecil (data URL terkompres)
+  sampul?: string; // lama: sampul yang dulu diunggah manual (sekarang sampul diambil dari postingan yang cocok)
   checklist?: Cek[];
   catatan?: string;
   tayang?: Tayang;

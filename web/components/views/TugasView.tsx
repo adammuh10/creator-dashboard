@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Card, CardHead } from "../ui/Card";
 import { Icon } from "../ui/Icon";
+import { Sampul } from "../ui/Sampul";
 import { Field, Modal, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { PageHeader } from "./PageHeader";
@@ -86,7 +87,9 @@ function KartuKanban({ k, post, onOpen, onGeser, onLink }: {
         className={`group cursor-grab overflow-hidden rounded-xl border bg-card shadow-[0_1px_0_rgba(0,0,0,.04)] transition hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing ${telat ? "border-transparent" : "border-line"}`}
         style={telat ? { boxShadow: `0 0 0 1.5px ${MERAH}` } : undefined}
       >
-        <button type="button" onClick={onOpen} className="block w-full p-2.5 text-left">
+        <button type="button" onClick={onOpen} className="flex w-full gap-2.5 p-2.5 text-left">
+          {post && <Sampul p={post} teks={false} className="aspect-[4/5] w-10 shrink-0 rounded-md" />}
+          <span className="block min-w-0 flex-1">
           <span className="block text-[13px] font-semibold leading-snug [overflow-wrap:anywhere]">
             {k.prioritas === "tinggi" && kol !== "beres" && <span className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: warnaPrio("tinggi") }} title="Prioritas tinggi" />}
             {k.title}
@@ -117,6 +120,7 @@ function KartuKanban({ k, post, onOpen, onGeser, onLink }: {
                 <span className="tnum">{nFu}</span>
               </span>
             )}
+          </span>
           </span>
         </button>
         <div className="flex border-t border-line text-[11.5px]">

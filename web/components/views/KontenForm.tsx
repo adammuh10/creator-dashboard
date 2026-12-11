@@ -11,7 +11,6 @@ import { addDays, subtotal, tgl, TODAY, type Deal } from "@/lib/cuan";
 import { HARI_PANJANG, num, rupiah } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { uid, useLocal } from "@/lib/store";
-import { simpanGambar } from "@/lib/gambar";
 import { useAuth } from "@/lib/auth";
 import { PROFILE } from "@/lib/demo";
 import { akunDari, useAkunSaya } from "@/lib/akun";
@@ -71,24 +70,6 @@ const PILIH_PF: { v: Platform | "mirror"; l: string; warna: string[] }[] = [
   { v: "youtube", l: "YouTube", warna: [PLATFORM_COLOR.youtube] },
   { v: "facebook", l: "Facebook", warna: [PLATFORM_COLOR.facebook] },
 ];
-
-/** Perkecil gambar di browser (maks 360 px, JPEG) supaya tersimpan ringan di akun. */
-async function kecilkan(file: File, maxW = 360) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const s = Math.min(1, maxW / img.naturalWidth);
-    const c = document.createElement("canvas");
-    c.width = Math.round(img.naturalWidth * s);
-    c.height = Math.round(img.naturalHeight * s);
-    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", 0.72);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
 
 const kosong = (): Konten => ({ id: "", title: "", platform: "tiktok", format: "Video", date: addDays(TODAY, 4), stage: 0, v: VERSI_ALUR, alur: "daily", prioritas: "sedang" });
 const tint = (c: string, n: number) => `color-mix(in oklab, ${c} ${n}%, var(--card))`;
@@ -176,13 +157,11 @@ export function KontenForm({
   const [lk, setLk] = useState({ link: "", link2: "" });
   const [ubahAkun, setUbahAkun] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [unggah, setUnggah] = useState(false);
   const [info, setInfo] = useState<{ teks: string; lama: Konten } | null>(null);
   const [buka, setBuka] = useState(false); // buka kunci tanggal yang diambil dari Endorsement
   const [step, setStep] = useState(0); // langkah stepper untuk tugas baru
   // teks panjang yang sudah terisi tampil ringkas dulu supaya tidak perlu scroll jauh
   const [lipat, setLipat] = useState({ brief: false, naskah: false });
-  const file = useRef<HTMLInputElement>(null);
   const fileBrief = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (open) {
@@ -724,16 +703,22 @@ export function KontenForm({
       {k.tayang === "mirror" && inputLink("link2", k.link2 ?? "", (v) => set("link2", v || undefined))}
       {k.link &&
         (post ? (
-          <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl bg-hl-soft p-2.5 text-center sm:grid-cols-4">
-            {[["Views", num(post.views)], ["Suka", num(post.likes)], ["Komentar", num(post.comments)], ["Bagikan", num(post.shares)]].map(([a, b]) => (
-              <div key={a}>
-                <p className="tnum text-[15px] font-bold">{b}</p>
-                <p className="text-[11px] text-ink-2">{a}</p>
+          <div className="mt-2 flex gap-3 rounded-xl bg-hl-soft p-2.5">
+            <Sampul p={post} teks={false} className="aspect-[4/5] w-16 shrink-0 rounded-lg" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[12px] text-ink-2">Postingan cocok: <b className="text-ink">{post.title}</b></p>
+              <div className="mt-1.5 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+                {[["Views", num(post.views)], ["Suka", num(post.likes)], ["Komentar", num(post.comments)], ["Bagikan", num(post.shares)]].map(([a, b]) => (
+                  <div key={a}>
+                    <p className="tnum text-[15px] font-bold">{b}</p>
+                    <p className="text-[11px] text-ink-2">{a}</p>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
           </div>
         ) : (
-          <p className="mt-1 text-[11.5px] text-ink-2">Angka views muncul setelah data akun disinkronkan.</p>
+          <p className="mt-1 text-[11.5px] text-ink-2">Sampul dan angka views muncul otomatis setelah data akun disinkronkan.</p>
         ))}
     </div>
   ) : jadwal ? (
@@ -1171,26 +1156,6 @@ export function KontenForm({
         }}
       >
         <input
-          ref={file}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={async (ev) => {
-            const f = ev.target.files?.[0];
-            ev.target.value = "";
-            if (!f) return;
-            setUnggah(true);
-            try {
-              set("sampul", await simpanGambar(await kecilkan(f), "sampul"));
-              setErr(null);
-            } catch {
-              setErr("Gambar tidak bisa dibaca. Coba JPG atau PNG.");
-            } finally {
-              setUnggah(false);
-            }
-          }}
-        />
-        <input
           ref={fileBrief}
           type="file"
           accept=".docx,.pdf,.txt,.md,image/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
@@ -1233,22 +1198,12 @@ export function KontenForm({
                 {bagianStoryline}
 
                 <Bagian id="bag-lampiran" ikon="link" judul="Lampiran">
-                  <div className="grid gap-3 sm:grid-cols-[96px_1fr]">
-                    <div>
-                      <span className="mb-1 block text-[12px] font-medium text-ink-2">Sampul</span>
-                      <button type="button" onClick={() => file.current?.click()} disabled={unggah} className="relative block w-24" aria-label="Pilih gambar sampul">
-                        <Sampul p={{ title: k.title || "Judul kontenmu", topic: k.title || "x", format: k.format ?? "Video", platform: k.platform, cover: k.sampul }} teks={false} className="aspect-[4/5] rounded-xl" />
-                        <span className="absolute inset-x-1.5 bottom-1.5 rounded-md bg-black/60 py-0.5 text-center text-[11px] font-semibold text-white">{unggah ? "Mengunggah…" : k.sampul ? "Ganti" : "Upload"}</span>
-                      </button>
-                      {k.sampul && <button type="button" onClick={() => set("sampul", undefined)} className="mt-1 text-[11.5px] font-semibold text-link">Hapus</button>}
-                    </div>
                     <Field label="Link referensi / inspirasi">
                       <div className="flex gap-2">
                         <input type="url" className={inputCls} value={k.referensi ?? ""} onChange={(ev) => set("referensi", ev.target.value || undefined)} placeholder="https://…" />
                         {k.referensi && <a href={k.referensi} target="_blank" rel="noreferrer" className={`${btnGhost} shrink-0 !px-3`} aria-label="Buka referensi">↗</a>}
                       </div>
                     </Field>
-                  </div>
                 </Bagian>
 
                 <section id="bag-info" className="scroll-mt-4 rounded-2xl border border-line">
