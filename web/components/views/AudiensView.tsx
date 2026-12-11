@@ -11,7 +11,6 @@ import { RadialClock, jamEmas } from "../charts/RadialClock";
 import { Waffle } from "../charts/Waffle";
 import { Segmented } from "../ui/Segmented";
 import { MirrorBars, type MirrorBucket } from "../charts/MirrorBars";
-import { Pyramid } from "../charts/Pyramid";
 import { SplitBar } from "../charts/SplitBar";
 import { WorldMap } from "../charts/WorldMap";
 import { Card, CardHead } from "../ui/Card";
@@ -21,7 +20,7 @@ import { Insight } from "../ui/Insight";
 import { EmptyData } from "./EmptyData";
 import { Filters, PageHeader } from "./PageHeader";
 import { useData } from "@/lib/data-context";
-import { ageGender, audienceOf, banding, followersNow, hariAda, jenisFollow, platformsOf, postsIn, seriesByDay, sum, totals } from "@/lib/data";
+import { audienceOf, banding, followersNow, hariAda, jenisFollow, platformsOf, postsIn, seriesByDay, sum, totals } from "@/lib/data";
 import { DS, hasData } from "@/lib/dataset";
 import { HARI, compact, num, pct, pctSmart, plus } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
@@ -50,11 +49,12 @@ const jj = (h: number) => `${String(((h % 24) + 24) % 24).padStart(2, "0")}.00`;
 /** Per hari: strip 24 jam + jam unggah yang disarankan (1 jam sebelum jendela teramai hari itu). */
 function JadwalHarian({ active }: { active: number[][] }) {
   const max = Math.max(...active.flat(), 0.0001);
+  // hanya hari yang benar-benar ada datanya (hari lain tidak dikarang)
   const rows = HARI.map((h, d) => {
     const v = active[d] ?? [];
     const s = jamEmas(v);
     return { h, v, s, skor: (v[s] ?? 0) + (v[(s + 1) % 24] ?? 0) + (v[(s + 2) % 24] ?? 0) };
-  });
+  }).filter((r) => r.v.some((x) => x > 0));
   const top = [...rows].sort((a, b) => b.skor - a.skor)[0];
   return (
     <div>
@@ -82,7 +82,8 @@ function JadwalHarian({ active }: { active: number[][] }) {
 /** Jam aktif followers: jam radial + jadwal per hari + ringkasan postinganmu, atau peta panas hari × jam. */
 function JamAktif({ active, posted, animKey }: { active: number[][]; posted: number[]; animKey: string }) {
   const [v, setV] = useState<"jam" | "hari">("jam");
-  const perJam = HOURS.map((_, h) => active.reduce((s, r) => s + (r[h] ?? 0), 0) / Math.max(1, active.length));
+  const berisi = active.map((r, d) => ({ r, d })).filter((x) => x.r.some((v) => v > 0));
+  const perJam = HOURS.map((_, h) => berisi.reduce((s, x) => s + (x.r[h] ?? 0), 0) / Math.max(1, berisi.length));
   const mulai = jamEmas(perJam);
   const jendela = (h: number) => (h - mulai + 24) % 24 < 3;
   const total = posted.reduce((x, y) => x + y, 0);
@@ -95,7 +96,7 @@ function JamAktif({ active, posted, animKey }: { active: number[][]; posted: num
     <Card className="mt-3">
       <CardHead
         title="Jam aktif followers vs jam kamu posting"
-        sub="Kapan followers membuka aplikasi, dan apakah postinganmu sudah naik di jam itu"
+        sub={berisi.length < 7 ? `Dari ${berisi.length} hari yang ada datanya: ${berisi.map((x) => HARI[x.d]).join(", ")}` : "Kapan followers membuka aplikasi, dan apakah postinganmu sudah naik di jam itu"}
         right={<Segmented size="sm" label="Tampilan jam aktif" value={v} onChange={setV} options={[{ value: "jam", label: "24 jam" }, { value: "hari", label: "Hari × jam" }]} />}
       />
       {v === "jam" ? (
@@ -136,7 +137,7 @@ function JamAktif({ active, posted, animKey }: { active: number[][]; posted: num
           </div>
         </div>
       ) : (
-        <Heatmap animKey={animKey} rows={HARI} cols={HOURS} values={active} colLabelEvery={3} format={(x) => `${pct(x, 0)} dari puncak`} caption={(r, c, x) => `${r} jam ${c}.00: ${x}`} />
+        <Heatmap animKey={animKey} rows={berisi.map((x) => HARI[x.d])} cols={HOURS} values={berisi.map((x) => x.r)} colLabelEvery={3} format={(x) => `${pct(x, 0)} dari puncak`} caption={(r, c, x) => `${r} jam ${c}.00: ${x}`} />
       )}
       <Insight>
         {total > 0
@@ -218,7 +219,7 @@ export function AudiensView() {
       <KelengkapanBanner />
 
       <div className={`grid grid-cols-2 gap-3 ${fromFollowers === null ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>
-        <Kpi label="Total followers" value={followers > 0 ? followers : null} format={compact} note={followers > 0 ? "angka terbaru" : "impor file harian berisi total followers"} />
+        <Kpi label="Total followers" value={followers > 0 ? followers : null} format={num} note={followers > 0 ? "angka terbaru" : "impor file harian berisi total followers"} />
         <Kpi label="Pertambahan followers" value={t.cov.net.status !== "kosong" ? t.netFollowers : null} format={plus} d={prev ? banding(t.netFollowers, prev.netFollowers, t.cov.net, prev.cov.net) : undefined} note={t.cov.net.singkat ?? (t.cov.net.status === "kosong" ? "butuh file ekspor" : jf === "bersih" ? "selisih total followers" : `${num(t.follows)} follow · ${num(t.unfollows)} unfollow`)} />
         <Kpi label="Penonton baru" value={a?.newViewers ?? null} format={(n) => pct(n, 0)} note={a?.newViewers !== undefined ? "sisanya penonton yang kembali" : "butuh file ekspor"} />
         {fromFollowers !== null && <Kpi label="Views dari non-followers" value={fromFollowers === null ? null : 1 - fromFollowers} format={(n) => pct(n, 0)} note={fromFollowers === null ? "butuh file ekspor" : "menjangkau orang baru"} />}
@@ -277,8 +278,8 @@ export function AudiensView() {
           {a?.gender.length ? <Waffle animKey={k} parts={a.gender.map((g, i) => ({ label: g.label, pct: g.pct, color: GENDER_COLORS[i] ?? "var(--c4)" }))} /> : <p className="text-[13px] text-ink-2">Belum ada. Impor file audiens jenis gender.</p>}
           {a?.age.length ? (
             <div className="mt-5">
-              <CardHead title="Umur × gender" sub={a.gender.length ? "Perkiraan dari porsi umur dan gender" : "Porsi umur"} />
-              <Pyramid animKey={k} rows={ageGender(a)} />
+              <CardHead title="Umur" sub="Persen seperti di aplikasinya" />
+              <BarList animKey={k} items={shareItems(a.age)} />
             </div>
           ) : (
             <p className="mt-5 text-[12.5px] text-ink-2">Umur penonton belum ada di file yang diimpor. TikTok menyediakannya di tab Penonton (Viewers); Instagram dan YouTube di bagian Audiens.</p>

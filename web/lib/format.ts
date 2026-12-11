@@ -3,6 +3,14 @@ const nf1 = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
 
 export const num = (n: number) => nf.format(Math.round(n));
 
+/** Seperti aplikasinya menulis angka yang disingkat: 11,2 rb · 1,3 jt (di bawah seribu ditulis penuh). */
+export function singkat(n: number) {
+  const a = Math.abs(n);
+  if (a >= 1e6) return `${nf1.format(n / 1e6)} jt`;
+  if (a >= 1e3) return `${nf1.format(n / 1e3)} rb`;
+  return nf.format(Math.round(n));
+}
+
 export function compact(n: number) {
   const a = Math.abs(n);
   if (a >= 1e6) return `${nf1.format(n / 1e6)} jt`;

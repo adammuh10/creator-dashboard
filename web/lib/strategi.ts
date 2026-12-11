@@ -186,8 +186,9 @@ export function eksperimen(f: PlatformFilter): Eks[] {
   const sepi = [...hariN].sort((a, b) => a.n - b.n)[0];
   if (ja && sepi.n <= 1) {
     const aktifSepi = ja.active[sepi.d].reduce((a, b) => a + b, 0);
-    const rata = ja.active.reduce((a, r) => a + r.reduce((x, y) => x + y, 0), 0) / 7;
-    if (aktifSepi >= rata * 0.9)
+    const berisi = ja.active.filter((r) => r.some((v) => v > 0));
+    const rata = berisi.reduce((a, r) => a + r.reduce((x, y) => x + y, 0), 0) / Math.max(1, berisi.length);
+    if (aktifSepi > 0 && aktifSepi >= rata * 0.9)
       out.push({ id: `hari-${sepi.d}`, judul: `Isi hari ${HARI_PANJANG[sepi.d]}`, hipotesis: `Kamu hampir tidak pernah unggah hari ${HARI_PANJANG[sepi.d]}, padahal followers-mu tetap aktif di hari itu.`, cara: `Jadwalkan 1 konten andalan hari ${HARI_PANJANG[sepi.d]} minggu ini.`, target, platform: utama });
   }
   return out.slice(0, 5);
@@ -214,9 +215,12 @@ export function rencana7(f: PlatformFilter, seri: Seri[], daur: Daur[], eks: Eks
   const ja = jamAktif(f);
   const bt = bestTimes(ps);
   // Skor tiap hari minggu ini dari aktivitas followers, atau dari rata-rata views per hari kalau tidak ada data aktivitas
-  const skorHari = (d: number) => (ja ? ja.active[d].reduce((a, b) => a + b, 0) : Math.max(...bt.grid[d]));
+  // jam aktif dipakai hanya kalau ketujuh harinya ada datanya; kalau tidak, pakai views per hari dari postingan (bukan angka karangan)
+  const lengkap = !!ja && ja.active.every((r) => r.some((v) => v > 0));
+  const adaJam = (_d: number) => lengkap;
+  const skorHari = (d: number) => (adaJam(d) ? ja!.active[d].reduce((a, b) => a + b, 0) : Math.max(...bt.grid[d]));
   const jamHari = (d: number) => {
-    if (ja) {
+    if (ja && adaJam(d)) {
       const row = ja.active[d];
       const h = row.indexOf(Math.max(...row));
       return Math.max(6, h - 1); // unggah 1 jam sebelum puncak

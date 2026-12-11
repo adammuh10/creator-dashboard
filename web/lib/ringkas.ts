@@ -8,20 +8,22 @@
 import { DS, dateOf, type Metrik } from "./dataset";
 import { AKUMULASI, rentangPendek, selisihHari, tambahHari, type AkunKey, type Periode } from "./periode";
 import type { Platform, PlatformFilter } from "./types";
+import { num, singkat } from "./format";
 
 export type Asal = "manual" | "screenshot" | "harian" | "turunan";
-export interface Nilai { v: number; asal: Asal; start: string; end: string; ket?: string; /** Gabungan: platform yang ikut dijumlah */ ikut?: Platform[] }
+export interface Nilai { v: number; asal: Asal; start: string; end: string; ket?: string; /** di aplikasinya hanya ditulis singkat (11,2 rb) */ bulat?: boolean; /** Gabungan: platform yang ikut dijumlah */ ikut?: Platform[] }
 export type Angka = Partial<Record<AkunKey, Nilai>>;
 export interface Jendela { start: string; end: string; days: number }
 
 /** Pilihan periode seperti di aplikasinya masing-masing. */
 export const PERIODE_PLATFORM: Record<"tiktok" | "instagram" | "all", number[]> = {
   tiktok: [7, 28, 60, 365],
-  instagram: [7, 14, 30, 60, 90, 365],
-  all: [7, 30, 60, 90, 365],
+  instagram: [7, 30, 180, 365, 730],
+  // Gabungan: hanya rentang yang ada di kedua aplikasi, supaya angkanya tidak dicampur dari rentang berbeda
+  all: [7, 365],
 };
 export const periodeUntuk = (f: PlatformFilter) => PERIODE_PLATFORM[f === "tiktok" || f === "instagram" ? f : "all"];
-export const labelHari = (n: number) => (n === 365 ? "1 tahun" : `${n} hari`);
+export const labelHari = (n: number) => (n === 365 ? "1 tahun" : n === 730 ? "2 tahun" : `${n} hari`);
 
 const iso = (day: number) => dateOf(day).toISOString().slice(0, 10);
 const D = 864e5;
@@ -76,7 +78,7 @@ export function angkaPlatform(platform: Platform, list: Periode[], w: JendelaHar
   const p = periodeCocok(list, platform, w);
   if (p)
     for (const [k, v] of Object.entries(p.akun) as [AkunKey, number][])
-      if (k !== "followers") out[k] = { v, asal: p.manual?.includes(k) ? "manual" : "screenshot", start: p.start, end: p.end };
+      if (k !== "followers") out[k] = { v, asal: p.manual?.includes(k) ? "manual" : "screenshot", start: p.start, end: p.end, ...(p.bulat?.includes(k) && !p.manual?.includes(k) ? { bulat: true } : {}) };
   // angka per hari: hanya kalau SEMUA hari di rentang ada datanya
   for (const [k, h] of Object.entries(HARIAN) as [AkunKey, NonNullable<(typeof HARIAN)[AkunKey]>][]) {
     if (out[k]) continue;
@@ -90,12 +92,12 @@ export function angkaPlatform(platform: Platform, list: Periode[], w: JendelaHar
   }
   // turunan yang pasti
   if (!out.interactions && p?.interactionsByType && Object.keys(p.interactionsByType).length)
-    out.interactions = { v: Object.values(p.interactionsByType).reduce((a, b) => a + b, 0), asal: "turunan", start: p.start, end: p.end, ket: "jumlah interaksi per jenis konten" };
+    out.interactions = { v: Object.values(p.interactionsByType).reduce((a, b) => a + b, 0), asal: "turunan", start: p.start, end: p.end, ket: "jumlah interaksi per jenis konten", ...(Object.values(p.interactionsByType).some((x) => x >= 1000) ? { bulat: true } : {}) };
   const bagian: AkunKey[] = platform === "instagram" ? ["likes", "comments", "shares", "saves"] : ["likes", "comments", "shares"];
   if (!out.interactions && bagian.every((k) => out[k] && out[k]!.start === out.likes!.start))
-    out.interactions = { v: bagian.reduce((a, k) => a + out[k]!.v, 0), asal: "turunan", start: out.likes!.start, end: out.likes!.end, ket: bagian.map((k) => ({ likes: "suka", comments: "komentar", shares: "bagikan", saves: "simpan" })[k as "likes"]).join(" + ") };
+    out.interactions = { v: bagian.reduce((a, k) => a + out[k]!.v, 0), asal: "turunan", start: out.likes!.start, end: out.likes!.end, ...(bagian.some((k) => out[k]!.bulat) ? { bulat: true } : {}), ket: bagian.map((k) => ({ likes: "suka", comments: "komentar", shares: "bagikan", saves: "simpan" })[k as "likes"]).join(" + ") };
   if (!out.netFollowers && out.follows && out.unfollows && out.follows.start === out.unfollows.start)
-    out.netFollowers = { v: out.follows.v - out.unfollows.v, asal: "turunan", start: out.follows.start, end: out.follows.end, ket: "follow − unfollow" };
+    out.netFollowers = { v: out.follows.v - out.unfollows.v, asal: "turunan", start: out.follows.start, end: out.follows.end, ket: "follow − unfollow", ...(out.follows.bulat || out.unfollows.bulat ? { bulat: true } : {}) };
   return out;
 }
 
@@ -106,7 +108,8 @@ export function angkaSebelum(platform: Platform, list: Periode[], w: JendelaHari
   for (const [k, n] of Object.entries(kini) as [AkunKey, Nilai][]) {
     if (out[k] || !(AKUMULASI.includes(k) || k === "netFollowers")) continue;
     const panjang = list.find((p) => p.platform === platform && p.days === days * 2 && p.end === n.end && p.akun[k] !== undefined);
-    if (panjang) out[k] = { v: panjang.akun[k]! - n.v, asal: "turunan", start: panjang.start, end: tambahHari(n.start, -1), ket: `${days * 2} hari dikurangi ${days} hari terakhir` };
+    // angka singkat (11,2 rb) tidak boleh dikurangkan: hasilnya terlihat pasti padahal tidak
+    if (panjang && !n.bulat && !panjang.bulat?.includes(k)) out[k] = { v: panjang.akun[k]! - n.v, asal: "turunan", start: panjang.start, end: tambahHari(n.start, -1), ket: `${days * 2} hari dikurangi ${days} hari terakhir` };
   }
   return out;
 }
@@ -145,7 +148,8 @@ export function isiManual(list: Periode[], platform: Platform, w: Jendela, key: 
     if (v === null) delete akun[key];
     else akun[key] = v;
     const manual = v === null ? (ada.manual ?? []).filter((k) => k !== key) : [...new Set([...(ada.manual ?? []), key])];
-    return list.map((p) => (p.id === ada.id ? { ...p, akun, manual, savedAt: today } : p)).filter((p) => Object.keys(p.akun).length || p.viewsByType || p.interactionsByType);
+    const bulat = (ada.bulat ?? []).filter((k) => k !== key);
+    return list.map((p) => (p.id === ada.id ? { ...p, akun, manual, bulat: bulat.length ? bulat : undefined, savedAt: today } : p)).filter((p) => Object.keys(p.akun).length || p.viewsByType || p.interactionsByType);
   }
   if (v === null) return list;
   // rentang baru: pakai tanggal kolom apa adanya (bisa diubah pengguna)
@@ -163,5 +167,8 @@ export function aturAkhir(list: Periode[], platform: Platform, w: Jendela, end: 
   const baru: Periode = ada ? { ...ada, id: `${platform}|${start}|${end}`, start, end, savedAt: today } : { id: `${platform}|${start}|${end}`, platform, start, end, days: w.days, savedAt: today, akun: {} };
   return [...lain, baru];
 }
+
+/** Tulis angka seperti di aplikasinya: singkat kalau di sana singkat, lengkap kalau di sana lengkap. */
+export const tulisNilai = (n: Nilai) => (n.bulat ? singkat(n.v) : num(n.v));
 
 export const ASAL_LABEL: Record<Asal, string> = { manual: "diisi sendiri", screenshot: "dari screenshot", harian: "dari data per hari", turunan: "dihitung" };

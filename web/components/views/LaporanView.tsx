@@ -256,9 +256,9 @@ function RaporView() {
               </div>
             )}
           </Card>
-          <ChartCard className="lg:col-span-7" title="Views per hari" sub={D.line.series.length < ds.platforms.length ? `Hanya ${D.line.series.map((s) => PLATFORM_LABEL[s.platform]).join(", ")}: platform lain belum punya angka per hari` : "Per platform"} table={{ columns: ["Tanggal", ...D.line.series.map((s) => PLATFORM_LABEL[s.platform])], rows: D.line.labels.map((l, i) => [l, ...D.line.series.map((s) => ({ v: s.values[i], t: num(s.values[i]) }))]), total: true, warna: [undefined, ...D.line.series.map((s) => PLATFORM_COLOR[s.platform])] }}>
+          {D.line.series.length > 0 && <ChartCard className="lg:col-span-7" title="Views per hari" sub={D.line.series.length < ds.platforms.length ? `Hanya ${D.line.series.map((s) => PLATFORM_LABEL[s.platform]).join(", ")}: platform lain belum punya angka per hari` : "Per platform"} table={{ columns: ["Tanggal", ...D.line.series.map((s) => PLATFORM_LABEL[s.platform])], rows: D.line.labels.map((l, i) => [l, ...D.line.series.map((s) => ({ v: s.values[i], t: num(s.values[i]) }))]), total: true, warna: [undefined, ...D.line.series.map((s) => PLATFORM_COLOR[s.platform])] }}>
             <StackedArea animKey={`${period}`} ariaLabel="Views per hari" labels={D.line.labels} format={num} yFormat={compact} annotations={D.pk} series={D.line.series.map((s) => ({ key: s.platform, label: PLATFORM_LABEL[s.platform], color: PLATFORM_COLOR[s.platform], values: s.values }))} />
-          </ChartCard>
+          </ChartCard>}
         </div>
 
         <div className="grid gap-3 lg:grid-cols-12">

@@ -40,8 +40,8 @@ const SCHEMA = {
     account: {
       type: "object",
       additionalProperties: false,
-      required: [...AKUN, "viewsByType", "interactionsByType"],
-      properties: { ...Object.fromEntries(AKUN.map((k) => [k, n])), viewsByType: tipe, interactionsByType: tipe },
+      required: [...AKUN, "viewsByType", "interactionsByType", "rounded"],
+      properties: { ...Object.fromEntries(AKUN.map((k) => [k, n])), viewsByType: tipe, interactionsByType: tipe, rounded: { type: "array", items: { type: "string" } } },
     },
     audience: {
       type: "object",

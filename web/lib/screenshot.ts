@@ -30,7 +30,7 @@ export type Ekstrak = {
   /** daftar postingan (tab Konten) */
   posts: { caption: string | null; postedDate: string | null; views: Num; likes: Num; comments: Num; shares: Num; saves: Num }[];
   /** angka total akun untuk rentang di atas */
-  account: Record<AkunKey, Num> & { viewsByType: { label: string; value: number }[]; interactionsByType: { label: string; value: number }[] };
+  account: Record<AkunKey, Num> & { viewsByType: { label: string; value: number }[]; interactionsByType: { label: string; value: number }[]; /** angka yang di layar ditulis singkat (11,2 rb) */ rounded?: AkunKey[] };
   /** citiesOf: negara yang daftar kotanya ditampilkan (TikTok: kota per negara); null = kota dari semua penonton */
   audience: { gender: Sh[]; age: Sh[]; countries: Sh[]; cities: Sh[]; citiesOf: string | null; newViewersPct: Num; activeHours: number[]; activeDay: string | null; utcOffset: Num };
   reason: string;
@@ -232,7 +232,8 @@ export function terapkan(e: Ekstrak, k: Konteks): Terapan {
     } else {
       out.rentang = { label: labelPeriode(rentang), bukti: p0.bukti ?? [], kira: p0.kira, dipilih: p0.dipilih };
       const id = `${platform}|${rentang.start}|${rentang.end}`;
-      const inc: Periode = { id, platform, ...rentang, savedAt: k.today, akun, viewsByType: vbt, interactionsByType: ibt };
+      const bulat = (e.account.rounded ?? []).filter((x) => akun[x] !== undefined);
+      const inc: Periode = { id, platform, ...rentang, savedAt: k.today, akun, viewsByType: vbt, interactionsByType: ibt, ...(bulat.length ? { bulat } : {}) };
       const h = simpanPeriode(k.periode, inc, k.daily, k.pilihan?.[id]);
       catatan.push(...h.catatan);
       if (h.status === "konflik") out.konflik = { id, label: labelPeriode(rentang), beda: h.beda ?? [] };
@@ -263,7 +264,7 @@ export function terapkan(e: Ekstrak, k: Konteks): Terapan {
   if (a.newViewersPct !== null && a.newViewersPct >= 0 && a.newViewersPct <= 100) inc.newViewers = a.newViewersPct / 100;
   const jam = a.activeHours.length ? jamLokal(a.activeHours, a.utcOffset) : null;
   const day = a.activeDay ? HARI.find(([r]) => r.test(a.activeDay!.trim()))?.[1] : undefined;
-  if (jam && day === undefined) inc.active = Array.from({ length: 7 }, () => [...jam]);
+  if (jam && day === undefined) catatan.push("Jam aktif tidak disimpan: harinya tidak terlihat di screenshot. Pilih satu hari di grafiknya, lalu screenshot lagi.");
   if (Object.keys(inc).length || (jam && day !== undefined)) {
     const asOf = rentang?.end ?? tambahHari(k.today, -1);
     const h = simpanAudiens(k.aud[platform], k.audMeta[platform], inc, asOf, jam && day !== undefined ? { day, vals: jam } : null);
@@ -310,6 +311,7 @@ export function rapikan(x0: unknown): Ekstrak {
     account: {
       ...(Object.fromEntries((Object.keys(AKUN) as AkunKey[]).map((key) => [key, num(ac[key])])) as Record<AkunKey, Num>),
       viewsByType: nilai(ac.viewsByType), interactionsByType: nilai(ac.interactionsByType),
+      rounded: Array.isArray(ac.rounded) ? (ac.rounded as unknown[]).filter((k): k is AkunKey => typeof k === "string" && k in AKUN) : [],
     },
     audience: {
       gender: sh(u.gender), age: sh(u.age), countries: sh(u.countries), cities: sh(u.cities), citiesOf: str(u.citiesOf), newViewersPct: num(u.newViewersPct),

@@ -7,6 +7,18 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.14",
+    tanggal: "2026-12-11",
+    judul: "Angka sama persis dengan TikTok dan Instagram",
+    poin: [
+      "Angka yang di aplikasinya ditulis singkat (mis. TikTok “11,2 rb”) kini juga ditulis singkat di dashboard, tidak lagi dibuat seolah angka pasti. Angka yang di aplikasinya ditulis lengkap (mis. Instagram “16,115”) tetap lengkap.",
+      "Pilihan periode Instagram kini sama dengan aplikasinya: 7 hari, 30 hari, 180 hari, 1 tahun, 2 tahun. Gabungan TikTok + Instagram hanya memakai periode yang ada di keduanya (7 hari dan 1 tahun), supaya angkanya tidak dicampur dari rentang berbeda.",
+      "Dihapus: grafik dan angka yang tidak disediakan TikTok/Instagram, yaitu total periode yang dihitung dari tanggal unggah postingan, grafik per hari tanpa angka harian asli, “umur × gender” hasil perkiraan, dan jam aktif hari lain yang dikira-kira dari hari yang ada.",
+      "Grafik per hari (views, followers) tetap muncul kalau kamu mengimpor file ekspor atau datanya datang dari sinkron akun.",
+      "Jam aktif hanya menampilkan hari yang benar-benar ada datanya. Total followers ditulis lengkap seperti di aplikasinya.",
+    ],
+  },
+  {
     versi: "1.13",
     tanggal: "2026-12-10",
     judul: "Tur fitur untuk pengguna baru",

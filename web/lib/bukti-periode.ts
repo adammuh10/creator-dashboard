@@ -40,7 +40,7 @@ function tanggalDi(t: string): Tgl[] {
 }
 const jadi = (o: Tgl, batas: string) => (o.y && sah(o.y, o.m, o.d) ? iso(o.y, o.m, o.d) : tahunkan(o.m, o.d, batas));
 
-const STANDAR = [7, 14, 28, 30, 60, 90, 180, 365];
+const STANDAR = [7, 14, 28, 30, 60, 90, 180, 365, 730];
 export const TANPA_TANGGAL = "Tidak ada tulisan tanggal atau jumlah hari di screenshot ini.";
 
 /**

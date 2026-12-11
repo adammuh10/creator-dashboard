@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { useData } from "@/lib/data-context";
 import { useAuth } from "@/lib/auth";
 import { DS } from "@/lib/dataset";
-import { num, plusNum } from "@/lib/format";
+import { num, plusNum, singkat } from "@/lib/format";
 import type { ImpDaily } from "@/lib/importer";
 import { rentangPendek, tambahHari, type AkunKey } from "@/lib/periode";
 import { PLATFORM_LABEL } from "@/lib/platforms";
@@ -228,7 +228,7 @@ export function DataPeriode() {
                             asal={n?.asal}
                             judul={`${b.label} ${labelHari(c.days)}`}
                             minus={b.minus}
-                            format={b.minus ? plusNum : num}
+                            format={n?.bulat ? (x) => (b.minus && x > 0 ? "+" : "") + singkat(x) : b.minus ? plusNum : num}
                             kunci={demo}
                             simpan={(v) => setPeriode((l) => isiManual(l, platform as Platform, c.w, b.k, v))}
                           />

@@ -31,7 +31,7 @@ import { useData } from "@/lib/data-context";
 import { useAuth } from "@/lib/auth";
 import { useLocal } from "@/lib/store";
 import { EmptyData } from "./EmptyData";
-import { HARI, HARI_PANJANG, compact, num, pct, dateY, plus, plusNum } from "@/lib/format";
+import { HARI, HARI_PANJANG, compact, num, pct, dateY, plus, plusNum, singkat } from "@/lib/format";
 import { saranMingguIni } from "@/lib/insights";
 import { Respon, responPer1000 } from "./Respon";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
@@ -392,7 +392,7 @@ export function RingkasanView() {
             <IlTren className="hidden h-20 w-24 shrink-0 text-on-hero sm:block" />
           </div>
           <div className="relative mb-3 mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-2.5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
-            <Ubin key={`v${k}`} label="Views" v={a.views?.v} f={compact} delta={naik("views")} asal={sumberTeks(a.views, utama)} isi={isi("views", `Total views ${hari} terakhir`)} kosong={kosongTeks} />
+            <Ubin key={`v${k}`} label="Views" v={a.views?.v} f={a.views?.bulat ? singkat : num} delta={naik("views")} asal={sumberTeks(a.views, utama)} isi={isi("views", `Total views ${hari} terakhir`)} kosong={kosongTeks} />
             <Ubin
               key={`n${k}`}
               label="Followers baru"
@@ -415,7 +415,7 @@ export function RingkasanView() {
               isi={a.views ? isi("interactions", `Total interaksi ${hari} terakhir (suka + komentar + bagikan${satu === "instagram" ? " + simpan" : ""})`) : undefined}
               kosong={kosongEr ?? kosongTeks}
             />
-            <Ubin key={`p${k}`} label="Kunjungan profil" v={a.profileVisits?.v} f={compact} sub={subPv} delta={naik("profileVisits")} asal={sumberTeks(a.profileVisits, utama)} isi={isi("profileVisits", `Kunjungan profil ${hari} terakhir`)} kosong={kosongTeks} />
+            <Ubin key={`p${k}`} label="Kunjungan profil" v={a.profileVisits?.v} f={a.profileVisits?.bulat ? singkat : num} sub={subPv} delta={naik("profileVisits")} asal={sumberTeks(a.profileVisits, utama)} isi={isi("profileVisits", `Kunjungan profil ${hari} terakhir`)} kosong={kosongTeks} />
             <Ubin
               key={`o${k}`}
               label="Postingan baru"
@@ -531,8 +531,8 @@ export function RingkasanView() {
                     <div className="h-full flex-1 bg-[var(--c3)]" />
                   </div>
                   <div className="mt-1 flex justify-between gap-2 text-[12px]">
-                    <span><b>{pct(fv / (fv + nfv), 0)}</b> dari followers ({compact(fv)})</span>
-                    <span className="text-right"><b>{pct(nfv / (fv + nfv), 0)}</b> dari yang belum follow ({compact(nfv)})</span>
+                    <span><b>{pct(fv / (fv + nfv), 0)}</b> dari followers ({num(fv)})</span>
+                    <span className="text-right"><b>{pct(nfv / (fv + nfv), 0)}</b> dari yang belum follow ({num(nfv)})</span>
                   </div>
                 </div>
               )}
@@ -543,7 +543,7 @@ export function RingkasanView() {
                       <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
                         <span className="font-medium">{t.label}</span>
                         <span className="tnum">
-                          <b>{compact(t.v)}</b> views{t.i !== undefined && <span className="text-ink-2"> · {num(t.i)} interaksi</span>}
+                          <b>{singkat(t.v)}</b> views{t.i !== undefined && <span className="text-ink-2"> · {num(t.i)} interaksi</span>}
                         </span>
                       </div>
                       <div className="mt-0.5 h-1.5 rounded-full bg-line/60">

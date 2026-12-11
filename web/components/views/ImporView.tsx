@@ -763,7 +763,7 @@ function PeriksaAngka({ e, ubah, onUbah, onGanti }: { e: Ekstrak; ubah: boolean;
 
 /* ---------- Pilih periode sendiri ---------- */
 // pilihan rentang yang ada di aplikasinya masing-masing; tanggal akhir bawaan = kemarin (cara keduanya menghitung)
-const PILIHAN_HARI: Partial<Record<Platform, number[]>> = { instagram: [7, 14, 30, 60, 90], tiktok: [7, 28, 60, 365] };
+const PILIHAN_HARI: Partial<Record<Platform, number[]>> = { instagram: [7, 30, 180, 365, 730], tiktok: [7, 28, 60, 365] };
 
 function PilihRentang({ platform, nilai, onPilih, onBatal }: { platform: Platform; nilai?: { days: number; end: string }; onPilih: (r: { days: number; end: string }) => void; onBatal?: () => void }) {
   const kemarin = tambahHari(today(), -1);

@@ -61,11 +61,12 @@ export function cakupan(m: Metrik, period: Period, f: PlatformFilter, offset = 0
   if (!ada.length) return { status: "kosong", ikut: [], catatan, singkat: tanpaNet.length ? "Hanya ada follow baru, tanpa unfollow" : undefined };
   const harian = ada.filter(([, s]) => s.jenis === "harian");
   if (!harian.length)
+    // angka seumur postingan BUKAN angka periode: tidak dipakai sebagai total periode (tidak ada di aplikasinya)
     return {
-      status: "perkiraan",
-      ikut: ada.map(([p]) => p),
-      catatan: [...catatan, `${ada.map(([p]) => PLATFORM_LABEL[p]).join(", ")}: belum ada angka per hari, jadi dihitung dari postingan yang diunggah di periode ini (angka seumur postingan).`],
-      singkat: "Dari postingan yang diunggah di periode ini",
+      status: "kosong",
+      ikut: [],
+      catatan: [...catatan, `${ada.map(([p]) => PLATFORM_LABEL[p]).join(", ")}: belum ada angka per hari. Angka periode ada di Ringkasan (dari screenshot atau isian di Impor data).`],
+      singkat: "Belum ada angka per hari",
     };
   const luar = ada.filter(([, s]) => s.jenis !== "harian").map(([p]) => PLATFORM_LABEL[p]);
   if (luar.length) catatan.push(`${luar.join(", ")} tidak ikut dihitung: belum ada angka per hari, hanya angka per postingan.`);
@@ -131,8 +132,8 @@ export function seriesByDay(period: Period, f: PlatformFilter, key: keyof Daily 
   const m: Metrik | undefined = ({ views: "views", reach: "reach", interactions: "interactions", profileVisits: "profileVisits", follows: "follows", unfollows: "net" } as Partial<Record<keyof Daily, Metrik>>)[key];
   const semua = platformsOf(f);
   // grafik per hari: platform yang angkanya dari postingan (menurut tanggal unggah) tidak dicampur dengan yang benar-benar harian
-  const adaHarian = m && DS.sumber ? semua.some((p) => DS.sumber![p]?.[m]?.jenis === "harian") : false;
-  let ps = adaHarian && m ? semua.filter((p) => DS.sumber![p]?.[m]?.jenis === "harian") : semua;
+  // tanpa angka harian asli tidak ada grafik per hari (tidak dikarang dari tanggal unggah postingan)
+  let ps = m && DS.sumber ? semua.filter((p) => DS.sumber![p]?.[m]?.jenis === "harian") : semua;
   // follow: kalau ada platform yang punya follow+unfollow, platform yang hanya punya follow tidak dicampur (sama seperti totals)
   if (key === "follows" && DS.sumber && ps.some((p) => DS.sumber![p]?.net)) ps = ps.filter((p) => DS.sumber![p]?.net);
   const series = ps.map((p) => ({

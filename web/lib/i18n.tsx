@@ -167,4 +167,4 @@ export function useT() {
 }
 
 /** "7 hari" / "7 days" / "1 tahun" / "1 year" */
-export const hariDalam = (bahasa: Bahasa, n: number) => (bahasa === "en" ? (n === 365 ? "1 year" : `${n} days`) : n === 365 ? "1 tahun" : `${n} hari`);
+export const hariDalam = (bahasa: Bahasa, n: number) => (bahasa === "en" ? (n === 365 ? "1 year" : n === 730 ? "2 years" : `${n} days`) : n === 365 ? "1 tahun" : n === 730 ? "2 tahun" : `${n} hari`);

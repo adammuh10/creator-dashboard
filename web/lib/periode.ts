@@ -40,13 +40,15 @@ export interface Periode {
   interactionsByType?: Record<string, number>;
   /** angka yang diisi atau diubah sendiri oleh pengguna (bukan dari screenshot) */
   manual?: AkunKey[];
+  /** angka yang di aplikasinya hanya ditulis singkat (mis. "11,2 rb"): ditampilkan singkat juga */
+  bulat?: AkunKey[];
 }
 
 export interface AudMeta {
   asOf: string; // tanggal potret audiens
   start?: string;
   end?: string;
-  /** hari (0 = Senin) yang jam aktifnya benar-benar dari screenshot; hari lain diperkirakan */
+  /** hari (0 = Senin) yang jam aktifnya benar-benar dari screenshot; hari lain kosong */
   activeDays?: number[];
 }
 
@@ -173,6 +175,11 @@ export function simpanPeriode(list: Periode[], inc: Periode, daily: ImpDaily[], 
     akun: ganti ? { ...lama.akun, ...inc.akun } : { ...inc.akun, ...lama.akun },
     viewsByType: ganti ? (inc.viewsByType ?? lama.viewsByType) : (lama.viewsByType ?? inc.viewsByType),
     interactionsByType: ganti ? (inc.interactionsByType ?? lama.interactionsByType) : (lama.interactionsByType ?? inc.interactionsByType),
+    bulat: (() => {
+      const dariBaru = (k: AkunKey) => ganti || lama.akun[k] === undefined;
+      const b = [...(lama.bulat ?? []).filter((k) => !(k in inc.akun && dariBaru(k))), ...(inc.bulat ?? []).filter(dariBaru)];
+      return b.length ? [...new Set(b)] : undefined;
+    })(),
   };
   if (!ganti && !tambah) return { list, status: "sama", catatan: ["Angka lama dipertahankan."] };
   if (ubah.length && ganti) catatan.push(`Diganti dengan angka baru: ${ubah.join(", ")}.`);
@@ -217,15 +224,14 @@ export function simpanAudiens(cur: AudPart | undefined, meta: AudMeta | undefine
   const samaBaris = (x?: number[], y?: number[]) => !!x && !!y && x.length === y.length && x.every((v, i) => Math.abs(v - y[i]) < 0.01);
   if (row && hari.has(row.day) && samaBaris(cur?.active?.[row.day], row.vals)) row = null;
   if (row) {
-    // hari yang belum pernah di-screenshot diisi rata-rata hari yang sudah ada (perkiraan)
+    // hari yang belum pernah di-screenshot dibiarkan kosong (nol), tidak dikarang dari hari lain
     const ada = new Map<number, number[]>();
     if (cur?.active) hari.forEach((d) => cur.active![d] && ada.set(d, cur.active![d]));
     ada.set(row.day, row.vals);
     hari.add(row.day);
-    const rata = Array.from({ length: 24 }, (_, h) => [...ada.values()].reduce((s, r) => s + (r[h] ?? 0), 0) / ada.size);
-    out.active = Array.from({ length: 7 }, (_, d) => ada.get(d) ?? rata);
+    out.active = Array.from({ length: 7 }, (_, d) => ada.get(d) ?? new Array(24).fill(0));
     isi.push(`jam aktif ${["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"][row.day]}`);
-    if (hari.size < 7) catatan.push(`Jam aktif baru ada untuk ${hari.size} dari 7 hari; hari lain memakai rata-ratanya. Screenshot hari lain untuk melengkapi.`);
+    if (hari.size < 7) catatan.push(`Jam aktif baru ada untuk ${hari.size} dari 7 hari; hari lain dibiarkan kosong. Screenshot hari lain untuk melengkapi.`);
   } else if (inc.active) {
     out.active = inc.active;
     isi.push("jam aktif");
