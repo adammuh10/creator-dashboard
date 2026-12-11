@@ -18,6 +18,7 @@ export const RILIS: Rilis[] = [
       "Ide & Tren: kalau belum ada pencarian Google Indonesia yang pas dengan niche-mu, kamu tetap melihat berita terbaru seputar niche-mu dan tren umum hari ini. Niche yang sudah tersimpan juga langsung terbaca, tidak perlu diisi ulang.",
       "To-do list: cukup satu tombol Tambah tugas. Pilih Endorse atau Non-endorse di dalam formnya.",
       "Tampilan Tabel di To-do list kembali seperti tabel Notion: satu baris per konten dengan kolom Brand, Status konten, Tgl post, Status bayar, Tgl bayar, Fee, Platform, Akun, dan SOW, lengkap dengan label berwarna.",
+      "Detail tugas lebih jelas: status sekarang tampil paling atas dalam kotak berwarna (biru dikerjakan, kuning menunggu brand, merah telat, hijau selesai), lengkap dengan langkah berikutnya. Info posting, platform, akun, dan prioritas cukup jadi satu baris; tombol dan label yang tidak bisa diklik dihapus.",
       "Jam unggah sekarang dipilih dari daftar jam (per 15 menit), jadi pasti bisa diisi.",
       "Dokumen brief yang salah unggah bisa diganti atau dihapus. Brief dan naskah yang panjang tampil ringkas dulu, buka semua saat mau mengubah.",
       "Komentar dan aktivitas tampil sebagai timeline bergaris, lengkap dengan tanggal dan jam.",

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { addDays, subtotal, TODAY, type Deal, type Invoice, type StatusBayar } from "@/lib/cuan";
 import { rupiah } from "@/lib/format";
+import { Icon } from "../ui/Icon";
 import { akunDari, useAkunSaya } from "@/lib/akun";
 import { aksiBerikut, beres, labelTayang, lamaMenunggu, langkahOf, macetHari, pesanMacet, telatHari, type Konten } from "@/lib/tugas";
 
@@ -37,16 +38,19 @@ function Pill({ warna, children, titik }: { warna: string; children: ReactNode; 
   );
 }
 
-function Kepala({ ikon, children, kanan }: { ikon: string; children: ReactNode; kanan?: boolean }) {
+type NamaIkon = Parameters<typeof Icon>[0]["name"];
+function Kepala({ ikon, children, kanan }: { ikon: NamaIkon; children: ReactNode; kanan?: boolean }) {
   return (
-    <th className={`whitespace-nowrap border-b border-r border-line px-2.5 py-2 text-[12px] font-medium text-ink-2 last:border-r-0 ${kanan ? "text-right" : "text-left"}`}>
-      <span className="mr-1.5 opacity-70" aria-hidden>{ikon}</span>
-      {children}
+    <th className={`whitespace-nowrap border-b border-line bg-hl-soft/70 px-3 py-2.5 text-[12px] font-semibold text-ink-2 ${kanan ? "text-right" : "text-left"}`}>
+      <span className={`inline-flex items-center gap-1.5 ${kanan ? "flex-row-reverse" : ""}`}>
+        <Icon name={ikon} className="h-3.5 w-3.5 opacity-60" />
+        {children}
+      </span>
     </th>
   );
 }
 
-const sel_td = "whitespace-nowrap border-b border-r border-line px-2.5 py-1.5 align-middle text-[13px] last:border-r-0";
+const sel_td = "whitespace-nowrap border-b border-line/70 px-3 py-2.5 align-middle text-[13px] group-last:border-b-0";
 
 /** Tabel to-do ala database Notion: satu baris per konten, label berwarna, geser ke samping di layar kecil. */
 export function TugasTabel({ list, deals, invoices, onOpen, onBayar, onBaru }: {
@@ -83,22 +87,21 @@ export function TugasTabel({ list, deals, invoices, onOpen, onBayar, onBaru }: {
         ))}
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-line bg-card">
-        <table className="w-full border-separate border-spacing-0 text-[13px]">
+      <div className="overflow-x-auto rounded-2xl border border-line bg-card shadow-[0_1px_2px_rgba(0,0,0,.04)]">
+        <table className="w-full border-separate border-spacing-0 text-[13px] [&_tbody_tr:last-child_td]:border-b-0">
           <thead>
             <tr>
-              <th className="sticky left-0 z-[1] whitespace-nowrap border-b border-r border-line bg-card px-2.5 py-2 text-left text-[12px] font-medium text-ink-2">
-                <span className="mr-1.5 opacity-70" aria-hidden>Aa</span>
-                {bayar ? "Brand / konten" : "Konten"}
+              <th className="sticky left-0 z-[2] whitespace-nowrap border-b border-line bg-[color-mix(in_oklab,var(--hl-soft)_70%,var(--card))] px-3 py-2.5 text-left text-[12px] font-semibold text-ink-2">
+                <span className="inline-flex items-center gap-1.5"><Icon name="file" className="h-3.5 w-3.5 opacity-60" />{bayar ? "Brand / konten" : "Konten"}</span>
               </th>
-              <Kepala ikon="◌">Status konten</Kepala>
-              <Kepala ikon="▦">Tgl post</Kepala>
-              {bayar && <Kepala ikon="◌">Status bayar</Kepala>}
-              {bayar && <Kepala ikon="▦">Tgl bayar</Kepala>}
-              {bayar && <Kepala ikon="Rp" kanan>Fee</Kepala>}
-              <Kepala ikon="▮">Platform</Kepala>
-              <Kepala ikon="@">Akun</Kepala>
-              {bayar && <Kepala ikon="≡">SOW</Kepala>}
+              <Kepala ikon="check">Status konten</Kepala>
+              <Kepala ikon="calendar">Tgl post</Kepala>
+              {bayar && <Kepala ikon="wallet">Status bayar</Kepala>}
+              {bayar && <Kepala ikon="calendar">Tgl bayar</Kepala>}
+              {bayar && <Kepala ikon="wallet" kanan>Fee</Kepala>}
+              <Kepala ikon="grid">Platform</Kepala>
+              <Kepala ikon="user">Akun</Kepala>
+              {bayar && <Kepala ikon="pencil">SOW</Kepala>}
             </tr>
           </thead>
           <tbody>
@@ -114,10 +117,15 @@ export function TugasTabel({ list, deals, invoices, onOpen, onBayar, onBaru }: {
               const catatan = macet > 0 ? pesanMacet(k, macet) : telat > 0 ? `Telat ${telat} hari` : tunggu > 0 ? `Menunggu brand ${tunggu} hari` : "";
               return (
                 <tr key={k.id} className="group hover:bg-hl-soft/50">
-                  <td className="sticky left-0 z-[1] max-w-[150px] sm:max-w-[240px] border-b border-r border-line bg-card px-2.5 py-1.5 align-middle text-[13px] group-hover:bg-[color-mix(in_oklab,var(--hl-soft)_50%,var(--card))]">
-                    <button type="button" onClick={() => onOpen(k)} className="block w-full min-w-[110px] sm:min-w-[150px] text-left" title="Buka detail">
-                      <span className="block truncate font-semibold">{k.brand || k.title}</span>
-                      {k.brand && <span className="block truncate text-[11.5px] text-ink-2">{k.title}</span>}
+                  <td className="sticky left-0 z-[1] max-w-[150px] border-b border-line/70 bg-card px-3 py-2.5 align-middle text-[13px] group-last:border-b-0 sm:max-w-[260px] group-hover:bg-[color-mix(in_oklab,var(--hl-soft)_50%,var(--card))]">
+                    <button type="button" onClick={() => onOpen(k)} className="flex w-full min-w-[110px] items-center gap-2.5 text-left sm:min-w-[170px]" title="Buka detail">
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[12px] font-bold" style={{ background: tint(warnaTayang(lt), 18), color: `color-mix(in oklab, ${warnaTayang(lt)} 60%, var(--ink))` }} aria-hidden>
+                        {(k.brand || k.title).trim().charAt(0).toUpperCase()}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold group-hover:underline group-hover:decoration-line group-hover:underline-offset-2">{k.brand || k.title}</span>
+                        {k.brand && <span className="block truncate text-[11.5px] text-ink-2">{k.title}</span>}
+                      </span>
                     </button>
                   </td>
                   <td className={sel_td}>

@@ -774,9 +774,15 @@ export function KontenForm({
     </>
   ) : null;
 
+  // warna status sama dengan label di tabel: biru dikerjakan, kuning menunggu brand, merah telat, hijau selesai
+  const warnaStatus = tuntas ? HIJAU : macet > 0 || telatHari(k) > 0 ? MERAH : k.menunggu ? KUNING : "#3e7bfa";
   const panelStatus = (
-    <div className="rounded-2xl border border-line p-4">
+    <div className="rounded-2xl border p-4 sm:p-5" style={{ background: tint(warnaStatus, 9), borderColor: tint(warnaStatus, 35) }}>
       <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-2">
+        <span className="flex items-center gap-1.5 font-bold uppercase tracking-wide" style={{ color: `color-mix(in oklab, ${warnaStatus} 60%, var(--ink))` }}>
+          <span className="h-2 w-2 rounded-full" style={{ background: warnaStatus }} />
+          Status sekarang
+        </span>
         <span className="tnum">{tuntas ? `Semua ${langkah.length} langkah selesai` : `Langkah ${k.stage + 1} dari ${langkah.length}`}</span>
         {k.menunggu && (
           <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: `color-mix(in oklab, ${KUNING} 22%, var(--card))`, color: `color-mix(in oklab, ${KUNING} 40%, var(--ink))` }}>
@@ -785,10 +791,10 @@ export function KontenForm({
         )}
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--grid)]">
-        <motion.div className="h-full rounded-full" style={{ background: tuntas ? HIJAU : "var(--c1)" }} initial={false} animate={{ width: `${(Math.min(k.stage + 0.5, langkah.length) / langkah.length) * 100}%` }} transition={{ type: "spring", stiffness: 140, damping: 20 }} />
+        <motion.div className="h-full rounded-full" style={{ background: warnaStatus }} initial={false} animate={{ width: `${(Math.min(k.stage + 0.5, langkah.length) / langkah.length) * 100}%` }} transition={{ type: "spring", stiffness: 140, damping: 20 }} />
       </div>
       <AnimatePresence mode="wait" initial={false}>
-        <motion.p key={`${k.stage}-${k.revisi}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }} className="mt-3 flex flex-wrap items-center gap-2 text-[18px] font-bold leading-snug">
+        <motion.p key={`${k.stage}-${k.revisi}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }} className="mt-3 flex flex-wrap items-center gap-2 font-display text-[26px] font-bold leading-tight">
           {tuntas ? "Selesai 🎉" : l?.nama}
           {k.revisi && !tuntas && <span className="rounded-md px-2 py-0.5 text-[12px] font-bold" style={{ background: tint("var(--c2)", 25) }}>Revisi</span>}
         </motion.p>
@@ -1157,61 +1163,30 @@ export function KontenForm({
           stepper
         ) : (
           <div>
-            {/* kepala kartu: kolom, jenis, judul */}
-            <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
-              <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold" style={{ background: tint(kolInfo.warna, 20) }}>
-                <span className="h-2 w-2 rounded-full" style={{ background: kolInfo.warna }} />
-                di kolom {kolInfo.nama}
-              </span>
-              <span className="rounded-md bg-hl-soft px-2 py-1 font-semibold text-ink-2">{e ? `Endorse${k.brand ? ` · ${k.brand}` : ""}` : "Konten harian"}</span>
-              {k.asal && <span className="rounded-md border border-line px-2 py-1 text-ink-2">dari {k.asal === "Cuan" ? "Endorsement" : k.asal}</span>}
-            </div>
+            {/* kepala: jenis (teks biasa), judul, lalu properti sebagai daftar baca saja */}
+            <p className="text-[12.5px] text-ink-2">
+              {e ? `Endorse${k.brand ? ` · ${k.brand}` : ""}` : "Konten non-endorse"}
+              {k.asal ? ` · dari ${k.asal === "Cuan" ? "Endorsement" : k.asal}` : ""}
+            </p>
             <textarea
               aria-label="Judul"
               rows={1}
-              className="mt-2 w-full resize-none rounded-lg bg-transparent px-1 py-0.5 font-display text-[21px] font-bold leading-snug outline-none [field-sizing:content] focus:bg-hl-soft"
+              className="mt-0.5 w-full resize-none rounded-lg bg-transparent px-1 py-0.5 font-display text-[22px] font-bold leading-snug outline-none [field-sizing:content] hover:bg-hl-soft/60 focus:bg-hl-soft"
               value={k.title}
               onChange={(ev) => set("title", ev.target.value.replace(/\n/g, " "))}
               placeholder="Judul konten"
             />
-
-            {/* tombol cepat seperti Trello */}
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <button type="button" className={chip} onClick={() => lompat("bag-info", true)}><Icon name="grid" className="h-3.5 w-3.5" />Info & label</button>
-              <button type="button" className={chip} onClick={() => lompat("bag-info", true, "Tanggal posting")}><Icon name="calendar" className="h-3.5 w-3.5" />Tanggal</button>
-              <button type="button" className={chip} onClick={() => lompat("bag-story")}><Icon name="file" className="h-3.5 w-3.5" />Storyline</button>
-              <button type="button" className={chip} onClick={() => lompat("bag-lampiran")}><Icon name="link" className="h-3.5 w-3.5" />Lampiran</button>
-            </div>
-
-            {/* label & tanggal */}
-            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3">
-              <div>
-                <p className="mb-1 text-[11.5px] font-semibold text-ink-2">Label</p>
-                <div className="flex flex-wrap gap-1.5">
-                  <span className="rounded-md px-2 py-1 text-[12px] font-bold" style={{ background: tint(warnaPrio(k.prioritas), 30) }}>Prioritas {PRIO.find((p) => p.v === k.prioritas)?.l.toLowerCase() ?? "sedang"}</span>
-                  <span className="inline-flex items-center gap-1 rounded-md bg-hl-soft px-2 py-1 text-[12px] font-semibold">
-                    {platformsOf(k).map((p) => <span key={p} className="h-2 w-2 rounded-full" style={{ background: PLATFORM_COLOR[p] }} title={PLATFORM_LABEL[p]} />)}
-                    {labelTayang(k)}{k.tayang === "mirror" ? " · TikTok + IG" : k.tayang === "owning" ? ` · ${PLATFORM_LABEL[k.platform]} brand` : ""}
-                  </span>
-                  {akunTampil && <span className="rounded-md bg-hl-soft px-2 py-1 text-[12px] font-semibold">{akunTampil}</span>}
-                </div>
-              </div>
-              <div>
-                <p className="mb-1 text-[11.5px] font-semibold text-ink-2">Tanggal</p>
-                <div className="flex flex-wrap gap-1.5 text-[12px] font-semibold">
-                  <span className="rounded-md bg-hl-soft px-2 py-1">Posting {tglPendek(k.date)}{k.jam ? `, ${k.jam}` : ""}</span>
-                  {!tuntas && !k.menunggu && (
-                    <span className="rounded-md px-2 py-1" style={telatHari(k) > 0 ? { background: MERAH, color: "#fff" } : { background: "var(--hl-soft)" }}>
-                      Langkah ini {telatHari(k) > 0 ? `telat ${telatHari(k)} hari` : `sampai ${tglPendek(dueOf(k))}`}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
+            <dl className="mt-2 flex flex-wrap items-baseline gap-x-6 gap-y-1.5 text-[13px]">
+              <div className="flex gap-1.5"><dt className="text-ink-2">Posting</dt><dd className="font-semibold">{tglPendek(k.date)}{k.jam ? `, ${k.jam.replace(":", ".")}` : ""}</dd></div>
+              <div className="flex gap-1.5"><dt className="text-ink-2">Platform</dt><dd className="font-semibold">{labelTayang(k)}{k.tayang === "mirror" ? " (TikTok + IG)" : ""}</dd></div>
+              {akunTampil && <div className="flex gap-1.5"><dt className="text-ink-2">Akun</dt><dd className="font-semibold">{akunTampil}</dd></div>}
+              <div className="flex gap-1.5"><dt className="text-ink-2">Prioritas</dt><dd className="font-semibold">{PRIO.find((p) => p.v === k.prioritas)?.l ?? "Sedang"}</dd></div>
+              <button type="button" className="text-[12.5px] font-semibold text-link" onClick={() => lompat("bag-info", true)}>Ubah info</button>
+            </dl>
 
             <div className="mt-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_280px]">
               <div className="min-w-0 space-y-6">
-                <Bagian ikon="alarm" judul="Status">{panelStatus}</Bagian>
+                {panelStatus}
 
                 {bagianStoryline}
 
