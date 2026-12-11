@@ -394,6 +394,7 @@ export function TugasView() {
         deals={deals}
         posts={ds.posts}
         semua={list}
+        onBuka={buka}
       />
       <Tanya q={tanya} onClose={() => setTanya(null)} />
     </>

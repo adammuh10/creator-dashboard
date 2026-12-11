@@ -12,6 +12,7 @@ export const RILIS: Rilis[] = [
     judul: "Mode gelap, pilihan mata uang, SOW dari rate card, Pengaturan yang benar-benar jalan",
     poin: [
       "Kerja sama baru: SOW tinggal dipilih dari rate card-mu (format, add-on, dan paket). Harganya langsung terisi dan tetap bisa diubah untuk deal itu saja. Klik lagi untuk menambah jumlahnya. Ada juga pilihan tulis SOW sendiri.",
+      "To-do list tidak bisa dobel lagi: kerja sama yang sudah punya tugas (termasuk yang dibuat otomatis saat kamu mencatatnya di Endorsement) tidak bisa dipilih lagi di Tugas baru. Kalau kamu mengetik brand yang sudah punya tugas, muncul tombol Buka tugas itu supaya kamu cukup melanjutkan tugas yang sudah ada.",
       "Jam unggah dipilih dari panel kecil berisi jam 00–23 dan menit .00/.15/.30/.45, bukan daftar panjang lagi.",
       "Tabel To-do list kini berwarna selang-seling per baris supaya mudah dibaca. Inisial di depan nama dihapus.",
       "Di menu Impor ada penjelasan: makin lengkap data yang kamu masukkan, makin banyak grafik yang tampil. Tautan \"Kenapa ada grafik yang tidak muncul?\" di halaman lain dihapus.",

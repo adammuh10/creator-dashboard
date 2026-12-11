@@ -136,6 +136,7 @@ export function KontenForm({
   deals = [],
   posts = [],
   semua = [],
+  onBuka,
 }: {
   open: boolean;
   onClose: () => void;
@@ -148,6 +149,8 @@ export function KontenForm({
   posts?: Post[];
   /** semua konten: untuk contoh naskah lama */
   semua?: Konten[];
+  /** buka tugas lain (mis. tugas yang sudah dibuat otomatis dari Endorsement) */
+  onBuka?: (k: Konten) => void;
 }) {
   const { demo, session } = useAuth();
   const saya = useAkunSaya();
@@ -396,6 +399,19 @@ export function KontenForm({
     const jarak = (d: Deal) => Math.abs(+new Date(d.postDate) - +new Date(TODAY));
     return deals.filter((d) => d.brand.trim().toLowerCase() === b && !dipakai.has(d.id) && d.konten !== "Posted").sort((x, y) => jarak(x) - jarak(y))[0];
   };
+  /** Kerja sama yang sudah punya tugas lain di To-do list: tidak bisa dipilih lagi, cukup ubah tugas itu. */
+  const tugasDari = (dealId: string) => semua.find((x) => x.id !== k.id && x.dealId === dealId);
+  const dealBebas = deals.filter((d) => !tugasDari(d.id));
+  const dealTerpakai = deals.filter((d) => tugasDari(d.id));
+  const brandKetik = (k.brand ?? "").trim().toLowerCase();
+  // brand yang diketik tidak punya kerja sama aktif yang bebas, tapi sudah punya tugas: arahkan ke tugas itu
+  const tugasSama =
+    !edit && !k.dealId && brandKetik && !dealCocok(brandKetik)
+      ? dealTerpakai
+          .filter((d) => d.brand.trim().toLowerCase() === brandKetik)
+          .map((d) => tugasDari(d.id)!)
+          .sort((x, y) => Number(x.stage >= ALUR.endorse.length) - Number(y.stage >= ALUR.endorse.length))[0]
+      : undefined;
   /** Status awal dari Endorsement: sudah deal/invoice berarti langsung Tulis storyline. */
   const tahapDeal = (d: Deal) => {
     const i = (id: string) => idxLangkah("endorse", id);
@@ -445,25 +461,46 @@ export function KontenForm({
                 <span className="min-w-0 flex-1">{deal.items.map((i) => i.desc).join(", ")} · <b className="tnum">{rupiah(subtotal(deal.items))}</b></span>
                 <button type="button" onClick={() => { setK((x) => ({ ...x, dealId: undefined })); setBuka(false); }} className="shrink-0 text-[12px] font-semibold text-link">Lepas</button>
               </div>
-            ) : deals.length ? (
+            ) : dealBebas.length ? (
               <select
                 className={inputCls}
                 value=""
                 onChange={(ev) => {
-                  const d = deals.find((x) => x.id === ev.target.value);
+                  const d = dealBebas.find((x) => x.id === ev.target.value);
                   if (d) pakaiDeal(d);
                 }}
               >
                 <option value="">Belum terhubung (masih nego)</option>
-                {[...deals].sort((a, b) => Number(b.brand === k.brand) - Number(a.brand === k.brand)).map((d) => (
+                {[...dealBebas].sort((a, b) => Number(b.brand === k.brand) - Number(a.brand === k.brand)).map((d) => (
                   <option key={d.id} value={d.id}>{d.brand} · {d.items.map((i) => i.desc).join(", ")} · {tglPendek(d.postDate)}</option>
                 ))}
+                {dealTerpakai.length > 0 && (
+                  <optgroup label="Sudah ada di To-do list">
+                    {dealTerpakai.map((d) => (
+                      <option key={d.id} value={d.id} disabled>{d.brand} · {d.items.map((i) => i.desc).join(", ")}</option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
+            ) : deals.length ? (
+              <p className="flex min-h-[42px] items-center rounded-xl bg-hl-soft px-3 py-2 text-[12px] text-ink-2">Semua kerja sama sudah punya tugas di To-do list. Ubah langsung tugasnya di tabel.</p>
             ) : (
               <p className="flex min-h-[42px] items-center rounded-xl bg-hl-soft px-3 text-[12px] text-ink-2">Belum ada. Catat di Endorsement setelah deal.</p>
             )}
             {deal && !edit && <p className="mt-1 text-[11.5px] text-ink-2">Tersambung otomatis dari nama brand. Tanggal posting ikut tanggal di Endorsement.</p>}
           </div>
+          {tugasSama && (
+            <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[var(--accent)] bg-accent-soft px-3 py-2.5">
+              <p className="min-w-[200px] flex-1 text-[13px]">
+                Kerja sama <b>{tugasSama.brand}</b> sudah punya tugas <b>“{tugasSama.title}”</b> di To-do list{tugasSama.asal === "Endorsement" ? ", dibuat otomatis saat kamu mencatatnya di Endorsement" : ""}. Cukup lanjutkan tugas itu supaya tidak dobel.
+              </p>
+              {onBuka && (
+                <button type="button" className={btnCls} onClick={() => onBuka(tugasSama)}>
+                  <Icon name="arrow" className="h-4 w-4 shrink-0" />Buka tugas itu
+                </button>
+              )}
+            </div>
+          )}
         </>
       )}
     </>
