@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { useAuth } from "./auth";
 import { DEMO, setDataset, type Dataset, type Target } from "./dataset";
+import { DEMO_PERIODE } from "./demo";
 import { buildDataset, gabungAud, mergeDaily, mergePosts, type AudPart, type ImpAud, type ImpDaily, type ImpPost } from "./importer";
 import type { AudMeta, Periode } from "./periode";
 import { useLocal } from "./store";
@@ -48,7 +49,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [daily, setDaily, r2] = useLocal<ImpDaily[]>("imp-daily", []);
   const [aud, setAud, r3] = useLocal<ImpAud>("imp-aud", {});
   const [log, setLog] = useLocal<ImpLog[]>("imp-log", []);
-  const [periode, setPeriode] = useLocal<Periode[]>("imp-periode", []);
+  const [periodeSaya, setPeriodeSaya] = useLocal<Periode[]>("imp-periode", []);
+  // akun demo: angka screenshot contoh sampai pengguna demo mengubahnya sendiri
+  const periode = demo && !periodeSaya.length ? DEMO_PERIODE : periodeSaya;
+  const setPeriode = useCallback((f: (p: Periode[]) => Periode[]) => setPeriodeSaya((l) => f(demo && !l.length ? DEMO_PERIODE : l)), [demo, setPeriodeSaya]);
   const [audMeta, setAudMeta] = useLocal<Partial<Record<Platform, AudMeta>>>("imp-aud-meta", {});
   const [target, setTarget] = useLocal<Target>("target", {});
   const ds = useMemo(() => (demo ? { ...DEMO, target } : { ...buildDataset(posts, daily, aud), target }), [demo, posts, daily, aud, target]);

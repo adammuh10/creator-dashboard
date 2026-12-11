@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { IlTren } from "../ui/Ilustrasi";
 import { KenapaKosong } from "./SumberData";
+import { RingkasanRangkai } from "./RingkasanRangkai";
 import { KelengkapanBanner } from "./Kelengkapan";
 import { CalendarHeat } from "../charts/CalendarHeat";
 import { ChartCard } from "../charts/ChartCard";
@@ -533,6 +534,7 @@ export function RingkasanView() {
           </Insight>
         </Card>
       </div>
+      <RingkasanRangkai satu={satu} ps={ps} a={a} cocok={cocok} periode={periode} period={period} w={w} posts={D.posts} k={k} akhirGrafik={A.akhirGrafik} />
       <KenapaKosong className="mt-3" />
     </>
   );

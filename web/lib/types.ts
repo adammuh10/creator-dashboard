@@ -50,6 +50,11 @@ export interface Daily {
   unfollows: number;
   followers: number;
   interactions: number;
+  /** rincian interaksi per hari (file Overview TikTok / ekspor harian), kalau ada */
+  likes?: number;
+  comments?: number;
+  shares?: number;
+  saves?: number;
 }
 
 export interface Story {

@@ -11,6 +11,7 @@ import type {
   YtRevenue,
 } from "./types";
 import { TODAY } from "./hari";
+import type { AkunKey, Periode } from "./periode";
 
 export const DAYS = 90;
 // Kemarin = hari terakhir data (indeks DAYS - 1); data contoh ikut bergeser setiap hari.
@@ -43,12 +44,12 @@ export function dateOf(day: number) {
 
 // Niche contoh: creator economy & brand content (tips kreator, rate card, kerja sama brand).
 const TOPICS: Record<string, { f: number; titles: string[] }> = {
-  "Rate card & nego": { f: 1.9, titles: ["Cara bikin rate card part 1", "Cara bikin rate card part 2", "Cara bikin rate card part 3", "Nego fee sama brand", "Berapa harga 1 video TikTok?"] },
-  "Tips pemula": { f: 1.6, titles: ["3 kesalahan kreator pemula", "Mulai ngonten dari 0 followers", "Hook 3 detik biar ga di-skip"] },
-  "Brand deal BTS": { f: 1.1, titles: ["Behind the scene konten brand", "Isi brief brand pertamaku", "Cara pitching ke brand lewat email", "Revisi dari brand, harus gimana?"] },
-  "Gear & setup": { f: 0.8, titles: ["Setup ngonten di kamar kos", "Lighting murah di bawah 200 ribu", "Mic murah vs mahal"] },
-  "Tips editing": { f: 0.75, titles: ["Template edit buat video review", "Edit video 10 menit selesai", "Subtitle otomatis yang rapi"] },
-  "Day in my life": { f: 0.65, titles: ["Day in my life full-time kreator", "Sehari bikin 4 konten", "Ngonten sambil kerja di kafe"] },
+  "Rate card & nego": { f: 1.9, titles: ["Cara bikin rate card part 1", "Nego fee sama brand tanpa canggung", "Berapa harga 1 video TikTok?", "Rate card 10 ribu followers", "Brand minta diskon, jawab gini", "Cara bikin rate card part 2", "Fee endorse pertamaku ternyata kemurahan", "Paket bundling biar brand mau", "Hitung fee dari engagement, bukan followers", "Kontrak endorse: 5 hal wajib dicek", "Cara bikin rate card part 3", "Usage rights itu bayar lagi?"] },
+  "Tips pemula": { f: 1.6, titles: ["3 kesalahan kreator pemula", "Mulai ngonten dari 0 followers", "Hook 3 detik biar ga di-skip", "Konsisten posting tanpa burnout", "Cari niche dalam 1 minggu", "Kenapa views-mu mentok di 200", "Bio yang bikin orang follow", "Jadwal posting yang realistis", "Caption yang bikin orang komen", "Konten pertama: rekam aja dulu"] },
+  "Brand deal BTS": { f: 1.1, titles: ["Behind the scene konten brand", "Isi brief brand pertamaku", "Cara pitching ke brand lewat email", "Revisi dari brand, harus gimana?", "Brand telat bayar, ini caraku nagih", "Sehari syuting 3 brand", "Ditolak brand 10 kali, lalu?", "Proses endorse dari DM sampai invoice", "Bikin media kit dalam 30 menit"] },
+  "Gear & setup": { f: 0.8, titles: ["Setup ngonten di kamar kos", "Lighting murah di bawah 200 ribu", "Mic murah vs mahal", "HP lama masih bisa buat ngonten", "Tripod 50 ribu vs 300 ribu", "Background estetik modal 100 ribu", "Isi tas ngonten di luar rumah"] },
+  "Tips editing": { f: 0.75, titles: ["Template edit buat video review", "Edit video 10 menit selesai", "Subtitle otomatis yang rapi", "Transisi simpel yang bikin betah", "Color grading di HP", "Sound effect biar ga flat", "Potong jeda biar tempo cepat"] },
+  "Day in my life": { f: 0.65, titles: ["Day in my life full-time kreator", "Sehari bikin 4 konten", "Ngonten sambil kerja di kafe", "Senin produktif seorang kreator", "Weekend tetap ngonten?", "Batch shooting hari Minggu", "Sehari tanpa HP, bisa?"] },
 };
 const TOPIC_KEYS = Object.keys(TOPICS);
 const HOURS = [7, 9, 12, 16, 19, 20, 21];
@@ -123,15 +124,11 @@ function makePosts(): Post[] {
         ? Math.max(0.06, Math.min(0.72, (format === "Video panjang" ? 0.28 : 0.62) - (durationSec! / (format === "Video panjang" ? 4000 : 220)) + (0.3 - hook) * 0.5))
         : undefined;
       const saveRate = format === "Carousel" ? between(0.03, 0.055) : between(0.006, 0.02) * (topic === "Rate card & nego" || topic === "Tips pemula" ? 1.6 : 1);
-      const pickedTitle = pick(t.titles);
-      const seen = (used.get(`${p}${pickedTitle}`) ?? 0) + 1;
-      used.set(`${p}${pickedTitle}`, seen);
-      const titleBase =
-        seen === 1
-          ? pickedTitle
-          : /part \d/.test(pickedTitle)
-            ? pickedTitle.replace(/part (\d)/, (_, d) => `part ${Number(d) + 3 * (seen - 1)}`)
-            : `${pickedTitle} (${seen})`;
+      pick(t.titles); // urutan angka acak tetap sama dengan versi sebelumnya
+      const seen = (used.get(`${p}${topic}`) ?? 0) + 1;
+      used.set(`${p}${topic}`, seen);
+      // judul berurutan per topik (tidak ada judul kembar dengan nomor di belakangnya)
+      const titleBase = t.titles[(seen - 1 + (p === "instagram" ? 3 : 0)) % t.titles.length];
       const post: Post = {
         id: `${p}-${i}`,
         platform: p,
@@ -199,14 +196,15 @@ function tandaiSponsor(posts: Post[]) {
 const START_FOLLOWERS: Record<string, number> = { tiktok: 29400, instagram: 16900 };
 const BASELINE: Record<string, number> = { tiktok: 1400, instagram: 900 };
 
+/** repost & balasan story per hari (Instagram), dipakai angka screenshot contoh */
+const EKSTRA: Record<string, { reposts: number[]; replies: number[] }> = {};
+
 function makeDaily(posts: Post[]): Daily[] {
   const out: Daily[] = [];
   const decay = [0.46, 0.24, 0.12, 0.07, 0.04, 0.03, 0.02, 0.02];
   for (const p of ["tiktok", "instagram"] as Platform[]) {
-    const views = new Array(DAYS).fill(0);
-    const follows = new Array(DAYS).fill(0);
-    const visits = new Array(DAYS).fill(0);
-    const inter = new Array(DAYS).fill(0);
+    const z = () => new Array(DAYS).fill(0);
+    const views = z(), follows = z(), visits = z(), likes = z(), comments = z(), shares = z(), saves = z();
     for (const post of posts.filter((x) => x.platform === p)) {
       decay.forEach((d, k) => {
         const day = post.day + k;
@@ -214,10 +212,14 @@ function makeDaily(posts: Post[]): Daily[] {
           views[day] += post.views * d;
           follows[day] += post.newFollowers * d;
           visits[day] += post.profileVisits * d;
-          inter[day] += (post.likes + post.comments + post.shares + post.saves) * d;
+          likes[day] += post.likes * d;
+          comments[day] += post.comments * d;
+          shares[day] += post.shares * d;
+          saves[day] += post.saves * d;
         }
       });
     }
+    EKSTRA[p] = { reposts: z(), replies: z() };
     let followers = START_FOLLOWERS[p];
     for (let day = 0; day < DAYS; day++) {
       const growth = 1 + day / 260; // tren naik pelan
@@ -225,6 +227,14 @@ function makeDaily(posts: Post[]): Daily[] {
       const f = round(follows[day] * growth + between(4, 18));
       const u = round(f * between(0.12, 0.3));
       followers += f - u;
+      const l = round(likes[day] * growth + v * 0.004);
+      const c = round(comments[day] * growth + v * 0.00047);
+      const sh = round(shares[day] * growth + v * 0.0006);
+      const sv = round(saves[day] * growth + v * 0.0005);
+      const rep = p === "instagram" ? round((l + c) * between(0.01, 0.025)) : 0;
+      const rpl = p === "instagram" ? round(v * between(0.0008, 0.002)) : 0;
+      EKSTRA[p].reposts[day] = rep;
+      EKSTRA[p].replies[day] = rpl;
       out.push({
         day,
         platform: p,
@@ -235,7 +245,12 @@ function makeDaily(posts: Post[]): Daily[] {
         follows: f,
         unfollows: u,
         followers,
-        interactions: round(inter[day] * growth + v * 0.01),
+        // TikTok tidak punya angka "interaksi" & simpan di Ikhtisar: interaksinya suka + komentar + bagikan
+        interactions: p === "instagram" ? l + c + sh + sv + rep + rpl : l + c + sh,
+        likes: l,
+        comments: c,
+        shares: sh,
+        ...(p === "instagram" ? { saves: sv } : {}),
       });
     }
   }
@@ -309,6 +324,17 @@ function makeAudience(daily: Daily[]): Partial<Record<Platform, Audience>> {
       active: activeGrid([12, 20, 22], 1.12),
       newViewers: 0.71,
       interests: ["Konten kreator", "Bisnis online", "Fotografi", "Teknologi", "Karier"],
+      // tab Penonton: orang yang menonton (bukan hanya pengikut), lebih muda dan lebih menyebar
+      penonton: {
+        platform: "tiktok",
+        followers: last("tiktok"),
+        gender: share([["Perempuan", 58], ["Laki-laki", 41], ["Lainnya", 1]]),
+        age: share([["18–24", 52], ["25–34", 27], ["35–44", 11], ["45–54", 6], ["55+", 4]]),
+        countries: share([["Indonesia", 88], ["Malaysia", 6], ["Singapura", 2], ["Lainnya", 4]]),
+        cities: share([["Jakarta", 17], ["Surabaya", 8], ["Bandung", 7], ["Medan", 6], ["Makassar", 4], ["Lainnya", 58]]),
+        active: activeGrid([13, 19, 22], 1.18),
+        newViewers: 0.74,
+      },
     },
     instagram: {
       platform: "instagram",
@@ -329,6 +355,102 @@ export const STORIES: Story[] = makeStories();
 export const LIVES: Live[] = makeLives();
 export const AUDIENCE: Partial<Record<Platform, Audience>> = makeAudience(DAILY);
 export const YT_REVENUE: YtRevenue | null = null;
+
+/**
+ * Angka total akun seperti hasil screenshot TikTok Studio / Instagram Insight, supaya akun demo
+ * terisi penuh. Rentang ≤ 90 hari dihitung dari data harian contoh (angkanya sama persis);
+ * rentang lebih panjang diperkirakan dari 90 hari terakhir.
+ */
+function makePeriode(daily: Daily[]): Periode[] {
+  const iso = (day: number) => new Date(LAST_DATE_UTC - (DAYS - 1 - day) * 864e5).toISOString().slice(0, 10);
+  const savedAt = iso(DAYS - 1);
+  const out: Periode[] = [];
+  const sum = (p: Platform, s: number, e: number, f: (d: Daily) => number) => daily.filter((d) => d.platform === p && d.day >= s && d.day <= e).reduce((a, d) => a + f(d), 0);
+  const ek = (p: Platform, k: "reposts" | "replies", s: number, e: number) => EKSTRA[p][k].slice(Math.max(0, s), e + 1).reduce((a, b) => a + b, 0);
+  const pecah = (total: number, porsi: [string, number][]) => {
+    const o: Record<string, number> = {};
+    let sisa = total;
+    porsi.forEach(([l, x], i) => {
+      const v = i === porsi.length - 1 ? sisa : round(total * x);
+      o[l] = v;
+      sisa -= v;
+    });
+    return o;
+  };
+  const buat = (p: Platform, n: number, mundur = 0) => {
+    const e = DAYS - 1 - mundur;
+    const s = e - n + 1;
+    // lebih dari 90 hari: perkirakan dari 90 hari terakhir (bulan-bulan awal sedikit lebih kecil)
+    const k = s < 0 ? (n / (e + 1)) * (n <= 180 ? 0.88 : 0.76) : 1;
+    const s0 = Math.max(0, s);
+    const g = (f: (d: Daily) => number) => round(sum(p, s0, e, f) * k);
+    const fEnd = daily.find((d) => d.platform === p && d.day === e)!.followers;
+    const views = g((d) => d.views);
+    const likes = g((d) => d.likes ?? 0), comments = g((d) => d.comments ?? 0), shares = g((d) => d.shares ?? 0);
+    const net = g((d) => d.follows - d.unfollows);
+    const akun: Partial<Record<AkunKey, number>> = { followers: fEnd, netFollowers: net, views, profileVisits: g((d) => d.profileVisits), likes, comments, shares };
+    const base: Omit<Periode, "akun"> = { id: `${p}|demo|${n}|${mundur}`, platform: p, start: iso(s), end: iso(e), days: n, savedAt };
+    if (p === "tiktok") {
+      const rasio = n <= 7 ? 0.42 : n <= 28 ? 0.36 : n <= 60 ? 0.33 : 0.27;
+      akun.viewers = round(views * rasio);
+      akun.newViewers = round(akun.viewers * (n <= 7 ? 0.74 : n <= 28 ? 0.71 : n <= 60 ? 0.69 : 0.66));
+      const cari = n <= 7 ? 0.11 : n <= 28 ? 0.09 : 0.08;
+      return out.push({
+        ...base,
+        akun,
+        trafik: [
+          { label: "Untuk Anda", pct: 0.7 - cari + 0.09 },
+          { label: "Profil pribadi", pct: 0.1 },
+          { label: "Cari", pct: cari },
+          { label: "Mengikuti", pct: 0.06 },
+          { label: "Suara", pct: 0.03 },
+          { label: "Lainnya", pct: 0.02 },
+        ],
+        kueri: [
+          { label: "rate card tiktok", pct: n <= 7 ? 0.19 : 0.16 },
+          { label: "cara jadi content creator", pct: 0.13 },
+          { label: "nayla kreator", pct: n <= 7 ? 0.1 : 0.12 },
+          { label: "cara nego endorse", pct: 0.09 },
+          { label: "template rate card", pct: 0.07 },
+          { label: "brief endorse", pct: 0.05 },
+        ],
+      });
+    }
+    const saves = g((d) => d.saves ?? 0);
+    const reposts = round(ek(p, "reposts", s0, e) * k), replies = round(ek(p, "replies", s0, e) * k);
+    const follows = g((d) => d.follows), unfollows = follows - net;
+    const fv = n <= 7 ? 0.41 : n <= 30 ? 0.38 : 0.35;
+    const followerViews = round(views * fv);
+    const interactions = likes + comments + shares + saves + reposts + replies;
+    Object.assign(akun, {
+      follows,
+      unfollows,
+      viewers: round(views * (n <= 7 ? 0.48 : n <= 30 ? 0.4 : 0.3)),
+      followerViews,
+      nonFollowerViews: views - followerViews,
+      interactions,
+      saves,
+      reposts,
+      replies,
+      linkTaps: g((d) => d.linkTaps),
+    });
+    out.push({
+      ...base,
+      akun,
+      viewsByType: pecah(views, [["Reels", 0.61], ["Stories", 0.23], ["Posts", 0.16]]),
+      interactionsByType: pecah(interactions, [["Reels", 0.64], ["Posts", 0.27], ["Stories", 0.09]]),
+    });
+  };
+  for (const n of [7, 28, 60, 365]) buat("tiktok", n);
+  for (const n of [7, 30, 180, 365]) buat("instagram", n);
+  // rentang sebelumnya, seperti kalau minggu/bulan lalu juga di-screenshot
+  buat("tiktok", 7, 7);
+  buat("tiktok", 28, 28);
+  buat("instagram", 7, 7);
+  buat("instagram", 30, 30);
+  return out;
+}
+export const DEMO_PERIODE: Periode[] = makePeriode(DAILY);
 export const PROFILE = {
   name: "Nayla",
   full: "Nayla Putri",

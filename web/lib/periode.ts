@@ -24,10 +24,12 @@ export const AKUN = {
   comments: "komentar",
   shares: "dibagikan",
   saves: "disimpan",
+  reposts: "repost",
+  replies: "balasan",
 } as const;
 export type AkunKey = keyof typeof AKUN;
 /** Angka yang bertambah seiring panjang rentang (boleh dibandingkan antar rentang). */
-export const AKUMULASI: AkunKey[] = ["follows", "unfollows", "views", "followerViews", "nonFollowerViews", "interactions", "profileVisits", "linkTaps", "likes", "comments", "shares", "saves"];
+export const AKUMULASI: AkunKey[] = ["follows", "unfollows", "views", "followerViews", "nonFollowerViews", "interactions", "profileVisits", "linkTaps", "likes", "comments", "shares", "saves", "reposts", "replies"];
 
 export interface Periode {
   id: string;
@@ -39,6 +41,10 @@ export interface Periode {
   akun: Partial<Record<AkunKey, number>>;
   viewsByType?: Record<string, number>;
   interactionsByType?: Record<string, number>;
+  /** TikTok: sumber lalu lintas (porsi 0..1, seperti di Ikhtisar) */
+  trafik?: { label: string; pct: number }[];
+  /** TikTok: kueri pencarian yang membawa penonton (porsi 0..1) */
+  kueri?: { label: string; pct: number }[];
   /** angka yang diisi atau diubah sendiri oleh pengguna (bukan dari screenshot) */
   manual?: AkunKey[];
   /** angka yang di aplikasinya hanya ditulis singkat (mis. "11,2 rb"): ditampilkan singkat juga */
@@ -168,6 +174,9 @@ export function simpanPeriode(list: Periode[], inc: Periode, daily: ImpDaily[], 
   }
   const tipeBaru = (x?: Record<string, number>, y?: Record<string, number>) => !!y && Object.entries(y).some(([k, v]) => x?.[k] !== v);
   const tipe = tipeBaru(lama.viewsByType, inc.viewsByType) || tipeBaru(lama.interactionsByType, inc.interactionsByType);
+  const lain = (x?: unknown, y?: unknown) => !!y && JSON.stringify(x) !== JSON.stringify(y);
+  const ekstra = lain(lama.trafik, inc.trafik) || lain(lama.kueri, inc.kueri);
+  if (ekstra) tambah++;
   if (!ubah.length && !tambah && !tipe) return { list, status: "sama", catatan: ["Rentang ini sudah tersimpan dengan angka yang sama. Dilewati."] };
   const bentrok = ubah.length > 0 || (tipe && !!(lama.viewsByType || lama.interactionsByType));
   if (bentrok && !pilih) return { list, status: "konflik", catatan, beda: ubah.length ? ubah : ["angka per jenis konten berbeda"] };
@@ -178,6 +187,8 @@ export function simpanPeriode(list: Periode[], inc: Periode, daily: ImpDaily[], 
     akun: ganti ? { ...lama.akun, ...inc.akun } : { ...inc.akun, ...lama.akun },
     viewsByType: ganti ? (inc.viewsByType ?? lama.viewsByType) : (lama.viewsByType ?? inc.viewsByType),
     interactionsByType: ganti ? (inc.interactionsByType ?? lama.interactionsByType) : (lama.interactionsByType ?? inc.interactionsByType),
+    trafik: ganti ? (inc.trafik ?? lama.trafik) : (lama.trafik ?? inc.trafik),
+    kueri: ganti ? (inc.kueri ?? lama.kueri) : (lama.kueri ?? inc.kueri),
     bulat: (() => {
       const dariBaru = (k: AkunKey) => ganti || lama.akun[k] === undefined;
       const b = [...(lama.bulat ?? []).filter((k) => !(k in inc.akun && dariBaru(k))), ...(inc.bulat ?? []).filter(dariBaru)];

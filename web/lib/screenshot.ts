@@ -30,7 +30,7 @@ export type Ekstrak = {
   /** daftar postingan (tab Konten) */
   posts: { caption: string | null; postedDate: string | null; views: Num; likes: Num; comments: Num; shares: Num; saves: Num }[];
   /** angka total akun untuk rentang di atas */
-  account: Record<AkunKey, Num> & { viewsByType: { label: string; value: number }[]; interactionsByType: { label: string; value: number }[]; /** angka yang di layar ditulis singkat (11,2 rb) */ rounded?: AkunKey[] };
+  account: Record<AkunKey, Num> & { viewsByType: { label: string; value: number }[]; interactionsByType: { label: string; value: number }[]; trafficSources?: Sh[]; searchQueries?: Sh[]; /** angka yang di layar ditulis singkat (11,2 rb) */ rounded?: AkunKey[] };
   /** citiesOf: negara yang daftar kotanya ditampilkan (TikTok: kota per negara); null = kota dari semua penonton */
   audience: { gender: Sh[]; age: Sh[]; countries: Sh[]; cities: Sh[]; citiesOf: string | null; newViewersPct: Num; activeHours: number[]; activeDay: string | null; utcOffset: Num };
   reason: string;
@@ -225,7 +225,9 @@ export function terapkan(e: Ekstrak, k: Konteks): Terapan {
   const tipe = (l: { label: string; value: number }[]) => (l.length ? Object.fromEntries(l.map((x) => [x.label, x.value])) : undefined);
   const vbt = tipe(e.account.viewsByType);
   const ibt = tipe(e.account.interactionsByType);
-  if (Object.keys(akun).length || vbt || ibt) {
+  const trafik = e.account.trafficSources?.length ? pctShares(e.account.trafficSources) : undefined;
+  const kueri = e.account.searchQueries?.length ? pctShares(e.account.searchQueries) : undefined;
+  if (Object.keys(akun).length || vbt || ibt || trafik || kueri) {
     if (!rentang) {
       out.rentang = { tidak: p0.alasan ?? "Rentang tanggalnya tidak terlihat." };
       bagian.push("Angka total akun tidak disimpan: rentangnya tidak terbukti");
@@ -233,12 +235,12 @@ export function terapkan(e: Ekstrak, k: Konteks): Terapan {
       out.rentang = { label: labelPeriode(rentang), bukti: p0.bukti ?? [], kira: p0.kira, dipilih: p0.dipilih };
       const id = `${platform}|${rentang.start}|${rentang.end}`;
       const bulat = (e.account.rounded ?? []).filter((x) => akun[x] !== undefined);
-      const inc: Periode = { id, platform, ...rentang, savedAt: k.today, akun, viewsByType: vbt, interactionsByType: ibt, ...(bulat.length ? { bulat } : {}) };
+      const inc: Periode = { id, platform, ...rentang, savedAt: k.today, akun, viewsByType: vbt, interactionsByType: ibt, ...(trafik ? { trafik } : {}), ...(kueri ? { kueri } : {}), ...(bulat.length ? { bulat } : {}) };
       const h = simpanPeriode(k.periode, inc, k.daily, k.pilihan?.[id]);
       catatan.push(...h.catatan);
       if (h.status === "konflik") out.konflik = { id, label: labelPeriode(rentang), beda: h.beda ?? [] };
       else if (h.status !== "sama") { out.periode = h.list; simpan = true; }
-      const apa = [...Object.keys(akun).map((x) => AKUN[x as AkunKey]), ...(vbt ? ["views per jenis konten"] : []), ...(ibt ? ["interaksi per jenis konten"] : [])];
+      const apa = [...Object.keys(akun).map((x) => AKUN[x as AkunKey]), ...(vbt ? ["views per jenis konten"] : []), ...(ibt ? ["interaksi per jenis konten"] : []), ...(trafik ? ["sumber lalu lintas"] : []), ...(kueri ? ["kueri pencarian"] : [])];
       bagian.push(`Akun ${labelPeriode(rentang)}: ${apa.slice(0, 4).join(", ")}${h.status === "sama" ? " (sudah ada)" : h.status === "diperbarui" ? " (diganti)" : h.status === "dilengkapi" ? " (dilengkapi)" : h.status === "konflik" ? " (berbeda dengan yang tersimpan)" : ""}`);
     }
   }
@@ -318,7 +320,7 @@ export function rapikan(x0: unknown): Ekstrak {
     posts: Array.isArray(x.posts) ? x.posts.map((p) => { const o = vid((p ?? {}) as Record<string, unknown>); return { caption: o.caption, postedDate: o.postedDate, views: o.views, likes: o.likes, comments: o.comments, shares: o.shares, saves: o.saves }; }) : [],
     account: {
       ...(Object.fromEntries((Object.keys(AKUN) as AkunKey[]).map((key) => [key, num(ac[key])])) as Record<AkunKey, Num>),
-      viewsByType: nilai(ac.viewsByType), interactionsByType: nilai(ac.interactionsByType),
+      viewsByType: nilai(ac.viewsByType), interactionsByType: nilai(ac.interactionsByType), trafficSources: sh(ac.trafficSources), searchQueries: sh(ac.searchQueries),
       rounded: Array.isArray(ac.rounded) ? (ac.rounded as unknown[]).filter((k): k is AkunKey => typeof k === "string" && k in AKUN) : [],
     },
     audience: {
@@ -360,7 +362,7 @@ function sh(v: unknown): Sh[] {
 }
 
 const ADA_AKUN = (e: Ekstrak) =>
-  (Object.keys(AKUN) as AkunKey[]).some((k) => e.account[k] !== null) || e.account.viewsByType.length > 0 || e.account.interactionsByType.length > 0;
+  (Object.keys(AKUN) as AkunKey[]).some((k) => e.account[k] !== null) || e.account.viewsByType.length > 0 || e.account.interactionsByType.length > 0 || !!e.account.trafficSources?.length || !!e.account.searchQueries?.length;
 const akunDari = (e: Ekstrak) =>
   Object.fromEntries((Object.keys(AKUN) as AkunKey[]).flatMap((k) => (e.account[k] !== null ? [[k, k === "unfollows" ? Math.abs(e.account[k]!) : e.account[k]!]] : []))) as Partial<Record<AkunKey, number>>;
 const tipeDari = (e: Ekstrak) =>

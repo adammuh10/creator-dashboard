@@ -7,6 +7,19 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.15",
+    tanggal: "2026-12-11",
+    judul: "Ringkasan lebih kaya, Rapor lengkap lagi",
+    poin: [
+      "Ringkasan punya tiga bagian baru di bawah: Penonton (penonton baru vs kembali, sumber lalu lintas, kata yang dicari penonton, dan perjalanan dari nonton sampai follow), Interaksi (suka, komentar, bagikan, simpan, repost, balasan story beserta jumlahnya per 1.000 views, dan setiap angka per hari), serta Konten & momentum (juara per kategori dengan papan skor postingan, rata-rata views per hari tiap rentang, dan ringkasan Story Instagram).",
+      "Kata yang dicari penonton bisa diketuk untuk langsung mencari ide dan judul dari kata itu di Ide & Tren.",
+      "Rapor di Laporan kembali lengkap seperti desain sebelumnya: kartu besar dengan nilai rata-rata, nilai A–E per bagian (pertumbuhan views, konsistensi, followers baru, interaksi), tabel tiap platform, grafik views per hari, apa yang berhasil dan yang kurang jalan, resep unggah, cuan, galeri paling melesat, dan rencana 4 minggu. Semua angkanya dari sumber yang sama dengan tabel Data per periode.",
+      "Screenshot kini juga membaca Sumber lalu lintas dan Kueri pencarian di TikTok Studio, serta Repost dan Balasan di Instagram Insight.",
+      "File ekspor: suka, komentar, bagikan, dan simpan per hari ikut dibaca. Unfollow Instagram per hari dihitung dari followers harian dan follow kalau file-nya tidak menyebut unfollow.",
+      "Akun demo kini terisi penuh: angka screenshot untuk semua periode TikTok dan Instagram, audiens Penonton TikTok, interaksi per jenis, dan Story, supaya semua bagian dashboard bisa dicoba. Judul postingan contoh juga tidak lagi kembar.",
+    ],
+  },
+  {
     versi: "1.14",
     tanggal: "2026-12-11",
     judul: "Angka sama persis dengan TikTok dan Instagram",
