@@ -114,7 +114,7 @@ export function TugasTabel({ list, deals, invoices, onOpen, onBayar, onBaru }: {
                     <span className="hidden md:block" aria-hidden />
                   ) : !d ? (
                     <p className="text-[12px] text-ink-2">
-                      Belum dicatat di Cuan. <Link href="/cuan" className="font-semibold text-link">Catat kerja sama →</Link>
+                      Belum dicatat di Endorsement. <Link href="/cuan" className="font-semibold text-link">Catat kerja sama →</Link>
                     </p>
                   ) : (
                     <div className="min-w-0 rounded-xl bg-hl-soft/60 p-2 md:bg-transparent md:p-0">

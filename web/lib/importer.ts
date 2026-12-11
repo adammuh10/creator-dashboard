@@ -622,10 +622,12 @@ export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): 
     const hari: Record<Metrik, Set<number>> = { views: new Set(), reach: new Set(), interactions: new Set(), profileVisits: new Set(), follows: new Set(), net: new Set() };
     // follow/unfollow dari selisih total followers, hanya antar dua hari berurutan (selisih beberapa hari tidak bisa dipecah per hari)
     const snap = new Map<number, number>();
-    const unf = new Map<number, number>();
     let lastF: { day: number; f: number } | null = null;
     // kalau tidak pernah ada hari dengan follow DAN unfollow sekaligus, angkanya selisih bersih (mis. FollowerHistory TikTok)
     let kotor = false;
+    // angka follow per hari yang dikirim langsung (mis. sinkron Instagram) lebih tepat daripada selisih total followers:
+    // total followers dari sinkron diambil pada jam sinkron, bukan akhir hari, jadi selisihnya tidak dipakai
+    const adaFollow = own.some(([, o]) => o.follows !== undefined);
     for (const [day, o] of own) {
       if ((o.follows ?? 0) > 0 && (o.unfollows ?? 0) > 0) kotor = true;
       // baris dari sinkron akun berisi views 0 sebagai pengisi: bukan angka views
@@ -635,16 +637,11 @@ export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): 
       if (o.profileVisits !== undefined) hari.profileVisits.add(day);
       if (o.follows !== undefined) hari.follows.add(day);
       if (o.follows !== undefined && o.unfollows !== undefined) hari.net.add(day);
-      if (o.followers) {
+      if (o.followers && !adaFollow) {
         if (lastF && lastF.day === day - 1 && o.follows === undefined && o.unfollows === undefined) {
           snap.set(day, o.followers - lastF.f);
           hari.net.add(day);
           hari.follows.add(day);
-        } else if (lastF && lastF.day === day - 1 && o.follows !== undefined && o.unfollows === undefined) {
-          // Instagram: followers baru per hari + total followers dua hari berurutan → unfollow = baru − selisih total
-          unf.set(day, Math.max(0, o.follows - (o.followers - lastF.f)));
-          hari.net.add(day);
-          kotor = true;
         }
         lastF = { day, f: o.followers };
       }
@@ -680,7 +677,7 @@ export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): 
         profileVisits: nilai("profileVisits", day, o?.profileVisits, () => pd.reduce((a, p) => a + p.profileVisits, 0)),
         linkTaps: 0,
         follows: sn !== undefined ? Math.max(0, sn) : nilai("follows", day, o?.follows, () => pd.reduce((a, p) => a + p.newFollowers, 0)),
-        unfollows: sn !== undefined ? Math.max(0, -sn) : unf.has(day) ? unf.get(day)! : src.net?.jenis === "harian" && src.net.hari.has(day) ? (o?.unfollows ?? 0) : 0,
+        unfollows: sn !== undefined ? Math.max(0, -sn) : src.net?.jenis === "harian" && src.net.hari.has(day) ? (o?.unfollows ?? 0) : 0,
         followers,
         interactions: nilai("interactions", day, o?.interactions, () => pd.reduce((a, p) => a + p.likes + p.comments + p.shares + (p.platform === "tiktok" ? 0 : p.saves), 0)),
         ...(o?.likes !== undefined ? { likes: o.likes } : {}),

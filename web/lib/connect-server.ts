@@ -263,6 +263,16 @@ const soft = async <T>(f: () => Promise<T>) => {
     return null;
   }
 };
+/** Seperti soft, tapi alasan penolakannya dicatat (ditampilkan setelah sinkron, supaya jelas data mana yang tidak dikirim dan kenapa). */
+const coba = async <T>(log: string[], label: string, f: () => Promise<T>) => {
+  try {
+    return await f();
+  } catch (e) {
+    if (e instanceof ConnErr && e.status === 401) throw e;
+    if (log.length < 10 && !log.some((x) => x.startsWith(label + ":"))) log.push(`${label}: ${(e instanceof Error ? e.message : "ditolak").replace(/^Instagram:\s*/, "")}`.slice(0, 220));
+    return null;
+  }
+};
 
 async function fbToken(code: string, req: Request): Promise<Secret> {
   const G = `https://graph.facebook.com/${IG_V}`;
@@ -346,6 +356,8 @@ export interface InstagramData {
   totals: { days: number; start: string; end: string; m: Num; follow: Num; viewsFollow: Num; viewsType: Num; interType: Num }[];
   /** views dan interaksi per hari (tanggal lokal pengguna) */
   harian: { date: string; views?: number; interactions?: number }[];
+  /** permintaan yang ditolak Instagram beserta alasannya */
+  galat: string[];
 }
 
 const REELS_METRICS = ["views", "reach", "saved", "shares", "total_interactions", "ig_reels_avg_watch_time"];
@@ -403,16 +415,16 @@ const pecahDari = (j: any): Num => {
 };
 
 /** Total akun antara dua tengah malam (Instagram membatasi rentang maksimal 30 hari). */
-async function igTotal(s: Secret, since: number, until: number) {
+async function igTotal(s: Secret, since: number, until: number, log: string[], nama: string) {
   const base = { period: "day", metric_type: "total_value", since: String(since), until: String(until) };
-  let m = totalDari(await soft(() => ig("me/insights", s, { ...base, metric: ACC_METRICS.join(",") })));
+  let m = totalDari(await coba(log, nama, () => ig("me/insights", s, { ...base, metric: ACC_METRICS.join(",") })));
   if (!Object.keys(m).length) {
     // satu metrik tidak tersedia membuat seluruh permintaan ditolak: minta satu per satu
     const each = await Promise.all(ACC_METRICS.map((x) => soft(() => ig("me/insights", s, { ...base, metric: x }))));
     m = Object.assign({}, ...each.map(totalDari));
   }
   const [follow, viewsFollow, viewsType, interType] = await Promise.all([
-    soft(() => ig("me/insights", s, { ...base, metric: "follows_and_unfollows", breakdown: "follow_type" })),
+    coba(log, "follow/unfollow", () => ig("me/insights", s, { ...base, metric: "follows_and_unfollows", breakdown: "follow_type" })),
     soft(() => ig("me/insights", s, { ...base, metric: "views", breakdown: "follow_type" })),
     soft(() => ig("me/insights", s, { ...base, metric: "views", breakdown: "media_product_type" })),
     soft(() => ig("me/insights", s, { ...base, metric: "total_interactions", breakdown: "media_product_type" })),
@@ -443,50 +455,55 @@ async function igFetch(s: Secret, first: boolean, tz = 0): Promise<InstagramData
     m: await igMediaInsights(String(x.id), x.media_product_type, s),
   }));
 
-  // insight akun: 30 hari terakhir per hari
+  // insight akun diminta bersamaan supaya sinkron tetap cepat
+  const galat: string[] = [];
+  const k = kalender(tz);
   const until = Math.floor(Date.now() / 1000);
   const since = until - 29 * 86400;
-  const series: InstagramData["series"] = { reach: [], follower_count: [] };
-  for (const m of ["reach", "follower_count"] as const) {
-    const j = await soft(() => ig("me/insights", s, { metric: m, period: "day", since: String(since), until: String(until) }));
-    series[m] = (j?.data?.[0]?.values ?? []).map((v: any) => ({ end: v.end_time, value: Number(v.value) || 0 }));
-  }
-
-  // demografi followers (butuh minimal 100 followers)
-  const demographics: InstagramData["demographics"] = {};
-  for (const b of ["age", "gender", "country", "city"] as const) {
-    const base = { metric: "follower_demographics", period: "lifetime", metric_type: "total_value", breakdown: b };
-    const j = (await soft(() => ig("me/insights", s, base))) ?? (await soft(() => ig("me/insights", s, { ...base, timeframe: "this_month" })));
-    const res = j?.data?.[0]?.total_value?.breakdowns?.[0]?.results ?? [];
-    if (res.length) demographics[b] = res.map((r: any) => ({ label: String(r.dimension_values?.[0] ?? ""), value: Number(r.value) || 0 }));
-  }
-
-  // jam online followers (sebagian akun hanya menjawab kalau rentangnya disebut)
-  const on =
-    (await soft(() => ig("me/insights", s, { metric: "online_followers", period: "lifetime" }))) ??
-    (await soft(() => ig("me/insights", s, { metric: "online_followers", period: "lifetime", since: String(since), until: String(until) })));
+  const tgl = Array.from({ length: 30 }, (_, i) => k.geser(k.today, -(i + 1)));
+  const [series, demographics, on, totals, harian] = await Promise.all([
+    // 30 hari terakhir per hari
+    (async () => {
+      const out: InstagramData["series"] = { reach: [], follower_count: [] };
+      for (const m of ["reach", "follower_count"] as const) {
+        const j = await coba(galat, m === "reach" ? "jangkauan per hari" : "followers baru per hari", () => ig("me/insights", s, { metric: m, period: "day", since: String(since), until: String(until) }));
+        out[m] = (j?.data?.[0]?.values ?? []).map((v: any) => ({ end: v.end_time, value: Number(v.value) || 0 }));
+      }
+      return out;
+    })(),
+    // demografi followers (butuh minimal 100 followers)
+    (async () => {
+      const out: InstagramData["demographics"] = {};
+      for (const b of ["age", "gender", "country", "city"] as const) {
+        const base = { metric: "follower_demographics", period: "lifetime", metric_type: "total_value", breakdown: b };
+        const j = (await soft(() => ig("me/insights", s, base))) ?? (await coba(galat, "umur/gender/kota", () => ig("me/insights", s, { ...base, timeframe: "this_month" })));
+        const res = j?.data?.[0]?.total_value?.breakdowns?.[0]?.results ?? [];
+        if (res.length) out[b] = res.map((r: any) => ({ label: String(r.dimension_values?.[0] ?? ""), value: Number(r.value) || 0 }));
+      }
+      return out;
+    })(),
+    // jam online followers (sebagian akun hanya menjawab kalau rentangnya disebut)
+    (async () =>
+      (await soft(() => ig("me/insights", s, { metric: "online_followers", period: "lifetime" }))) ??
+      (await coba(galat, "jam aktif followers", () => ig("me/insights", s, { metric: "online_followers", period: "lifetime", since: String(since), until: String(until) }))))(),
+    // total akun 7 dan 30 hari terakhir (sampai kemarin, seperti di Insight)
+    Promise.all(
+      [7, 30].map(async (days) => {
+        const start = k.geser(k.today, -days);
+        const end = k.geser(k.today, -1);
+        const t = await igTotal(s, k.mid(start), k.mid(k.today), galat, `total ${days} hari`);
+        return Object.keys(t.m).length || Object.keys(t.follow).length ? [{ days, start, end, ...t }] : [];
+      }),
+    ).then((x) => x.flat()),
+    // views dan interaksi per hari, 30 hari terakhir
+    pool(tgl, 6, async (date) => {
+      const m = totalDari(await coba(galat, "views per hari", () => ig("me/insights", s, { metric: "views,total_interactions", period: "day", metric_type: "total_value", since: String(k.mid(date)), until: String(k.mid(k.geser(date, 1))) })));
+      return { date, views: m.views, interactions: m.total_interactions };
+    }).then((x) => x.filter((h) => h.views !== undefined || h.interactions !== undefined)),
+  ]);
   const online = (on?.data?.[0]?.values ?? [])
     .filter((v: any) => v.value && typeof v.value === "object")
     .map((v: any) => ({ end: v.end_time, hours: v.value as Num }));
-
-  // total akun 7 dan 30 hari terakhir (sampai kemarin, seperti di Insight)
-  const k = kalender(tz);
-  const totals: InstagramData["totals"] = [];
-  for (const days of [7, 30]) {
-    const start = k.geser(k.today, -days);
-    const end = k.geser(k.today, -1);
-    const t = await igTotal(s, k.mid(start), k.mid(k.today));
-    if (Object.keys(t.m).length || Object.keys(t.follow).length) totals.push({ days, start, end, ...t });
-  }
-
-  // views dan interaksi per hari, 30 hari terakhir
-  const tgl = Array.from({ length: 30 }, (_, i) => k.geser(k.today, -(i + 1)));
-  const harian = (
-    await pool(tgl, 6, async (date) => {
-      const m = totalDari(await soft(() => ig("me/insights", s, { metric: "views,total_interactions", period: "day", metric_type: "total_value", since: String(k.mid(date)), until: String(k.mid(k.geser(date, 1))) })));
-      return { date, views: m.views, interactions: m.total_interactions };
-    })
-  ).filter((h) => h.views !== undefined || h.interactions !== undefined);
 
   return {
     platform: "instagram",
@@ -498,6 +515,7 @@ async function igFetch(s: Secret, first: boolean, tz = 0): Promise<InstagramData
     online,
     totals,
     harian,
+    galat,
   };
 }
 

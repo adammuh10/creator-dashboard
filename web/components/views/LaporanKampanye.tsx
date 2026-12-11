@@ -39,7 +39,7 @@ export function LaporanKampanye() {
       <Card>
         <h3 className="text-[15px] font-semibold">Belum ada kerja sama</h3>
         <p className="mt-1 text-[13px] text-ink-2">
-          Catat kerja sama brand di <Link href="/cuan" className="font-semibold text-link">menu Cuan</Link>. Setelah kontennya tayang, laporan hasil untuk brand dibuat otomatis di sini: views, interaksi, biaya per 1.000 views, dan rincian tiap konten.
+          Catat kerja sama brand di <Link href="/cuan" className="font-semibold text-link">menu Endorsement</Link>. Setelah kontennya tayang, laporan hasil untuk brand dibuat otomatis di sini: views, interaksi, biaya per 1.000 views, dan rincian tiap konten.
         </p>
       </Card>
     );

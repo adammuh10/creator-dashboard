@@ -536,7 +536,7 @@ export function ImporView() {
                   <p className="text-ink-2">{bagian.join(" · ")}</p>
                   {periode.filter((x) => x.platform === p).sort((x, y) => (x.end === y.end ? x.days - y.days : y.end.localeCompare(x.end))).map((x) => (
                     <p key={x.id} className="mt-1 text-[12px] text-ink-2">
-                      <span className="font-semibold text-ink">{labelPeriode(x)}</span> <span className="text-[11px]">(screenshot)</span>:{" "}
+                      <span className="font-semibold text-ink">{labelPeriode(x)}</span> <span className="text-[11px]">({x.sinkron?.length ? "akun terhubung" : "screenshot"})</span>:{" "}
                       {(Object.keys(x.akun) as AkunKey[]).map((k) => `${AKUN[k]} ${x.akun[k]!.toLocaleString("id-ID")}`).join(" · ")}
                     </p>
                   ))}

@@ -283,12 +283,17 @@ export function RingkasanView() {
         .filter(Boolean)
         .join(" ")
     : satu
-      ? `Isi angkanya di kotak Views di bawah, atau upload screenshot ${satu === "instagram" ? "Insight Instagram" : "TikTok Studio"} ${hari} di menu Impor.`
+      ? satu === "instagram"
+        ? `Kalau Instagram sudah terhubung, tekan Sinkronkan di menu Impor. Bisa juga isi angkanya di kotak Views di bawah, atau upload screenshot Insight ${hari}.`
+        : `Isi angkanya di kotak Views di bawah, atau upload screenshot TikTok Studio ${hari} di menu Impor.`
       : "Pilih TikTok atau Instagram di atas untuk mengisi angkanya.";
 
   // ---------- kotak hero ----------
-  const net = a.netFollowers;
-  const subNet = a.follows && a.unfollows ? `${num(a.follows.v)} follow, ${num(a.unfollows.v)} unfollow` : cocok?.akun.followers ? `Total followers sekarang ${num(cocok.akun.followers)}` : undefined;
+  // tanpa angka bersih (Instagram hanya mengirim followers baru per hari): tampilkan followers baru, dan katakan begitu
+  const hanyaFollow = !a.netFollowers && !!a.follows;
+  const net = a.netFollowers ?? a.follows;
+  const netPrev = hanyaFollow ? prev.follows : prev.netFollowers;
+  const subNet = a.follows && a.unfollows ? `${num(a.follows.v)} follow, ${num(a.unfollows.v)} unfollow` : hanyaFollow ? "follow baru, unfollow belum ada" : cocok?.akun.followers ? `Total followers sekarang ${num(cocok.akun.followers)}` : undefined;
   // kotak ke-3: Instagram menampilkan Interaksi (total), TikTok menampilkan Suka, Komentar, Bagikan terpisah
   const ig = satu === "instagram";
   const k3: AkunKey = ig ? "interactions" : "likes";
@@ -355,7 +360,7 @@ export function RingkasanView() {
               f={plusNum}
               sub={subNet}
               asal={sumberTeks(net, utama)}
-              delta={prev.netFollowers && net && sebanding(net, prev.netFollowers) ? <span className="block text-[10.5px] text-ink-2">{hari} sebelumnya {plusNum(prev.netFollowers.v)}</span> : undefined}
+              delta={netPrev && net && sebanding(net, netPrev) ? <span className="block text-[10.5px] text-ink-2">{hari} sebelumnya {plusNum(netPrev.v)}</span> : undefined}
               isi={isi("netFollowers", "Followers bersih (follow − unfollow), boleh minus", true)}
               kosong={kosongTeks}
             />

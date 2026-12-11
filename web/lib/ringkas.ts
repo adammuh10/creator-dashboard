@@ -68,7 +68,8 @@ const HARIAN: Partial<Record<AkunKey, { m: Metrik; get: (d: (typeof DS.daily)[nu
   interactions: { m: "interactions", get: (d) => d.interactions },
   profileVisits: { m: "profileVisits", get: (d) => d.profileVisits },
   netFollowers: { m: "net", get: (d) => d.follows - d.unfollows },
-  follows: { m: "net", get: (d) => d.follows },
+  // followers baru per hari bisa ada tanpa unfollow (Instagram)
+  follows: { m: "follows", get: (d) => d.follows },
   unfollows: { m: "net", get: (d) => d.unfollows },
 };
 
@@ -84,7 +85,8 @@ export function angkaPlatform(platform: Platform, list: Periode[], w: JendelaHar
     if (out[k]) continue;
     const sb = DS.sumber?.[platform]?.[h.m];
     // follow/unfollow yang sebenarnya selisih followers per hari: hanya angka bersihnya yang benar
-    if ((k === "follows" || k === "unfollows") && sb?.jenis === "harian" && sb.bersih) continue;
+    const net = DS.sumber?.[platform]?.net;
+    if ((k === "follows" || k === "unfollows") && net?.jenis === "harian" && net.bersih) continue;
     const lengkap = !DS.sumber ? DS.daily.some((d) => d.platform === platform) : sb?.jenis === "harian" && Array.from({ length: w.days }, (_, i) => w.s + i).every((d) => sb.hari.has(d));
     if (!lengkap) continue;
     const v = DS.daily.filter((d) => d.platform === platform && d.day >= w.s && d.day <= w.e).reduce((a, d) => a + h.get(d), 0);

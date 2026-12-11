@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, CardHead } from "../ui/Card";
 import { btnCls, btnGhost } from "../ui/Modal";
 import { useAuth } from "@/lib/auth";
-import { connStatus, mulaiHubung, putuskan, tarikData, type ConnStatus, type Prov } from "@/lib/connect";
+import { VERSI_SINKRON, connStatus, infoSinkron, mulaiHubung, putuskan, simpanInfo, tarikData, type ConnStatus, type InfoSinkron, type Prov } from "@/lib/connect";
 import { useData } from "@/lib/data-context";
 import { PLATFORM_COLOR } from "@/lib/platforms";
 import { uid } from "@/lib/store";
@@ -37,6 +37,13 @@ export function HubungkanAkun({ onInfo }: { onInfo: (t: string) => void }) {
   const router = useRouter();
   const path = usePathname();
   const handled = useRef(false);
+  const [info, setInfo] = useState<Partial<Record<Prov, InfoSinkron>>>({});
+  useEffect(() => {
+    const baca = () => setInfo(infoSinkron());
+    baca();
+    window.addEventListener("cd-sync-info", baca);
+    return () => window.removeEventListener("cd-sync-info", baca);
+  }, []);
 
   const muat = useCallback(() => connStatus().then(setSt, () => setSt({ enabled: {}, connections: {} })), []);
 
@@ -47,6 +54,8 @@ export function HubungkanAkun({ onInfo }: { onInfo: (t: string) => void }) {
       try {
         const h = await tarikData(p);
         gabung(p, h);
+        simpanInfo(p, h);
+        setInfo(infoSinkron());
         setLog((l) => [{ id: uid(), platform: p, file: pertama ? "Akun terhubung" : "Sinkron akun", kind: h.ringkas, rows: h.posts.length, at: new Date().toLocaleDateString("sv-SE") }, ...l].slice(0, 40));
         onInfo(pertama ? `${p === "tiktok" ? "TikTok" : "Instagram"} terhubung. ${h.ringkas} masuk ke dashboard.` : `Data ${p === "tiktok" ? "TikTok" : "Instagram"} diperbarui: ${h.ringkas}.`);
         await muat();
@@ -108,6 +117,23 @@ export function HubungkanAkun({ onInfo }: { onInfo: (t: string) => void }) {
                   {c && <KelengkapanRingkas p={p} />}
                 </div>
               </div>
+              {c && !!info[p]?.kosong.length && (
+                <div className="rounded-xl bg-hl-soft px-3 py-2 text-[12.5px] text-ink-2">
+                  <p>
+                    <b className="text-ink">Tidak dikirim {label} di sinkron terakhir:</b> {info[p]!.kosong.join(", ")}.
+                  </p>
+                  {!!info[p]!.galat.length && (
+                    <details className="mt-1">
+                      <summary className="cursor-pointer font-semibold text-ink">Alasan dari {label}</summary>
+                      <ul className="mt-1 list-disc space-y-0.5 pl-4 [overflow-wrap:anywhere]">
+                        {info[p]!.galat.map((g) => (
+                          <li key={g}>{g}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+              )}
               <div className="flex flex-wrap gap-2">
                 {!st ? (
                   <span className="text-[12.5px] text-ink-2">Memuat…</span>
@@ -170,7 +196,7 @@ export function HubungkanAkun({ onInfo }: { onInfo: (t: string) => void }) {
   );
 }
 
-/** Sinkron diam-diam saat dashboard dibuka (maks. sekali per 6 jam per akun). */
+/** Sinkron diam-diam saat dashboard dibuka (maks. sekali per 6 jam per akun, kecuali ada data baru yang bisa ditarik). */
 let autoDone = false;
 export function AutoSync() {
   const { demo } = useAuth();
@@ -184,9 +210,13 @@ export function AutoSync() {
         for (const p of ["tiktok", "instagram"] as Prov[]) {
           const c = s.connections[p];
           if (!c || !s.enabled[p]) continue;
-          if (c.syncedAt && Date.now() - new Date(c.syncedAt).getTime() < 6 * 3600 * 1000) continue;
+          const baru = (infoSinkron()[p]?.v ?? 0) < VERSI_SINKRON[p];
+          if (!baru && c.syncedAt && Date.now() - new Date(c.syncedAt).getTime() < 6 * 3600 * 1000) continue;
           try {
-            gabung(p, await tarikData(p));
+            const h = await tarikData(p);
+            gabung(p, h);
+            simpanInfo(p, h);
+            window.dispatchEvent(new Event("cd-sync-info"));
           } catch {}
         }
       })

@@ -25,7 +25,7 @@ const K: Record<string, Isi> = {
   Audiens: { en: "Audience", ms: "Audiens" },
   "To-do list": { en: "To-do list", ms: "Senarai tugasan" },
   "Ide & Tren": { en: "Ideas & trends", ms: "Idea & trend" },
-  Cuan: { en: "Earnings", ms: "Pendapatan" },
+  Endorsement: { en: "Endorsements", ms: "Endorsement" },
   Laporan: { en: "Reports", ms: "Laporan" },
   "Impor data": { en: "Import data", ms: "Import data" },
   Pengaturan: { en: "Settings", ms: "Tetapan" },

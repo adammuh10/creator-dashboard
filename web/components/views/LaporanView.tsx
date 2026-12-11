@@ -127,7 +127,12 @@ function TabelPlatform({ p, period }: { p: Platform; period: number }) {
         </table>
       ) : (
         <p className="m-4 rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2 sm:m-5">
-          Belum ada angka {PLATFORM_LABEL[p]} untuk {labelHari(period)} ini. Upload screenshot periode yang sama di <Link href="/impor" className="font-semibold text-link">Impor</Link>.
+          Belum ada angka {PLATFORM_LABEL[p]} untuk {labelHari(period)} ini.{" "}
+          {p === "instagram" ? (
+            <>Kalau Instagram sudah terhubung, tekan <b>Sinkronkan</b> di <Link href="/impor" className="font-semibold text-link">Impor</Link>; angka 7 dan 30 hari terisi sendiri. Rentang lain: upload screenshot periode yang sama.</>
+          ) : (
+            <>Upload screenshot periode yang sama di <Link href="/impor" className="font-semibold text-link">Impor</Link>.</>
+          )}
         </p>
       )}
       <p className="px-4 pb-4 text-[11.5px] text-ink-2 sm:px-5">Angka ditulis seperti di aplikasinya. Perubahan hanya dihitung kalau kedua angka ditulis lengkap (bukan &quot;rb&quot;).</p>
@@ -212,13 +217,16 @@ function RaporView() {
   const tgt = goalTargets(platform);
   const skala = period === 365 ? 12 : period / 30;
   const tFol = Math.max(1, Math.round(tgt.followers * skala));
+  // tanpa angka bersih (Instagram hanya mengirim followers baru per hari) pakai followers baru, dan katakan begitu
+  const fol = a.netFollowers ?? a.follows;
+  const folKet = !a.netFollowers && a.follows ? " (follow baru, unfollow belum ada)" : "";
   const gViews = banding2("views");
   const kInt = a.interactions ? "interactions" : "likes";
   const gInt = banding2(kInt);
   const nilai: { key: string; label: string; nilai: Grade | null; angka: string; ket: string }[] = [
     { key: "tumbuh", label: "Pertumbuhan views", nilai: gViews === undefined ? null : grade(gViews, [0.2, 0.05, -0.05, -0.2]), angka: gViews === undefined ? "–" : persen(gViews), ket: gViews === undefined ? `Angka views ${hari} sebelumnya belum ada` : `Views vs ${hari} sebelumnya` },
     { key: "konsisten", label: "Konsistensi", nilai: grade(D.posts.length / target, [1, 0.8, 0.6, 0.4]), angka: `${D.posts.length}/${target} post`, ket: `Target ${weeklyTarget(platform)} post per minggu` },
-    { key: "followers", label: "Followers baru", nilai: a.netFollowers ? grade(a.netFollowers.v / tFol, [1, 0.75, 0.5, 0.25]) : null, angka: a.netFollowers ? `${plusNum(a.netFollowers.v)} / ${num(tFol)}` : "–", ket: a.netFollowers ? `Target ${hari}: ${num(tFol)} followers` : "Angka followers bersih belum ada" },
+    { key: "followers", label: "Followers baru", nilai: fol ? grade(fol.v / tFol, [1, 0.75, 0.5, 0.25]) : null, angka: fol ? `${plusNum(fol.v)} / ${num(tFol)}` : "–", ket: fol ? `Target ${hari}: ${num(tFol)} followers${folKet}` : "Angka followers baru belum ada" },
     { key: "interaksi", label: kInt === "interactions" ? "Interaksi" : "Suka", nilai: gInt === undefined ? null : grade(gInt, [0.2, 0.05, -0.05, -0.2]), angka: gInt === undefined ? (a[kInt] ? tulis(a[kInt]!) : "–") : persen(gInt), ket: gInt === undefined ? `Belum bisa dibanding ${hari} sebelumnya` : `${kInt === "interactions" ? "Interaksi" : "Suka"} vs ${hari} sebelumnya` },
   ];
   const ada = nilai.filter((n) => n.nilai);
@@ -282,7 +290,7 @@ function RaporView() {
           <div className="relative mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
               { l: "Views", n: a.views },
-              { l: "Followers baru", n: a.netFollowers, minus: true },
+              { l: "Followers baru", n: fol, minus: true },
               { l: a.interactions ? "Interaksi" : "Suka", n: a.interactions ?? a.likes },
               { l: "Kunjungan profil", n: a.profileVisits },
             ].map((x) => (
@@ -369,7 +377,7 @@ function RaporView() {
               <p className="mt-2 text-[11.5px] text-ink-2">“Views biasanya” = median views semua postingan di platform yang sama.</p>
             </Card>
             <Card>
-              <CardHead title="Cuan periode ini" sub="Dari catatan kerja sama di menu Cuan" />
+              <CardHead title="Pemasukan endorsement periode ini" sub="Dari catatan kerja sama di menu Endorsement" />
               {deals.length ? (
                 <>
                   <div className="grid grid-cols-3 gap-2 text-center">
@@ -385,11 +393,11 @@ function RaporView() {
                     ))}
                   </div>
                   {a.views && cuan.cair > 0 && <Insight>Setara {rupiah((cuan.cair / a.views.v) * 1000)} per 1.000 views di periode ini (cair ÷ views × 1.000).</Insight>}
-                  {cuan.telat > 0 && <Link href="/cuan" className="mt-2 inline-block text-[13px] font-semibold text-link">Tagih yang telat di menu Cuan →</Link>}
+                  {cuan.telat > 0 && <Link href="/cuan" className="mt-2 inline-block text-[13px] font-semibold text-link">Tagih yang telat di menu Endorsement →</Link>}
                 </>
               ) : (
                 <p className="rounded-xl bg-hl-soft p-3 text-[13px] text-ink-2">
-                  Catat kerja sama dan invoice di <Link href="/cuan" className="font-semibold text-link">menu Cuan</Link>, nanti pemasukan dan tagihan yang belum dibayar ikut masuk rapor.
+                  Catat kerja sama dan invoice di <Link href="/cuan" className="font-semibold text-link">menu Endorsement</Link>, nanti pemasukan dan tagihan yang belum dibayar ikut masuk rapor.
                 </p>
               )}
             </Card>

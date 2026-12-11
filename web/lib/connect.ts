@@ -44,6 +44,27 @@ export interface Hasil {
   /** total akun per rentang persis (Instagram 7 & 30 hari) */
   periode?: Periode[];
   ringkas: string;
+  /** data yang tidak dikirim platform pada sinkron ini */
+  kosong?: string[];
+  /** alasan penolakan dari platform */
+  galat?: string[];
+}
+
+/** Naikkan kalau sinkron menarik data baru: sinkron otomatis langsung jalan lagi, tanpa menunggu 6 jam. */
+export const VERSI_SINKRON: Record<Prov, number> = { tiktok: 1, instagram: 2 };
+export interface InfoSinkron { v: number; at: string; kosong: string[]; galat: string[] }
+const KUNCI_INFO = "cd-sync-info";
+export function infoSinkron(): Partial<Record<Prov, InfoSinkron>> {
+  try {
+    return JSON.parse(localStorage.getItem(KUNCI_INFO) || "{}");
+  } catch {
+    return {};
+  }
+}
+export function simpanInfo(p: Prov, h: Hasil) {
+  try {
+    localStorage.setItem(KUNCI_INFO, JSON.stringify({ ...infoSinkron(), [p]: { v: VERSI_SINKRON[p], at: new Date().toISOString(), kosong: h.kosong ?? [], galat: h.galat ?? [] } }));
+  } catch {}
 }
 export async function tarikData(p: Prov): Promise<Hasil> {
   const d = await call<TikTokData | InstagramData>(`/api/connect/${p}/sync?tz=${new Date().getTimezoneOffset()}`, "POST");
@@ -187,13 +208,24 @@ export function dariInstagram(d: InstagramData): Hasil {
   }
 
   const periode = (d.totals ?? []).map(periodeIG).filter((x): x is Periode => !!x);
+  // yang tidak dikirim Instagram kali ini, ditulis dengan nama yang dipakai di dashboard
+  const t7 = periode.find((x) => x.days === 7);
+  const kosong = [
+    !t7 ? "total 7 hari (views, interaksi, kunjungan profil)" : t7.akun.profileVisits === undefined ? "kunjungan profil" : "",
+    !periode.some((x) => x.days === 30) ? "total 30 hari" : "",
+    (d.harian ?? []).length < 7 ? "views per hari" : "",
+    !d.series.follower_count.length ? "followers baru per hari" : "",
+    t7 && t7.akun.follows === undefined ? "follow/unfollow" : "",
+    !aud.age && !aud.gender ? "umur dan gender" : "",
+    !aud.active ? "jam aktif followers" : "",
+  ].filter(Boolean);
   const parts = [
     `${posts.length} postingan`,
     d.profile.followers ? `${d.profile.followers.toLocaleString("id-ID")} followers` : "",
     periode.length ? `total ${periode.map((x) => x.days).join(" & ")} hari` : "",
     aud.age || aud.gender ? "demografi" : "",
   ].filter(Boolean);
-  return { posts, daily, aud: Object.keys(aud).length ? aud : undefined, periode: periode.length ? periode : undefined, ringkas: parts.join(" · ") };
+  return { posts, daily, aud: Object.keys(aud).length ? aud : undefined, periode: periode.length ? periode : undefined, ringkas: parts.join(" · "), kosong, galat: d.galat ?? [] };
 }
 
 /* ---------- Total akun Instagram → rentang tersimpan (sama seperti angka dari screenshot Insight) ---------- */

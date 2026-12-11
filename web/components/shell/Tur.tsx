@@ -19,7 +19,7 @@ const LANGKAH: { href?: string; ikon: string; judul: string; isi: string }[] = [
   { href: "/audiens", ikon: "users", judul: "Audiens", isi: "Siapa penontonmu: umur, gender, kota dan negara, serta kapan mereka paling aktif." },
   { href: "/tugas", ikon: "check", judul: "To-do list", isi: "Kerjakan konten harian dan endorse dari rate card sampai insight. Ada tampilan Papan, Tabel, dan Kalender. Buka kartu untuk brief, storyline AI, Google Docs, dan checklist." },
   { href: "/ide", ikon: "bulb", judul: "Ide & Tren", isi: "Pastikan niche-mu, lalu lihat tren dan berita yang masuk niche, kata kunci yang dicari orang, dan inspo langsung di TikTok dan Instagram." },
-  { href: "/cuan", ikon: "wallet", judul: "Cuan", isi: "Catat kerja sama brand, buat invoice dan kwitansi PDF, susun rate card, dan pantau mana yang sudah dibayar." },
+  { href: "/cuan", ikon: "wallet", judul: "Endorsement", isi: "Catat kerja sama brand, buat invoice dan kwitansi PDF, susun rate card, dan pantau mana yang sudah dibayar." },
   { href: "/laporan", ikon: "file", judul: "Laporan", isi: "Laporan bulanan, media kit, dan laporan kampanye untuk brand, siap diunduh PDF." },
   { href: "/pengaturan", ikon: "gear", judul: "Pengaturan", isi: "Akun, bahasa, tema warna, dan Apa yang baru. Tur ini bisa diputar lagi dari sini." },
 ];

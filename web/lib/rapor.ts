@@ -113,7 +113,7 @@ export function terbaikPer(posts: Post[], med: Map<Platform, number>, of: (p: Po
   return [...g].filter(([, r]) => r.length >= 2).map(([v, r]) => ({ v, r: median(r), n: r.length })).sort((a, b) => b.r - a.r);
 }
 
-/* ---------- Cuan di periode laporan ---------- */
+/* ---------- Endorsement di periode laporan ---------- */
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 export function cuanPeriode(deals: Deal[], period: Period) {
   const r = range(period);

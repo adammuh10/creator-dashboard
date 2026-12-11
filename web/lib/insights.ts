@@ -277,7 +277,7 @@ export function ringkasanMinggu(f: PlatformFilter) {
       kalimat: "Belum ada postingan baru dalam 7 hari terakhir.",
       sub:
         f === "instagram"
-          ? "Instagram tidak membagikan views per hari. Upload screenshot Insight → 7 hari terakhir supaya views minggu ini terisi."
+          ? "Views per hari Instagram belum masuk. Tekan Sinkronkan di Impor kalau akunnya sudah terhubung, atau upload screenshot Insight → 7 hari terakhir."
           : "Impor file Overview dari TikTok Studio untuk melihat views per hari.",
     };
   }

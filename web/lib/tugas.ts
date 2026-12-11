@@ -86,7 +86,7 @@ export interface Konten {
   revisi?: boolean; // brand minta revisi di putaran ini
   fu?: CatatanFu[]; // catatan follow up
   link?: string; // tautan postingan setelah terbit
-  dealId?: string; // kerja sama di menu Cuan
+  dealId?: string; // kerja sama di menu Endorsement
   brand?: string;
   format?: Format;
   jam?: string; // jam unggah "19:00"
@@ -103,7 +103,7 @@ export interface Konten {
   akun?: string; // akun yang mengunggah, mis. @tipscareer
   docs?: string; // link Google Docs storyline
   link2?: string; // link postingan Instagram untuk konten mirroring
-  asal?: string; // dari mana tugas ini dibuat, mis. "Bank ide · Tren" atau "Cuan"
+  asal?: string; // dari mana tugas ini dibuat, mis. "Bank ide · Tren" atau "Endorsement"
   v?: number; // versi alur (VERSI_ALUR)
   briefLink?: string; // link brief dari brand
   briefFile?: string; // nama dokumen brief yang diunggah (isinya masuk ke deskripsi)
@@ -197,7 +197,7 @@ export function mintaRevisi(k: Konten, alasan?: string): Konten {
   return keLangkah(k, ke, `Revisi diminta${alasan ? `: ${alasan}` : ""}`, { revisi: true, tenggat: TODAY });
 }
 
-/** Status konten di menu Cuan mengikuti langkah tugas endorse. */
+/** Status konten di menu Endorsement mengikuti langkah tugas endorse. */
 export function statusDeal(k: Konten): StatusKonten {
   const a = k.alur ?? "daily";
   if (beres(k)) return "Posted";
@@ -207,10 +207,10 @@ export function statusDeal(k: Konten): StatusKonten {
   return "Deal";
 }
 
-/** Tugas endorse baru dari kerja sama di Cuan: langsung mulai dari Tulis storyline. */
+/** Tugas endorse baru dari kerja sama di Endorsement: langsung mulai dari Tulis storyline. */
 export function tugasDariDeal(d: Deal, id: string): Konten {
   const pf: Platform = /tiktok/i.test(d.items.map((i) => i.desc).join(" ")) && !/reels|ig\b|instagram/i.test(d.items[0]?.desc ?? "") ? "tiktok" : /reels|ig\b|instagram|carousel/i.test(d.items[0]?.desc ?? "") ? "instagram" : "tiktok";
-  return { id, title: `${d.items[0]?.desc ?? "Konten"} ${d.brand}`, platform: pf, date: d.postDate, stage: 0, v: VERSI_ALUR, alur: "endorse", brand: d.brand, dealId: d.id, prioritas: "tinggi", asal: "Cuan", akun: d.akun || undefined, format: pf === "instagram" ? "Reels" : "Video" };
+  return { id, title: `${d.items[0]?.desc ?? "Konten"} ${d.brand}`, platform: pf, date: d.postDate, stage: 0, v: VERSI_ALUR, alur: "endorse", brand: d.brand, dealId: d.id, prioritas: "tinggi", asal: "Endorsement", akun: d.akun || undefined, format: pf === "instagram" ? "Reels" : "Video" };
 }
 
 /** Cari postingan yang cocok dengan tautan (TikTok /video/ID, Instagram /p/ atau /reel/KODE). */

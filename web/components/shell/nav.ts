@@ -24,7 +24,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { href: "/tugas", label: "To-do list", icon: "check", ready: true },
       { href: "/ide", label: "Ide & Tren", icon: "bulb", ready: true },
-      { href: "/cuan", label: "Cuan", icon: "wallet", ready: true },
+      { href: "/cuan", label: "Endorsement", icon: "wallet", ready: true },
     ],
   },
   {

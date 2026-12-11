@@ -157,7 +157,7 @@ export function KontenForm({
   const [ubahAkun, setUbahAkun] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [info, setInfo] = useState<{ teks: string; lama: Konten } | null>(null);
-  const [buka, setBuka] = useState(false); // buka kunci tanggal yang diambil dari Cuan
+  const [buka, setBuka] = useState(false); // buka kunci tanggal yang diambil dari Endorsement
   const [step, setStep] = useState(0); // langkah stepper untuk tugas baru
   const file = useRef<HTMLInputElement>(null);
   const fileBrief = useRef<HTMLInputElement>(null);
@@ -349,7 +349,7 @@ export function KontenForm({
     }
   }, [open, session, k.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Brand yang diketik sama dengan kerja sama di Cuan: langsung tersambung tanpa pilih manual. */
+  /** Brand yang diketik sama dengan kerja sama di Endorsement: langsung tersambung tanpa pilih manual. */
   const dealCocok = (brand: string) => {
     const b = brand.trim().toLowerCase();
     if (!b) return undefined;
@@ -357,7 +357,7 @@ export function KontenForm({
     const jarak = (d: Deal) => Math.abs(+new Date(d.postDate) - +new Date(TODAY));
     return deals.filter((d) => d.brand.trim().toLowerCase() === b && !dipakai.has(d.id) && d.konten !== "Posted").sort((x, y) => jarak(x) - jarak(y))[0];
   };
-  /** Status awal dari Cuan: sudah deal/invoice berarti langsung Tulis storyline. */
+  /** Status awal dari Endorsement: sudah deal/invoice berarti langsung Tulis storyline. */
   const tahapDeal = (d: Deal) => {
     const i = (id: string) => idxLangkah("endorse", id);
     return d.konten === "Posted" ? ALUR.endorse.length : d.konten === "Approved" ? i("posting") : d.konten === "Draft" || d.konten === "Revisi" ? i("draft") : 0;
@@ -394,12 +394,12 @@ export function KontenForm({
       )}
       {e && (
         <>
-          <Field label={kunci ? "Brand · dari Cuan" : "Brand *"} className="col-span-2 sm:col-span-1">
+          <Field label={kunci ? "Brand · dari Endorsement" : "Brand *"} className="col-span-2 sm:col-span-1">
             <input className={inputCls} list="brand-list" disabled={kunci} value={k.brand ?? ""} onChange={(ev) => isiBrand(ev.target.value)} placeholder="mis. Kopi Kerja" />
             <datalist id="brand-list">{Array.from(new Set(deals.map((d) => d.brand))).map((b) => <option key={b} value={b} />)}</datalist>
           </Field>
           <div className="col-span-2 sm:col-span-1">
-            <span className="mb-1 block text-[12px] font-medium text-ink-2">Kerja sama di Cuan</span>
+            <span className="mb-1 block text-[12px] font-medium text-ink-2">Kerja sama di Endorsement</span>
             {deal ? (
               <div className="flex min-h-[42px] items-center gap-2 rounded-xl bg-hl-soft px-3 py-2 text-[13px]">
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: HIJAU }} />
@@ -421,9 +421,9 @@ export function KontenForm({
                 ))}
               </select>
             ) : (
-              <p className="flex min-h-[42px] items-center rounded-xl bg-hl-soft px-3 text-[12px] text-ink-2">Belum ada. Catat di Cuan setelah deal.</p>
+              <p className="flex min-h-[42px] items-center rounded-xl bg-hl-soft px-3 text-[12px] text-ink-2">Belum ada. Catat di Endorsement setelah deal.</p>
             )}
-            {deal && !edit && <p className="mt-1 text-[11.5px] text-ink-2">Tersambung otomatis dari nama brand. Tanggal posting ikut Cuan.</p>}
+            {deal && !edit && <p className="mt-1 text-[11.5px] text-ink-2">Tersambung otomatis dari nama brand. Tanggal posting ikut tanggal di Endorsement.</p>}
           </div>
         </>
       )}
@@ -505,7 +505,7 @@ export function KontenForm({
     </>
   );
 
-  /** Saran "Kamis jam 18–21": isi jam mulai, dan hari Kamis terdekat kalau tanggal belum dikunci Cuan. */
+  /** Saran "Kamis jam 18–21": isi jam mulai, dan hari Kamis terdekat kalau tanggal belum dikunci Endorsement. */
   const pakaiSaran = () => {
     if (!saranJam) return;
     const jam = saranJam.match(/jam (\d{2})/)?.[1];
@@ -522,11 +522,11 @@ export function KontenForm({
     <>
       <div>
         <span className="mb-1 flex items-center justify-between text-[12px] font-medium text-ink-2">
-          {kunci ? "Tanggal posting · dari Cuan" : "Tanggal posting"}
+          {kunci ? "Tanggal posting · dari Endorsement" : "Tanggal posting"}
           {kunci && <button type="button" onClick={() => setBuka(true)} className="font-semibold text-link">Ubah</button>}
         </span>
         <input type="date" aria-label="Tanggal posting" disabled={kunci} className={inputCls} value={k.date} onChange={(ev) => set("date", ev.target.value)} />
-        {deal && buka && <p className="mt-1 text-[11px] text-ink-2">Tanggal di Cuan ikut berubah.</p>}
+        {deal && buka && <p className="mt-1 text-[11px] text-ink-2">Tanggal di Endorsement ikut berubah.</p>}
       </div>
       <Field label="Jam unggah">
         <input type="time" className={inputCls} value={k.jam ?? ""} onChange={(ev) => set("jam", ev.target.value || undefined)} />
@@ -626,7 +626,7 @@ export function KontenForm({
           <input type="time" className={inputCls} value={jadwal.jam} onChange={(ev) => setJadwal({ ...jadwal, jam: ev.target.value })} />
         </Field>
       </div>
-      {deal && <p className="mt-1.5 text-[11.5px] text-ink-2">Tanggal posting di Cuan ikut berubah.</p>}
+      {deal && <p className="mt-1.5 text-[11.5px] text-ink-2">Tanggal posting di Endorsement ikut berubah.</p>}
       <div className={baris}>
         <button type="button" className={`${btnCls} ${kecil}`} disabled={!jadwal.date} onClick={siapPosting}><Icon name="check" className="h-4 w-4 shrink-0" />Konfirmasi jadwal</button>
         <button type="button" className={`${btnGhost} ${kecil}`} onClick={() => setJadwal(null)}>Batal</button>
@@ -776,7 +776,7 @@ export function KontenForm({
         {k.stage > 0 && <button type="button" onClick={mundur} className="text-ink-2 hover:text-ink">‹ Mundur ke {langkah[k.stage - 1]?.nama}</button>}
         {deal && (
           <Link href={`/cuan?deal=${deal.id}`} className="flex items-center gap-1 text-link">
-            Invoice {deal.brand} di Cuan <Icon name="arrow" className="h-3.5 w-3.5" />
+            Invoice {deal.brand} di Endorsement <Icon name="arrow" className="h-3.5 w-3.5" />
           </Link>
         )}
       </div>
@@ -1093,7 +1093,7 @@ export function KontenForm({
                 di kolom {kolInfo.nama}
               </span>
               <span className="rounded-md bg-hl-soft px-2 py-1 font-semibold text-ink-2">{e ? `Endorse${k.brand ? ` · ${k.brand}` : ""}` : "Konten harian"}</span>
-              {k.asal && <span className="rounded-md border border-line px-2 py-1 text-ink-2">dari {k.asal}</span>}
+              {k.asal && <span className="rounded-md border border-line px-2 py-1 text-ink-2">dari {k.asal === "Cuan" ? "Endorsement" : k.asal}</span>}
             </div>
             <textarea
               aria-label="Judul"

@@ -7,6 +7,18 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.20",
+    tanggal: "2026-12-12",
+    judul: "Menu Cuan jadi Endorsement, data Instagram langsung terisi",
+    poin: [
+      "Menu Cuan sekarang bernama Endorsement. Isinya sama: kerja sama brand, invoice, kwitansi, dan rate card.",
+      "Setelah dashboard diperbarui, sinkron Instagram otomatis langsung jalan lagi saat kamu membuka dashboard, tanpa menunggu 6 jam. Jadi angka 7 dan 30 hari, views per hari, dan kunjungan profil langsung masuk ke Ringkasan, Audiens, dan Laporan.",
+      "Kotak Followers baru di Ringkasan dan grafik follow di Audiens kini memakai followers baru per hari dari Instagram. Sebelumnya grafiknya kosong karena dihitung dari selisih jumlah followers.",
+      "Di kartu Hubungkan akun (menu Impor) sekarang tertulis data apa yang tidak dikirim Instagram pada sinkron terakhir, beserta alasannya. Jadi jelas mana yang perlu diisi dari screenshot.",
+      "Pesan saat angka masih kosong di Ringkasan, Audiens, dan Laporan sekarang menyarankan tombol Sinkronkan untuk Instagram, bukan langsung upload screenshot.",
+    ],
+  },
+  {
     versi: "1.19",
     tanggal: "2026-12-12",
     judul: "Sinkron Instagram membaca hampir semuanya",

@@ -163,7 +163,7 @@ function makePosts(): Post[] {
   return posts.sort((a, b) => a.day - b.day || a.hour - b.hour);
 }
 
-/** Postingan berbayar di data contoh, cocok dengan kerja sama di menu Cuan (nama brand ada di judul).
+/** Postingan berbayar di data contoh, cocok dengan kerja sama di menu Endorsement (nama brand ada di judul).
  *  Angka pertama = berapa hari sebelum hari ini. */
 const SPONSOR: [number, Platform, string, string, number][] = [
   [6, "tiktok", "Ring light Ringlite buat ngonten di kamar", "Gear & setup", 1.7],

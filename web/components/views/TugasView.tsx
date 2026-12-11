@@ -294,7 +294,7 @@ export function TugasView() {
     if (baru) setList(baru);
   }, [siap, ds, list, setList]);
 
-  /** Ubah satu konten; status kerja sama di Cuan ikut diperbarui. */
+  /** Ubah satu konten; status kerja sama di Endorsement ikut diperbarui. */
   const simpan = (k: Konten) => {
     setList((l) => (l.some((x) => x.id === k.id) ? l.map((x) => (x.id === k.id ? k : x)) : [...l, k]));
     if (k.alur === "endorse" && k.dealId) setDeals((l) => l.map((d) => (d.id === k.dealId ? { ...d, konten: statusDeal(k), postDate: k.date } : d)));
@@ -470,7 +470,7 @@ function Kalender({ list, best, onOpen }: { list: Konten[]; best: number; onOpen
         {KOLOM.map((k) => (
           <span key={k.id} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: k.warna }} />{k.nama}</span>
         ))}
-        <Link href="/cuan" className="ml-auto font-semibold text-link">Kerja sama di Cuan →</Link>
+        <Link href="/cuan" className="ml-auto font-semibold text-link">Kerja sama di Endorsement →</Link>
       </div>
     </Card>
   );

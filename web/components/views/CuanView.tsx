@@ -279,11 +279,11 @@ export function CuanView() {
 
   return (
     <>
-      <PageHeader title="Cuan" sub="Kerja sama yang sudah deal, invoice dengan pajak dan tanda tangan, dan rate card. Khusus untuk kreator.">
+      <PageHeader title="Endorsement" sub="Kerja sama yang sudah deal, invoice dengan pajak dan tanda tangan, dan rate card. Khusus untuk kreator.">
         {tab === "deal" && <button className={btnCls} onClick={() => setNewDeal(true)}><Icon name="plus" className="h-4 w-4 shrink-0" />Kerja sama</button>}
       </PageHeader>
       <div className="scroll-x -mx-4 mb-4 px-4 sm:mx-0 sm:px-0">
-        <Segmented<Tab> label="Bagian Cuan" value={tab} onChange={setTab} options={[{ value: "deal", label: "Kerja sama" }, { value: "invoice", label: `Invoice (${invs.length})` }, { value: "rate", label: "Rate card" }, { value: "penagih", label: "Data penagih" }]} />
+        <Segmented<Tab> label="Bagian Endorsement" value={tab} onChange={setTab} options={[{ value: "deal", label: "Kerja sama" }, { value: "invoice", label: `Invoice (${invs.length})` }, { value: "rate", label: "Rate card" }, { value: "penagih", label: "Data penagih" }]} />
       </div>
 
       <AnimatePresence mode="wait">
