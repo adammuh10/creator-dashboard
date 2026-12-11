@@ -2,6 +2,7 @@
 
 import { UangInput } from "../ui/UangInput";
 import { uangSingkat } from "@/lib/uang";
+import { MenuBaris } from "../ui/MenuBaris";
 import { Icon } from "../ui/Icon";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -461,7 +462,7 @@ export function CuanView() {
                         const t = tugasOf(d);
                         const post = t ? postDariLink(ds.posts, t.link) : undefined;
                         return (
-                          <motion.li layout key={d.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-line/70 px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_104px_118px_106px_28px] sm:px-5">
+                          <motion.li layout key={d.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-line/70 px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_104px_118px_106px_32px] sm:px-5">
                             <div className="min-w-0">
                               <p className="[overflow-wrap:anywhere] text-[14px] font-semibold">{d.brand}</p>
                               <p className="[overflow-wrap:anywhere] text-[12px] text-ink-2">
@@ -492,9 +493,7 @@ export function CuanView() {
                             <button onClick={() => buatInvoice(d)} className={`justify-self-end whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[12px] font-semibold sm:order-4 sm:w-full ${ada ? "border border-line hover:bg-hl-soft" : "inline-flex items-center gap-1 bg-[var(--btn)] text-[var(--on-btn)]"}`}>
                               {ada ? "Lihat invoice" : <><Icon name="plus" className="h-4 w-4 shrink-0" />Invoice</>}
                             </button>
-                            <button type="button" onClick={() => hapusDeal(d)} aria-label={`Hapus kerja sama ${d.brand}`} title="Hapus kerja sama" className="grid h-7 w-7 place-items-center justify-self-end rounded-lg text-ink-2 hover:bg-hl-soft hover:text-[#e5484d] sm:order-5">
-                              <Icon name="trash" className="h-4 w-4" />
-                            </button>
+                            <MenuBaris label={`Pilihan untuk kerja sama ${d.brand}`} className="justify-self-end sm:order-5" aksi={[{ label: "Hapus kerja sama", icon: "trash", bahaya: true, onClick: () => hapusDeal(d) }]} />
                             </div>
                           </motion.li>
                         );

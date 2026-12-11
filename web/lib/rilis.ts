@@ -13,7 +13,7 @@ export const RILIS: Rilis[] = [
     poin: [
       "Impor screenshot sekarang lewat AI-mu sendiri (ChatGPT, Gemini, atau Claude, gratis): salin perintah, kirim bersama screenshot, lalu tempel tabel balasannya di kotak Impor. Tidak perlu simpan file atau kunci API. Perintahnya menyuruh AI membaca periode tiap screenshot dulu dan membedakan persen (Instagram) dari angka (TikTok). Hasilnya tetap dicek dulu sebelum disimpan.",
       "Membaca screenshot langsung di dalam aplikasi dihapus. File ekspor .xlsx/.csv dan sinkron akun tetap jalan seperti biasa.",
-      "Kerja sama dan invoice bisa dihapus. Ikon tempat sampah ada di tiap baris kerja sama (ikut menghapus tugas dan invoice-nya), dan tombol Hapus ada di bawah editor invoice.",
+      "Kerja sama dan invoice bisa dihapus. Di tabel Endorsement, buka ikon menu (☰) di ujung baris lalu pilih Hapus kerja sama (tugas dan invoice-nya ikut terhapus, dan masih ada konfirmasi sekali lagi). Tombol Hapus invoice ada di bawah editor invoice.",
       "Laporan kampanye: postingan tersambung otomatis dari link postingan di tugas To-do kerja sama itu. Bisa juga tempel link TikTok atau Instagram langsung di laporan, angka views, suka, komentar, dan simpan terisi sendiri, dan link-nya ikut tersimpan ke tugasnya.",
       "Audiens Instagram: tabel Followers baru per hari tidak lagi punya kolom unfollow dan bersih yang kosong. Perbandingan follow vs unfollow untuk satu periode tampil di bawah grafik maupun tabel.",
       "Grafik gender baru: 10 orang berwarna (\"dari 10 orang, sekitar 7 perempuan\") dengan persen besar di bawahnya.",
