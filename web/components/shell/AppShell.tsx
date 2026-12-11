@@ -33,7 +33,7 @@ function Sidebar({ path, onTheme }: { path: string; onTheme: () => void }) {
   const baru = useRilisBaru();
   const t = useT();
   return (
-    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-side px-3 py-5 text-on-side lg:flex">
+    <aside className="sisi sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-side px-3 py-5 text-on-side lg:flex">
       <Link href="/ringkasan" className="mb-6 px-2">
         <Logo />
       </Link>

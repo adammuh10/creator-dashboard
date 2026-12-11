@@ -68,7 +68,11 @@ export function Pill({ children, tone = "soft" }: { children: ReactNode; tone?: 
 }
 
 export function Toast({ text }: { text: string | null }) {
-  return (
+  // di <body>, supaya posisinya tetap di layar walau induknya punya efek kaca/transform
+  const [siap, setSiap] = useState(false);
+  useEffect(() => setSiap(true), []);
+  if (!siap) return null;
+  return createPortal(
     <AnimatePresence>
       {text && (
         <motion.div
@@ -81,7 +85,8 @@ export function Toast({ text }: { text: string | null }) {
           {text}
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 

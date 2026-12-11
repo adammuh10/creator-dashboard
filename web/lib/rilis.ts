@@ -7,6 +7,17 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.18",
+    tanggal: "2026-12-11",
+    judul: "Tiga gaya tampilan: Ceria, Minimalis, Kaca",
+    poin: [
+      "Dashboard sekarang punya 3 gaya. Pilih lewat tombol palet (pojok kanan atas di HP, samping nama di laptop), bagian Gaya dashboard. Gaya dan warna bisa dipadukan bebas: 3 gaya x 5 warna.",
+      "Ceria: tampilan yang sudah kamu kenal, berwarna dengan ilustrasi lucu.",
+      "Minimalis: nada warna lebih lembut, tanpa hiasan, garis tipis, judul polos tanpa ikon dan coretan. Grafik ikut melembut otomatis.",
+      "Kaca: gaya yang lagi tren. Kartu, menu samping, dan popup tembus pandang dengan efek buram di atas latar gradasi yang diambil dari warna pilihanmu.",
+    ],
+  },
+  {
     versi: "1.17",
     tanggal: "2026-12-11",
     judul: "To-do mengikuti alur kerja kreator",

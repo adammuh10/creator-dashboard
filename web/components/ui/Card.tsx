@@ -44,7 +44,7 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
       initial={reduce ? false : { opacity: 0, y: 18 }}
       animate={seen ? { opacity: 1, y: 0 } : undefined}
       transition={{ type: "spring", stiffness: 260, damping: 26 }}
-      className={`rounded-2xl border border-line bg-card p-4 text-ink sm:p-5 ${className}`}
+      className={`kartu rounded-2xl border border-line bg-card p-4 text-ink sm:p-5 ${className}`}
     >
       <Fragment key={kunci}>{children}</Fragment>
     </motion.section>

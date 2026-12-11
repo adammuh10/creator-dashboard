@@ -22,11 +22,11 @@ export const viewport: Viewport = {
 };
 
 // Pasang tema sebelum halaman tampil, supaya tidak berkedip.
-const themeScript = `(function(){try{var d=document.documentElement;var t=null;try{t=localStorage.getItem("cd-palette")}catch(e){}if(["persik","gamagerplis","mawar","neon","navy"].indexOf(t)<0)t="gamagerplis";d.setAttribute("data-palette",t)}catch(e){}})()`;
+const themeScript = `(function(){try{var d=document.documentElement;var t=null;try{t=localStorage.getItem("cd-palette")}catch(e){}if(["persik","gamagerplis","mawar","neon","navy"].indexOf(t)<0)t="gamagerplis";d.setAttribute("data-palette",t);var g=null;try{g=localStorage.getItem("cd-style")}catch(e){}if(["ceria","minimalis","kaca"].indexOf(g)<0)g="ceria";d.setAttribute("data-style",g)}catch(e){}})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" data-palette="gamagerplis" className={`${inter.variable} ${fraunces.variable} h-full`} suppressHydrationWarning>
+    <html lang="id" data-palette="gamagerplis" data-style="ceria" className={`${inter.variable} ${fraunces.variable} h-full`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

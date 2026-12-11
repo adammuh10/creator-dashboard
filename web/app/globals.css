@@ -301,3 +301,102 @@ table { color: inherit; font-size: inherit; }
 .tbl .heat { padding: 3px; }
 .tbl .heat > span { display: block; border-radius: 7px; padding: 6px 8px; text-align: center; font-variant-numeric: tabular-nums; }
 .tbl.rapat td { padding-top: 6px; padding-bottom: 6px; }
+
+/* ---------- Gaya dashboard: data-style di <html> ("ceria" bawaan, "minimalis", "kaca").
+   Terpisah dari 5 palet. Palet asli disalin ke --p-* di <html>; gaya menimpa variabel di <body>
+   dari salinan itu, jadi grafik, ilustrasi, dan dokumen ikut berubah otomatis. ---------- */
+:root {
+  --p-page: var(--page); --p-card: var(--card); --p-ink: var(--ink); --p-side: var(--side);
+  --p-accent: var(--accent); --p-hero: var(--hero); --p-btn: var(--btn); --p-bubble: var(--bubble);
+  --p-c1: var(--c1); --p-c2: var(--c2); --p-c3: var(--c3); --p-c4: var(--c4); --p-seq: var(--seq);
+  --p-s-tiktok: var(--s-tiktok); --p-s-instagram: var(--s-instagram); --p-s-youtube: var(--s-youtube); --p-s-facebook: var(--s-facebook);
+  --p-d-blue: var(--d-blue); --p-d-ink: var(--d-ink); --p-d-soft: var(--d-soft);
+  --p-il-a: var(--il-a); --p-il-b: var(--il-b); --p-il-c: var(--il-c); --p-il-hero: var(--il-hero);
+}
+
+/* ----- Minimalis: nada lembut, tanpa hiasan, garis tipis ----- */
+[data-style="minimalis"] body {
+  --page: color-mix(in oklab, var(--p-page) 40%, #fafaf9);
+  --card: color-mix(in oklab, var(--p-card) 50%, #ffffff);
+  --ink: color-mix(in oklab, var(--p-ink) 92%, #ffffff); --on-page: var(--ink);
+  --line: color-mix(in oklab, var(--p-ink) 8%, transparent);
+  --grid: color-mix(in oklab, var(--p-ink) 5%, transparent);
+  --axis: color-mix(in oklab, var(--p-ink) 22%, transparent);
+  --side: color-mix(in oklab, var(--p-page) 25%, #ffffff); --on-side: var(--ink);
+  --side-on: color-mix(in oklab, var(--p-accent) 11%, transparent);
+  --accent: color-mix(in oklab, var(--p-accent) 78%, var(--page));
+  --accent-soft: color-mix(in oklab, var(--p-accent) 8%, transparent);
+  --btn: color-mix(in oklab, var(--p-btn) 82%, var(--page));
+  --hero: color-mix(in oklab, var(--p-accent) 9%, var(--card)); --on-hero: var(--ink);
+  --c1: color-mix(in oklab, var(--p-c1) 70%, var(--page)); --c2: color-mix(in oklab, var(--p-c2) 62%, var(--page));
+  --c3: color-mix(in oklab, var(--p-c3) 70%, var(--page)); --c4: color-mix(in oklab, var(--p-c4) 70%, var(--page));
+  --seq: color-mix(in oklab, var(--p-seq) 72%, var(--page));
+  --s-tiktok: color-mix(in oklab, var(--p-s-tiktok) 66%, var(--page)); --s-instagram: color-mix(in oklab, var(--p-s-instagram) 70%, var(--page));
+  --s-youtube: color-mix(in oklab, var(--p-s-youtube) 70%, var(--page)); --s-facebook: color-mix(in oklab, var(--p-s-facebook) 70%, var(--page));
+  --d-blue: color-mix(in oklab, var(--p-d-blue) 72%, var(--page)); --d-ink: color-mix(in oklab, var(--p-d-ink) 66%, var(--page));
+  --d-soft: color-mix(in oklab, var(--p-d-soft) 72%, var(--page));
+  --il-a: color-mix(in oklab, var(--p-il-a) 55%, var(--page)); --il-b: color-mix(in oklab, var(--p-il-b) 60%, var(--page));
+  --il-c: color-mix(in oklab, var(--p-il-c) 50%, var(--page)); --il-hero: color-mix(in oklab, var(--p-il-hero) 55%, var(--page));
+}
+[data-style="minimalis"] .font-display { font-family: var(--font-sans); font-variation-settings: normal; letter-spacing: -0.025em; font-weight: 600; }
+[data-style="minimalis"] :is(.coretan, .lambang-judul), [data-style="minimalis"] .latar-atas::before { display: none; }
+[data-style="minimalis"] .lambang { border: 0; box-shadow: none; transform: none !important; background: var(--accent-soft); }
+[data-style="minimalis"] .kartu { box-shadow: none; }
+[data-style="minimalis"] .sisi { border-right-color: var(--line); }
+[data-style="minimalis"] .sisi .bg-side-on { color: var(--link); }
+
+/* ----- Kaca (liquid glass): latar gradasi dari warna palet, kartu tembus pandang buram ----- */
+[data-style="kaca"] body {
+  background: transparent;
+  --card: color-mix(in oklab, var(--p-card) 80%, transparent);
+  --on-side: var(--p-ink); --side-on: color-mix(in oklab, var(--p-card) 88%, transparent);
+  --hero: color-mix(in oklab, var(--p-hero) 86%, transparent);
+  --accent-soft: color-mix(in oklab, var(--p-accent) 14%, transparent);
+}
+[data-style="kaca"] body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(55% 45% at 6% 4%, color-mix(in oklab, var(--p-accent) 40%, transparent), transparent 70%),
+    radial-gradient(60% 50% at 85% 95%, color-mix(in oklab, var(--p-hero) 38%, transparent), transparent 70%),
+    var(--p-page);
+  /* aurora: warna aksen digeser rona-nya, jadi tiap palet dapat gradasi sendiri */
+  background:
+    radial-gradient(55% 45% at 6% 4%, color-mix(in oklab, var(--p-accent) 42%, transparent), transparent 70%),
+    radial-gradient(45% 40% at 70% 18%, oklch(from var(--p-accent) 0.86 0.09 calc(h + 70) / 0.55), transparent 70%),
+    radial-gradient(60% 50% at 88% 96%, color-mix(in oklab, var(--p-hero) 40%, transparent), transparent 70%),
+    radial-gradient(50% 45% at 20% 85%, oklch(from var(--p-accent) 0.9 0.07 calc(h - 60) / 0.6), transparent 70%),
+    var(--p-page);
+}
+[data-style="kaca"] .font-display { font-family: var(--font-sans); font-variation-settings: normal; letter-spacing: -0.035em; font-weight: 700; }
+[data-style="kaca"] .coretan, [data-style="kaca"] .latar-atas::before { display: none; }
+/* Lapisan kaca di ::before, supaya elemen fixed di dalam kartu tetap menempel ke layar. */
+[data-style="kaca"] .kartu {
+  position: relative; isolation: isolate; background: transparent; border-radius: 24px;
+  border-color: color-mix(in oklab, #ffffff 75%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 12px 32px -20px color-mix(in oklab, var(--p-ink) 45%, transparent);
+}
+[data-style="kaca"] .kartu::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(150deg, color-mix(in oklab, var(--p-card) 72%, transparent), color-mix(in oklab, var(--p-card) 48%, transparent));
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+}
+[data-style="kaca"] .tbl, [data-style="kaca"] .dok { --card: var(--p-card); }
+[data-style="kaca"] .sisi {
+  background: color-mix(in oklab, var(--p-card) 50%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);
+  border-right-color: color-mix(in oklab, #ffffff 70%, transparent);
+}
+[data-style="kaca"] .sisi .bg-side-on { box-shadow: inset 0 1px 0 #fff, 0 6px 16px -10px color-mix(in oklab, var(--p-ink) 50%, transparent); }
+[data-style="kaca"] [role="dialog"] {
+  -webkit-backdrop-filter: blur(28px) saturate(170%); backdrop-filter: blur(28px) saturate(170%);
+  --card: color-mix(in oklab, var(--p-card) 86%, transparent);
+}
+[data-style="kaca"] .bg-hero { background-image: linear-gradient(150deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 55%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+[data-style="kaca"] .lambang {
+  border: 1px solid color-mix(in oklab, #ffffff 70%, transparent); transform: none !important;
+  background-image: linear-gradient(150deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 60%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 10px 22px -12px color-mix(in oklab, var(--p-il-a) 80%, transparent);
+}
+[data-style="kaca"] .bg-\[var\(--btn\)\] { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 18px -10px var(--btn); }
+[data-style="minimalis"] .bg-hero [class*="bg-on-hero/"] { background-color: color-mix(in oklab, var(--p-accent) 10%, transparent); }
+[data-style="minimalis"] .bg-hero [class*="border-on-hero/"] { border-color: var(--line); }

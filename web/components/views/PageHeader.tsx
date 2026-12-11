@@ -35,7 +35,7 @@ export function PageHeader({ title, sub, children }: { title: string; sub?: Reac
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3 lg:mb-5">
       <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-        {j && <Lambang j={j} className="mt-0.5 h-12 w-12 sm:h-14 sm:w-14" />}
+        {j && <Lambang j={j} className="lambang-judul mt-0.5 h-12 w-12 sm:h-14 sm:w-14" />}
         <div className="min-w-0">
           <h1 className="font-display relative w-fit text-[26px] font-bold leading-tight sm:text-[32px]">
             {t(title)}

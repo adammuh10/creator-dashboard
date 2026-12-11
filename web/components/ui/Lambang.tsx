@@ -158,7 +158,7 @@ export function Lambang({ j, className = "" }: { j: JenisLambang; className?: st
       animate={{ scale: 1, rotate: -4, opacity: 1 }}
       whileHover={{ rotate: 4, scale: 1.06 }}
       transition={{ type: "spring", stiffness: 260, damping: 16 }}
-      className={`grid shrink-0 place-items-center rounded-2xl border-2 border-[var(--il-c)] bg-[var(--lb-bg,var(--il-a))] shadow-[3px_3px_0_var(--il-c)] ${className}`}
+      className={`lambang grid shrink-0 place-items-center rounded-2xl border-2 border-[var(--il-c)] bg-[var(--lb-bg,var(--il-a))] shadow-[3px_3px_0_var(--il-c)] ${className}`}
     >
       <svg viewBox="0 0 48 48" className="h-[78%] w-[78%] overflow-visible">
         <Isi j={j} ulang={ulang} />
@@ -171,7 +171,7 @@ export function Lambang({ j, className = "" }: { j: JenisLambang; className?: st
 export function Coretan({ className = "" }: { className?: string }) {
   const reduce = useReducedMotion();
   return (
-    <svg viewBox="0 0 120 10" className={className} aria-hidden preserveAspectRatio="none">
+    <svg viewBox="0 0 120 10" className={`coretan ${className}`} aria-hidden preserveAspectRatio="none">
       <motion.path
         d="M2 6 C 12 1, 20 1, 30 5 S 48 9, 58 5 S 76 1, 86 5 S 104 9, 118 4"
         fill="none"
