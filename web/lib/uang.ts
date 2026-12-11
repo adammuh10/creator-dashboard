@@ -1,6 +1,6 @@
 // Mata uang tampilan. Semua nominal tetap DISIMPAN dalam rupiah; yang berubah hanya cara
 // menampilkan dan mengisinya, memakai kurs terbaru. Jadi Rp10 juta tidak berubah jadi $10 juta,
-// melainkan tampil sekitar $613 (sesuai kurs hari itu).
+// melainkan tampil senilai kurs hari itu (sekitar $540 saat 1 USD = Rp18.400).
 
 export type MataUang = "IDR" | "USD" | "MYR";
 export const MATA_UANG: { v: MataUang; label: string; simbol: string; ket: string }[] = [
@@ -9,7 +9,7 @@ export const MATA_UANG: { v: MataUang; label: string; simbol: string; ket: strin
   { v: "MYR", label: "Ringgit Malaysia", simbol: "RM", ket: "RM340.00" },
 ];
 /** Cadangan kalau kurs belum termuat (rupiah per 1 unit). */
-export const KURS_CADANGAN: Record<Exclude<MataUang, "IDR">, number> = { USD: 16300, MYR: 3650 };
+export const KURS_CADANGAN: Record<Exclude<MataUang, "IDR">, number> = { USD: 18400, MYR: 4400 };
 export type Kurs = { tanggal: string; sumber: string; idrPer: Record<Exclude<MataUang, "IDR">, number> };
 
 let aktif: { kode: MataUang; perUnit: number } = { kode: "IDR", perUnit: 1 };

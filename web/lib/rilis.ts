@@ -16,7 +16,7 @@ export const RILIS: Rilis[] = [
       "Tabel To-do list kini berwarna selang-seling per baris supaya mudah dibaca. Inisial di depan nama dihapus.",
       "Di menu Impor ada penjelasan: makin lengkap data yang kamu masukkan, makin banyak grafik yang tampil. Tautan \"Kenapa ada grafik yang tidak muncul?\" di halaman lain dihapus.",
       "Mode gelap: pilih Terang, Gelap, atau Ikuti perangkat di Pengaturan → Tampilan. Berlaku untuk kelima warna dan ketiga gaya dashboard. Dokumen (invoice, rate card, media kit) tetap terang seperti kertas.",
-      "Mata uang: pilih Rupiah, Dolar AS, atau Ringgit Malaysia di Pengaturan. Nominal yang sudah kamu isi otomatis dihitung ulang dengan kurs terbaru (Rp10 juta tampil sekitar $613, bukan $10 juta). Kursnya terlihat di Pengaturan.",
+      "Mata uang: pilih Rupiah, Dolar AS, atau Ringgit Malaysia di Pengaturan. Nominal yang sudah kamu isi otomatis dihitung ulang dengan kurs terbaru (Rp10 juta tampil senilai kursnya dalam dolar, bukan jadi $10 juta). Kursnya terlihat di Pengaturan.",
       "Pengaturan punya Kotak saran & laporan bug dan Beri ulasan (bintang 1–5 plus komentar). Pesanmu langsung terkirim ke tim Creator Dashboard.",
       "Foto profil: unggah fotomu atau pilih salah satu avatar di Akun. Fotonya ikut tampil di media kit dan rate card.",
       "Daftar perangkat yang login sekarang asli: terlihat perangkat mana saja yang membuka dashboard dan kapan terakhir aktif. Satu perangkat bisa dikeluarkan, atau keluar dari semua perangkat lain sekaligus.",
