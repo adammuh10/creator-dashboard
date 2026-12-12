@@ -25,7 +25,7 @@ Worker → **Settings** → **Variables and Secrets** → **Add**, pilih tipe **
 
 - `CONNECT_SECRET` — harus sama dengan yang di Vercel, kalau tidak akun TikTok/IG yang sudah tersambung perlu disambungkan ulang
 - `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`
-- `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`
+- `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `INSTAGRAM_CONFIG_ID`
 - `MASUKAN_EMAIL` (opsional)
 
 Jangan pernah menaruh nilai rahasia di repo atau chat. `keep_vars: true` di `wrangler.jsonc` menjaga variabel dashboard agar tidak terhapus saat deploy.
