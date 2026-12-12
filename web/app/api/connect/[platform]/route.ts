@@ -11,7 +11,7 @@ export async function POST(req: Request, { params }: Ctx) {
     if (!isProv(platform) || !enabled(platform)) throw new ConnErr("Platform ini belum bisa dihubungkan.", 404);
     const jwt = bearer(req);
     const u = await userFrom(jwt);
-    if (!u) throw new ConnErr("Masuk dulu ke akun Creator Dashboard.", 401);
+    if (!u) throw new ConnErr("Masuk dulu ke akun Kreatorku.", 401);
     const state = nonce();
     const res = NextResponse.json({ url: authUrl(platform, req, state) });
     res.cookies.set("cd_oauth", seal({ state, platform, jwt, exp: Date.now() + 10 * 60 * 1000 }), {
@@ -33,7 +33,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
     const { platform } = await params;
     if (!isProv(platform)) throw new ConnErr("Platform tidak dikenal.", 404);
     const u = await userFrom(bearer(req));
-    if (!u) throw new ConnErr("Masuk dulu ke akun Creator Dashboard.", 401);
+    if (!u) throw new ConnErr("Masuk dulu ke akun Kreatorku.", 401);
     const c = await loadConn(u, platform);
     const s = unseal<Secret>(c?.secret);
     if (s) await revoke(platform, s);

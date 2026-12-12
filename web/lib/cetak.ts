@@ -20,7 +20,7 @@ export async function cetak(judul = "Dokumen") {
   const tanda = document.createElement("p");
   tanda.className = "pdf-tanda";
   tanda.style.cssText = "display:block;width:100%;text-align:center;";
-  tanda.textContent = "Dibuat dengan Creator Dashboard by gamagerplis";
+  tanda.textContent = "Dibuat dengan Kreatorku by gamagerplis";
   salinan.appendChild(tanda);
   wadah.appendChild(salinan);
   document.body.appendChild(wadah);

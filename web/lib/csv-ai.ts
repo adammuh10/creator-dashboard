@@ -41,7 +41,7 @@ const CONTOH = `ss,platform,halaman,bagian,label,nilai,satuan,judul,tanggal
 
 /** Perintah untuk ChatGPT / Gemini / Claude versi gratis. Periode dibaca dulu, satuan (persen vs angka) diperjelas. */
 export function perintahCSV(today: string) {
-  return `Kamu membantu membaca screenshot insight TikTok Studio dan Instagram untuk Creator Dashboard. Hari ini ${today}. Aku melampirkan satu atau beberapa screenshot. Baca SETIAP screenshot sendiri-sendiri, sesuai urutan lampiran.
+  return `Kamu membantu membaca screenshot insight TikTok Studio dan Instagram untuk Kreatorku. Hari ini ${today}. Aku melampirkan satu atau beberapa screenshot. Baca SETIAP screenshot sendiri-sendiri, sesuai urutan lampiran.
 
 LANGKAH 1: BACA PERIODENYA DULU (paling penting)
 Sebelum menyalin angka apa pun dari sebuah screenshot, cari periodenya di screenshot ITU:

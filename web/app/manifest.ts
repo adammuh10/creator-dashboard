@@ -4,7 +4,7 @@ import { SITE } from "@/lib/site";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: `${SITE.name} · ${SITE.brand}`,
-    short_name: "Creator Dashboard",
+    short_name: "Kreatorku",
     description: SITE.description,
     start_url: "/ringkasan",
     display: "standalone",

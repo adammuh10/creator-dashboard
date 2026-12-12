@@ -108,7 +108,7 @@ export function DaftarForm() {
   const [msg, setMsg] = useState<{ t: string; ok?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <Box title="Daftar" sub="Buat akun Creator Dashboard. Setelah masuk, ada tur singkat yang menunjukkan semua fitur.">
+    <Box title="Daftar" sub="Buat akun Kreatorku. Setelah masuk, ada tur singkat yang menunjukkan semua fitur.">
       <form
         className="space-y-3"
         onSubmit={async (e) => {

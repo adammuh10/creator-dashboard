@@ -11,7 +11,7 @@ import { useT } from "@/lib/i18n";
 import { useLocal } from "@/lib/store";
 
 const LANGKAH: { href?: string; ikon: string; judul: string; isi: string }[] = [
-  { ikon: "spark", judul: "Selamat datang di Creator Dashboard!", isi: "Tur singkat ini menunjukkan isi setiap menu, kurang dari 1 menit. Kamu bisa melewatinya kapan saja dan memutarnya lagi dari Pengaturan." },
+  { ikon: "spark", judul: "Selamat datang di Kreatorku!", isi: "Tur singkat ini menunjukkan isi setiap menu, kurang dari 1 menit. Kamu bisa melewatinya kapan saja dan memutarnya lagi dari Pengaturan." },
   { href: "/impor", ikon: "upload", judul: "Impor data", isi: "Mulai dari sini. Unggah file ekspor TikTok atau Instagram, atau screenshot Insight. Angka yang belum ada bisa kamu isi sendiri di tabel Data per periode." },
   { href: "/ringkasan", ikon: "home", judul: "Ringkasan", isi: "Angka utama akunmu untuk 7 hari sampai 1 tahun: views, followers baru, engagement, kunjungan profil, target, dan temuan dalam bahasa sederhana." },
   { href: "/saran", ikon: "spark", judul: "Saran AI", isi: "Rencana konten dan jam unggah terbaik dari pola datamu sendiri. Kirim rencananya ke To-do list sekali tekan." },

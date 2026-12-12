@@ -580,3 +580,6 @@ input[type="date"][value=""], input[type="month"][value=""] { color: color-mix(i
 @keyframes lp-pita { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
 .lp-pita { animation: lp-pita 38s linear infinite; will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .lp-melayang, .lp-pita { animation: none; } }
+@keyframes hal-masuk { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
+.hal-masuk { animation: hal-masuk 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .hal-masuk { animation: none; } }

@@ -12,6 +12,8 @@ export const RILIS: Rilis[] = [
     judul: "Tabel & kalender di HP seperti di laptop, tanda tangan ikut di PDF",
     poin: [
       "Dashboard sekarang punya alamat sendiri: kreatorku.my.id. Alamat lama otomatis dipindah ke sana. Masuk lagi sekali di alamat baru, semua datamu ikut. Kunci Gemini perlu diisi ulang karena hanya tersimpan di browser.",
+      "Nama dan logo baru: Kreatorku. Logonya kucing mager yang rebahan sampai membentuk huruf K: garis lurus untuk konsisten berkarya, dua telinganya jadi kaki huruf K.",
+      "Pindah antarmenu di HP lebih mulus: animasi masuk halaman dan bar atas dibuat lebih ringan.",
       "Halaman depan sekarang lebih halus saat digulir di HP: animasi yang bergerak terus dipindah ke kartu grafis HP, jadi tidak patah-patah lagi.",
       "To-do (Tabel) di HP kembali berbentuk tabel seperti di laptop: kolom Konten, Status, dan satu kolom pilihan (Tgl post, Platform, Status bayar, atau Fee) yang diganti lewat pilihan di atas tabel. Status bayar tetap bisa diubah langsung dari tabel.",
       "Postingan (Tabel) di HP juga berbentuk tabel: pilih angka yang mau dilihat (Views, Suka, Komentar, dan seterusnya), lalu ketuk judul kolom untuk membalik urutan.",
@@ -92,7 +94,7 @@ export const RILIS: Rilis[] = [
       "Di menu Impor ada penjelasan: makin lengkap data yang kamu masukkan, makin banyak grafik yang tampil. Tautan \"Kenapa ada grafik yang tidak muncul?\" di halaman lain dihapus.",
       "Mode gelap: pilih Terang, Gelap, atau Ikuti perangkat di Pengaturan → Tampilan. Berlaku untuk kelima warna dan ketiga gaya dashboard. Dokumen (invoice, rate card, media kit) tetap terang seperti kertas.",
       "Mata uang: pilih Rupiah, Dolar AS, atau Ringgit Malaysia di Pengaturan. Nominal yang sudah kamu isi otomatis dihitung ulang dengan kurs terbaru (Rp10 juta tampil senilai kursnya dalam dolar, bukan jadi $10 juta). Kursnya terlihat di Pengaturan.",
-      "Kotak saran & laporan bug dan Beri ulasan (bintang 1–5 plus komentar) ada di Pengaturan → Saran & ulasan. Pesanmu langsung terkirim ke tim Creator Dashboard.",
+      "Kotak saran & laporan bug dan Beri ulasan (bintang 1–5 plus komentar) ada di Pengaturan → Saran & ulasan. Pesanmu langsung terkirim ke tim Kreatorku.",
       "Foto profil: unggah fotomu atau pilih salah satu avatar di Akun. Fotonya ikut tampil di media kit dan rate card.",
       "Daftar perangkat yang login sekarang asli: terlihat perangkat mana saja yang membuka dashboard dan kapan terakhir aktif. Satu perangkat bisa dikeluarkan, atau keluar dari semua perangkat lain sekaligus.",
       "Tombol Keluar di menu sekarang hanya mengeluarkan perangkat yang sedang kamu pakai, perangkat lain tetap masuk.",
@@ -101,7 +103,7 @@ export const RILIS: Rilis[] = [
       "Pengingat impor mingguan sekarang muncul di atas dashboard pada hari dan jam pilihanmu. Bisa dimatikan di Akun. Pilihan email yang belum berjalan dihapus supaya tidak membingungkan.",
       "PDF rapor dirombak: tata letaknya sama seperti di layar, tabel dan grafik tidak lagi berdempetan atau terpotong, halaman dipotong di antara kartu, dan tombol tidak ikut tercetak.",
       "Gaya dokumen baru: Kaca, panel bening di atas gradasi lembut. Bisa dipakai di media kit, rate card, invoice, dan laporan kampanye.",
-      "Setiap PDF (rate card, invoice, kwitansi, media kit, laporan kampanye, rapor) punya tanda kecil \"Dibuat dengan Creator Dashboard by gamagerplis\" di bagian bawah.",
+      "Setiap PDF (rate card, invoice, kwitansi, media kit, laporan kampanye, rapor) punya tanda kecil \"Dibuat dengan Kreatorku by gamagerplis\" di bagian bawah.",
     ],
   },
   {

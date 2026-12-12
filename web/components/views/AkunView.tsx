@@ -225,7 +225,7 @@ export function AkunView() {
       <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="mx-auto mt-10 max-w-md text-center">
         <IlKardus className="mx-auto h-24 w-28" />
         <h1 className="font-display mt-4 text-[28px] font-bold">Akunmu sudah dihapus</h1>
-        <p className="mt-2 text-[14px] text-on-page-2">Akun dan semua isiannya sudah dihapus dari sistem. Terima kasih sudah memakai Creator Dashboard.</p>
+        <p className="mt-2 text-[14px] text-on-page-2">Akun dan semua isiannya sudah dihapus dari sistem. Terima kasih sudah memakai Kreatorku.</p>
         <Link href="/" className={`${btnGhost} mt-5`}>Ke halaman depan</Link>
       </motion.div>
     );

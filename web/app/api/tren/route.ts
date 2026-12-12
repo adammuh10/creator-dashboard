@@ -28,7 +28,7 @@ export interface Saran {
   sumber: "Google" | "YouTube";
 }
 
-const UA = "Mozilla/5.0 (compatible; CreatorDashboard/1.0)";
+const UA = "Mozilla/5.0 (compatible; Kreatorku/1.0)";
 
 const entitas = (s: string) =>
   s

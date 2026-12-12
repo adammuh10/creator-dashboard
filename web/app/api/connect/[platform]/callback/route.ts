@@ -22,7 +22,7 @@ export async function GET(req: Request, { params }: Ctx) {
     if (!st || st.platform !== platform || st.state !== url.searchParams.get("state") || st.exp < Date.now() || !code)
       throw new ConnErr("Sesi menghubungkan akun sudah kedaluwarsa. Coba lagi dari halaman Impor.");
     const u = await userFrom(st.jwt);
-    if (!u) throw new ConnErr("Sesi login Creator Dashboard habis. Masuk lagi, lalu hubungkan ulang.");
+    if (!u) throw new ConnErr("Sesi login Kreatorku habis. Masuk lagi, lalu hubungkan ulang.");
     const r = await exchange(platform, code, req);
     await saveConn(u, platform, { username: r.username, avatar: r.avatar, connectedAt: new Date().toISOString(), secret: seal(r.secret) });
     return back({ hubung: platform });

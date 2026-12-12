@@ -56,7 +56,7 @@ const K: Record<string, Isi> = {
     ms: "Siapa yang menonton: umur, jantina, lokasi, waktu aktif, dan pertumbuhan pengikut.",
   },
   "Profil, privasi, dan pengingat.": { en: "Profile, privacy, and reminders.", ms: "Profil, privasi, dan peringatan." },
-  "Riwayat perubahan Creator Dashboard, versi terbaru paling atas.": { en: "Creator Dashboard change history, newest first.", ms: "Sejarah perubahan Creator Dashboard, versi terbaharu di atas." },
+  "Riwayat perubahan Kreatorku, versi terbaru paling atas.": { en: "Kreatorku change history, newest first.", ms: "Sejarah perubahan Kreatorku, versi terbaharu di atas." },
   "Kerja sama yang sudah deal, invoice dengan pajak dan tanda tangan, dan rate card. Khusus untuk kreator.": {
     en: "Closed brand deals, invoices with tax and signature, and rate cards. Made for creators.",
     ms: "Kerjasama yang sudah dipersetujui, invois dengan cukai dan tandatangan, dan kad kadar. Khas untuk kreator.",
@@ -130,7 +130,7 @@ const K: Record<string, Isi> = {
   Lanjut: { en: "Next", ms: "Seterusnya" },
   Selesai: { en: "Done", ms: "Selesai" },
   "Mulai impor data": { en: "Start importing data", ms: "Mula import data" },
-  "Selamat datang di Creator Dashboard!": { en: "Welcome to Creator Dashboard!", ms: "Selamat datang ke Creator Dashboard!" },
+  "Selamat datang di Kreatorku!": { en: "Welcome to Kreatorku!", ms: "Selamat datang ke Kreatorku!" },
   "Tur singkat ini menunjukkan isi setiap menu, kurang dari 1 menit. Kamu bisa melewatinya kapan saja dan memutarnya lagi dari Pengaturan.": { en: "This short tour shows what each menu does, in under a minute. You can skip it any time and replay it from Settings.", ms: "Lawatan ringkas ini menunjukkan isi setiap menu, kurang daripada 1 minit. Anda boleh melangkaunya bila-bila masa dan memainkannya semula dari Tetapan." },
   "Mulai dari sini. Unggah file ekspor TikTok atau Instagram, atau screenshot Insight. Angka yang belum ada bisa kamu isi sendiri di tabel Data per periode.": { en: "Start here. Upload your TikTok or Instagram export file, or Insights screenshots. Missing numbers can be filled in yourself in the Data per period table.", ms: "Mula di sini. Muat naik fail eksport TikTok atau Instagram, atau tangkapan skrin Insight. Angka yang belum ada boleh diisi sendiri dalam jadual Data per tempoh." },
   "Angka utama akunmu untuk 7 hari sampai 1 tahun: views, followers baru, engagement, kunjungan profil, target, dan temuan dalam bahasa sederhana.": { en: "Your key account numbers from 7 days to 1 year: views, new followers, engagement, profile visits, targets, and findings in plain language.", ms: "Angka utama akaun anda dari 7 hari hingga 1 tahun: tontonan, pengikut baharu, engagement, lawatan profil, sasaran dan dapatan dalam bahasa mudah." },

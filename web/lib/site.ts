@@ -1,6 +1,6 @@
 /** Data situs. Ganti lewat environment variable saat domain sudah dipilih. */
 export const SITE = {
-  name: "Creator Dashboard",
+  name: "Kreatorku",
   brand: "gamagerplis",
   url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "halo@contoh.id",

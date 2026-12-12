@@ -14,7 +14,7 @@ export function RilisView() {
   return (
     <>
       <KePengaturan />
-      <PageHeader title="Apa yang baru" sub="Riwayat perubahan Creator Dashboard, versi terbaru paling atas." />
+      <PageHeader title="Apa yang baru" sub="Riwayat perubahan Kreatorku, versi terbaru paling atas." />
       <ol className="relative space-y-3 border-l-2 border-line pl-5 sm:ml-2">
         {RILIS.map((r, i) => (
           <li key={r.versi} className="relative">

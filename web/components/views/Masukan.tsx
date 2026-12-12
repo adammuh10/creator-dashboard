@@ -55,7 +55,7 @@ export function KotakSaran() {
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast(null), 2600); };
   return (
     <Card>
-      <CardHead title="Kotak saran & laporan bug" sub="Langsung terkirim ke tim Creator Dashboard" />
+      <CardHead title="Kotak saran & laporan bug" sub="Langsung terkirim ke tim Kreatorku" />
       <form
         className="space-y-3"
         onSubmit={async (e) => {
@@ -99,7 +99,7 @@ export function KotakUlasan() {
 
   return (
     <Card>
-      <CardHead title="Beri ulasan" sub="Seberapa membantu Creator Dashboard buatmu?" />
+      <CardHead title="Beri ulasan" sub="Seberapa membantu Kreatorku buatmu?" />
       {tersimpan && !ubah ? (
         <div className="rounded-xl bg-hl-soft p-3">
           <p className="text-[20px] leading-none tracking-[2px] text-[var(--accent)]" aria-label={`${tersimpan.bintang} dari 5 bintang`}>
@@ -166,7 +166,7 @@ export function MasukanView() {
   return (
     <>
       <KePengaturan />
-      <PageHeader title="Saran & ulasan" sub="Kirim saran, laporkan bug, atau beri bintang. Semuanya langsung sampai ke tim Creator Dashboard." />
+      <PageHeader title="Saran & ulasan" sub="Kirim saran, laporkan bug, atau beri bintang. Semuanya langsung sampai ke tim Kreatorku." />
       <div className="grid items-start gap-3 lg:grid-cols-2">
         <KotakSaran />
         <KotakUlasan />

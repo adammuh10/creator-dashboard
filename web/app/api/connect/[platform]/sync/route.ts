@@ -10,7 +10,7 @@ export async function POST(req: Request, { params }: Ctx) {
     const { platform } = await params;
     if (!isProv(platform)) throw new ConnErr("Platform tidak dikenal.", 404);
     const u = await userFrom(bearer(req));
-    if (!u) throw new ConnErr("Masuk dulu ke akun Creator Dashboard.", 401);
+    if (!u) throw new ConnErr("Masuk dulu ke akun Kreatorku.", 401);
     const c = await loadConn(u, platform);
     const s0 = unseal<Secret>(c?.secret);
     if (!c || !s0) throw new ConnErr("Akun belum terhubung.", 404);

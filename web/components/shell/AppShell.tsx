@@ -240,7 +240,7 @@ function Shell({ children }: { children: ReactNode }) {
       <div className="flex min-h-dvh">
         <Sidebar path={path} onTheme={() => setThemeOpen(true)} />
         <div className="min-w-0 flex-1">
-          <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-page/90 px-2 py-2 backdrop-blur lg:hidden">
+          <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-page px-2 py-2 lg:hidden">
             <TombolMenu onClick={() => setMenuOpen(true)} open={menuOpen} />
             <Link href="/ringkasan" className="min-w-0 flex-1">
               <Logo compact />

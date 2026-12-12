@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(balasKe);
 
   const isi: Record<string, string> = {
-    _subject: jenis === "Ulasan" ? `Ulasan ${"★".repeat(bintang)}${"☆".repeat(5 - bintang)} · Creator Dashboard` : `${jenis} · Creator Dashboard`,
+    _subject: jenis === "Ulasan" ? `Ulasan ${"★".repeat(bintang)}${"☆".repeat(5 - bintang)} · Kreatorku` : `${jenis} · Kreatorku`,
     _template: "table",
     _captcha: "false",
     Jenis: jenis,

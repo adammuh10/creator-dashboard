@@ -33,14 +33,26 @@ export function Cat({ className = "h-7 w-8", alive = false, stroke = "currentCol
   );
 }
 
+/** Tanda Kreatorku: kucing mager yang rebahan (diputar) membentuk huruf K.
+ *  Garis lurus = batang K (konsisten berkarya), dua telinga = kaki K, mata setengah merem = gamager. */
+export function KMark({ className = "h-5 w-5", strokeWidth = 4 }: { className?: string; strokeWidth?: number }) {
+  return (
+    <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <path d="M10 4V52" />
+      <path d="M10 19C16 15 22 15 26 17L45 5L33 24C34.5 26.5 34.5 29.5 33 32L45 51L26 39C22 41 16 41 10 37" />
+      <path d="M19 24.5h5M19 31.5h5" />
+    </svg>
+  );
+}
+
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2">
       <span className="grid h-9 w-9 place-items-center rounded-xl bg-hero text-on-hero">
-        <Cat className="h-5 w-6" />
+        <KMark className="h-7 w-7" strokeWidth={3.6} />
       </span>
       <span className="leading-none">
-        <span className="font-display block whitespace-nowrap text-[16px] font-bold">Creator Dashboard</span>
+        <span className="font-display block whitespace-nowrap text-[17px] font-bold">Kreatorku</span>
         {!compact && <span className="mt-0.5 block text-[11px] opacity-70">by gamagerplis</span>}
       </span>
     </span>
