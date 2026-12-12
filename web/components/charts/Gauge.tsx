@@ -1,9 +1,9 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 
 /** Setengah lingkaran untuk satu proporsi (0..1). */
 export function Gauge({ value, label, sub, color = "var(--c1)", animKey = "" }: { value: number; label: string; sub?: string; color?: string; animKey?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const v = Math.max(0, Math.min(1, value));
   const arc = "M 14 70 A 56 56 0 0 1 126 70";
   return (

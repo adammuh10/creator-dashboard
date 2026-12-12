@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "../ui/Icon";
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion, type Transition } from "motion/react";
+import { AnimatePresence, LayoutGroup, motion, useReducedMotionConfig, type Transition } from "motion/react";
 import Link from "next/link";
 import { SITE } from "@/lib/site";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -32,7 +32,7 @@ const MARQUEE = ["Jam emas posting", "Peta penonton", "Rate card PDF", "Invoice 
 
 /** Elemen yang melayang pelan naik-turun. */
 function Melayang({ children, className = "", d = 0, jarak = 8, durasi = 4.5 }: { children: ReactNode; className?: string; d?: number; jarak?: number; durasi?: number }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   return (
     <motion.div
       className={className}
@@ -50,7 +50,7 @@ function Melayang({ children, className = "", d = 0, jarak = 8, durasi = 4.5 }: 
 
 /** Muncul saat discroll. */
 function Muncul({ children, className = "", d = 0 }: { children: ReactNode; className?: string; d?: number }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   return (
     <motion.div className={className} initial={reduce ? false : { opacity: 0, y: 26 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ delay: d, type: "spring", stiffness: 110, damping: 20 }}>
       {children}
@@ -235,7 +235,7 @@ const KOL_DEMO = [
   { n: "Beres", c: "#30a46c" },
 ];
 function VisAlur() {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const [i, setI] = useState(2);
   useEffect(() => {
     if (reduce) return;
@@ -357,7 +357,7 @@ const LANGKAH = [
 ];
 
 export function Landing() {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const [open, setOpen] = useState<number | null>(0);
   const muncul = (d: number): { initial: false | { opacity: number; y: number }; animate: { opacity: number; y: number }; transition: Transition } => ({ initial: reduce ? false : { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { delay: d } });
 

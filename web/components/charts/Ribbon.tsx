@@ -1,5 +1,5 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { useState } from "react";
 
 export type RibbonCol = { label: string; parts: { key: string; pct: number }[] };
@@ -15,7 +15,7 @@ const CW = 58; // lebar kolom
  * platform yang sama. Pita yang melebar = platform itu lebih "menghasilkan" di langkah berikutnya.
  */
 export function Ribbon({ cols, names, colors, animKey = "" }: { cols: RibbonCol[]; names: Record<string, string>; colors: Record<string, string>; animKey?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const [hov, setHov] = useState<string | null>(null);
   const gap = (W - CW * cols.length) / Math.max(1, cols.length - 1);
   const xs = cols.map((_, i) => i * (CW + gap));

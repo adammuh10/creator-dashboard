@@ -1,5 +1,5 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { useState } from "react";
 
 /** Peta panas satu warna (warna aksen tema), terang = kecil, pekat = besar. */
@@ -20,7 +20,7 @@ export function Heatmap({
   animKey?: string;
   colLabelEvery?: number;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const max = Math.max(...values.flat(), 1);
   const [hover, setHover] = useState<{ r: number; c: number } | null>(null);
   const bg = (v: number) => `color-mix(in oklab, var(--seq) ${Math.round(6 + (v / max) * 94)}%, var(--card))`;

@@ -1,5 +1,5 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { compact, pct } from "@/lib/format";
 
 /**
@@ -7,7 +7,7 @@ import { compact, pct } from "@/lib/format";
  * sebelumnya. Lebar batang = persen dari langkah sebelumnya (bukan skala absolut).
  */
 export function Funnel({ steps, animKey = "" }: { steps: { label: string; value: number; hint: string }[]; animKey?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   return (
     <ol className="space-y-2.5">
       {steps.map((s, i) => {

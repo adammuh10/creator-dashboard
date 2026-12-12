@@ -4,7 +4,7 @@
 // Zoom diterapkan ke proyeksi, jadi gelembung dan label tetap berukuran sama, hanya letaknya yang melebar.
 import { geoMercator, geoNaturalEarth1, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import type { Feature, Geometry } from "geojson";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotionConfig } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
@@ -155,7 +155,7 @@ export function WorldMap({ countries, cities }: { countries: Share[]; cities: Sh
     return `color-mix(in oklab, var(--c1) ${Math.round(ringan ? 8 + 30 * t : 22 + 78 * t)}%, var(--map-0))`;
   };
   const rSkala = view === "dunia" ? 9 : 24;
-  const diam = useReducedMotion();
+  const diam = useReducedMotionConfig();
   // Warna gelembung kota ikut skala sedikit–banyak (sama dengan legenda).
   const isiK = (p: number) => `color-mix(in oklab, var(--c1) ${Math.round(22 + 78 * Math.sqrt(p / maxK))}%, var(--map-0))`;
 

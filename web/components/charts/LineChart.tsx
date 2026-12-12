@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotionConfig } from "motion/react";
 import { useId, useMemo, useState } from "react";
 import { useWidth } from "../ui/hooks";
 
@@ -41,7 +41,7 @@ export function LineChart({
   yMax?: number;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const gid = useId().replace(/:/g, "");
   const [hover, setHover] = useState<number | null>(null);
   const n = labels.length;

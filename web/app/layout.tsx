@@ -1,3 +1,4 @@
+import { HematGerak } from "@/components/shell/HematGerak";
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
@@ -28,6 +29,9 @@ const themeScript = `(function(){try{var d=document.documentElement;var t=null;t
 // Alamat lama (*.workers.dev) dan www dipindah ke domain utama, kalau NEXT_PUBLIC_SITE_URL sudah domain sendiri
 // dan domain utama benar-benar bisa dijangkau (kalau DNS belum siap, pengguna tetap di alamat lama).
 /** Kalau browser memakai halaman versi lama setelah rilis baru, file skripnya sudah tidak ada: muat ulang sekali. */
+/** HP layar sentuh: pakai mode animasi hemat (lihat HematGerak dan [data-hemat] di globals.css). */
+const hematScript = `try{if(matchMedia("(pointer: coarse)").matches&&localStorage.getItem("cd-animasi")!=="penuh")document.documentElement.setAttribute("data-hemat","")}catch(e){}`;
+
 const segarScript = `addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SCRIPT"&&/\\/_next\\/static\\//.test(t.src||"")){try{if(sessionStorage.getItem("cd-segar"))return;sessionStorage.setItem("cd-segar","1")}catch(_){}location.reload()}},true);addEventListener("load",function(){setTimeout(function(){try{sessionStorage.removeItem("cd-segar")}catch(_){}},10000)})`;
 
 const utama = (() => { try { return new URL(SITE.url).host; } catch { return ""; } })();
@@ -41,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {pindahScript && <script dangerouslySetInnerHTML={{ __html: pindahScript }} />}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: hematScript }} />
         <script dangerouslySetInnerHTML={{ __html: segarScript }} />
       </head>
       <body className="min-h-full">
@@ -70,7 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </linearGradient>
           </defs>
         </svg>
-        {children}
+        <HematGerak>{children}</HematGerak>
       </body>
     </html>
   );

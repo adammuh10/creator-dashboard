@@ -1,5 +1,5 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { useState } from "react";
 
 /** ada=false: tidak ada data sama sekali di rentang ini (bukan nol) · ket: keterangan tambahan, mis. data hanya sebagian hari */
@@ -12,7 +12,7 @@ export type MirrorBucket = { label: string; full: string; up: number; down: numb
 export function MirrorBars({ buckets, format, animKey = "", labels = ["follow", "unfollow"] }: { buckets: MirrorBucket[]; format: (n: number) => string; animKey?: string; labels?: [string, string] }) {
   const [lUp, lDown] = labels;
   const kap = (s: string) => s[0].toUpperCase() + s.slice(1);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const [sel, setSel] = useState<number | null>(null);
   const maxUp = Math.max(...buckets.map((b) => b.up), 1);
   const maxDown = Math.max(...buckets.map((b) => b.down), 0);

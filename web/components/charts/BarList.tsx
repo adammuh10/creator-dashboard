@@ -1,5 +1,5 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 
 export interface BarItem {
   label: string;
@@ -10,7 +10,7 @@ export interface BarItem {
 }
 
 export function BarList({ items, max, animKey = "", color = "var(--accent)" }: { items: BarItem[]; max?: number; animKey?: string; color?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const top = max ?? Math.max(...items.map((i) => i.value), 1);
   return (
     <ul className="space-y-1.5">

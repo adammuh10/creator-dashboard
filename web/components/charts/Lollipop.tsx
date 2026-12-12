@@ -1,5 +1,5 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { useState } from "react";
 
 export type LollipopItem = { id: string; label: string; sub: string; ratio: number; tag?: string };
@@ -17,7 +17,7 @@ const pos = (r: number) => 50 - (Math.max(-L, Math.min(L, Math.log2(Math.max(r, 
  * tidak pernah keluar dari kotak.
  */
 export function Lollipop({ items, animKey = "" }: { items: LollipopItem[]; animKey?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const [sel, setSel] = useState<number | null>(null);
   const aktif = sel === null ? null : items[sel];
   return (

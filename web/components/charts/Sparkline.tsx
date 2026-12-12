@@ -1,9 +1,9 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { useId } from "react";
 
 export function Sparkline({ values, color = "var(--accent)", height = 32, animKey = "", className = "h-8" }: { values: number[]; color?: string; height?: number; animKey?: string; className?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const w = 100;
   const max = Math.max(...values, 1);
   const min = Math.min(...values, 0);

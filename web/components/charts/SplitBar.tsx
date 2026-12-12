@@ -1,10 +1,10 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { pctSmart as pctS } from "@/lib/format";
 
 /** Batang 100% bertumpuk, jarak 2px antar-bagian, label di bawah. */
 export function SplitBar({ parts, animKey = "" }: { parts: { label: string; pct: number; color: string }[]; animKey?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   return (
     <div>
       <div className="flex h-3 w-full gap-[2px]" role="img" aria-label={parts.map((p) => `${p.label} ${pctS(p.pct)}`).join(", ")}>

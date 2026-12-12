@@ -583,3 +583,16 @@ input[type="date"][value=""], input[type="month"][value=""] { color: color-mix(i
 @keyframes hal-masuk { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
 .hal-masuk { animation: hal-masuk 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
 @media (prefers-reduced-motion: reduce) { .hal-masuk { animation: none; } }
+
+/* ---------- Mode hemat di HP layar sentuh (lihat HematGerak) ----------
+   Efek kaca (blur di belakang panel) dan animasi gerak terus-menerus paling berat buat HP Android. */
+[data-hemat][data-style="kaca"] .kartu::before {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: linear-gradient(150deg, color-mix(in oklab, var(--p-card) 94%, transparent), color-mix(in oklab, var(--p-card) 86%, transparent));
+}
+[data-hemat][data-style="kaca"] .sisi { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in oklab, var(--p-card) 94%, transparent); }
+[data-hemat][data-style="kaca"] [role="dialog"] { -webkit-backdrop-filter: none; backdrop-filter: none; --card: var(--p-card); }
+[data-hemat] .lp-melayang { animation: none; }
+[data-hemat] .hal-masuk { animation: hal-masuk-hemat 0.18s ease-out both; }
+@keyframes hal-masuk-hemat { from { opacity: 0; } to { opacity: 1; } }
+[data-hemat] .blur-3xl, [data-hemat] .blur-2xl { display: none; }

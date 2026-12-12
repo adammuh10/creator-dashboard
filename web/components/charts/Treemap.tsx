@@ -1,5 +1,5 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { useState } from "react";
 import { useWidth } from "../ui/hooks";
 
@@ -40,7 +40,7 @@ function squarify(vals: number[], r: Rect): Rect[] {
 
 /** Luas = total views, warna = seberapa kuat tiap postingan rata-ratanya (heat 0..1). */
 export function Treemap({ items, height = 280, animKey = "" }: { items: TreeItem[]; height?: number; animKey?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const [ref, w] = useWidth<HTMLDivElement>();
   const [hov, setHov] = useState<number | null>(null);
   const list = [...items].filter((i) => i.value > 0).sort((a, b) => b.value - a.value);

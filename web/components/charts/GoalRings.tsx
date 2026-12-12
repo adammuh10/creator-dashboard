@@ -1,10 +1,10 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { pct } from "@/lib/format";
 
 /** Cincin target konsentris; tiap cincin diberi label langsung di daftar. */
 export function GoalRings({ goals, animKey = "" }: { goals: { label: string; value: number; target: number; display: string; color: string }[]; animKey?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const size = 150;
   const sw = 11;
   return (

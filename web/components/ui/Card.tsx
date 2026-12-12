@@ -1,5 +1,5 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 /**
@@ -8,7 +8,7 @@ import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "rea
  */
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const [seen, setSeen] = useState(false);
   // isi dipasang ulang saat terlihat, KECUALI pengguna sudah menyentuh/mengetik di kartu ini (isiannya jangan hilang)
   const disentuh = useRef(false);

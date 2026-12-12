@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotionConfig } from "motion/react";
 import { useId, useMemo, useState } from "react";
 import { useWidth } from "../ui/hooks";
 import type { LineSeries } from "./LineChart";
@@ -40,7 +40,7 @@ export function StackedArea({
   garis?: { label: string; color: string; values: number[]; format?: (n: number) => string };
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const cid = useId().replace(/:/g, "");
   const [hover, setHover] = useState<number | null>(null);
   const n = labels.length;

@@ -1,8 +1,8 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 
 export function Ring({ value, size = 108, label, sub }: { value: number; size?: number; label: string; sub?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const s = 10;
   const rad = (size - s) / 2;
   const c = 2 * Math.PI * rad;

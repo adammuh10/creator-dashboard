@@ -1,5 +1,5 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { useState } from "react";
 
 /** Kalender 13 minggu: kolom = minggu, baris = hari. Warna = views dari postingan hari itu. */
@@ -10,7 +10,7 @@ export function CalendarHeat({
   days: { label: string; weekday: number; month: string; posts: number; views: number }[];
   animKey?: string;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(...days.map((d) => d.views), 1);
   const weeks: (number | null)[][] = [];

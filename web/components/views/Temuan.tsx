@@ -1,7 +1,7 @@
 "use client";
 // "Temuan dari datamu": pola yang tidak ditampilkan TikTok Studio / Instagram Insights.
 // Semua dibandingkan dengan median kreator itu sendiri (bukan rata-rata, supaya satu video viral tidak menipu).
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { DS, dateOf } from "@/lib/dataset";
 import { engagement, followersNow, platformsOf, postsIn } from "@/lib/data";
@@ -23,7 +23,7 @@ type Temu = { key: string; kicker: string; judul: ReactNode; detail: string; viz
 
 /** Batang kecil dengan garis 1× (= median kamu). */
 function MiniBars({ bars, best, semua, garis = "biasanya" }: { bars: Bar[]; best: number; semua?: boolean; garis?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const max = Math.max(1.2, ...bars.map((b) => b.v)) * 1.18;
   return (
     <div className="mt-3">
@@ -321,7 +321,7 @@ export function Temuan({ f, days, akhir }: { f: PlatformFilter; days?: number; a
 
 /** 30 hari terakhir (garis penuh) + proyeksi laju sekarang (putus-putus) menuju target. */
 function Proyeksi({ hist, now, laju, target, hariLagi }: { hist: number[]; now: number; laju: number; target: number; hariLagi: number | null }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const H = Math.min(Math.max(Math.ceil((hariLagi ?? 30) * 1.15), 14), 90);
   const akhir = now + Math.max(0, laju) * H;
   const pts = hist.map((v, i) => ({ x: i - 29, v })).filter((p) => p.v > 0);

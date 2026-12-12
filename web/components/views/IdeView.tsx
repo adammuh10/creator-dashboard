@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotionConfig } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardHead } from "../ui/Card";
 import { Icon } from "../ui/Icon";
@@ -170,7 +170,7 @@ export function IdeView() {
   const { demo } = useAuth();
   const { ds } = useData();
   const { platform: pf } = usePrefs();
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const [ide, setIde] = useLocal<Ide[]>("ide", demo ? IDE_AWAL() : []);
   const [, setKonten] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
   const [toast, setToast] = useState<string | null>(null);

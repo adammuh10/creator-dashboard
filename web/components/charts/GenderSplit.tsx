@@ -1,5 +1,5 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { pctSmart } from "@/lib/format";
 
 const WARNA = ["var(--c1)", "var(--c3)", "var(--c4)", "var(--c2)"];
@@ -15,7 +15,7 @@ function Orang({ color }: { color: string }) {
 
 /** Gender sebagai 10 orang: "dari 10 orang, 7 perempuan". Persen asli tetap ditulis besar di bawahnya. */
 export function GenderSplit({ items, animKey = "" }: { items: { label: string; pct: number }[]; animKey?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const urut = [...items].filter((x) => x.pct > 0).sort((a, b) => b.pct - a.pct);
   const tot = urut.reduce((a, b) => a + b.pct, 0) || 1;
   // bagi 10 orang dengan sisa terbesar; kelompok kecil (<5%) tidak dapat orang supaya tidak menyesatkan

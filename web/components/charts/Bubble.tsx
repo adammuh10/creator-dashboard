@@ -1,5 +1,5 @@
 "use client";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotionConfig } from "motion/react";
 import { useState } from "react";
 import { useWidth } from "../ui/hooks";
 
@@ -50,7 +50,7 @@ export function Bubble({
   animKey?: string;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const [hover, setHover] = useState<BubblePoint | null>(null);
   const m = { l: 44, r: refY ? 58 : 14, t: 30, b: 40 };
   const iw = Math.max(10, width - m.l - m.r);

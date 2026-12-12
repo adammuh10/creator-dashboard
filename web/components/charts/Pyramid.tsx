@@ -1,10 +1,10 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { pctSmart } from "@/lib/format";
 
 /** Piramida umur × gender: perempuan ke kiri, laki-laki ke kanan. */
 export function Pyramid({ rows, animKey = "" }: { rows: { label: string; f: number; m: number }[]; animKey?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const max = Math.max(...rows.flatMap((r) => [r.f, r.m]), 0.01);
   return (
     <div>

@@ -1,5 +1,5 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { useState } from "react";
 import { useWidth } from "../ui/hooks";
 
@@ -11,7 +11,7 @@ const label = (t: number) => (t === 0 ? "biasanya" : t === -1 ? "½×" : t === -
 
 /** Tiap titik satu postingan, posisinya = views dibanding median kamu sendiri (skala log). */
 export function Beeswarm({ points, animKey = "" }: { points: SwarmPoint[]; animKey?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const [ref, w] = useWidth<HTMLDivElement>();
   const [hov, setHov] = useState<string | null>(null);
   const W = Math.max(280, w);

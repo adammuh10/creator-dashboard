@@ -20,6 +20,7 @@ export const RILIS: Rilis[] = [
       "Halaman masuk dan daftar sekarang dijaga pemeriksaan anti-bot otomatis (biasanya tidak terlihat). Kalau gagal masuk, pesannya kini menjelaskan penyebab sebenarnya, tidak selalu \"kata sandi salah\".",
       "Halaman masuk tidak lagi kosong setelah keluar akun: formnya langsung tampil, dan kalau browser masih memakai versi lama, halaman dimuat ulang otomatis.",
       "Storyline di To-do list sekarang bisa diunduh sebagai file Word (.docx) dengan satu klik, tanpa perlu izin Google. Mau brand bisa komentar? Upload ke Google Drive, buka dengan Google Docs, lalu tempel link-nya di tugas.",
+      "Dashboard jauh lebih mulus di HP, terutama Android: animasi yang bergerak terus dan efek kaca buram dimatikan di layar sentuh, diganti muncul pelan. Halaman Audiens (peta dunia) tidak lagi patah-patah saat digulir.",
     ],
   },
   {

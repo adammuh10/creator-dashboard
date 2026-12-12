@@ -1,7 +1,7 @@
 "use client";
 // "Apa yang bikin penonton bergerak": komentar, bagikan, dan simpan (Instagram) per 1.000 views,
 // per topik (atau per format). Dihitung dari total, jadi satu video viral tidak mendominasi.
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { sum } from "@/lib/data";
 import type { Post } from "@/lib/types";
 import { Card, CardHead } from "../ui/Card";
@@ -41,7 +41,7 @@ export function responPer1000(all: Post[]): HasilRespon {
 }
 
 function Sel({ v, max, top, delay }: { v: number | null; max: number; top: boolean; delay: number }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   if (v === null) return <td className="py-1.5 pl-2 text-right text-ink-2">–</td>;
   return (
     <td className="py-1.5 pl-2 align-middle">

@@ -1,11 +1,11 @@
 "use client";
-import { animate, useReducedMotion } from "motion/react";
+import { animate, useReducedMotionConfig } from "motion/react";
 import { useEffect, useRef } from "react";
 
 export function CountUp({ value, format, className }: { value: number; format: (n: number) => string; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const from = useRef(0);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   useEffect(() => {
     const el = ref.current;
     if (!el) return;

@@ -1,5 +1,5 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { Icon } from "../ui/Icon";
 
 export interface Sasaran {
@@ -19,7 +19,7 @@ export interface Sasaran {
 
 /** Progres target: satu baris per target, persen besar di kanan, bar tebal, lalu sisa yang perlu dikejar. */
 export function TargetBar({ goals, animKey = "" }: { goals: Sasaran[]; animKey?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   return (
     <ul className="space-y-4">
       {goals.map((g, i) => {

@@ -1,10 +1,10 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { useState } from "react";
 
 /** 100 kotak = 100 orang. Lebih mudah dibayangkan daripada persen. */
 export function Waffle({ parts, unit = "penonton", animKey = "" }: { parts: { label: string; pct: number; color: string }[]; unit?: string; animKey?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const [hov, setHov] = useState<number | null>(null);
   // Bagi 100 kotak dengan sisa terbesar supaya totalnya pas 100.
   const t = parts.reduce((a, b) => a + b.pct, 0) || 1;

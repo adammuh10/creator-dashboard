@@ -1,5 +1,5 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { useState } from "react";
 
 const R0 = 46;
@@ -23,7 +23,7 @@ const jam = (h: number) => `${String(h % 24).padStart(2, "0")}.00`;
  * `posted` (opsional) = jumlah postinganmu per jam, tampil sebagai titik di lingkar luar.
  */
 export function RadialClock({ values, posted, animKey = "" }: { values: number[]; posted?: number[]; animKey?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const [hov, setHov] = useState<number | null>(null);
   const max = Math.max(...values, 0.0001);
   const best = jamEmas(values);

@@ -1,6 +1,6 @@
 "use client";
 // Lambang halaman: ilustrasi kecil bergerak di samping judul, gaya stiker yang sama dengan Ilustrasi.tsx.
-import { motion, useReducedMotion, type Transition } from "motion/react";
+import { motion, useReducedMotionConfig, type Transition } from "motion/react";
 
 const B = "var(--il-b)";
 const C = "var(--il-c)";
@@ -149,7 +149,7 @@ function Isi({ j, ulang }: { j: JenisLambang; ulang: (t: Transition) => Transiti
 }
 
 export function Lambang({ j, className = "" }: { j: JenisLambang; className?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const ulang = (t: Transition): Transition => (reduce ? { duration: 0 } : { repeat: Infinity, repeatDelay: 0.6, ease: "easeInOut", ...t });
   return (
     <motion.span
@@ -169,7 +169,7 @@ export function Lambang({ j, className = "" }: { j: JenisLambang; className?: st
 
 /** Garis bergelombang di bawah judul halaman. */
 export function Coretan({ className = "" }: { className?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   return (
     <svg viewBox="0 0 120 10" className={`coretan ${className}`} aria-hidden preserveAspectRatio="none">
       <motion.path

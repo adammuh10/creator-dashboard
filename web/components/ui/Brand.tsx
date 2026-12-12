@@ -1,9 +1,9 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotionConfig } from "motion/react";
 
 /** Maskot kucing garis gamagerplis. `alive` = berkedip dan telinga bergerak. */
 export function Cat({ className = "h-7 w-8", alive = false, stroke = "currentColor" }: { className?: string; alive?: boolean; stroke?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   const live = alive && !reduce;
   return (
     <svg viewBox="0 0 64 44" fill="none" stroke={stroke} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
