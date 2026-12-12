@@ -1,6 +1,6 @@
 "use client";
 
-import { TURNSTILE_KEY, Turnstile, captcha, captchaSiap } from "./Turnstile";
+import { Turnstile, captcha, captchaSiap, turnstileKey, useCaptchaAktif } from "./Turnstile";
 import { Icon } from "../ui/Icon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,7 +29,7 @@ const GOOGLE_ON = process.env.NEXT_PUBLIC_AUTH_GOOGLE === "1";
 /** Error dari pemeriksaan anti-bot, bukan dari email/kata sandi. Kode kecil di akhir membantu melacak penyebab. */
 function pesanCaptcha(error: { message: string }, tok: string) {
   if (!/captcha/i.test(error.message)) return null;
-  const kode = !TURNSTILE_KEY ? "K0" : !tok ? "T0" : "S1";
+  const kode = !turnstileKey() ? "K0" : !tok ? "T0" : "S1";
   return `Pemeriksaan keamanan gagal. Muat ulang halaman lalu coba lagi. (kode ${kode})`;
 }
 
@@ -60,6 +60,7 @@ export function MasukForm() {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [tok, setTok] = useState("");
+  const aktif = useCaptchaAktif();
   const [ulang, setUlang] = useState(0);
   return (
     <Box title="Masuk" sub="Selamat datang kembali.">
@@ -87,7 +88,7 @@ export function MasukForm() {
         <Field label="Kata sandi"><PasswordInput id="masuk-sandi" required autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
         <Link href="/lupa-sandi" className="block text-[13px] font-semibold text-link">Lupa kata sandi?</Link>
         <Turnstile onToken={setTok} ulang={ulang} />
-        <button className={`${btnCls} w-full`} disabled={!supabaseReady || busy || !captchaSiap(tok)}><Icon name="arrow" className="h-4 w-4 shrink-0" />{busy ? "Memproses…" : "Masuk"}</button>
+        <button className={`${btnCls} w-full`} disabled={!supabaseReady || busy || !captchaSiap(tok, aktif)}><Icon name="arrow" className="h-4 w-4 shrink-0" />{busy ? "Memproses…" : "Masuk"}</button>
       </form>
       <Msg text={msg} />
       <p className="mt-4 text-center text-[13px] text-ink-2">Belum punya akses? <Link href="/daftar" className="font-semibold text-link">Cara mendapatkannya</Link></p>
@@ -119,6 +120,7 @@ export function DaftarForm() {
   const [msg, setMsg] = useState<{ t: string; ok?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [tok, setTok] = useState("");
+  const aktif = useCaptchaAktif();
   const [ulang, setUlang] = useState(0);
   return (
     <Box title="Daftar" sub="Buat akun Kreatorku. Setelah masuk, ada tur singkat yang menunjukkan semua fitur.">
@@ -160,7 +162,7 @@ export function DaftarForm() {
           <span>Saya setuju dengan <Link href="/syarat" className="font-semibold text-link">Syarat</Link> dan <Link href="/privasi" className="font-semibold text-link">Kebijakan privasi</Link>.</span>
         </label>
         <Turnstile onToken={setTok} ulang={ulang} />
-        <button className={`${btnCls} w-full`} disabled={!supabaseReady || busy || !captchaSiap(tok)}><Icon name="arrow" className="h-4 w-4 shrink-0" />{busy ? "Mendaftarkan…" : "Daftar"}</button>
+        <button className={`${btnCls} w-full`} disabled={!supabaseReady || busy || !captchaSiap(tok, aktif)}><Icon name="arrow" className="h-4 w-4 shrink-0" />{busy ? "Mendaftarkan…" : "Daftar"}</button>
       </form>
       <Msg text={msg?.t ?? null} ok={msg?.ok} />
       <p className="mt-4 text-center text-[13px] text-ink-2">Sudah punya akun? <Link href="/masuk" className="font-semibold text-link">Masuk</Link></p>
@@ -199,6 +201,7 @@ export function LupaForm() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [tok, setTok] = useState("");
+  const aktif = useCaptchaAktif();
   return (
     <Box title="Lupa kata sandi" sub="Kami kirim link untuk membuat kata sandi baru.">
       <form
@@ -211,7 +214,7 @@ export function LupaForm() {
       >
         <Field label="Email"><input id="lupa-email" type="email" required className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Turnstile onToken={setTok} />
-        <button className={`${btnCls} w-full`} disabled={!supabaseReady || !captchaSiap(tok)}><Icon name="send" className="h-4 w-4 shrink-0" />Kirim link</button>
+        <button className={`${btnCls} w-full`} disabled={!supabaseReady || !captchaSiap(tok, aktif)}><Icon name="send" className="h-4 w-4 shrink-0" />Kirim link</button>
       </form>
       {/* pesan sama walau email tidak terdaftar, supaya akun tidak bisa ditebak */}
       <Msg text={sent ? "Kalau email itu terdaftar, link sudah dikirim. Berlaku 1 jam." : null} ok />

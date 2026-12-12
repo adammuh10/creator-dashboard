@@ -1,6 +1,6 @@
 "use client";
 
-import { TURNSTILE_KEY } from "../public/Turnstile";
+import { turnstileKey } from "../public/Turnstile";
 import { Icon } from "../ui/Icon";
 import { KePengaturan } from "./PageHeader";
 import { IlKardus } from "../ui/Ilustrasi";
@@ -292,7 +292,7 @@ export function AkunView() {
                           className="text-[13px] font-semibold text-link"
                           onClick={async () => {
                             // anti-bot aktif: kirim link lewat halaman Lupa kata sandi (ada pemeriksaan Turnstile)
-                            if (TURNSTILE_KEY) return void (window.location.href = "/lupa-sandi");
+                            if (turnstileKey()) return void (window.location.href = "/lupa-sandi");
                             const { error } = (await supabase()?.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/sandi-baru` })) ?? {};
                             flash(error ? "Gagal mengirim. Coba lagi beberapa menit lagi." : `Link atur ulang kata sandi dikirim ke ${email}`);
                           }}
