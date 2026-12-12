@@ -18,6 +18,7 @@ export const RILIS: Rilis[] = [
       "Pindah menu lebih cepat dan hemat kuota internet: data yang tidak berubah tidak diunduh ulang setiap kali membuka halaman.",
       "Kebijakan Privasi dan Syarat Layanan diperbarui: penyedia layanan yang dipakai (Cloudflare, Supabase), cara angka dari screenshot dibaca lewat AI pilihanmu, catatan error tanpa data pribadi, dan cara pembelian akses lewat lynk.id.",
       "Halaman masuk dan daftar sekarang dijaga pemeriksaan anti-bot otomatis (biasanya tidak terlihat). Kalau gagal masuk, pesannya kini menjelaskan penyebab sebenarnya, tidak selalu \"kata sandi salah\".",
+      "Halaman masuk tidak lagi kosong setelah keluar akun: formnya langsung tampil, dan kalau browser masih memakai versi lama, halaman dimuat ulang otomatis.",
     ],
   },
   {

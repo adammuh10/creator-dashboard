@@ -2,7 +2,6 @@
 
 import { TURNSTILE_KEY, Turnstile, captcha, captchaSiap } from "./Turnstile";
 import { Icon } from "../ui/Icon";
-import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -14,12 +13,12 @@ import { SITE } from "@/lib/site";
 function Box({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   return (
     <main className="grid place-items-center px-4 py-12">
-      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-[400px] rounded-3xl border border-line bg-card p-6 text-ink">
+      <div className="hal-masuk w-full max-w-[400px] rounded-3xl border border-line bg-card p-6 text-ink">
         <Cat alive className="h-10 w-12 text-link" />
         <h1 className="font-display mt-2 text-[28px] font-bold">{title}</h1>
         {sub && <p className="mt-1 text-[14px] text-ink-2">{sub}</p>}
         <div className="mt-5">{children}</div>
-      </motion.div>
+      </div>
     </main>
   );
 }
