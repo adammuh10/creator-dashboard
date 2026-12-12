@@ -183,3 +183,30 @@ export function aturAkhir(list: Periode[], platform: Platform, w: Jendela, end: 
 export const tulisNilai = (n: Nilai) => (n.bulat ? singkat(n.v) : num(n.v));
 
 export const ASAL_LABEL: Record<Asal, string> = { manual: "diisi sendiri", sinkron: "dari akun terhubung", screenshot: "dari screenshot", harian: "dari data per hari", turunan: "dihitung" };
+
+/**
+ * Periode "Semua": tiap angka diambil dari sumber yang mencakup hari PALING BANYAK, dan rentangnya selalu ditulis:
+ * angka akun terpanjang (screenshot / sinkron / isian), atau jumlah SEMUA angka per hari yang tersimpan.
+ * "Semua" memang berarti semua data yang ada, jadi hari tanpa angka tidak membuat kotaknya kosong.
+ */
+export function angkaSemua(platform: Platform, list: Periode[]): Angka {
+  const out: Angka = {};
+  const cakup: Partial<Record<AkunKey, number>> = {};
+  for (const p of list.filter((x) => x.platform === platform))
+    for (const [k, v] of Object.entries(p.akun) as [AkunKey, number][]) {
+      if (k === "followers" || (cakup[k] ?? 0) > p.days) continue;
+      cakup[k] = p.days;
+      out[k] = { v, asal: p.manual?.includes(k) ? "manual" : p.sinkron?.includes(k) ? "sinkron" : "screenshot", start: p.start, end: p.end, ...(p.bulat?.includes(k) && !p.manual?.includes(k) ? { bulat: true } : {}) };
+    }
+  for (const [k, h] of Object.entries(HARIAN) as [AkunKey, NonNullable<(typeof HARIAN)[AkunKey]>][]) {
+    const sb = DS.sumber?.[platform]?.[h.m];
+    const net = DS.sumber?.[platform]?.net;
+    if ((k === "follows" || k === "unfollows") && net?.jenis === "harian" && net.bersih) continue;
+    if (sb?.jenis !== "harian" || !sb.hari.size || sb.hari.size <= (cakup[k] ?? 0)) continue;
+    const hs = [...sb.hari];
+    const s = Math.min(...hs), e = Math.max(...hs);
+    const v = DS.daily.filter((d) => d.platform === platform && sb.hari.has(d.day)).reduce((a, d) => a + h.get(d), 0);
+    out[k] = { v, asal: "harian", start: iso(s), end: iso(e), ...(sb.hari.size < e - s + 1 ? { ket: `data ${sb.hari.size} dari ${e - s + 1} hari` } : {}) };
+  }
+  return out;
+}

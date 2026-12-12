@@ -143,6 +143,10 @@ const KUNCI_AKUN = new Map((Object.keys(AKUN) as AkunKey[]).map((k) => [k.toLowe
 for (const [a, k] of [["net_followers", "netFollowers"], ["follower_views", "followerViews"], ["non_follower_views", "nonFollowerViews"], ["nonfollowersviews", "nonFollowerViews"], ["profile_visits", "profileVisits"], ["link_taps", "linkTaps"], ["new_viewers", "newViewers"], ["reach", "viewers"]] as const) KUNCI_AKUN.set(a, k);
 
 const JENIS: Record<string, string> = { reels: "Reels", reel: "Reels", postingan: "Posts", posts: "Posts", post: "Posts", foto: "Posts", carousel: "Posts", story: "Stories", stories: "Stories", cerita: "Stories", live: "Live", video: "Videos", videos: "Videos" };
+const BAGIAN_LAIN: Record<string, string> = {
+  usia: "umur", age: "umur", jenis_kelamin: "gender", lokasi: "negara", wilayah: "negara", "negara/wilayah": "negara", negara_wilayah: "negara",
+  country: "negara", countries: "negara", city: "kota", cities: "kota", kota_teratas: "kota", negara_teratas: "negara",
+};
 const HALAMAN: Record<string, Ekstrak["kind"]> = { akun: "account", ikhtisar: "account", ringkasan: "account", pengikut: "followers", penonton: "viewers", postingan: "posts", konten: "posts", video: "video" };
 const HARI: Record<string, string> = { senin: "mon", selasa: "tue", rabu: "wed", kamis: "thu", jumat: "fri", "jum'at": "fri", sabtu: "sat", minggu: "sun" };
 const pisahTeks = (s?: string) => (s ? s.split("|").map((x) => x.trim()).filter(Boolean) : []);
@@ -191,7 +195,9 @@ export function dariCSV(teks: string): Ekstrak[] {
       const halaman = rows.map((b) => kol(b, "halaman").toLowerCase()).find(Boolean) ?? "";
 
       for (const b of rows) {
-        const bagian = kol(b, "bagian").toLowerCase().replace(/\s+/g, "_");
+        const b0 = kol(b, "bagian").toLowerCase().replace(/\s+/g, "_");
+        // nama bagian yang sering ditulis AI dengan kata lain (judul bagian di layar TikTok: Usia, Lokasi, Negara/wilayah)
+        const bagian = BAGIAN_LAIN[b0] ?? b0;
         const label = kol(b, "label");
         const mentah = kol(b, "nilai");
         const satuan = kol(b, "satuan").toLowerCase();
@@ -244,9 +250,16 @@ export function dariCSV(teks: string): Ekstrak[] {
       const maxJam = Math.max(0, ...jam);
       const tz = info.zona_waktu?.match(/([+-]\s*\d+(?:[.,]\d+)?)/)?.[1];
 
+      // TikTok: AI kadang menulis "pengikut" untuk screenshot tab Penonton. Judul bagian di layar yang khas Penonton menang.
+      const teks = (info.teks_layar ?? "").toLowerCase();
+      const khasPenonton = /wawasan penonton|penonton baru|total penonton|penonton (yang )?kembali|viewer insights|new viewers|returning viewers|total viewers/.test(teks);
+      const khasPengikut = /wawasan pengikut|total pengikut|aktivitas pengikut|pertumbuhan pengikut|pengikut bersih|follower insights|total followers|follower activity|net followers/.test(teks);
+      const kind0 = HALAMAN[halaman] ?? (Object.keys(akun).length ? "account" : "other");
+      const kind = platform === "tiktok" && kind0 === "followers" && khasPenonton && !khasPengikut ? "viewers" : kind0;
+
       return rapikan({
         n,
-        kind: HALAMAN[halaman] ?? (Object.keys(akun).length ? "account" : "other"),
+        kind,
         platform: platform === "ig" ? "instagram" : platform,
         uiTexts: pisahTeks(info.teks_layar),
         dateTexts: pisahTeks(info.teks_tanggal),

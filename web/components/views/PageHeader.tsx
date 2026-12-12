@@ -3,7 +3,7 @@ import { Icon } from "../ui/Icon";
 import { useEffect, type ReactNode } from "react";
 import { PLATFORM_LABEL } from "@/lib/platforms";
 import { useData } from "@/lib/data-context";
-import { platformsOf, totals } from "@/lib/data";
+import { platformsOf, postsIn, totals } from "@/lib/data";
 import { periodeUntuk } from "@/lib/ringkas";
 import { dateOf } from "@/lib/dataset";
 import { dateY } from "@/lib/format";
@@ -77,7 +77,8 @@ export function Filters({ period = true, ringkasan = false }: { period?: boolean
 
   // Periode yang dipilih kosong padahal ada data lebih lama: beri tahu dan tawarkan periode yang pas
   let kosong: { last: string; ago: number; to: { value: Period; label: string } } | null = null;
-  if (period && !ringkasan && valid && !ds.demo && totals(p, platform).views === 0) {
+  // "kosong" = tidak ada postingan DAN tidak ada views per hari (Instagram tidak punya views per hari, jadi views 0 saja belum berarti kosong)
+  if (period && !ringkasan && valid && !ds.demo && postsIn(p, platform).length === 0 && totals(p, platform).views === 0) {
     const ps = platformsOf(platform);
     const lastDay = Math.max(-1, ...ds.posts.filter((x) => ps.includes(x.platform)).map((x) => x.day));
     if (lastDay >= 0) {

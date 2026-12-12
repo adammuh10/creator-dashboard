@@ -18,11 +18,11 @@ import { EmptyData } from "./EmptyData";
 import { Filters, PageHeader } from "./PageHeader";
 import { useData } from "@/lib/data-context";
 import { followersNow, hariAda, jenisFollow, platformsOf, seriesByDay, sum } from "@/lib/data";
-import { DS, hasData } from "@/lib/dataset";
+import { DS, dateOf, hasData } from "@/lib/dataset";
 import { HARI, num, pctSmart, plusNum, singkat } from "@/lib/format";
 import { PLATFORM_LABEL } from "@/lib/platforms";
 import { usePrefs } from "@/lib/prefs";
-import { angkaPlatform, jendelaPlatform, periodeCocok, tulisNilai, type Nilai } from "@/lib/ringkas";
+import { angkaPlatform, angkaSemua, jendelaPlatform, periodeCocok, tulisNilai, type Nilai } from "@/lib/ringkas";
 import { rentangPendek, type Periode } from "@/lib/periode";
 import type { Audience, Platform, Share } from "@/lib/types";
 import { Pas } from "../ui/Pas";
@@ -100,18 +100,21 @@ function Demografi({ s, judul, siapa, kosong, k }: { s?: Set; judul: string; sia
 }
 
 /** Naik turun followers per hari: hanya dari angka per hari yang benar-benar ada (file ekspor / sinkron). */
-function GrafikFollow({ p, period, akhir, k, total }: { p: Platform; period: number; akhir: number; k: string; total?: { follows: Nilai; unfollows: Nilai } }) {
+function GrafikFollow({ p, period, akhir, k, total, semua = false }: { p: Platform; period: number; akhir: number; k: string; total?: { follows: Nilai; unfollows: Nilai }; semua?: boolean }) {
   const d = useMemo(() => {
     const growth = seriesByDay(period, p, "follows", akhir);
     const unf = seriesByDay(period, p, "unfollows", akhir);
-    const n = growth.labels.length;
-    const size = n <= 14 ? 1 : n <= 42 ? 3 : n <= 182 ? 7 : 30;
     const tot = (sr: typeof growth.series, a: number, b: number) => sr.reduce((x, q) => x + q.values.slice(a, b).reduce((y, z) => y + z, 0), 0);
     const jf = jenisFollow(p);
     const ada = hariAda(jf === "follow" ? "follows" : "net", period, p, akhir);
+    // grafik hanya selebar rentang yang ada datanya: 30 hari data di periode "Semua" tetap tampil per 3 hari, bukan satu batang
+    const i0 = Math.max(0, ada.indexOf(true));
+    const i1 = ada.lastIndexOf(true) + 1 || growth.labels.length;
+    const span = i1 - i0;
+    const size = span <= 14 ? 1 : span <= 42 ? 3 : span <= 182 ? 7 : 30;
     const buckets: MirrorBucket[] = [];
-    for (let end = n; end > 0; end -= size) {
-      const st = Math.max(0, end - size);
+    for (let end = i1; end > i0; end -= size) {
+      const st = Math.max(i0, end - size);
       const kk = ada.slice(st, end).filter(Boolean).length;
       buckets.unshift({ label: growth.labels[st].split(" ")[0], full: size === 1 ? growth.labels[st] : `${growth.labels[st]} – ${growth.labels[end - 1]}`, up: tot(growth.series, st, end), down: tot(unf.series, st, end), ada: kk > 0, ket: kk && kk < end - st ? `data hanya ${kk} dari ${end - st} hari` : undefined });
     }
@@ -125,8 +128,10 @@ function GrafikFollow({ p, period, akhir, k, total }: { p: Platform; period: num
     const turun = sum(buckets, (b) => b.down);
     const isi = [...growth.series, ...unf.series].some((s) => s.values.some((v) => v > 0));
     const nAda = ada.filter(Boolean).length;
-    return { buckets, naik, turun, jf, isi, lengkap: nAda === ada.length, nAda, nHari: ada.length, satuan: size === 1 ? "hari" : size === 3 ? "3 hari" : size === 7 ? "minggu" : "bulan" };
-  }, [p, period, akhir]);
+    const rentang = span > 0 ? `${growth.labels[i0]} – ${growth.labels[i1 - 1]}` : "";
+    // "Semua" = semua data yang ada: dijumlah walau ada hari kosong, dengan rentang dan jumlah harinya ditulis
+    return { buckets, naik, turun, jf, isi, lengkap: semua || nAda === ada.length, nAda, nHari: semua ? span : ada.length, rentang, satuan: size === 1 ? "hari" : size === 3 ? "3 hari" : size === 7 ? "minggu" : "bulan" };
+  }, [p, period, akhir, semua]);
   if (!d.isi) return null;
   const bersih = d.jf === "bersih";
   const [lNaik, lTurun] = bersih ? ["Naik", "Turun"] : ["Follow", "Unfollow"];
@@ -166,9 +171,9 @@ function GrafikFollow({ p, period, akhir, k, total }: { p: Platform; period: num
           total && total.follows.v !== d.naik ? (
             <>Batang di grafik dijumlah: <b>{num(d.naik)}</b> follow. Kotak Follows memakai total resmi Instagram, <b>{num(total.follows.v)}</b> ({rentangPendek(total.follows)}). Instagram menghitung angka per hari dan total secara terpisah, jadi bisa beda sedikit.</>
           ) : (
-            <>Total <b>{num(d.naik)}</b> followers baru di periode ini.</>
+            <>Total <b>{num(d.naik)}</b> followers baru {semua ? <>dari semua data per hari ({d.rentang}{d.nAda < d.nHari ? `, ${d.nAda} dari ${d.nHari} hari ada datanya` : ""})</> : "di periode ini"}.</>
           )
-        ) : <>{lNaik} <b>{num(d.naik)}</b>, {lTurun.toLowerCase()} <b>{num(d.turun)}</b>, bersih <b>{plusNum(d.naik - d.turun)}</b> di periode ini.</>}
+        ) : <>{lNaik} <b>{num(d.naik)}</b>, {lTurun.toLowerCase()} <b>{num(d.turun)}</b>, bersih <b>{plusNum(d.naik - d.turun)}</b> {semua ? `dari semua data per hari (${d.rentang})` : "di periode ini"}.</>}
       </Insight>
         </>
       }
@@ -184,7 +189,10 @@ const followersTerbaru = (list: Periode[], p: Platform) =>
 function BagianPlatform({ p, period, periode, judul }: { p: Platform; period: number; periode: Periode[]; judul: boolean }) {
   const k = `${period}-${p}`;
   const w = jendelaPlatform(p, period, periode);
-  const a = angkaPlatform(p, periode, w);
+  // "Semua": tiap kotak memakai sumber terpanjang yang ada (rentangnya ditulis), bukan dikosongkan
+  const semua = period === DS.days && period > 365;
+  const a = semua ? angkaSemua(p, periode) : angkaPlatform(p, periode, w);
+  const catat = (n: Nilai) => rentangPendek(n) + (n.ket ? ` · ${n.ket}` : "");
   const cocok = periodeCocok(periode, p, w);
   const fp = cocok?.akun.followers !== undefined ? cocok : followersTerbaru(periode, p);
   const fSync = followersNow(p);
@@ -199,7 +207,8 @@ function BagianPlatform({ p, period, periode, judul }: { p: Platform; period: nu
     if (!tt || a.viewers || a.newViewers || sb?.jenis !== "harian") return null;
     const rows = DS.daily.filter((d) => d.platform === p && d.day >= w.s && d.day <= w.e && sb.hari.has(d.day));
     if (!rows.length) return null;
-    const note = rentangPendek(w) + (rows.length < w.days ? ` · data ${rows.length} dari ${w.days} hari` : "");
+    const r0 = { start: dateOf(rows[0].day).toISOString().slice(0, 10), end: dateOf(rows[rows.length - 1].day).toISOString().slice(0, 10) };
+    const note = semua ? `${rentangPendek(r0)} · semua data` : rentangPendek(w) + (rows.length < w.days ? ` · data ${rows.length} dari ${w.days} hari` : "");
     return { naik: sum(rows, (d) => d.follows), turun: sum(rows, (d) => d.unfollows), note };
   })();
   return (
@@ -207,7 +216,7 @@ function BagianPlatform({ p, period, periode, judul }: { p: Platform; period: nu
       {judul && <h2 className="font-display mb-2 text-[20px] font-bold">{nm}</h2>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label={tt ? "Jumlah pengikut" : "Followers"} teks={total?.teks ?? "–"} note={total?.note ?? "upload screenshot tab Pengikut/Audience"} />
-        <Kpi label={tt ? "Pengikut neto" : "Net followers"} n={a.netFollowers} teks={a.netFollowers ? (a.netFollowers.bulat ? (a.netFollowers.v > 0 ? "+" : "") + singkat(a.netFollowers.v) : plusNum(a.netFollowers.v)) : undefined} note={a.netFollowers ? rentangPendek(a.netFollowers) : "belum ada untuk periode ini"} />
+        <Kpi label={tt ? "Pengikut neto" : "Net followers"} n={a.netFollowers} teks={a.netFollowers ? (a.netFollowers.bulat ? (a.netFollowers.v > 0 ? "+" : "") + singkat(a.netFollowers.v) : plusNum(a.netFollowers.v)) : undefined} note={a.netFollowers ? catat(a.netFollowers) : "belum ada untuk periode ini"} />
         {naikTurun ? (
           <>
             <Kpi label="Pengikut naik" teks={plusNum(naikTurun.naik)} note={naikTurun.note} />
@@ -215,17 +224,17 @@ function BagianPlatform({ p, period, periode, judul }: { p: Platform; period: nu
           </>
         ) : tt ? (
           <>
-            <Kpi label="Total penonton" n={a.viewers} note={a.viewers ? rentangPendek(a.viewers) : "dari screenshot tab Penonton"} />
-            <Kpi label="Penonton baru" n={a.newViewers} note={a.newViewers ? rentangPendek(a.newViewers) : "dari screenshot tab Penonton"} />
+            <Kpi label="Total penonton" n={a.viewers} note={a.viewers ? catat(a.viewers) : "dari screenshot tab Penonton"} />
+            <Kpi label="Penonton baru" n={a.newViewers} note={a.newViewers ? catat(a.newViewers) : "dari screenshot tab Penonton"} />
           </>
         ) : (
           <>
-            <Kpi label="Follows" n={a.follows} note={a.follows ? rentangPendek(a.follows) : "sinkronkan Instagram, atau screenshot tab Audience"} />
-            <Kpi label="Unfollows" n={a.unfollows} note={a.unfollows ? rentangPendek(a.unfollows) : "sinkronkan Instagram, atau screenshot tab Audience"} />
+            <Kpi label="Follows" n={a.follows} note={a.follows ? catat(a.follows) : "sinkronkan Instagram, atau screenshot tab Audience"} />
+            <Kpi label="Unfollows" n={a.unfollows} note={a.unfollows ? catat(a.unfollows) : "sinkronkan Instagram, atau screenshot tab Audience"} />
           </>
         )}
       </div>
-      <GrafikFollow p={p} period={period} akhir={w.e} k={k} total={a.follows && a.unfollows && a.follows.start === a.unfollows.start && a.follows.end === a.unfollows.end ? { follows: a.follows, unfollows: a.unfollows } : undefined} />
+      <GrafikFollow p={p} period={period} akhir={w.e} k={k} semua={semua} total={a.follows && a.unfollows && a.follows.start === a.unfollows.start && a.follows.end === a.unfollows.end ? { follows: a.follows, unfollows: a.unfollows } : undefined} />
       <Demografi
         s={aud}
         k={`${k}-f`}

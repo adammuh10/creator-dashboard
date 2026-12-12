@@ -18,7 +18,7 @@ import { PROFILE } from "@/lib/demo";
 import { num, pctSmart, rupiah, singkat } from "@/lib/format";
 import { rentangPendek, type Periode } from "@/lib/periode";
 import { angkaPlatform, jendelaPlatform, tulisNilai } from "@/lib/ringkas";
-import type { Platform } from "@/lib/types";
+import type { Platform, Post } from "@/lib/types";
 import { PLATFORM_LABEL } from "@/lib/platforms";
 
 interface MK {
@@ -79,12 +79,16 @@ export function MediaKit() {
     return {
       n: posts.length,
       per,
-      top: [...posts].sort((a, b) => b.views - a.views).slice(0, 3),
+      top: kontenTerbaik(posts, DS.posts, 6),
       aud: ds.platforms.filter((p) => DS.audience[p]).map((p) => ({ p, a: DS.audience[p]! })),
     };
   }, [ds, periode]);
   const brands = [...new Set(deals.filter((d) => d.konten === "Posted").map((d) => d.brand))];
-  const harga = rc.rows.filter((r) => r.harga > 0).slice(0, 5);
+  const harga = rc.rows.filter((r) => r.harga > 0);
+  const addon = rc.addon.filter((r) => r.harga > 0);
+  const paket = rc.paket.map((pk) => ({ pk, h: rc.paketHarga(pk) })).filter((x) => x.h.harga > 0);
+  const syarat = rc.syarat.filter((x) => x.trim());
+  const adaRate = harga.length + addon.length + paket.length > 0;
   const bulan = `${BULAN_PANJANG[Number(TODAY.slice(5, 7)) - 1]} ${TODAY.slice(0, 4)}`;
 
   return (
@@ -194,7 +198,7 @@ export function MediaKit() {
                   {D.top.map((p) => (
                     <div key={p.id} className="min-w-0">
                       <Sampul p={p} className="dok-foto aspect-[4/5] w-full" fs={10.5} />
-                      <p className="mt-1.5 text-[12px] font-semibold leading-snug">{p.title}</p>
+                      <p className="mt-1.5 line-clamp-2 text-[12px] font-semibold leading-snug">{p.title}</p>
                       <p className="dok-mut tnum text-[11px]">{PLATFORM_LABEL[p.platform]} · {num(p.views)} views</p>
                     </div>
                   ))}
@@ -202,39 +206,75 @@ export function MediaKit() {
               </div>
             )}
 
-            {(mk.show.rate && harga.length > 0) || (mk.show.brand && brands.length > 0) ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {mk.show.rate && harga.length > 0 && (
-                  <div className="dok-blok">
-                    <p className="dok-lbl mb-2">Rate card</p>
-                    <ul>
-                      {harga.map((r) => (
-                        <li key={r.id} className="dok-garis flex justify-between gap-2 border-b py-1.5 last:border-0">
-                          <span>{r.label}</span>
-                          <span className="tnum font-semibold">{rupiah(r.harga)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    {rc.paket[0] && (
-                      <p className="dok-sel mt-2 flex justify-between gap-2 text-[12.5px]">
-                        <span className="font-semibold">{rc.paket[0].nama}</span>
-                        <span className="tnum font-semibold">{rupiah(rc.paketHarga(rc.paket[0]).harga)}</span>
-                      </p>
-                    )}
-                  </div>
-                )}
-                {mk.show.brand && brands.length > 0 && (
-                  <div className="dok-blok">
-                    <p className="dok-lbl mb-2">Pernah bekerja sama dengan</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {brands.map((b) => (
-                        <span key={b} className="dok-sel dok-h text-[14px]">{b}</span>
-                      ))}
+            {mk.show.rate && adaRate && (
+              <div className="dok-blok">
+                <p className="dok-lbl mb-2">Rate card</p>
+                <div className={`grid gap-x-6 gap-y-4 ${addon.length || paket.length ? "sm:grid-cols-2" : ""}`}>
+                  {harga.length > 0 && (
+                    <div className="min-w-0">
+                      <p className="mb-1 text-[12px] font-semibold">Harga per konten</p>
+                      <ul>
+                        {harga.map((r) => (
+                          <li key={r.id} className="dok-garis flex justify-between gap-2 border-b py-1.5 last:border-0">
+                            <span className="min-w-0">{r.label}</span>
+                            <span className="tnum shrink-0 font-semibold">{rupiah(r.harga)}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
+                  )}
+                  {(addon.length > 0 || paket.length > 0) && (
+                    <div className="min-w-0 space-y-4">
+                      {addon.length > 0 && (
+                        <div>
+                          <p className="mb-1 text-[12px] font-semibold">Add-on</p>
+                          <ul>
+                            {addon.map((r) => (
+                              <li key={r.id} className="dok-garis flex justify-between gap-2 border-b py-1.5 last:border-0">
+                                <span className="min-w-0">{r.label}</span>
+                                <span className="tnum shrink-0 font-semibold">+{rupiah(r.harga)}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {paket.length > 0 && (
+                        <div>
+                          <p className="mb-1.5 text-[12px] font-semibold">Paket bundling</p>
+                          <div className="space-y-2">
+                            {paket.map(({ pk, h }) => (
+                              <div key={pk.id} className="dok-acc rounded-[calc(var(--d-r)+4px)] p-3">
+                                <p className="flex justify-between gap-2 font-semibold"><span className="min-w-0">{pk.nama}</span><span className="tnum shrink-0">{rupiah(h.harga)}</span></p>
+                                <p className="text-[11.5px] opacity-85">{pk.isi.map((i) => `${i.qty}× ${i.label}`).join(" + ")}{h.full > h.harga ? ` · hemat ${rupiah(h.full - h.harga)}` : ""}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {syarat.length > 0 && (
+                  <div className="dok-garis mt-4 border-t pt-3">
+                    <p className="mb-1 text-[12px] font-semibold">Syarat & ketentuan</p>
+                    <ol className="list-decimal gap-x-8 pl-4 text-[11.5px] leading-snug sm:columns-2">
+                      {syarat.map((x, i) => <li key={i} className="mb-0.5 break-inside-avoid">{x}</li>)}
+                    </ol>
                   </div>
                 )}
               </div>
-            ) : null}
+            )}
+
+            {mk.show.brand && brands.length > 0 && (
+              <div className="dok-blok">
+                <p className="dok-lbl mb-2">Pernah bekerja sama dengan</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {brands.map((b) => (
+                    <span key={b} className="dok-sel dok-h text-[14px]">{b}</span>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="dok-garis flex flex-wrap items-end justify-between gap-2 border-t pt-3 text-[12px]">
               <div>
@@ -248,6 +288,28 @@ export function MediaKit() {
       </div>
     </div>
   );
+}
+
+/* ---------- Konten terbaik: video yang sama di TikTok dan Instagram cukup tampil sekali ---------- */
+const inti = (t: string) => t.toLowerCase().replace(/#\S+/g, " ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const kataDari = (t: string) => new Set(inti(t).split(" ").filter((w) => w.length > 2));
+function kembar(a: Post, b: Post) {
+  const x = inti(a.title), y = inti(b.title);
+  if (!x || !y) return false;
+  if (x === y || (x.length >= 12 && y.startsWith(x)) || (y.length >= 12 && x.startsWith(y))) return true;
+  const A = kataDari(a.title), B = kataDari(b.title);
+  const kecil = Math.min(A.size, B.size);
+  return kecil >= 3 && [...A].filter((w) => B.has(w)).length / kecil >= 0.8 && Math.abs(a.day - b.day) <= 14;
+}
+/** n konten dengan views terbanyak (90 hari dulu, lalu yang lebih lama), tanpa konten kembar lintas platform. */
+function kontenTerbaik(baru: Post[], semua: Post[], n: number) {
+  const urut = (l: Post[]) => [...l].sort((a, b) => b.views - a.views);
+  const out: Post[] = [];
+  for (const p of [...urut(baru), ...urut(semua)]) {
+    if (out.length >= n) break;
+    if (p.views > 0 && !out.some((q) => q.id === p.id || kembar(q, p))) out.push(p);
+  }
+  return out;
 }
 
 function MiniBars({ title, rows }: { title: string; rows: { label: string; pct: number }[] }) {

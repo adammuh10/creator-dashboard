@@ -51,7 +51,8 @@ const CARA: Record<Platform, { langkah: string[]; file: string }> = {
 
 type Hasil = Analisis & { id: string; status: "tersimpan" | "dilewati" | "perlu-platform" | "gagal"; pesan?: string; catatan?: string[] };
 /** Satu screenshot yang menunggu dicek. */
-type Item = { id: string; nama: string; url?: string; e: Ekstrak | Error; ikut: boolean; platform?: Platform; rentang?: { days: number; end: string } };
+/** tab: pilihan pengguna untuk audiens TikTok, kalau AI salah menebak tab Pengikut/Penonton */
+type Item = { id: string; nama: string; url?: string; e: Ekstrak | Error; ikut: boolean; platform?: Platform; rentang?: { days: number; end: string }; tab?: "followers" | "viewers" };
 type Cek = { items: Item[]; pilihan: Record<string, "ganti" | "biarkan"> };
 type Isi = { posts: ImpPost[]; daily: ImpDaily[]; aud: ImpAud; audMeta: Partial<Record<Platform, AudMeta>>; periode: Periode[]; log: ImpLog[] };
 type Cadangan = { user: string; label: string; at: string; d: Isi };
@@ -70,7 +71,8 @@ function rencanakan(cek: Cek, base: Konteks) {
   // rentang pilihan pengguna juga menang, dan ikut jadi pembanding angka kembar screenshot lain
   const mentah = cek.items.flatMap((it): Ekstrak[] => {
     if (it.e instanceof Error) return [];
-    const e: Ekstrak = it.platform ? { ...it.e, platform: it.platform, platformDari: "pengguna" } : it.e;
+    const e0: Ekstrak = it.platform ? { ...it.e, platform: it.platform, platformDari: "pengguna" } : it.e;
+    const e: Ekstrak = it.tab && (e0.kind === "followers" || e0.kind === "viewers") ? { ...e0, kind: it.tab } : e0;
     if (!it.rentang) return [e];
     const { days, end } = it.rentang;
     return [{ ...e, period: { start: tambahHari(end, 1 - days), end, days, bukti: [], dipilih: true } }];
@@ -766,7 +768,21 @@ function LayarCek({ cek, rencana, onUbah, onBatal, onSimpan }: { cek: Cek; renca
                           ))}
                         </span>
                       )}
-                      {e && <span className="text-[12px] text-ink-2">{JENIS[e.kind]}</span>}
+                      {e && pilih === "tiktok" && (e.kind === "followers" || e.kind === "viewers") ? (
+                        <span className="inline-flex rounded-full border border-line p-0.5" role="group" aria-label={`Tab TikTok ${it.nama}`}>
+                          {(["followers", "viewers"] as const).map((k) => (
+                            <button
+                              key={k}
+                              type="button"
+                              aria-pressed={(it.tab ?? e.kind) === k}
+                              onClick={() => setItem(it.id, (y) => ({ ...y, tab: k }))}
+                              className={`rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${(it.tab ?? e.kind) === k ? "bg-accent text-on-accent" : "text-ink-2 hover:text-ink"}`}
+                            >
+                              {k === "followers" ? "Tab Pengikut" : "Tab Penonton"}
+                            </button>
+                          ))}
+                        </span>
+                      ) : e ? <span className="text-[12px] text-ink-2">{JENIS[e.kind]}</span> : null}
                       {e && (
                         <label className="ml-auto flex items-center gap-1.5 text-[12px] text-ink-2">
                           <input type="checkbox" checked={it.ikut} onChange={(x) => setItem(it.id, (y) => ({ ...y, ikut: x.target.checked }))} className="accent-[var(--btn)]" />
