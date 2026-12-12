@@ -1,0 +1,40 @@
+name: Backup database
+# Cadangan database Supabase tiap malam (02.17 WIB) dan bisa dijalankan manual dari tab Actions.
+# Butuh 2 secret di GitHub (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL     : connection string "Session pooler" dari Supabase (Connect → Session pooler)
+#   BACKUP_PASSPHRASE   : kata sandi untuk mengunci file cadangan (simpan juga di tempat aman)
+on:
+  schedule:
+    - cron: "17 19 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Cek secret
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB" ] || [ -z "$PASS" ]; then echo "::error::Secret SUPABASE_DB_URL / BACKUP_PASSPHRASE belum diisi"; exit 1; fi
+      - name: Dump database
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          docker run --rm -e DB -v "$PWD:/out" postgres:17-alpine \
+            sh -c 'pg_dump "$DB" -Fc --no-owner --no-privileges -n public -n auth -n storage -f /out/db.dump'
+          ls -lh db.dump
+      - name: Kunci file cadangan
+        env:
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" --symmetric --cipher-algo AES256 -o "db-$(date -u +%Y%m%d).dump.gpg" db.dump
+          rm db.dump
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-db-${{ github.run_id }}
+          path: db-*.dump.gpg
+          retention-days: 30
