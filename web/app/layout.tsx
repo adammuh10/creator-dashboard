@@ -24,10 +24,17 @@ export const viewport: Viewport = {
 // Pasang tema sebelum halaman tampil, supaya tidak berkedip.
 const themeScript = `(function(){try{var d=document.documentElement;var t=null;try{t=localStorage.getItem("cd-palette")}catch(e){}if(["persik","gamagerplis","mawar","neon","navy"].indexOf(t)<0)t="gamagerplis";d.setAttribute("data-palette",t);var g=null;try{g=localStorage.getItem("cd-style")}catch(e){}if(["ceria","minimalis","kaca"].indexOf(g)<0)g="ceria";d.setAttribute("data-style",g);var m=null;try{m=localStorage.getItem("cd-mode")}catch(e){}var app=/^\\/(ringkasan|saran|postingan|audiens|tugas|ide|cuan|laporan|impor|pengaturan|akun|rilis)(\\/|$)/.test(location.pathname);if(app&&(m==="gelap"||(m==="sistem"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)))d.setAttribute("data-mode","gelap")}catch(e){}})()`;
 
+// Alamat lama (*.workers.dev) dan www dipindah ke domain utama, kalau NEXT_PUBLIC_SITE_URL sudah domain sendiri.
+const utama = (() => { try { return new URL(SITE.url).host; } catch { return ""; } })();
+const pindahScript = utama && !/localhost|workers\.dev|vercel\.app/.test(utama)
+  ? `(function(){var h=location.host,u=${JSON.stringify(utama)};if(h!==u&&(/\\.workers\\.dev$/.test(h)||h==="www."+u))location.replace("https://"+u+location.pathname+location.search+location.hash)})()`
+  : "";
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" data-palette="gamagerplis" data-style="ceria" className={`${inter.variable} ${fraunces.variable} h-full`} suppressHydrationWarning>
       <head>
+        {pindahScript && <script dangerouslySetInnerHTML={{ __html: pindahScript }} />}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-full">

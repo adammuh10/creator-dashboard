@@ -11,6 +11,7 @@ export const RILIS: Rilis[] = [
     tanggal: "2026-12-12",
     judul: "Tabel & kalender di HP seperti di laptop, tanda tangan ikut di PDF",
     poin: [
+      "Dashboard sekarang punya alamat sendiri: kreatorku.my.id. Alamat lama otomatis dipindah ke sana. Masuk lagi sekali di alamat baru, semua datamu ikut. Kunci Gemini perlu diisi ulang karena hanya tersimpan di browser.",
       "To-do (Tabel) di HP kembali berbentuk tabel seperti di laptop: kolom Konten, Status, dan satu kolom pilihan (Tgl post, Platform, Status bayar, atau Fee) yang diganti lewat pilihan di atas tabel. Status bayar tetap bisa diubah langsung dari tabel.",
       "Postingan (Tabel) di HP juga berbentuk tabel: pilih angka yang mau dilihat (Views, Suka, Komentar, dan seterusnya), lalu ketuk judul kolom untuk membalik urutan.",
       "Kalender To-do di HP tampil seperti di laptop: kotak per tanggal dengan label berwarna. Ketuk tanggal untuk melihat daftar lengkap tugas hari itu di bawah kalender.",
