@@ -1,0 +1,49 @@
+# Hosting di Cloudflare Workers (gratis)
+
+Aplikasi dibangun dengan OpenNext (`@opennextjs/cloudflare`). Setiap push ke `main` otomatis di-build dan dideploy oleh **Workers Builds**. Database, login, dan gambar tetap di Supabase.
+
+## 1. Sambungkan repo (sekali saja)
+
+1. Masuk ke dash.cloudflare.com → **Workers & Pages** → **Create application** → **Import a repository**.
+2. Pilih akun GitHub, lalu repo `creator-dashboard`. Yang menyambungkan harus admin repo.
+3. Isi pengaturan proyek:
+   - **Project name**: `creator-dashboard` (harus sama dengan `name` di `wrangler.jsonc`)
+   - **Root directory** / path (di Advanced settings): `web`
+   - **Build command**: `npx opennextjs-cloudflare build`
+   - **Deploy command**: `npx opennextjs-cloudflare deploy`
+4. **Build variables** (dipakai saat build, nilainya publik, salin dari Vercel → Settings → Environment Variables):
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+   - `NEXT_PUBLIC_AUTH_GOOGLE` (kalau login Google aktif)
+   - `NEXT_PUBLIC_SITE_URL` (alamat situs; awalnya alamat `*.workers.dev`, nanti domain sendiri)
+   - `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_PRIVACY_EMAIL`, `NEXT_PUBLIC_LINK_BELI` (kalau dipakai)
+5. **Save and Deploy**.
+
+## 2. Rahasia server (runtime)
+
+Worker → **Settings** → **Variables and Secrets** → **Add**, pilih tipe **Secret**:
+
+- `CONNECT_SECRET` — harus sama dengan yang di Vercel, kalau tidak akun TikTok/IG yang sudah tersambung perlu disambungkan ulang
+- `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`
+- `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`
+- `MASUKAN_EMAIL` (opsional)
+
+Jangan pernah menaruh nilai rahasia di repo atau chat. `keep_vars: true` di `wrangler.jsonc` menjaga variabel dashboard agar tidak terhapus saat deploy.
+
+## 3. Supabase dan login platform
+
+- Supabase → **Authentication** → **URL Configuration** → **Redirect URLs**: tambahkan `https://<alamat-situs>/**`.
+- Setelah benar-benar pindah: ganti **Site URL** ke alamat baru (dipakai di email undangan dan reset sandi).
+- TikTok/Meta for Developers: tambahkan redirect `https://<alamat-situs>/api/connect/tiktok/callback` dan `/api/connect/instagram/callback`.
+
+## 4. Domain sendiri
+
+Domain dibeli di mana saja (mis. Rumahweb), lalu: Worker → **Settings** → **Domains & Routes** → **Add** → **Custom domain**. Ikuti instruksi mengganti nameserver ke Cloudflare. Setelah domain aktif, perbarui `NEXT_PUBLIC_SITE_URL`, Redirect URLs di Supabase, dan redirect TikTok/Meta. Cache tepi (`lib/cache-tepi.ts`) baru bekerja di domain sendiri, tidak di `*.workers.dev`.
+
+## Uji di komputer
+
+```bash
+npm run cf:preview
+```
+
+Batas paket gratis: ukuran worker 3 MB terkompresi (sekarang ±2 MB), 100.000 request per hari.

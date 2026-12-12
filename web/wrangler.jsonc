@@ -1,0 +1,12 @@
+// Cloudflare Workers. Build: npm run cf:build, deploy otomatis lewat Workers Builds (lihat CLOUDFLARE.md).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "creator-dashboard",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // variabel yang diisi di dashboard Cloudflare tidak dihapus saat deploy
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

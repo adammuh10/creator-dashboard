@@ -8,9 +8,8 @@ const security = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 ];
 
+// cacheComponents/partialPrefetching sengaja tidak dipakai: di Cloudflare (OpenNext) keduanya membuat halaman macet.
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: security }];

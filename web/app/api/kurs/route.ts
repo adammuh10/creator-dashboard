@@ -3,6 +3,7 @@
  *   GET /api/kurs -> { tanggal, sumber, idrPer: { USD, MYR } }  (rupiah per 1 dolar AS / 1 ringgit)
  * Sumber utama Frankfurter (kurs acuan Bank Sentral Eropa), cadangan open.er-api.com. Disimpan di CDN 12 jam.
  */
+import { denganCacheTepi } from "@/lib/cache-tepi";
 import { KURS_CADANGAN, type Kurs } from "@/lib/uang";
 
 const SIMPAN = { "Cache-Control": "public, s-maxage=43200, stale-while-revalidate=86400" };
@@ -13,7 +14,9 @@ async function ambil(url: string) {
   return r.json();
 }
 
-export async function GET() {
+export const GET = (req: Request) => denganCacheTepi(req, ambilKurs);
+
+async function ambilKurs() {
   try {
     const j = (await ambil("https://api.frankfurter.dev/v1/latest?base=USD&symbols=IDR,MYR")) as { date: string; rates: { IDR: number; MYR: number } };
     if (j.rates?.IDR && j.rates?.MYR) {

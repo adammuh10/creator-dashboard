@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "preview:build": "vite build --config preview/vite.config.ts"
+    "preview:build": "vite build --config preview/vite.config.ts",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",
@@ -22,6 +25,7 @@
     "world-atlas": "^2.0.2"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.21.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@tailwindcss/vite": "^4.3.3",
     "@types/d3-geo": "^3.1.1",
@@ -33,7 +37,8 @@
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vite": "^6.3.5",
-    "vite-plugin-singlefile": "^2.2.0"
+    "vite-plugin-singlefile": "^2.2.0",
+    "wrangler": "^4.173.1"
   },
   "engines": {
     "node": "22.x"

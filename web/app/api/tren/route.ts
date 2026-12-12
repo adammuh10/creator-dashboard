@@ -4,8 +4,10 @@
  *   GET /api/tren?q=kata   -> apa yang orang ketik di Google dan YouTube seputar kata itu
  *   GET /api/tren?berita=a|b -> berita 3 hari terakhir di Google News Indonesia untuk kata kunci niche
  *   GET /api/tren?niche=a|b  -> yang sedang diketik orang di Google & YouTube untuk tiap kata kunci niche
- * Tanpa kunci API. Hasil disimpan di CDN Vercel supaya tidak memanggil Google di setiap kunjungan.
+ * Tanpa kunci API. Hasil disimpan di CDN (Cloudflare/Vercel) supaya tidak memanggil Google di setiap kunjungan.
  */
+
+import { denganCacheTepi } from "@/lib/cache-tepi";
 
 export interface TrenItem {
   judul: string;
@@ -165,7 +167,9 @@ async function dicariNiche(kata: string[]) {
 const jawab = (data: unknown, detik: number) =>
   Response.json(data, { headers: { "Cache-Control": `public, s-maxage=${detik}, stale-while-revalidate=${detik * 2}` } });
 
-export async function GET(req: Request) {
+export const GET = (req: Request) => denganCacheTepi(req, () => tren(req));
+
+async function tren(req: Request) {
   const sp = new URL(req.url).searchParams;
   const q = sp.get("q")?.replace(/\s+/g, " ").trim().slice(0, 60) ?? "";
   const kata = (sp.get("berita") ?? "").split("|").map((k) => k.replace(/["\s]+/g, " ").trim().slice(0, 40)).filter(Boolean).slice(0, 8);

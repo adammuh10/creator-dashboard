@@ -22,7 +22,7 @@ function kebanyakan(ip: string) {
 const potong = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
 
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "?";
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "?";
   if (kebanyakan(ip)) return Response.json({ ok: false, pesan: "Terlalu banyak kiriman. Coba lagi beberapa menit lagi." }, { status: 429 });
 
   let b: Record<string, unknown>;
