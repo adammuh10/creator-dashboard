@@ -28,6 +28,7 @@ export const RILIS: Rilis[] = [
       "Audiens Instagram periode Semua tidak lagi kosong: tiap kotak memakai data terpanjang yang ada (mis. total 30 hari dari sinkron) dengan rentang tanggalnya, dan grafik followers baru hanya selebar data yang ada, jadi tidak lagi satu batang besar.",
       "Perbaikan: pemberitahuan \"Belum ada postingan\" tidak lagi muncul keliru di Instagram yang punya postingan tapi tidak punya views per hari.",
       "Screenshot tab Penonton TikTok sekarang tersimpan sebagai data penonton walau AI-mu menulisnya sebagai Pengikut. Di layar cek ada pilihan Tab Pengikut / Tab Penonton untuk membetulkannya sebelum disimpan.",
+      "Panduan screenshot TikTok kini menulis nama tab dua bahasa (Penonton = Viewers, Pengikut = Followers), dan layar cek memberi tahu kalau yang kamu tempel ternyata tab Pengikut sementara data penonton belum ada.",
       "Media kit: Konten terbaik kini 6 video, dan video yang sama di TikTok dan Instagram hanya tampil sekali (diganti video lain).",
       "Media kit: rate card tampil lengkap dengan Add-on, Paket bundling, dan Syarat & ketentuan, disusun dua kolom supaya rapi.",
       "Kelengkapan data TikTok kini menjelaskan bahwa gender, umur, dan lokasi penonton tidak ada di file ekspor TikTok Studio, lalu menunjukkan cara mengisinya lewat screenshot tab Penonton. Sebelumnya kamu malah diarahkan mengunduh file yang tidak berisi data itu.",

@@ -248,7 +248,7 @@ function BagianPlatform({ p, period, periode, judul }: { p: Platform; period: nu
           k={`${k}-p`}
           judul="Penonton"
           siapa="penonton"
-          kosong="Belum ada. Upload screenshot TikTok Studio → Analisis → Penonton (gender, umur, lokasi, jam aktif penonton). Data ini tidak ada di file ekspor maupun sinkron akun."
+          kosong="Belum ada. Upload screenshot TikTok Studio → Analisis (Analytics) → Penonton (Viewers), bukan Pengikut (Followers): gender, umur, lokasi, jam aktif penonton. Data ini tidak ada di file ekspor maupun sinkron akun."
         />
       )}
     </section>

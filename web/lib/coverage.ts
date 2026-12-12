@@ -58,7 +58,7 @@ export function tiktokCoverage(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud,
     { key: "city", label: "Kota pengikut", group: "Audiens", status: s(!!a?.cities?.length) },
     { key: "active", label: "Jam aktif pengikut", group: "Audiens", status: s(!!a?.active?.some((r) => r.some((v) => v > 0))) },
     // tidak ikut di file ekspor TikTok Studio (Viewers.xlsx hanya berisi penonton baru vs kembali)
-    { key: "pdemo", label: "Gender, umur, lokasi penonton", group: "Audiens", status: s(!!(a?.penonton?.gender?.length || a?.penonton?.age?.length || a?.penonton?.countries?.length)), cara: "Tidak ada di file ekspor TikTok. Isi dari screenshot tab Penonton." },
+    { key: "pdemo", label: "Gender, umur, lokasi penonton", group: "Audiens", status: s(!!(a?.penonton?.gender?.length || a?.penonton?.age?.length || a?.penonton?.countries?.length)), cara: "Tidak ada di file ekspor TikTok. Isi dari screenshot tab Penonton (Viewers), bukan tab Pengikut (Followers)." },
     { key: "newv", label: "Penonton baru", group: "Audiens", status: s(a?.penonton?.newViewers !== undefined || !!dariSS(periode, "tiktok", "newViewers")) },
   ];
 }

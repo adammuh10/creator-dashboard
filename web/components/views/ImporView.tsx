@@ -117,7 +117,7 @@ function perluDiperbarui(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud, audMe
       out.push({ key: "tt-suka", teks: `TikTok: suka, komentar, bagikan per hari belum ada untuk ${tanpaSuka} hari`, sub: "File Overview yang kamu upload dulu belum menyimpan angka ini. Unduh ulang Overview dari TikTok Studio (rentang 365 hari), lalu upload di sini sekali. Kartu Suka di Ringkasan langsung terisi.", href: TIKTOK_STUDIO });
     const pen = aud.tiktok?.penonton;
     if (!pen?.gender?.length && !pen?.age?.length && !pen?.countries?.length)
-      out.push({ key: "tt-penonton", teks: "TikTok: gender, umur, dan lokasi penonton belum ada", sub: "Data ini tidak ikut di file ekspor TikTok. Screenshot tab Penonton di TikTok Studio (bagian Gender, Usia, Lokasi), lalu baca lewat AI-mu di kotak bawah.", ss: true });
+      out.push({ key: "tt-penonton", teks: "TikTok: gender, umur, dan lokasi penonton belum ada", sub: "Data ini tidak ikut di file ekspor TikTok. Screenshot tab Penonton (Viewers), bukan tab Pengikut (Followers), di TikTok Studio: bagian Gender, Usia, Lokasi. Lalu baca lewat AI-mu di kotak bawah.", ss: true });
   }
   if (ada("instagram") || periode.some((p) => p.platform === "instagram")) {
     const m = audMeta.instagram;
@@ -778,7 +778,7 @@ function LayarCek({ cek, rencana, onUbah, onBatal, onSimpan }: { cek: Cek; renca
                               onClick={() => setItem(it.id, (y) => ({ ...y, tab: k }))}
                               className={`rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${(it.tab ?? e.kind) === k ? "bg-accent text-on-accent" : "text-ink-2 hover:text-ink"}`}
                             >
-                              {k === "followers" ? "Tab Pengikut" : "Tab Penonton"}
+                              {k === "followers" ? "Tab Pengikut (Followers)" : "Tab Penonton (Viewers)"}
                             </button>
                           ))}
                         </span>

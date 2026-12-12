@@ -233,6 +233,9 @@ export function terapkan(e: Ekstrak, k: Konteks): Terapan {
     const curA = tabPenonton ? k.aud[platform]?.penonton : k.aud[platform];
     const h = simpanAudiens(curA, tabPenonton ? meta0?.penonton : meta0, inc, asOf, jam && day !== undefined ? { day, vals: jam } : null);
     catatan.push(...h.catatan);
+    const pen = k.aud[platform]?.penonton;
+    if (platform === "tiktok" && !tabPenonton && (inc.gender || inc.age || inc.countries) && !pen?.gender?.length && !pen?.age?.length && !pen?.countries?.length)
+      catatan.push("Ini data tab Pengikut (Followers), jadi mengisi gender, umur, dan lokasi PENGIKUT. Gender, umur, dan lokasi PENONTON ada di tab sebelahnya, Penonton (Viewers): screenshot tab itu juga untuk melengkapinya.");
     if (h.aud && h.meta) {
       out.aud = tabPenonton ? { penonton: { ...curA, ...h.aud } } : h.aud;
       out.audMeta = tabPenonton ? { ...(meta0 ?? { asOf: "1970-01-01" }), penonton: h.meta } : { ...h.meta, penonton: meta0?.penonton };

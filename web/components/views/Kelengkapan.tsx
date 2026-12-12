@@ -210,10 +210,10 @@ export function KelengkapanRingkas({ p = "tiktok" }: { p?: P }) {
 export const SHOTS = [
   {
     key: "followers",
-    judul: "Tab Pengikut",
+    judul: "Tab Pengikut (Followers)",
     dapat: "gender, umur, negara, kota, jam aktif",
     langkah: [
-      "TikTok Studio → Analitik → Pengikut.",
+      "TikTok Studio → Analitik (Analytics) → Pengikut (Followers).",
       "Screenshot bagian Gender dan Usia.",
       "Scroll ke Wilayah teratas: screenshot Negara, ketuk Kota, screenshot lagi.",
       "Scroll ke Aktivitas pengikut (grafik per jam), screenshot.",
@@ -221,12 +221,12 @@ export const SHOTS = [
   },
   {
     key: "viewers",
-    judul: "Tab Penonton",
+    judul: "Tab Penonton (Viewers)",
     dapat: "gender, umur, lokasi penonton, penonton baru vs kembali",
     langkah: [
-      "TikTok Studio → Analitik → Penonton.",
+      "TikTok Studio → Analitik (Analytics) → Penonton (Viewers), BUKAN Pengikut (Followers).",
       "Screenshot bagian Penonton baru dan penonton yang kembali.",
-      "Scroll ke Gender, Usia, dan Lokasi: screenshot semuanya.",
+      "Scroll ke Gender, Usia (Age), dan Lokasi (Locations): screenshot semuanya.",
     ],
   },
 ] as const;

@@ -83,7 +83,7 @@ const SUMBER: Record<Pf, Sumber[]> = {
 const GRAFIK: { g: string; dari: string }[] = [
   { g: "Views per hari", dari: "File ekspor (Overview TikTok, ekspor harian Instagram). Screenshot tidak memuat angka per hari." },
   { g: "Naik turun followers per hari", dari: "File FollowerHistory TikTok, file ekspor Instagram, atau sinkron Instagram." },
-  { g: "Penonton TikTok (gender, umur, lokasi)", dari: "Screenshot tab Penonton." },
+  { g: "Penonton TikTok (gender, umur, lokasi)", dari: "Screenshot tab Penonton (Viewers)." },
   { g: "Pengikut / followers (gender, umur, lokasi)", dari: "Screenshot tab Pengikut (TikTok) atau Audience (Instagram), file Follower… TikTok, atau sinkron Instagram." },
   { g: "Jam aktif", dari: "Screenshot (pilih satu hari, ulangi untuk hari lain), file FollowerActivity TikTok, atau sinkron Instagram." },
   { g: "Dari mana views-mu", dari: "Screenshot Performance Instagram (views dari followers, per jenis konten)." },
