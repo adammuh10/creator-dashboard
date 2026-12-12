@@ -15,7 +15,7 @@ Aplikasi dibangun dengan OpenNext (`@opennextjs/cloudflare`). Setiap push ke `ma
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
    - `NEXT_PUBLIC_AUTH_GOOGLE` (kalau login Google aktif)
-   - `NEXT_PUBLIC_SITE_URL` (alamat situs; awalnya alamat `*.workers.dev`, nanti domain sendiri)
+   - `NEXT_PUBLIC_SITE_URL` (alamat situs: `https://kreatorku.my.id`)
    - `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_PRIVACY_EMAIL`, `NEXT_PUBLIC_LINK_BELI` (kalau dipakai)
 5. **Save and Deploy**.
 
@@ -36,9 +36,18 @@ Jangan pernah menaruh nilai rahasia di repo atau chat. `keep_vars: true` di `wra
 - Setelah benar-benar pindah: ganti **Site URL** ke alamat baru (dipakai di email undangan dan reset sandi).
 - TikTok/Meta for Developers: tambahkan redirect `https://<alamat-situs>/api/connect/tiktok/callback` dan `/api/connect/instagram/callback`.
 
-## 4. Domain sendiri
+## 4. Domain sendiri: `kreatorku.my.id`
 
-Domain dibeli di mana saja (mis. Rumahweb), lalu: Worker → **Settings** → **Domains & Routes** → **Add** → **Custom domain**. Ikuti instruksi mengganti nameserver ke Cloudflare. Setelah domain aktif, perbarui `NEXT_PUBLIC_SITE_URL`, Redirect URLs di Supabase, dan redirect TikTok/Meta. Cache tepi (`lib/cache-tepi.ts`) baru bekerja di domain sendiri, tidak di `*.workers.dev`.
+1. Cloudflare → **Add a domain** → `kreatorku.my.id` → paket **Free**. Catat 2 nameserver yang diberikan.
+2. Di tempat beli domain: ganti nameserver ke 2 nameserver Cloudflare tadi (matikan DNSSEC kalau aktif). Tunggu sampai Cloudflare bilang **Active**.
+3. Worker `creator-dashboard` → **Settings** → **Domains & Routes** → **Add** → **Custom domain** → `kreatorku.my.id`.
+4. Worker → **Settings** → **Build** → variabel `NEXT_PUBLIC_SITE_URL` = `https://kreatorku.my.id`, lalu build ulang.
+5. Supabase → **Authentication** → **URL Configuration**: Site URL `https://kreatorku.my.id`, tambah Redirect URL `https://kreatorku.my.id/**` (yang lama biarkan dulu).
+6. Meta for Developers: App Domains `kreatorku.my.id`; Privacy `/privasi`, Terms `/syarat`, Data deletion `/hapus-akun`; Valid OAuth Redirect URIs `https://kreatorku.my.id/api/connect/instagram/callback`.
+7. TikTok for Developers: Redirect URI `https://kreatorku.my.id/api/connect/tiktok/callback`; Terms dan Privacy ke `/syarat` dan `/privasi`.
+8. Google Cloud → OAuth consent: Authorized domain `kreatorku.my.id`, homepage dan link privasi/syarat. Redirect URI Google **tidak** diubah (tetap milik Supabase).
+
+Login tersimpan per alamat, jadi pengguna perlu masuk lagi sekali di domain baru (datanya ikut dari server). Cache tepi (`lib/cache-tepi.ts`) baru bekerja di domain sendiri, tidak di `*.workers.dev`.
 
 ## Uji di komputer
 
