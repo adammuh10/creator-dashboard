@@ -5,7 +5,7 @@ import { SITE } from "@/lib/site";
 
 export function PublicHeader() {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-page/90 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-line bg-page/95 sm:bg-page/90 sm:backdrop-blur">
       <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link href="/" aria-label="Beranda" className="shrink-0">
           <span className="sm:hidden"><Logo compact /></span>

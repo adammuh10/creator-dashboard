@@ -37,10 +37,13 @@ function Melayang({ children, className = "", d = 0, jarak = 8, durasi = 4.5 }: 
     <motion.div
       className={className}
       initial={reduce ? false : { opacity: 0, y: 20, scale: 0.94 }}
-      animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: [0, -jarak, 0] }}
-      transition={reduce ? undefined : { opacity: { delay: 0.3 + d, duration: 0.5 }, scale: { delay: 0.3 + d, type: "spring", stiffness: 160, damping: 16 }, y: { delay: 0.3 + d, duration: durasi, repeat: Infinity, ease: "easeInOut" } }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={reduce ? undefined : { delay: 0.3 + d, type: "spring", stiffness: 160, damping: 16 }}
     >
-      {children}
+      {/* naik-turun pakai animasi CSS (jalan di GPU, tidak bikin scroll patah di HP) */}
+      <div className={reduce ? "" : "lp-melayang"} style={{ ["--jarak" as string]: `${-jarak}px`, animationDuration: `${durasi}s`, animationDelay: `${0.3 + d}s` }}>
+        {children}
+      </div>
     </motion.div>
   );
 }
@@ -73,8 +76,8 @@ function HeroVisual() {
   return (
     <div className="relative mx-auto w-full max-w-[620px] pb-10 pt-14 lg:pb-14">
       {/* gumpalan warna di belakang */}
-      <motion.div aria-hidden className="absolute -right-10 top-4 h-64 w-64 rounded-full blur-3xl" style={{ background: "color-mix(in oklab, var(--c1) 45%, transparent)" }} animate={{ scale: [1, 1.12, 1], x: [0, -14, 0] }} transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }} />
-      <motion.div aria-hidden className="absolute -left-6 bottom-0 h-56 w-56 rounded-full blur-3xl" style={{ background: "color-mix(in oklab, var(--c3) 40%, transparent)" }} animate={{ scale: [1.1, 1, 1.1], y: [0, -12, 0] }} transition={{ duration: 11, repeat: Infinity, ease: "easeInOut" }} />
+      <div aria-hidden className="absolute -right-10 top-4 h-64 w-64 rounded-full blur-3xl" style={{ background: "color-mix(in oklab, var(--c1) 45%, transparent)" }} />
+      <div aria-hidden className="absolute -left-6 bottom-0 h-56 w-56 rounded-full blur-3xl" style={{ background: "color-mix(in oklab, var(--c3) 40%, transparent)" }} />
 
       <Melayang jarak={4} durasi={6} className="relative rounded-[28px] border border-line bg-card p-4 text-ink shadow-[0_24px_60px_-28px_rgba(0,0,0,.35)] sm:p-5">
         <div className="mb-3 flex items-center justify-end gap-2 pr-12">
@@ -396,14 +399,14 @@ export function Landing() {
       {/* pita kata kunci bergerak */}
       <section aria-label="Yang bisa dilakukan" className="border-y border-line bg-card py-3 text-ink">
         <div className="relative flex overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
-          <motion.div className="flex shrink-0 gap-3 pr-3" animate={reduce ? undefined : { x: ["0%", "-50%"] }} transition={{ duration: 38, repeat: Infinity, ease: "linear" }}>
+          <div className={`flex shrink-0 gap-3 pr-3 ${reduce ? "" : "lp-pita"}`}>
             {[...MARQUEE, ...MARQUEE].map((m, i) => (
               <span key={i} className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-hl-soft px-3.5 py-1.5 text-[13px] font-semibold">
                 <span className="h-1.5 w-1.5 rounded-full" style={{ background: ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"][i % 4] }} />
                 {m}
               </span>
             ))}
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -509,8 +512,8 @@ export function Landing() {
           ))}
         </ul>
         <Muncul className="relative mt-12 overflow-hidden rounded-[32px] bg-hero p-8 text-center text-on-hero sm:p-12">
-          <motion.div aria-hidden className="absolute -left-10 -top-10 h-40 w-40 rounded-full blur-2xl" style={{ background: "color-mix(in oklab, var(--c1) 55%, transparent)" }} animate={{ scale: [1, 1.2, 1] }} transition={{ duration: 7, repeat: Infinity }} />
-          <motion.div aria-hidden className="absolute -bottom-12 -right-6 h-44 w-44 rounded-full blur-2xl" style={{ background: "color-mix(in oklab, var(--c3) 50%, transparent)" }} animate={{ scale: [1.2, 1, 1.2] }} transition={{ duration: 8, repeat: Infinity }} />
+          <div aria-hidden className="absolute -left-10 -top-10 h-40 w-40 rounded-full blur-2xl" style={{ background: "color-mix(in oklab, var(--c1) 55%, transparent)" }} />
+          <div aria-hidden className="absolute -bottom-12 -right-6 h-44 w-44 rounded-full blur-2xl" style={{ background: "color-mix(in oklab, var(--c3) 50%, transparent)" }} />
           <div className="relative">
             <Cat alive className="mx-auto h-12 w-14" />
             <h2 className="font-display mt-3 text-[28px] font-bold leading-tight sm:text-[38px]">Mulai rapikan kontenmu hari ini.</h2>

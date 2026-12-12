@@ -573,3 +573,10 @@ input[type="date"][value=""], input[type="month"][value=""] { color: color-mix(i
   .tbl:not(.pdf-root *) th { font-size: 12px; }
   :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):not(.pdf-root *) { font-size: 16px !important; }
 }
+
+/* Landing: animasi terus-menerus pakai CSS transform supaya jalan di GPU dan scroll di HP tetap halus. */
+@keyframes lp-melayang { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, var(--jarak, -8px), 0); } }
+.lp-melayang { animation: lp-melayang 4.5s ease-in-out infinite; will-change: transform; }
+@keyframes lp-pita { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+.lp-pita { animation: lp-pita 38s linear infinite; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .lp-melayang, .lp-pita { animation: none; } }
