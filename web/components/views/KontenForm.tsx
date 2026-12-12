@@ -15,7 +15,7 @@ import { useAuth } from "@/lib/auth";
 import { PROFILE } from "@/lib/demo";
 import { akunDari, useAkunSaya } from "@/lib/akun";
 import { bacaBrief } from "@/lib/brief";
-import { akunGoogle, batalTunda, eksporDocs, eksporTertunda, IzinDrive, mintaIzinDrive, salinKeDocs, tokenDrive } from "@/lib/gdocs";
+import { unduhStoryline } from "@/lib/docx";
 import { AI_STUDIO, kunciGemini, simpanKunciGemini, tesKunciGemini, tulisGemini } from "@/lib/gemini";
 import { GAYA, gayaKet, naskahLama, perintahBagian, perintahGaya, perintahStoryline } from "@/lib/storyline";
 import {
@@ -134,7 +134,7 @@ export function KontenForm({
   /** buka tugas lain (mis. tugas yang sudah dibuat otomatis dari Endorsement) */
   onBuka?: (k: Konten) => void;
 }) {
-  const { demo, session } = useAuth();
+  const { demo } = useAuth();
   const saya = useAkunSaya();
   const [mk] = useLocal<{ niche?: string; bio?: string; user?: string }>("mediakit", demo ? { niche: PROFILE.niche, user: PROFILE.handle } : {});
   const [nc] = useLocal<{ nama: string; kata: string[] } | null>("niche", null);
@@ -147,7 +147,6 @@ export function KontenForm({
   const [pakai, setPakai] = useState<string[]>([]); // id naskah lama yang dijadikan contoh gaya
   const [salin, setSalin] = useState<string | null>(null);
   const [ubahDocs, setUbahDocs] = useState(false);
-  const [docs, setDocs] = useState<{ status: "diam" | "jalan" | "izin" | "manual" | "gagal"; pesan?: string }>({ status: "diam" });
   const [brief, setBrief] = useState<{ status: "diam" | "jalan" | "gagal"; pesan?: string }>({ status: "diam" });
   const [pilih, setPilih] = useState<[number, number]>([0, 0]); // teks yang diblok di editor
   const [gayaLain, setGayaLain] = useState(false);
@@ -182,7 +181,6 @@ export function KontenForm({
       setBukaInfo(false);
       setSemuaLangkah(false);
       setAi(a.aiSaran ? { status: "hasil", ...a.aiSaran } : { status: "diam" });
-      setDocs({ status: "diam" });
       setBrief({ status: "diam" });
       setUbahDocs(false);
       setUbahAkun(false);
@@ -339,38 +337,15 @@ export function KontenForm({
     terapkan({ ...k, briefFile: undefined, briefTeks: undefined, deskripsi: sisa || undefined }, `Dokumen ${k.briefFile} dan isinya dihapus dari brief.`);
   };
 
-  const manualDocs = async () => {
-    const ok = await salinKeDocs(k.title, (k.naskah ?? "").trim());
-    setDocs({ status: "manual", pesan: ok ? "Storyline sudah disalin. Di tab Google Docs yang terbuka, tekan Ctrl/Cmd + V, lalu tempel link dokumennya di bawah." : "Tab Google Docs sudah dibuka. Salin storyline dari editor, tempel di sana, lalu tempel link dokumennya di bawah." });
-  };
-  /** Export ke Google Docs: langsung lewat Drive kalau akun Google sudah memberi izin, selain itu salin-tempel. */
-  const eksporDoc = async () => {
+  /** Storyline jadi file Word, langsung terunduh. */
+  const unduhDoc = () => {
     const teks = (k.naskah ?? "").trim();
     if (!teks) return;
-    const token = tokenDrive(session);
-    if (!token) return akunGoogle(session) && !demo ? setDocs({ status: "izin" }) : void manualDocs();
-    setDocs({ status: "jalan" });
-    try {
-      const link = await eksporDocs(token, k.title, teks, k.docs);
-      batalTunda();
-      setK((x) => ({ ...x, docs: link, fu: catat(x, x.docs === link ? "Isi Google Docs diperbarui" : "Storyline diekspor ke Google Docs") }));
-      setDocs({ status: "diam" });
-      setSalin("Tersimpan di Google Docs. Link-nya ada di tugas ini.");
-      setTimeout(() => setSalin(null), 3500);
-    } catch (x) {
-      batalTunda();
-      setDocs(x instanceof IzinDrive ? { status: "izin", pesan: x.message } : { status: "gagal", pesan: x instanceof Error ? x.message : "Gagal mengekspor." });
-    }
+    unduhStoryline(k.title, teks);
+    setK((x) => ({ ...x, fu: catat(x, "Storyline diunduh sebagai .docx") }));
+    setSalin("File .docx sudah diunduh. Cek folder Unduhan.");
+    setTimeout(() => setSalin(null), 3500);
   };
-  // kembali dari halaman izin Google: lanjutkan ekspor yang tadi diminta
-  useEffect(() => {
-    if (!open || !edit || !session || eksporTertunda() !== k.id) return;
-    if (tokenDrive(session)) void eksporDoc();
-    else {
-      batalTunda();
-      setDocs({ status: "izin", pesan: "Izin Google Drive belum diberikan." });
-    }
-  }, [open, session, k.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Brand yang diketik sama dengan kerja sama di Endorsement: langsung tersambung tanpa pilih manual. */
   const dealCocok = (brand: string) => {
@@ -654,7 +629,7 @@ export function KontenForm({
         <>
           <div className="grid grid-cols-2 gap-3">{isiJadwal}</div>
           <p className="mt-4 rounded-xl bg-hl-soft px-3 py-2.5 text-[12.5px] text-ink-2">
-            Status awal: <b className="text-ink">{langkah[k.stage]?.nama ?? "Selesai"}</b>. Brief, storyline dengan AI, dan Google Docs ada di detail tugas setelah dibuat.
+            Status awal: <b className="text-ink">{langkah[k.stage]?.nama ?? "Selesai"}</b>. Brief, storyline dengan AI, dan unduhan dokumen ada di detail tugas setelah dibuat.
           </p>
         </>
       )}
@@ -729,12 +704,12 @@ export function KontenForm({
         {e && !adaStoryline
           ? "Tulis storyline dulu di bagian Storyline di bawah (bisa dibantu AI). Setelah ada, tombol Kirim storyline ke brand muncul di sini."
           : e
-            ? `Storyline sudah ada. Kirim ke brand${k.docs ? " (link Google Docs-nya bisa disalin di bawah)" : ", sebaiknya lewat Google Docs supaya brand bisa komentar"}, lalu konfirmasi di sini.`
+            ? `Storyline sudah ada. Kirim ke brand${k.docs ? " (link dokumennya bisa disalin di bawah)" : " (unduh .docx di bawah, atau kirim link Google Docs supaya brand bisa komentar)"}, lalu konfirmasi di sini.`
             : "Tulis rencana kontennya di bagian Storyline. Kalau sudah siap, lanjut take konten."}
       </p>
       <div className={baris}>
         {!k.naskah?.trim() && <button type="button" className={`${btnGhost} ${kecil}`} onClick={() => lompat("bag-story", false, "Isi storyline")}>Tulis storyline</button>}
-        {e && k.docs && <button type="button" className={`${btnGhost} ${kecil}`} onClick={() => kopi(k.docs!, "Link Google Docs disalin. Tempel di chat ke brand.")}>Salin link Google Docs</button>}
+        {e && k.docs && <button type="button" className={`${btnGhost} ${kecil}`} onClick={() => kopi(k.docs!, "Link dokumen disalin. Tempel di chat ke brand.")}>Salin link dokumen</button>}
         {(!e || adaStoryline) && (
           <button type="button" className={`${btnCls} ${kecil}`} onClick={() => lanjut(e ? "Storyline dikirim ke brand" : "Storyline selesai")}>
             <Icon name={e ? "send" : "arrow"} className="h-4 w-4 shrink-0" />{aksiBerikut(k)}
@@ -1051,52 +1026,23 @@ export function KontenForm({
         </div>
       )}
 
-      {/* Google Docs */}
+      {/* Dokumen storyline */}
       <div className="mt-3 rounded-xl border border-line p-3">
-        <p className="text-[13.5px] font-semibold">Google Docs</p>
-        {k.docs ? (
-          <>
-            <p className="mt-0.5 text-[12px] text-ink-2">Link tersimpan di tugas ini. Brand bisa memberi komentar revisi langsung di dokumennya.</p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <a href={k.docs} target="_blank" rel="noreferrer" className={`${btnCls} ${kecil}`}><Icon name="link" className="h-4 w-4 shrink-0" />Buka Google Docs</a>
-              <button type="button" className={`${btnGhost} ${kecil}`} onClick={() => kopi(k.docs!, "Link Google Docs disalin. Tempel di chat ke brand.")}>Salin link</button>
-              {tokenDrive(session) && !!k.naskah?.trim() && <button type="button" className={`${btnGhost} ${kecil}`} disabled={docs.status === "jalan"} onClick={eksporDoc}>{docs.status === "jalan" ? "Memperbarui…" : "Perbarui isi dokumen"}</button>}
-              <button type="button" className="px-1 text-[12.5px] font-semibold text-link" onClick={() => setUbahDocs((v) => !v)}>Ganti link</button>
-            </div>
-            {ubahDocs && <input type="url" aria-label="Link Google Docs" className={`${inputCls} mt-2`} value={k.docs} onChange={(ev) => set("docs", ev.target.value.trim() || undefined)} />}
-          </>
-        ) : (
-          <>
-            <p className="mt-0.5 text-[12px] text-ink-2">Export storyline ke Google Docs. Link dokumennya otomatis tersimpan di tugas ini.</p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <button type="button" className={`${btnCls} ${kecil}`} disabled={!k.naskah?.trim() || docs.status === "jalan"} onClick={eksporDoc}>
-                <Icon name="upload" className="h-4 w-4 shrink-0" />{docs.status === "jalan" ? "Mengekspor…" : "Export ke Google Docs"}
-              </button>
-              {!k.naskah?.trim() && <span className="text-[12px] text-ink-2">Tulis storyline dulu.</span>}
-            </div>
-          </>
-        )}
-        {docs.status === "izin" && (
-          <div className="mt-3 rounded-lg bg-hl-soft p-3 text-[12.5px]">
-            <p>{docs.pesan ? `${docs.pesan} ` : ""}Supaya dokumennya langsung dibuat di Google Drive-mu, dashboard perlu izin <b>membuat file di Drive</b>. Izin ini hanya untuk file yang dibuat dari sini; file lain di Drive-mu tidak bisa dibuka. Kamu dibawa ke halaman Google lalu kembali ke tugas ini.</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" className={`${btnCls} ${kecil}`} onClick={() => mintaIzinDrive(k.id)}><Icon name="arrow" className="h-4 w-4 shrink-0" />Lanjut ke Google</button>
-              <button type="button" className={`${btnGhost} ${kecil}`} onClick={manualDocs}>Salin-tempel saja</button>
-            </div>
-          </div>
-        )}
-        {docs.status === "gagal" && (
-          <div className="mt-3 text-[12.5px]" role="alert">
-            <p>{docs.pesan}</p>
-            <button type="button" className={`${btnGhost} ${kecil} mt-2`} onClick={manualDocs}>Salin-tempel saja</button>
-          </div>
-        )}
-        {docs.status === "manual" && !k.docs && (
-          <div className="mt-3">
-            <p className="text-[12.5px]">{docs.pesan}</p>
-            <input type="url" aria-label="Link Google Docs" className={`${inputCls} mt-2`} value={k.docs ?? ""} onChange={(ev) => set("docs", ev.target.value.trim() || undefined)} placeholder="Tempel link Google Docs: https://docs.google.com/document/…" />
-            <p className="mt-1 text-[11.5px] text-ink-2">Di Google Docs klik <b>Bagikan</b>, ubah akses jadi <b>Siapa saja yang memiliki link</b> sebagai <b>Pemberi komentar</b>, lalu salin link-nya ke sini.</p>
-          </div>
+        <p className="text-[13.5px] font-semibold">Dokumen storyline</p>
+        <p className="mt-0.5 text-[12px] text-ink-2">Unduh sebagai file Word. Mau brand bisa komentar? Upload file-nya ke Google Drive, buka dengan Google Docs, lalu tempel link-nya di bawah.</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <button type="button" className={`${btnCls} ${kecil}`} disabled={!k.naskah?.trim()} onClick={unduhDoc}><Icon name="download" className="h-4 w-4 shrink-0" />Unduh .docx</button>
+          {!k.naskah?.trim() && <span className="text-[12px] text-ink-2">Tulis storyline dulu.</span>}
+          {k.docs && !ubahDocs && (
+            <>
+              <a href={k.docs} target="_blank" rel="noreferrer" className={`${btnGhost} ${kecil}`}>Buka dokumen</a>
+              <button type="button" className={`${btnGhost} ${kecil}`} onClick={() => kopi(k.docs!, "Link dokumen disalin. Tempel di chat ke brand.")}>Salin link</button>
+              <button type="button" className="px-1 text-[12.5px] font-semibold text-link" onClick={() => setUbahDocs(true)}>Ganti link</button>
+            </>
+          )}
+        </div>
+        {(!k.docs || ubahDocs) && (
+          <input type="url" aria-label="Link dokumen untuk brand" className={`${inputCls} mt-2`} value={k.docs ?? ""} onChange={(ev) => set("docs", ev.target.value.trim() || undefined)} placeholder="Link dokumen untuk brand (opsional): https://docs.google.com/document/…" />
         )}
       </div>
     </Bagian>

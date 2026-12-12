@@ -18,7 +18,6 @@ import { saranBasis } from "@/lib/insights";
 import { compact, HARI_PANJANG } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { useLocal } from "@/lib/store";
-import { eksporTertunda } from "@/lib/gdocs";
 import {
   alurOf,
   beres,
@@ -322,14 +321,6 @@ export function TugasView() {
     if (k.alur === "endorse" && k.dealId) setDeals((l) => l.map((d) => (d.id === k.dealId ? { ...d, konten: statusDeal(k), postDate: k.date } : d)));
   };
   const ubah = (k: Konten, f: (k: Konten) => Konten) => simpan(f(k));
-  // kembali dari izin Google Drive: buka lagi tugas yang storyline-nya mau diekspor
-  useEffect(() => {
-    if (!siap) return;
-    const id = eksporTertunda();
-    const k = id && list.find((x) => x.id === id);
-    if (k) setForm({ open: true, k });
-  }, [siap]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const act = {
     pindah: (id: string, kol: KolomId) => {
       const k = list.find((x) => x.id === id);

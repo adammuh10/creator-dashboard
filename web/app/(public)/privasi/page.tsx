@@ -31,7 +31,6 @@ export default function Page() {
         <li>Supabase, untuk akun, database, dan penyimpanan gambar (server di Singapura).</li>
         <li>TikTok dan Meta (Instagram), hanya jika kamu menghubungkan akun, sebagai sumber data insight-mu.</li>
         <li>Google Gemini, hanya jika kamu memasang kunci Gemini milikmu sendiri untuk fitur AI (mis. menyusun storyline). Permintaan dikirim langsung dari browsermu ke Google memakai kuncimu; kunci itu hanya tersimpan di browsermu.</li>
-        <li>Google Drive, hanya jika kamu memilih mengekspor storyline ke Google Docs dan memberi izin.</li>
         <li>Penyedia email transaksional dan lynk.id sebagai tempat pembelian akses.</li>
       </ul>
       <p>Karena sebagian server berada di luar Indonesia, datamu dapat ditransfer ke luar negeri dengan perlindungan yang setara, sesuai Pasal 56 UU PDP.</p>
