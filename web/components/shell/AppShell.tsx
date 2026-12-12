@@ -21,6 +21,7 @@ import { AutoSync } from "../views/HubungkanAkun";
 import { PROFILE } from "@/lib/demo";
 import { usePerangkat } from "@/lib/perangkat";
 import { PengingatImpor } from "./PengingatImpor";
+import { VersiBaru } from "./VersiBaru";
 import { UangProvider } from "./UangProvider";
 import { FotoProfil, useFoto } from "../ui/FotoProfil";
 
@@ -235,6 +236,7 @@ function Shell({ children }: { children: ReactNode }) {
       <BahasaProvider>
       <TurProvider>
       <AutoSync />
+      <VersiBaru />
       <div className="flex min-h-dvh">
         <Sidebar path={path} onTheme={() => setThemeOpen(true)} />
         <div className="min-w-0 flex-1">

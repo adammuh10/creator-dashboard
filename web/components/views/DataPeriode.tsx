@@ -23,6 +23,7 @@ export const BARIS: Record<"tiktok" | "instagram", { k: AkunKey; label: string; 
     { k: "likes", label: "Suka" },
     { k: "comments", label: "Komentar" },
     { k: "shares", label: "Bagikan" },
+    { k: "interactions", label: "Interaksi (suka + komentar + bagikan)" },
     { k: "viewers", label: "Total penonton" },
     { k: "newViewers", label: "Penonton baru" },
     { k: "netFollowers", label: "Pengikut neto", minus: true },
@@ -152,7 +153,7 @@ export function DataPeriode() {
   const nilaiHari = (d: ImpDaily | undefined, k: KunciHari) => {
     if (!d) return undefined;
     // baris sinkron akun berisi views 0 sebagai pengisi: itu bukan angka views
-    if (k === "views") return d.views > 0 || d.interactions !== undefined || d.likes !== undefined || d.comments !== undefined || d.shares !== undefined ? d.views : undefined;
+    if (k === "views") return d.views > 0 || d.interactions !== undefined || d.profileVisits !== undefined || d.likes !== undefined || d.comments !== undefined || d.shares !== undefined ? d.views : undefined;
     return d[k];
   };
   const simpanHari = (date: string, k: KunciHari) => (v: number | null) =>
@@ -259,6 +260,11 @@ export function DataPeriode() {
                 </li>
               ))}
           </ul>
+          {platform === "tiktok" && kolom.some((c) => !c.a.likes) && daily.some((d) => d.platform === "tiktok" && d.profileVisits !== undefined && d.likes === undefined) && (
+            <p className="mt-2 rounded-xl bg-hl-soft px-3 py-2 text-[12.5px] text-ink">
+              Suka, komentar, dan bagikan per hari belum tersimpan dari file Overview yang kamu upload sebelum 11 Des (totalnya ada di baris Interaksi). Upload ulang file Overview 365 hari dari TikTok Studio sekali saja, barisnya langsung terisi.
+            </p>
+          )}
           <p className="mt-2 text-[12px] text-ink-2">
             Tanggal tiap kolom mengikuti data terbarumu. Angka yang kamu isi dipakai untuk rentang itu saja dan tidak mengubah angka per hari. Kosongkan lalu tekan ✓ untuk menghapus isianmu.
           </p>

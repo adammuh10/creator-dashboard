@@ -192,13 +192,28 @@ function BagianPlatform({ p, period, periode, judul }: { p: Platform; period: nu
   const aud = DS.audience[p];
   const tt = p === "tiktok";
   const nm = PLATFORM_LABEL[p];
+  // TikTok tidak memisah follow dan unfollow: naik/turun dari selisih jumlah pengikut tiap hari (sama dengan grafik di bawah).
+  // Dipakai di kotak 3-4 kalau angka penonton (dari screenshot tab Penonton) belum ada.
+  const naikTurun = (() => {
+    const sb = DS.sumber?.[p]?.net;
+    if (!tt || a.viewers || a.newViewers || sb?.jenis !== "harian") return null;
+    const rows = DS.daily.filter((d) => d.platform === p && d.day >= w.s && d.day <= w.e && sb.hari.has(d.day));
+    if (!rows.length) return null;
+    const note = rentangPendek(w) + (rows.length < w.days ? ` · data ${rows.length} dari ${w.days} hari` : "");
+    return { naik: sum(rows, (d) => d.follows), turun: sum(rows, (d) => d.unfollows), note };
+  })();
   return (
     <section className={judul ? "mt-6 first:mt-0" : ""}>
       {judul && <h2 className="font-display mb-2 text-[20px] font-bold">{nm}</h2>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label={tt ? "Jumlah pengikut" : "Followers"} teks={total?.teks ?? "–"} note={total?.note ?? "upload screenshot tab Pengikut/Audience"} />
         <Kpi label={tt ? "Pengikut neto" : "Net followers"} n={a.netFollowers} teks={a.netFollowers ? (a.netFollowers.bulat ? (a.netFollowers.v > 0 ? "+" : "") + singkat(a.netFollowers.v) : plusNum(a.netFollowers.v)) : undefined} note={a.netFollowers ? rentangPendek(a.netFollowers) : "belum ada untuk periode ini"} />
-        {tt ? (
+        {naikTurun ? (
+          <>
+            <Kpi label="Pengikut naik" teks={plusNum(naikTurun.naik)} note={naikTurun.note} />
+            <Kpi label="Pengikut turun" teks={naikTurun.turun ? `−${num(naikTurun.turun)}` : "0"} note={naikTurun.note} />
+          </>
+        ) : tt ? (
           <>
             <Kpi label="Total penonton" n={a.viewers} note={a.viewers ? rentangPendek(a.viewers) : "dari screenshot tab Penonton"} />
             <Kpi label="Penonton baru" n={a.newViewers} note={a.newViewers ? rentangPendek(a.newViewers) : "dari screenshot tab Penonton"} />

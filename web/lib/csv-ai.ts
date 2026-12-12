@@ -56,6 +56,7 @@ LANGKAH 2: KENALI PLATFORM DAN HALAMAN
 - TikTok Studio: judul "Analisis", tab "Ikhtisar · Konten · Penonton · Pengikut · LIVE".
 - Instagram: "Dasbor profesional", "Akun yang dijangkau", "Pengikut dan bukan pengikut", "Berdasarkan jenis konten".
 Kolom halaman: akun (Ikhtisar / ringkasan views dan interaksi), pengikut, penonton, postingan (daftar konten), video (analitik satu postingan).
+TikTok: lihat tab yang AKTIF (bergaris bawah / tebal). Tab Penonton = orang yang MENONTON (Total penonton, Penonton baru, gender/usia/lokasi penonton): halaman penonton. Tab Pengikut = followers: halaman pengikut. Jangan tertukar.
 Tulis juga baris info teks_layar: judul halaman dan semua nama tab atau judul bagian yang terlihat, persis seperti tertulis, dipisah " | ".
 
 LANGKAH 3: SALIN ANGKANYA DAN TANDAI SATUANNYA

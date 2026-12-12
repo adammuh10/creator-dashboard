@@ -660,8 +660,9 @@ export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): 
     for (const [day, o] of own) {
       if ((o.follows ?? 0) > 0 && (o.unfollows ?? 0) > 0) kotor = true;
       // baris dari sinkron akun berisi views 0 sebagai pengisi: bukan angka views.
-      // Baris file ekspor harian (Overview TikTok) punya kolom suka/komentar/bagikan: views 0 di situ angka asli dari aplikasinya.
-      const ekspor = o.likes !== undefined || o.comments !== undefined || o.shares !== undefined;
+      // Baris file ekspor harian (Overview TikTok) punya kolom tampilan profil / suka / komentar / bagikan: views 0 di situ
+      // angka asli dari aplikasinya. (File yang diimpor sebelum 11 Des belum menyimpan suka, tapi tampilan profil sudah.)
+      const ekspor = o.profileVisits !== undefined || o.likes !== undefined || o.comments !== undefined || o.shares !== undefined;
       if (o.views > 0 || o.interactions !== undefined || ekspor) hari.views.add(day);
       if (o.reach !== undefined) hari.reach.add(day);
       if (o.interactions !== undefined || ekspor) hari.interactions.add(day);

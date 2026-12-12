@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 import type { NextConfig } from "next";
 
 const security = [
@@ -8,9 +9,22 @@ const security = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 ];
 
+// Penanda versi (commit) untuk tawaran "muat ulang" saat tab lama masih memakai kode lama. Harus sama di server dan browser,
+// jadi diambil dari commit, bukan jam build.
+function versi() {
+  const env = process.env.WORKERS_CI_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA;
+  if (env) return env.slice(0, 12);
+  try {
+    return execSync("git rev-parse --short=12 HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim() || "dev";
+  } catch {
+    return "dev";
+  }
+}
+
 // cacheComponents/partialPrefetching sengaja tidak dipakai: di Cloudflare (OpenNext) keduanya membuat halaman macet.
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  env: { NEXT_PUBLIC_VERSI: process.env.NODE_ENV === "production" ? versi() : "dev" },
   async headers() {
     return [{ source: "/:path*", headers: security }];
   },

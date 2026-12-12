@@ -318,9 +318,10 @@ export function RingkasanView() {
   const subNet = a.follows && a.unfollows ? `${num(a.follows.v)} follow, ${num(a.unfollows.v)} unfollow` : hanyaFollow ? "follow baru, unfollow belum ada" : cocok?.akun.followers ? `Total followers sekarang ${num(cocok.akun.followers)}` : undefined;
   // kotak ke-3: Instagram menampilkan Interaksi (total), TikTok menampilkan Suka, Komentar, Bagikan terpisah
   const ig = satu === "instagram";
-  const k3: AkunKey = ig ? "interactions" : "likes";
+  // TikTok: kalau suka per hari belum tersimpan (file Overview lama) tapi interaksinya ada, tampilkan Interaksi, bukan kotak kosong
+  const k3: AkunKey = ig || (!a.likes && a.interactions) ? "interactions" : "likes";
   const n3 = a[k3];
-  const subK3 = [ig && a.likes ? `${tulisNilai(a.likes)} suka` : null, a.comments ? `${tulisNilai(a.comments)} komentar` : null, a.shares ? `${tulisNilai(a.shares)} ${ig ? "dibagikan" : "bagikan"}` : null, ig && a.saves ? `${tulisNilai(a.saves)} disimpan` : null].filter(Boolean).join(" · ") || undefined;
+  const subK3 = !ig && k3 === "interactions" ? "suka + komentar + bagikan" : [ig && a.likes ? `${tulisNilai(a.likes)} suka` : null, a.comments ? `${tulisNilai(a.comments)} komentar` : null, a.shares ? `${tulisNilai(a.shares)} ${ig ? "dibagikan" : "bagikan"}` : null, ig && a.saves ? `${tulisNilai(a.saves)} disimpan` : null].filter(Boolean).join(" · ") || undefined;
   const subPv = a.linkTaps ? `${num(a.linkTaps.v)} klik link bio` : undefined;
   const subPost = D.posts.length
     ? "diunggah di periode ini"
@@ -383,13 +384,13 @@ export function RingkasanView() {
             />
             <Ubin
               key={`e${k}`}
-              label={ig ? "Interaksi" : "Suka"}
+              label={k3 === "interactions" ? "Interaksi" : "Suka"}
               v={n3?.v}
               f={n3?.bulat ? singkat : num}
               sub={subK3}
               delta={naik(k3)}
               asal={sumberTeks(n3, utama)}
-              isi={isi(k3, ig ? `Total interaksi ${hari} terakhir, seperti di Insights` : `Total suka ${hari} terakhir`)}
+              isi={isi(k3, ig ? `Total interaksi ${hari} terakhir, seperti di Insights` : k3 === "interactions" ? `Total interaksi ${hari} terakhir` : `Total suka ${hari} terakhir`)}
               kosong={kosongTeks}
             />
             <Ubin key={`p${k}`} label="Kunjungan profil" v={a.profileVisits?.v} f={a.profileVisits?.bulat ? singkat : num} sub={subPv} delta={naik("profileVisits")} asal={sumberTeks(a.profileVisits, utama)} isi={isi("profileVisits", `Kunjungan profil ${hari} terakhir`)} kosong={kosongTeks} />
