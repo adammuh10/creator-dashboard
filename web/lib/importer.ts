@@ -659,10 +659,12 @@ export function buildDataset(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud): 
     const adaFollow = own.some(([, o]) => o.follows !== undefined);
     for (const [day, o] of own) {
       if ((o.follows ?? 0) > 0 && (o.unfollows ?? 0) > 0) kotor = true;
-      // baris dari sinkron akun berisi views 0 sebagai pengisi: bukan angka views
-      if (o.views > 0 || o.interactions !== undefined) hari.views.add(day);
+      // baris dari sinkron akun berisi views 0 sebagai pengisi: bukan angka views.
+      // Baris file ekspor harian (Overview TikTok) punya kolom suka/komentar/bagikan: views 0 di situ angka asli dari aplikasinya.
+      const ekspor = o.likes !== undefined || o.comments !== undefined || o.shares !== undefined;
+      if (o.views > 0 || o.interactions !== undefined || ekspor) hari.views.add(day);
       if (o.reach !== undefined) hari.reach.add(day);
-      if (o.interactions !== undefined) hari.interactions.add(day);
+      if (o.interactions !== undefined || ekspor) hari.interactions.add(day);
       if (o.profileVisits !== undefined) hari.profileVisits.add(day);
       if (o.follows !== undefined) hari.follows.add(day);
       if (o.follows !== undefined && o.unfollows !== undefined) hari.net.add(day);

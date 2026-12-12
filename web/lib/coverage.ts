@@ -5,7 +5,8 @@ import type { Platform } from "./types";
 /** ada: terbaca penuh · kira: diperkirakan atau terkumpul pelan-pelan · tidak: belum ada */
 export type Status = "ada" | "kira" | "tidak";
 /** note: keterangan untuk status "kira" · dari: asal angkanya, selalu ditampilkan kalau ada */
-export interface Item { key: string; label: string; group: "Per video" | "Akun" | "Audiens"; status: Status; note?: string; dari?: string }
+/** cara: cara mengisinya, ditampilkan kalau masih kosong */
+export interface Item { key: string; label: string; group: "Per video" | "Akun" | "Audiens"; status: Status; note?: string; dari?: string; cara?: string }
 
 /** Angka total akun dari screenshot (mis. "dari screenshot 7 & 30 hari"), kalau ada. */
 export function dariSS(periode: Periode[], platform: Platform, key: AkunKey) {
@@ -56,15 +57,16 @@ export function tiktokCoverage(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud,
     { key: "country", label: "Negara pengikut", group: "Audiens", status: s(!!a?.countries?.length) },
     { key: "city", label: "Kota pengikut", group: "Audiens", status: s(!!a?.cities?.length) },
     { key: "active", label: "Jam aktif pengikut", group: "Audiens", status: s(!!a?.active?.some((r) => r.some((v) => v > 0))) },
-    { key: "pdemo", label: "Gender, umur, lokasi penonton", group: "Audiens", status: s(!!(a?.penonton?.gender?.length || a?.penonton?.age?.length || a?.penonton?.countries?.length)) },
+    // tidak ikut di file ekspor TikTok Studio (Viewers.xlsx hanya berisi penonton baru vs kembali)
+    { key: "pdemo", label: "Gender, umur, lokasi penonton", group: "Audiens", status: s(!!(a?.penonton?.gender?.length || a?.penonton?.age?.length || a?.penonton?.countries?.length)), cara: "Tidak ada di file ekspor TikTok. Isi dari screenshot tab Penonton." },
     { key: "newv", label: "Penonton baru", group: "Audiens", status: s(a?.penonton?.newViewers !== undefined || !!dariSS(periode, "tiktok", "newViewers")) },
   ];
 }
 
-/** File TikTok Studio yang berisi data yang masih kosong. */
+/** File TikTok Studio yang berisi data yang masih kosong. Gender, umur, lokasi penonton tidak ada di file mana pun. */
 export const SUMBER: Record<string, string> = {
   profile: "Ikhtisar",
-  dviews: "Ikhtisar", dfollow: "Pengikut", age: "Pengikut", gender: "Pengikut", country: "Pengikut", city: "Pengikut", active: "Pengikut", pdemo: "Penonton", newv: "Penonton",
+  dviews: "Ikhtisar", dfollow: "Pengikut", age: "Pengikut", gender: "Pengikut", country: "Pengikut", city: "Pengikut", active: "Pengikut", newv: "Penonton",
 };
 
 /** Data Instagram yang dipakai dashboard, dan mana yang sudah terbaca. */

@@ -100,7 +100,7 @@ function perluDiperbarui(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud, audMe
   const out: { key: string; teks: string; sub: string; href?: string; ss?: boolean }[] = [];
   const ada = (p: Platform) => posts.some((x) => x.platform === p) || daily.some((x) => x.platform === p);
   if (ada("tiktok")) {
-    const harian = daily.filter((d) => d.platform === "tiktok" && (d.views > 0 || d.interactions !== undefined)).map((d) => d.date).sort();
+    const harian = daily.filter((d) => d.platform === "tiktok" && (d.views > 0 || d.interactions !== undefined || d.likes !== undefined)).map((d) => d.date).sort();
     const akhir = harian.at(-1);
     const telat = akhir ? selisihHari(hariIni, akhir) - 1 : 0;
     const pilih = [7, 28, 60, 365].find((n) => n >= telat + 1) ?? 365;
@@ -108,6 +108,9 @@ function perluDiperbarui(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud, audMe
       out.push({ key: "tt-harian", teks: "TikTok: belum ada angka views per hari", sub: "Unduh file Overview dan FollowerHistory dari TikTok Studio di laptop, rentang 60 hari, lalu upload di sini.", href: TIKTOK_STUDIO });
     else if (telat >= 3)
       out.push({ key: "tt-harian", teks: `TikTok: data harian berhenti di ${tgl(akhir)}`, sub: `${telat} hari terakhir masih kosong. Unduh Overview dan FollowerHistory dari TikTok Studio, pilih ${pilih} hari, lalu upload di sini.`, href: TIKTOK_STUDIO });
+    const pen = aud.tiktok?.penonton;
+    if (!pen?.gender?.length && !pen?.age?.length && !pen?.countries?.length)
+      out.push({ key: "tt-penonton", teks: "TikTok: gender, umur, dan lokasi penonton belum ada", sub: "Data ini tidak ikut di file ekspor TikTok. Screenshot tab Penonton di TikTok Studio (bagian Gender, Usia, Lokasi), lalu baca lewat AI-mu di kotak bawah.", ss: true });
   }
   if (ada("instagram") || periode.some((p) => p.platform === "instagram")) {
     const m = audMeta.instagram;

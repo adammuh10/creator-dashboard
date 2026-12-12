@@ -93,6 +93,14 @@ export function angkaPlatform(platform: Platform, list: Periode[], w: JendelaHar
     const v = DS.daily.filter((d) => d.platform === platform && d.day >= w.s && d.day <= w.e).reduce((a, d) => a + h.get(d), 0);
     out[k] = { v, asal: "harian", start: w.start, end: w.end };
   }
+  // suka, komentar, bagikan (+ simpan) per hari dari file ekspor (Overview TikTok): juga hanya kalau SEMUA hari ada angkanya
+  if (DS.sumber) {
+    const baris = DS.daily.filter((d) => d.platform === platform && d.day >= w.s && d.day <= w.e);
+    const rincian: ("likes" | "comments" | "shares" | "saves")[] = platform === "instagram" ? ["likes", "comments", "shares", "saves"] : ["likes", "comments", "shares"];
+    for (const k of rincian)
+      if (!out[k] && baris.length === w.days && baris.every((d) => d[k] !== undefined))
+        out[k] = { v: baris.reduce((a, d) => a + d[k]!, 0), asal: "harian", start: w.start, end: w.end };
+  }
   // turunan yang pasti
   if (!out.interactions && p?.interactionsByType && Object.keys(p.interactionsByType).length)
     out.interactions = { v: Object.values(p.interactionsByType).reduce((a, b) => a + b, 0), asal: "turunan", start: p.start, end: p.end, ket: "jumlah interaksi per jenis konten", ...(Object.values(p.interactionsByType).some((x) => x >= 1000) ? { bulat: true } : {}) };

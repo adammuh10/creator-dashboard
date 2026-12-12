@@ -152,7 +152,7 @@ export function DataPeriode() {
   const nilaiHari = (d: ImpDaily | undefined, k: KunciHari) => {
     if (!d) return undefined;
     // baris sinkron akun berisi views 0 sebagai pengisi: itu bukan angka views
-    if (k === "views") return d.views > 0 || d.interactions !== undefined ? d.views : undefined;
+    if (k === "views") return d.views > 0 || d.interactions !== undefined || d.likes !== undefined || d.comments !== undefined || d.shares !== undefined ? d.views : undefined;
     return d[k];
   };
   const simpanHari = (date: string, k: KunciHari) => (v: number | null) =>

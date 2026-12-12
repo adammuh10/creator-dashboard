@@ -66,6 +66,7 @@ function Rincian({ open, onClose, p = "tiktok" }: { open: boolean; onClose: () =
                     <span className="sr-only"> ({MARK[i.status].sr})</span>
                     {i.status === "kira" && i.note && <span className="block text-[11.5px] text-ink-2">{i.note}</span>}
                     {i.status !== "tidak" && i.dari && <span className="block text-[11.5px] text-ink-2">{i.dari}</span>}
+                    {i.status === "tidak" && i.cara && <span className="block text-[12px] text-link">{i.cara}</span>}
                   </span>
                 </li>
               ))}
@@ -80,9 +81,9 @@ function Rincian({ open, onClose, p = "tiktok" }: { open: boolean; onClose: () =
           <PanduanScreenshot keys={shots.map((x) => x.key)} />
         </div>
       )}
-      {c.kurang.length > 0 && (
+      {tabs.length > 0 && (
         <div className="mt-4 rounded-2xl bg-hl-soft p-4 text-[13px]">
-          <p className="font-semibold">Atau file ekspor dari laptop</p>
+          <p className="font-semibold">{shots.length ? "Atau file ekspor dari laptop" : "File ekspor dari laptop"}</p>
           <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-ink-2">
             <li>Buka TikTok Studio di laptop (tiktok.com/tiktokstudio) → Analitik.</li>
             <li>Di tab {tabs.join(", ")}, klik <b>Unduh data</b> dengan rentang terpanjang.</li>
@@ -221,12 +222,16 @@ export const SHOTS = [
   {
     key: "viewers",
     judul: "Tab Penonton",
-    dapat: "penonton baru vs kembali",
-    langkah: ["TikTok Studio → Analitik → Penonton.", "Screenshot bagian Penonton baru dan penonton yang kembali."],
+    dapat: "gender, umur, lokasi penonton, penonton baru vs kembali",
+    langkah: [
+      "TikTok Studio → Analitik → Penonton.",
+      "Screenshot bagian Penonton baru dan penonton yang kembali.",
+      "Scroll ke Gender, Usia, dan Lokasi: screenshot semuanya.",
+    ],
   },
 ] as const;
 const SHOT_OF: Record<string, (typeof SHOTS)[number]["key"]> = {
-  age: "followers", gender: "followers", country: "followers", city: "followers", active: "followers", newv: "viewers",
+  age: "followers", gender: "followers", country: "followers", city: "followers", active: "followers", newv: "viewers", pdemo: "viewers",
 };
 export const shotsFor = (missing: string[]) => SHOTS.filter((s) => missing.some((k) => SHOT_OF[k] === s.key));
 

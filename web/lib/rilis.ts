@@ -20,6 +20,9 @@ export const RILIS: Rilis[] = [
       "Perbaikan: PDF invoice, kwitansi, dan rate card bergaya Kaca tidak lagi punya pita polos di bagian atas. Hasil PDF sekarang sama persis dengan pratinjaunya.",
       "Pilihan yang dibagi dua baris di HP kini selalu memenuhi lebar, tidak ada lagi tombol yang tersisa sendirian dengan ruang kosong di sebelahnya.",
       "Impor data sekarang menerima file .zip. Unggah langsung zip hasil ekspor TikTok Studio, Instagram, atau YouTube tanpa perlu diekstrak; semua file .csv dan .xlsx di dalamnya dibaca sekaligus.",
+      "Perbaikan: kartu Suka di Ringkasan TikTok sekarang terisi dari file Overview (angka suka per hari), jadi tidak perlu diisi sendiri lagi. Komentar dan bagikan ikut terhitung.",
+      "Perbaikan: Views 1 tahun tidak lagi kosong kalau ada hari tanpa views. Hari yang di file TikTok tertulis 0 sekarang dihitung sebagai 0, bukan dianggap tidak ada data.",
+      "Kelengkapan data TikTok kini menjelaskan bahwa gender, umur, dan lokasi penonton tidak ada di file ekspor TikTok Studio, lalu menunjukkan cara mengisinya lewat screenshot tab Penonton. Sebelumnya kamu malah diarahkan mengunduh file yang tidak berisi data itu.",
     ],
   },
   {
