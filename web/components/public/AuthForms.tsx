@@ -1,6 +1,6 @@
 "use client";
 
-import { Turnstile, captcha, captchaSiap } from "./Turnstile";
+import { TURNSTILE_KEY, Turnstile, captcha, captchaSiap } from "./Turnstile";
 import { Icon } from "../ui/Icon";
 import { motion } from "motion/react";
 import Link from "next/link";
@@ -26,6 +26,13 @@ function Box({ title, sub, children }: { title: string; sub?: string; children: 
 
 /** Tombol Google hanya tampil kalau provider Google sudah diaktifkan di Supabase. */
 const GOOGLE_ON = process.env.NEXT_PUBLIC_AUTH_GOOGLE === "1";
+
+/** Error dari pemeriksaan anti-bot, bukan dari email/kata sandi. Kode kecil di akhir membantu melacak penyebab. */
+function pesanCaptcha(error: { message: string }, tok: string) {
+  if (!/captcha/i.test(error.message)) return null;
+  const kode = !TURNSTILE_KEY ? "K0" : !tok ? "T0" : "S1";
+  return `Pemeriksaan keamanan gagal. Muat ulang halaman lalu coba lagi. (kode ${kode})`;
+}
 
 const origin = () => (typeof window !== "undefined" ? window.location.origin : "");
 
@@ -73,7 +80,7 @@ export function MasukForm() {
           const { error } = await sb.auth.signInWithPassword({ email, password: pw, options: captcha(tok) });
           setBusy(false);
           setUlang((n) => n + 1);
-          if (error) setMsg("Email atau kata sandi salah.");
+          if (error) setMsg(pesanCaptcha(error, tok) ?? (/invalid login|credentials/i.test(error.message) ? "Email atau kata sandi salah." : /confirm/i.test(error.message) ? "Email belum dikonfirmasi. Buka link di email pendaftaran dulu." : "Belum bisa masuk. Coba lagi sebentar."));
           else router.replace("/ringkasan");
         }}
       >
@@ -131,13 +138,13 @@ export function DaftarForm() {
           if (error) {
             const m = error.message.toLowerCase();
             return setMsg({
-              t: m.includes("registered") || m.includes("exists")
+              t: pesanCaptcha(error, tok) ?? (m.includes("registered") || m.includes("exists")
                 ? "Email ini sudah terdaftar. Silakan masuk, atau pakai Lupa kata sandi."
                 : m.includes("rate") || error.status === 429
                   ? "Terlalu banyak pendaftaran dalam waktu dekat. Coba lagi sekitar 1 jam lagi."
                   : m.includes("password")
                     ? "Kata sandi terlalu lemah. Pakai minimal 8 karakter dengan campuran huruf dan angka."
-                    : "Pendaftaran belum berhasil. Coba lagi sebentar.",
+                    : "Pendaftaran belum berhasil. Coba lagi sebentar."),
             });
           }
           if (data.session) return router.replace("/ringkasan");
