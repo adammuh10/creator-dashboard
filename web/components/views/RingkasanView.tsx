@@ -207,7 +207,10 @@ export function RingkasanView() {
   const { ds, periode, setPeriode } = useData();
   const { demo, session } = useAuth();
   const [profil] = useLocal("profil", { nama: demo ? PROFILE.name : "", email: "" });
-  const nama = profil.nama || (session?.user.user_metadata?.nama as string | undefined) || session?.user.email?.split("@")[0] || "kreator";
+  const meta = session?.user.user_metadata ?? {};
+  // akun undangan belum punya nama: pakai bagian depan email yang dirapikan (tanpa angka, huruf depan kapital)
+  const dariEmail = (session?.user.email?.split("@")[0] ?? "").split(/[._\-+]/)[0].replace(/\d+/g, "");
+  const nama = profil.nama || (meta.nama as string | undefined) || (meta.name as string | undefined) || (meta.full_name as string | undefined) || (dariEmail ? dariEmail[0].toUpperCase() + dariEmail.slice(1) : "") || "kreator";
   const [editTarget, setEditTarget] = useState(false);
   const { target } = useData();
   const tgt = useMemo(() => goalTargets(platform), [platform, target, ds]);

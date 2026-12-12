@@ -7,16 +7,23 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.27",
+    tanggal: "2026-12-12",
+    judul: "Kreatorku: alamat, nama, dan logo baru",
+    poin: [
+      "Dashboard sekarang punya alamat sendiri: kreatorku.my.id. Alamat lama otomatis dipindah ke sana. Masuk lagi sekali di alamat baru, semua datamu ikut. Kunci Gemini perlu diisi ulang karena hanya tersimpan di browser.",
+      "Nama dan logo baru: Kreatorku. Logonya kucing gamagerplis di dalam bingkai bidik kamera: siap bikin konten.",
+      "Halaman depan sekarang lebih halus saat digulir di HP: animasi yang bergerak terus dipindah ke kartu grafis HP, jadi tidak patah-patah lagi.",
+      "Pindah antarmenu di HP lebih mulus: animasi masuk halaman dan bar atas dibuat lebih ringan.",
+      "Pindah menu lebih cepat dan hemat kuota internet: data yang tidak berubah tidak diunduh ulang setiap kali membuka halaman.",
+      "Kebijakan Privasi dan Syarat Layanan diperbarui: penyedia layanan yang dipakai (Cloudflare, Supabase), cara angka dari screenshot dibaca lewat AI pilihanmu, catatan error tanpa data pribadi, dan cara pembelian akses lewat lynk.id.",
+    ],
+  },
+  {
     versi: "1.26",
     tanggal: "2026-12-12",
     judul: "Tabel & kalender di HP seperti di laptop, tanda tangan ikut di PDF",
     poin: [
-      "Dashboard sekarang punya alamat sendiri: kreatorku.my.id. Alamat lama otomatis dipindah ke sana. Masuk lagi sekali di alamat baru, semua datamu ikut. Kunci Gemini perlu diisi ulang karena hanya tersimpan di browser.",
-      "Nama dan logo baru: Kreatorku. Logonya kucing gamagerplis di dalam bingkai bidik kamera: siap bikin konten.",
-      "Kebijakan Privasi dan Syarat Layanan diperbarui: penyedia layanan yang dipakai (Cloudflare, Supabase), cara angka dari screenshot dibaca lewat AI pilihanmu, catatan error tanpa data pribadi, dan cara pembelian akses lewat lynk.id.",
-      "Pindah menu lebih cepat dan hemat kuota internet: data yang tidak berubah tidak diunduh ulang setiap kali membuka halaman.",
-      "Pindah antarmenu di HP lebih mulus: animasi masuk halaman dan bar atas dibuat lebih ringan.",
-      "Halaman depan sekarang lebih halus saat digulir di HP: animasi yang bergerak terus dipindah ke kartu grafis HP, jadi tidak patah-patah lagi.",
       "To-do (Tabel) di HP kembali berbentuk tabel seperti di laptop: kolom Konten, Status, dan satu kolom pilihan (Tgl post, Platform, Status bayar, atau Fee) yang diganti lewat pilihan di atas tabel. Status bayar tetap bisa diubah langsung dari tabel.",
       "Postingan (Tabel) di HP juga berbentuk tabel: pilih angka yang mau dilihat (Views, Suka, Komentar, dan seterusnya), lalu ketuk judul kolom untuk membalik urutan.",
       "Kalender To-do di HP tampil seperti di laptop: kotak per tanggal dengan label berwarna. Ketuk tanggal untuk melihat daftar lengkap tugas hari itu di bawah kalender.",
