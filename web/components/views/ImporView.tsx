@@ -16,7 +16,7 @@ import { PageHeader } from "./PageHeader";
 import { useAuth } from "@/lib/auth";
 import { tgl } from "@/lib/cuan";
 import { useData, type ImpLog } from "@/lib/data-context";
-import { analyze, gabungAud, mergeDaily, mergePosts, readFile, type Analisis, type ImpAud, type ImpDaily, type ImpPost } from "@/lib/importer";
+import { analyze, bukaZip, gabungAud, isZip, mergeDaily, mergePosts, readFile, type Analisis, type ImpAud, type ImpDaily, type ImpPost } from "@/lib/importer";
 import { AKUN, labelPeriode, selisihHari, tambahHari, type AkunKey, type AudMeta, type Periode } from "@/lib/periode";
 import { PLATFORM_LABEL, PLATFORMS } from "@/lib/platforms";
 import { isImage, tentukanPeriode, terapkan, type Ekstrak, type Konteks, type Terapan } from "@/lib/screenshot";
@@ -31,21 +31,21 @@ const CARA: Record<Platform, { langkah: string[]; file: string }> = {
     langkah: [
       "Buka TikTok Studio di browser laptop: tiktok.com/tiktokstudio",
       "Masuk ke Analitik. Di tiap tab (Ikhtisar, Konten, Pengikut) klik Unduh data",
-      "Pilih rentang tanggal terpanjang, lalu upload semua file sekaligus di sini",
+      "Pilih rentang tanggal terpanjang, lalu upload semua file sekaligus di sini. Kalau hasilnya .zip, langsung upload saja tanpa diekstrak",
     ],
-    file: "Overview, Content, FollowerHistory, FollowerActivity, FollowerGender, FollowerTopTerritories (.xlsx / .csv)",
+    file: "Overview, Content, FollowerHistory, FollowerActivity, FollowerGender, FollowerTopTerritories (.xlsx / .csv, atau langsung file .zip-nya)",
   },
   instagram: {
     langkah: ["Buka Meta Business Suite di browser: business.facebook.com", "Insight → Konten, pilih akun Instagram, klik Ekspor data", "Untuk audiens: Insight → Audiens → Ekspor"],
-    file: "file .csv dari Meta Business Suite",
+    file: "file .csv dari Meta Business Suite (atau .zip-nya)",
   },
   youtube: {
     langkah: ["Buka YouTube Studio → Analitik → Mode lanjutan", "Tab Konten → klik ikon unduh → CSV atau Excel", "Untuk audiens: tab Usia, Gender, Geografi → unduh"],
-    file: "file .csv / .xlsx dari YouTube Studio",
+    file: "file .csv / .xlsx dari YouTube Studio (atau .zip-nya)",
   },
   facebook: {
     langkah: ["Buka Meta Business Suite di browser: business.facebook.com", "Insight → Konten, pilih Halaman Facebook, klik Ekspor data", "Untuk audiens: Insight → Audiens → Ekspor"],
-    file: "file .csv dari Meta Business Suite",
+    file: "file .csv dari Meta Business Suite (atau .zip-nya)",
   },
 };
 
@@ -204,11 +204,31 @@ export function ImporView() {
   };
 
   const proses = async (files: FileList | File[]) => {
-    const all = [...files];
-    if (!all.length) return;
+    const masuk = [...files];
+    if (!masuk.length) return;
+    const out: Hasil[] = [];
+    // .zip dibuka dulu; isinya (.csv/.xlsx) diproses seperti file biasa
+    const all: File[] = [];
+    if (masuk.some(isZip)) setBusy(true);
+    for (const f of masuk) {
+      if (!isZip(f)) {
+        all.push(f);
+        continue;
+      }
+      try {
+        const isi = await bukaZip(f);
+        if (isi.length) all.push(...isi);
+        else out.push(gagal(f.name, "Di dalam zip ini tidak ada file .csv atau .xlsx. Pastikan isinya file ekspor TikTok Studio atau Instagram."));
+      } catch {
+        out.push(gagal(f.name, "File zip tidak bisa dibuka. Coba unduh ulang ekspornya."));
+      }
+    }
     const img = all.filter(isImage);
     const list = all.filter((f) => !isImage(f));
-    const out: Hasil[] = [];
+    if (!list.length && out.length) {
+      setBusy(false);
+      setHasil((h) => [...out, ...h]);
+    }
     if (list.length) {
       setBusy(true);
       const siap: { a: Analisis; p: Platform }[] = [];
@@ -360,9 +380,9 @@ export function ImporView() {
       >
         <IlUnggah drag={drag} busy={busy} className="h-20 w-28 sm:h-24 sm:w-32" />
         <span className="font-display text-[21px] font-bold">{busy ? "Membaca file…" : "Taruh file ekspor di sini"}</span>
-        <span className="max-w-lg text-[13.5px] text-ink-2">File .xlsx atau .csv hasil ekspor TikTok Studio / Instagram dari laptop. Boleh banyak sekaligus. Punya screenshot? Pakai kotak di bawahnya.</span>
+        <span className="max-w-lg text-[13.5px] text-ink-2">File .xlsx, .csv, atau .zip hasil ekspor TikTok Studio / Instagram dari laptop. Boleh banyak sekaligus. Punya screenshot? Pakai kotak di bawahnya.</span>
         <span className={`${btnCls} mt-1`}>Pilih file</span>
-        <input ref={input} id="impor-file" type="file" multiple accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={(e) => { if (e.target.files) proses(e.target.files); e.target.value = ""; }} />
+        <input ref={input} id="impor-file" type="file" multiple accept=".csv,.xlsx,.zip,text/csv,application/zip,application/x-zip-compressed,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={(e) => { if (e.target.files) proses(e.target.files); e.target.value = ""; }} />
       </motion.label>
       <Card className="mt-3">
         <div id="pakai-ai" className="scroll-mt-4">

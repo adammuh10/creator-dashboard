@@ -19,6 +19,7 @@ export const RILIS: Rilis[] = [
       "Perbaikan: tanda tangan sekarang ikut tercetak saat mengunduh PDF invoice dari iPhone.",
       "Perbaikan: PDF invoice, kwitansi, dan rate card bergaya Kaca tidak lagi punya pita polos di bagian atas. Hasil PDF sekarang sama persis dengan pratinjaunya.",
       "Pilihan yang dibagi dua baris di HP kini selalu memenuhi lebar, tidak ada lagi tombol yang tersisa sendirian dengan ruang kosong di sebelahnya.",
+      "Impor data sekarang menerima file .zip. Unggah langsung zip hasil ekspor TikTok Studio, Instagram, atau YouTube tanpa perlu diekstrak; semua file .csv dan .xlsx di dalamnya dibaca sekaligus.",
     ],
   },
   {

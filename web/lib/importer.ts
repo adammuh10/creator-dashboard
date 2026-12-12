@@ -156,6 +156,32 @@ export function parseCsv(text: string): string[][] {
   return rows.map((r) => r.map((x) => x.replace(/^﻿/, "").trim())).filter((r) => r.some((x) => x));
 }
 
+const BISA_DIBACA = /\.(csv|xlsx|xls)$/i;
+export const isZip = (f: File) => /\.zip$/i.test(f.name) || /(^|\/)(x-)?zip(-compressed)?$/.test(f.type);
+
+/** Buka .zip (mis. ekspor TikTok Studio yang dikompres) di browser dan ambil semua file .csv/.xlsx di dalamnya.
+ *  Folder di dalam zip diabaikan; nama file dipakai apa adanya supaya jenisnya (Overview, Content, ...) tetap dikenali. */
+export async function bukaZip(f: File): Promise<File[]> {
+  const { unzip } = await import("fflate");
+  const data = new Uint8Array(await f.arrayBuffer());
+  let total = 0;
+  const isi = await new Promise<Record<string, Uint8Array>>((ok, tolak) =>
+    unzip(
+      data,
+      {
+        filter: (e) => {
+          const nama = e.name.split("/").pop() ?? "";
+          if (e.name.startsWith("__MACOSX/") || nama.startsWith(".") || !BISA_DIBACA.test(nama)) return false;
+          total += e.originalSize;
+          return e.originalSize <= 30_000_000 && total <= 100_000_000;
+        },
+      },
+      (err, hasil) => (err ? tolak(err) : ok(hasil)),
+    ),
+  );
+  return Object.entries(isi).map(([jalur, isiFile]) => new File([isiFile as BlobPart], jalur.split("/").pop() ?? jalur));
+}
+
 export async function readFile(f: File): Promise<string[][]> {
   if (/\.xlsx$/i.test(f.name)) {
     const { readSheet } = await import("read-excel-file/browser");
