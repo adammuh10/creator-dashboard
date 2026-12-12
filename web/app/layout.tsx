@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
 import { SITE } from "@/lib/site";
+import { LaporGalat } from "@/components/shell/LaporGalat";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], axes: ["SOFT", "WONK", "opsz"] });
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-full">
+        <LaporGalat />
         {/* Gradasi untuk ilustrasi gaya Kaca (dipakai lewat CSS fill: url(#kaca-*)). */}
         <svg aria-hidden width="0" height="0" focusable="false" style={{ position: "absolute" }}>
           <defs>
