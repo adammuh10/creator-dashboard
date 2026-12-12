@@ -6,6 +6,7 @@ import { addDays, subtotal, TODAY, type Deal, type Invoice, type StatusBayar } f
 import { rupiah } from "@/lib/format";
 import { uangAngka } from "@/lib/uang";
 import { Icon } from "../ui/Icon";
+import { Segmented } from "../ui/Segmented";
 import { akunDari, useAkunSaya } from "@/lib/akun";
 import { aksiBerikut, beres, labelTayang, lamaMenunggu, langkahOf, macetHari, pesanMacet, telatHari, type Konten } from "@/lib/tugas";
 
@@ -22,6 +23,7 @@ const BAYAR: { v: StatusBayar; l: string; c: string }[] = [
 const sel = "cursor-pointer appearance-none bg-transparent pr-1 text-[12.5px] font-semibold outline-none";
 
 type Saring = "semua" | "endorse" | "daily";
+type KolomHP = "tgl" | "platform" | "bayar" | "fee";
 
 // tanggal ala Notion: 06/01/2026
 const tglAngka = (iso?: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
@@ -55,7 +57,7 @@ function Kepala({ ikon, children, kanan }: { ikon: NamaIkon; children: ReactNode
 
 const sel_td = "whitespace-nowrap border-b border-line/70 px-3 py-2.5 align-middle text-[13px] group-last:border-b-0";
 
-/** Tabel to-do ala database Notion: satu baris per konten, label berwarna, geser ke samping di layar kecil. */
+/** Tabel to-do ala database Notion: satu baris per konten, label berwarna. Di HP kolomnya diringkas jadi tiga. */
 export function TugasTabel({ list, deals, invoices, onOpen, onBayar, onBaru }: {
   list: Konten[];
   deals: Deal[];
@@ -79,6 +81,13 @@ export function TugasTabel({ list, deals, invoices, onOpen, onBayar, onBaru }: {
   const totalFee = dealTampil.reduce((a, d) => a + subtotal(d.items), 0);
   const lunas = dealTampil.filter((d) => d.bayar === "Lunas").reduce((a, d) => a + subtotal(d.items), 0);
   const bayar = saring !== "daily" && tampil.some((k) => k.alur === "endorse");
+  const opsiKolom: { value: KolomHP; label: string }[] = [
+    { value: "tgl", label: "Tgl post" },
+    { value: "platform", label: "Platform" },
+    ...(bayar ? ([{ value: "bayar", label: "Status bayar" }, { value: "fee", label: "Fee" }] as const) : []),
+  ];
+  const [kolomPilih, setKolom] = useState<KolomHP>("tgl");
+  const kolom = opsiKolom.some((o) => o.value === kolomPilih) ? kolomPilih : "tgl";
 
   return (
     <div>
@@ -90,96 +99,92 @@ export function TugasTabel({ list, deals, invoices, onOpen, onBayar, onBaru }: {
         ))}
       </div>
 
-      {/* HP: satu kartu per konten, semua kolom tetap ada tanpa geser ke samping */}
-      <ul className="space-y-2 sm:hidden">
-        {tampil.map((k) => {
-          const d = dealOf(k);
-          const telat = telatHari(k);
-          const macet = macetHari(k);
-          const tunggu = lamaMenunggu(k);
-          const b = BAYAR.find((x) => x.v === d?.bayar);
-          const jt = d && d.bayar !== "Lunas" ? tempo(d) : undefined;
-          const akun = akunDari(k, saya);
-          const lt = labelTayang(k);
-          const catatan = macet > 0 ? pesanMacet(k, macet) : telat > 0 ? `Telat ${telat} hari` : tunggu > 0 ? `Menunggu brand ${tunggu} hari` : "";
-          const bidang = "min-w-0";
-          const judulBidang = "block text-[12px] text-ink-2";
-          return (
-            <li key={k.id} className="rounded-2xl border border-line bg-card p-3" style={telat || macet ? { boxShadow: `0 0 0 1.5px ${MERAH}` } : undefined}>
-              <button type="button" onClick={() => onOpen(k)} className="block w-full text-left">
-                <span className="block text-[14px] font-semibold leading-snug [overflow-wrap:anywhere]">{k.brand || k.title}</span>
-                {k.brand && <span className="block text-[13px] leading-snug text-ink-2 [overflow-wrap:anywhere]">{k.title}</span>}
-                <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <Pill warna={telat || macet ? MERAH : beres(k) ? "#30a46c" : k.menunggu ? "#ffb224" : "#3e7bfa"} titik>
-                    {beres(k) ? "Selesai" : langkahOf(k)?.nama}
-                    {k.revisi && !beres(k) ? " (revisi)" : ""}
-                  </Pill>
-                  {catatan && <span className="text-[12px] font-semibold" style={macet || telat ? { color: MERAH } : { color: "var(--ink-2)" }}>{catatan}</span>}
-                </span>
-              </button>
-              <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-line/70 pt-2.5 text-[13px]">
-                <div className={bidang}>
-                  <dt className={judulBidang}>Tgl post</dt>
-                  <dd className="tnum">{tglAngka(k.date) || "–"}{k.jam && <span className="ml-1.5 text-ink-2">{k.jam}</span>}</dd>
-                </div>
-                <div className={bidang}>
-                  <dt className={judulBidang}>Platform</dt>
-                  <dd><Pill warna={warnaTayang(lt)}>{lt}</Pill></dd>
-                </div>
-                {akun && (
-                  <div className={`${bidang} col-span-2`}>
-                    <dt className={judulBidang}>Akun</dt>
-                    <dd className="flex flex-wrap gap-1">{akun.split(" · ").map((a) => <Pill key={a} warna={warnaAkun(a)}>{a}</Pill>)}</dd>
-                  </div>
-                )}
-                {bayar && k.alur === "endorse" && (
-                  <>
-                    <div className={bidang}>
-                      <dt className={judulBidang}>Status bayar</dt>
-                      <dd>
-                        {d ? (
-                          <span className="inline-flex max-w-full items-center gap-1.5 rounded-md pl-1.5" style={{ background: tint(b?.c ?? "#8b8d98", 22) }}>
-                            <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: b?.c }} />
-                            <select aria-label={`Status bayar ${k.brand || k.title}`} className={`${sel} min-w-0 py-1`} value={d.bayar} onChange={(e) => onBayar(d.id, e.target.value as StatusBayar)}>
-                              {BAYAR.map((x) => <option key={x.v} value={x.v}>{x.l}</option>)}
-                            </select>
-                          </span>
-                        ) : (
-                          <Link href="/cuan" className="font-semibold text-link">Catat kerja sama →</Link>
-                        )}
-                      </dd>
-                    </div>
-                    <div className={bidang}>
-                      <dt className={judulBidang}>{d?.bayar === "Lunas" ? "Tgl bayar" : "Jatuh tempo"}</dt>
-                      <dd className="tnum">{d?.bayar === "Lunas" ? tglAngka(d.paidDate) || "–" : jt ? <span className={jt < TODAY ? "font-semibold text-[#e5484d]" : ""}>{tglAngka(jt)}</span> : "–"}</dd>
-                    </div>
-                    {d && (
-                      <div className={bidang}>
-                        <dt className={judulBidang}>Fee</dt>
-                        <dd className="tnum font-semibold">{angka(subtotal(d.items))}</dd>
-                      </div>
-                    )}
-                    {d && d.items.length > 0 && (
-                      <div className={`${bidang} col-span-2`}>
-                        <dt className={judulBidang}>SOW</dt>
-                        <dd className="[overflow-wrap:anywhere]">{d.items.map((i) => `${i.qty}x ${i.desc}`).join(" + ")}</dd>
-                      </div>
-                    )}
-                  </>
-                )}
-              </dl>
-            </li>
-          );
-        })}
-        {!tampil.length && <li className="rounded-2xl border border-line bg-card px-3 py-8 text-center text-[13px] text-ink-2">{saring === "endorse" ? "Belum ada konten endorse." : "Belum ada konten."}</li>}
-        {bayar && totalFee > 0 && (
-          <li className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-hl-soft/60 px-3 py-2.5 text-[13px] text-ink-2">
-            <span>Total fee <b className="tnum text-ink">{rupiah(totalFee)}</b></span>
-            <span>Sudah lunas <b className="tnum text-ink">{rupiah(lunas)}</b></span>
-            <span>Belum dibayar <b className="tnum text-ink">{rupiah(totalFee - lunas)}</b></span>
-          </li>
-        )}
-      </ul>
+      {/* HP: tabel yang sama seperti di laptop; kolom ketiga dipilih di atas supaya tidak geser ke samping */}
+      <div className="sm:hidden">
+        <Segmented size="sm" label="Kolom ketiga yang ditampilkan" value={kolom} onChange={setKolom} options={opsiKolom} />
+        <div className="mt-2 overflow-hidden rounded-2xl border border-line bg-card">
+          <table className="w-full table-fixed border-separate border-spacing-0 text-[13px] [&_tbody_tr:last-child_td]:border-b-0">
+            <colgroup>
+              <col />
+              <col className={kolom === "bayar" ? "w-[32%]" : "w-[36%]"} />
+              <col className={kolom === "bayar" ? "w-[38%]" : kolom === "tgl" ? "w-[22%]" : "w-[28%]"} />
+            </colgroup>
+            <thead>
+              <tr>
+                <Kepala ikon="file">{bayar ? "Brand / konten" : "Konten"}</Kepala>
+                <Kepala ikon="check">Status</Kepala>
+                <Kepala ikon={kolom === "tgl" ? "calendar" : kolom === "platform" ? "grid" : "wallet"} kanan={kolom === "fee"}>{kolom === "bayar" ? "Bayar" : opsiKolom.find((o) => o.value === kolom)?.label}</Kepala>
+              </tr>
+            </thead>
+            <tbody>
+              {tampil.map((k, i) => {
+                const d = dealOf(k);
+                const telat = telatHari(k);
+                const macet = macetHari(k);
+                const tunggu = lamaMenunggu(k);
+                const b = BAYAR.find((x) => x.v === d?.bayar);
+                const lt = labelTayang(k);
+                const catatan = macet > 0 ? pesanMacet(k, macet) : telat > 0 ? `Telat ${telat} hari` : tunggu > 0 ? `Menunggu ${tunggu} hari` : "";
+                const td = "border-b border-line/70 px-2.5 py-2.5 align-top first:pl-3 last:pr-3";
+                return (
+                  <tr key={k.id} style={{ background: i % 2 ? ZEBRA : "var(--card)" }}>
+                    <td className={td}>
+                      <button type="button" onClick={() => onOpen(k)} className="block w-full text-left">
+                        <span className="line-clamp-2 font-semibold leading-snug [overflow-wrap:anywhere]">{k.brand || k.title}</span>
+                        {k.brand && <span className="block truncate text-[12px] text-ink-2">{k.title}</span>}
+                      </button>
+                    </td>
+                    <td className={td}>
+                      <button type="button" onClick={() => onOpen(k)} className="block w-full min-w-0 text-left">
+                        <Pill warna={telat || macet ? MERAH : beres(k) ? "#30a46c" : k.menunggu ? "#ffb224" : "#3e7bfa"} titik>
+                          {beres(k) ? "Selesai" : langkahOf(k)?.nama}
+                          {k.revisi && !beres(k) ? " (revisi)" : ""}
+                        </Pill>
+                        {catatan && <span className="mt-0.5 block text-[12px] font-semibold leading-tight" style={macet || telat ? { color: MERAH } : { color: "var(--ink-2)" }}>{catatan}</span>}
+                      </button>
+                    </td>
+                    <td className={`${td} ${kolom === "fee" ? "text-right" : ""}`}>
+                      {kolom === "tgl" && (
+                        <span className="tnum block leading-snug">
+                          {k.date ? <>{tglAngka(k.date).slice(0, 5)}<span className="text-ink-2">/{k.date.slice(2, 4)}</span></> : "–"}
+                          {k.jam && <span className="block text-[12px] text-ink-2">{k.jam}</span>}
+                        </span>
+                      )}
+                      {kolom === "platform" && <Pill warna={warnaTayang(lt)}>{lt}</Pill>}
+                      {kolom === "bayar" && (d ? (
+                        // pill kecil; pilihannya select transparan 16px di atasnya supaya iPhone tidak zoom
+                        <span className="relative inline-flex max-w-full items-center gap-1 rounded-md px-1.5 py-1 text-[12.5px] font-semibold" style={{ background: tint(b?.c ?? "#8b8d98", 22) }}>
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: b?.c }} />
+                          <span className="truncate">{b?.v === "Belum" ? "Belum tagih" : b?.v === "Ditagih" ? "Ditagih" : b?.l}</span>
+                          <svg aria-hidden viewBox="0 0 10 6" className="h-1.5 w-2.5 shrink-0 opacity-60"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                          <select aria-label={`Status bayar ${k.brand || k.title}`} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" value={d.bayar} onChange={(e) => onBayar(d.id, e.target.value as StatusBayar)}>
+                            {BAYAR.map((x) => <option key={x.v} value={x.v}>{x.l}</option>)}
+                          </select>
+                        </span>
+                      ) : k.alur === "endorse" ? (
+                        <Link href="/cuan" className="text-[12px] font-semibold text-link">Catat kerja sama →</Link>
+                      ) : <span className="text-ink-2">–</span>)}
+                      {kolom === "fee" && (d ? <span className="tnum font-semibold">{angka(subtotal(d.items))}</span> : <span className="text-ink-2">–</span>)}
+                    </td>
+                  </tr>
+                );
+              })}
+              {!tampil.length && (
+                <tr>
+                  <td colSpan={3} className="px-3 py-8 text-center text-[13px] text-ink-2">{saring === "endorse" ? "Belum ada konten endorse." : "Belum ada konten."}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+          {bayar && totalFee > 0 && (
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-hl-soft/50 px-3 py-2.5 text-[13px] text-ink-2">
+              <span>Total fee <b className="tnum text-ink">{rupiah(totalFee)}</b></span>
+              <span>Sudah lunas <b className="tnum text-ink">{rupiah(lunas)}</b></span>
+              <span>Belum dibayar <b className="tnum text-ink">{rupiah(totalFee - lunas)}</b></span>
+            </p>
+          )}
+        </div>
+      </div>
 
       <div className="hidden overflow-x-auto rounded-2xl border border-line bg-card shadow-[0_1px_2px_rgba(0,0,0,.04)] sm:block">
         <table className="w-full border-separate border-spacing-0 text-[13px] [&_tbody_tr:last-child_td]:border-b-0">

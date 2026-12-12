@@ -144,39 +144,43 @@ function Tabel({ posts, cols, onOpen }: { posts: Post[]; cols: Col[]; onOpen: (p
   const maks = Math.max(0, ...posts.map((p) => col.get(p)));
   return (
     <>
-    {/* HP: urutkan lewat pilihan di atas, tiap postingan jadi kartu dengan semua angkanya */}
+    {/* HP: tabel yang sama seperti di laptop, tapi satu kolom angka (dipilih di atas) supaya tidak geser ke samping */}
     <div className="sm:hidden">
-      <div className="mb-2 flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <Segmented size="sm" label="Urutkan berdasarkan" value={col.key} onChange={(key) => setSort((s) => ({ key, dir: s.dir }))} options={all.map((c) => ({ value: c.key, label: c.label }))} />
-        </div>
-        <button type="button" onClick={() => setSort((s) => ({ ...s, dir: s.dir === 1 ? -1 : 1 }))} className="min-h-10 shrink-0 rounded-xl border border-line bg-card px-3 text-[13px] font-semibold" aria-label={sort.dir === -1 ? "Urutan: terbesar dulu. Ketuk untuk membalik" : "Urutan: terkecil dulu. Ketuk untuk membalik"}>
-          {sort.dir === -1 ? "↓ Terbesar" : "↑ Terkecil"}
-        </button>
+      <Segmented size="sm" label="Kolom angka yang ditampilkan" value={col.key} onChange={(key) => setSort((s) => ({ key, dir: s.dir }))} options={all.map((c) => ({ value: c.key, label: c.label }))} />
+      <div className="-mx-4 mt-2">
+      <table className="tbl w-full">
+        <thead>
+          <tr>
+            <th>Postingan</th>
+            <th className="num w-[96px]" aria-sort={sort.dir === -1 ? "descending" : "ascending"}>
+              <button type="button" onClick={() => setSort((s) => ({ ...s, dir: s.dir === 1 ? -1 : 1 }))} className="inline-flex items-center gap-1 uppercase text-ink" aria-label={`${col.label}, ${sort.dir === -1 ? "terbesar dulu" : "terkecil dulu"}. Ketuk untuk membalik urutan`}>
+                <span className="max-w-[70px] truncate">{col.label}</span>
+                <span>{sort.dir === 1 ? "↑" : "↓"}</span>
+              </button>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((p) => (
+            <tr key={p.id} onClick={() => onOpen(p)} className="cursor-pointer">
+              <td>
+                <div className="flex items-center gap-2">
+                  <Sampul p={p} teks={false} className="aspect-[4/5] w-8 shrink-0 rounded-md" />
+                  <div className="min-w-0">
+                    <p className="line-clamp-2 text-[13px] font-semibold leading-snug">{p.title}</p>
+                    <p className="truncate text-[12px] text-ink-2">{p.format} · {dateY(dateOf(p.day))}</p>
+                  </div>
+                </div>
+              </td>
+              <td className="num">
+                <NumBar v={col.get(p)} max={maks} warna={PLATFORM_COLOR[p.platform]} puncak={col.get(p) === maks}>{col.fmt(col.get(p))}</NumBar>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       </div>
-      <ul className="space-y-2">
-        {sorted.map((p) => (
-          <li key={p.id}>
-            <button type="button" onClick={() => onOpen(p)} className="block w-full rounded-xl border border-line bg-card p-2.5 text-left">
-              <span className="flex items-center gap-2.5">
-                <Sampul p={p} teks={false} className="aspect-[4/5] w-10 shrink-0 rounded-md" />
-                <span className="min-w-0">
-                  <span className="line-clamp-2 block text-[13.5px] font-semibold leading-snug">{p.title}</span>
-                  <span className="block text-[12px] text-ink-2">{PLATFORM_LABEL[p.platform]} · {p.format} · {dateY(dateOf(p.day))}</span>
-                </span>
-              </span>
-              <span className="mt-2 grid grid-cols-3 gap-1.5">
-                {all.map((c) => (
-                  <span key={c.key} className={`min-w-0 rounded-lg px-2 py-1.5 ${c.key === col.key ? "bg-accent-soft" : "bg-hl-soft"}`}>
-                    <span className="block truncate text-[12px] text-ink-2">{c.label}</span>
-                    <span className={`tnum block text-[14px] ${c.key === col.key ? "font-bold" : "font-semibold"}`}>{c.fmt(c.get(p))}</span>
-                  </span>
-                ))}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <p className="mt-2 text-[12px] text-ink-2">Ketuk judul kolom untuk membalik urutan, ketuk baris untuk detail.</p>
     </div>
     <div className="-mx-4 hidden max-h-[70vh] overflow-auto sm:-mx-5 sm:block">
       <table className="tbl" style={{ minWidth: 300 + all.length * 92 }}>
@@ -243,7 +247,7 @@ export function PostGaleri({ posts, cols, onOpen }: { posts: Post[]; cols: Col[]
     <Card className="mt-3">
       <CardHead
         title={`${posts.length} postingan`}
-        sub={mode === "kartu" ? "Ketuk kartu untuk melihat detail. Angka sama dengan di aplikasinya." : mode === "kalender" ? "Kapan kamu posting dan hari mana yang paling ramai" : "Urutkan lewat pilihan di atas daftar (di laptop: klik judul kolom)"}
+        sub={mode === "kartu" ? "Ketuk kartu untuk melihat detail. Angka sama dengan di aplikasinya." : mode === "kalender" ? "Kapan kamu posting dan hari mana yang paling ramai" : "Klik judul kolom untuk mengurutkan"}
         right={<Segmented size="sm" label="Tampilan postingan" value={mode} onChange={setMode} options={[{ value: "kartu", label: "Kartu" }, { value: "kalender", label: "Kalender" }, { value: "tabel", label: "Tabel" }]} />}
       />
       {mode === "kartu" && (

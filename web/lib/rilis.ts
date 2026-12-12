@@ -7,6 +7,20 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.26",
+    tanggal: "2026-12-12",
+    judul: "Tabel & kalender di HP seperti di laptop, tanda tangan ikut di PDF",
+    poin: [
+      "To-do (Tabel) di HP kembali berbentuk tabel seperti di laptop: kolom Konten, Status, dan satu kolom pilihan (Tgl post, Platform, Status bayar, atau Fee) yang diganti lewat pilihan di atas tabel. Status bayar tetap bisa diubah langsung dari tabel.",
+      "Postingan (Tabel) di HP juga berbentuk tabel: pilih angka yang mau dilihat (Views, Suka, Komentar, dan seterusnya), lalu ketuk judul kolom untuk membalik urutan.",
+      "Kalender To-do di HP tampil seperti di laptop: kotak per tanggal dengan label berwarna. Ketuk tanggal untuk melihat daftar lengkap tugas hari itu di bawah kalender.",
+      "Arsip invoice di menu Endorsement tampil sebagai tabel ringkas di HP (Invoice, Total net, Status), tanpa geser ke samping.",
+      "Perbaikan: di HP, memilih Hitung otomatis di Rate card tidak lagi membuat seluruh halaman mengecil. Tabel rumusnya tampil per format dengan kotak Harga kamu yang mudah diisi.",
+      "Perbaikan: tanda tangan sekarang ikut tercetak saat mengunduh PDF invoice dari iPhone.",
+      "Pilihan yang dibagi dua baris di HP kini selalu memenuhi lebar, tidak ada lagi tombol yang tersisa sendirian dengan ruang kosong di sebelahnya.",
+    ],
+  },
+  {
     versi: "1.25",
     tanggal: "2026-12-12",
     judul: "Tampilan HP dirombak: menu hamburger, tanpa geser ke samping, tulisan lebih besar",

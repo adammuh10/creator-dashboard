@@ -17,6 +17,19 @@ function kolomHP(labels: string[], size: "sm" | "md") {
   return kolom;
 }
 
+/** Isi tiap baris di HP, dibagi rata (5 pilihan jadi 3 + 2). Tiap baris memenuhi lebar penuh,
+ *  jadi tidak ada lubang kosong di baris terakhir. */
+function barisHP(n: number, kolom: number) {
+  const r = Math.ceil(n / kolom);
+  const dasar = Math.floor(n / r);
+  const lebih = n % r;
+  const baris = Array.from({ length: r }, (_, i) => dasar + (i < lebih ? 1 : 0));
+  const fpb = (a: number, b: number): number => (b ? fpb(b, a % b) : a);
+  const kolomGrid = baris.reduce((a, m) => (a * m) / fpb(a, m), 1);
+  const span = baris.flatMap((m) => Array<number>(m).fill(kolomGrid / m));
+  return { kolomGrid, span };
+}
+
 export function Segmented<T extends string | number>({
   value,
   options,
@@ -31,16 +44,16 @@ export function Segmented<T extends string | number>({
   label: string;
 }) {
   const id = useId();
-  const kolom = kolomHP(options.map((o) => o.label), size);
+  const { kolomGrid, span } = barisHP(options.length, kolomHP(options.map((o) => o.label), size));
   return (
     // HP: selebar layar, semua pilihan terlihat (tanpa geser). Layar lebar: sebaris seperti biasa.
     <div
       role="radiogroup"
       aria-label={label}
       className="grid w-full gap-1 rounded-xl border border-line bg-card p-1 sm:inline-flex sm:w-auto sm:shrink-0 sm:gap-0"
-      style={{ gridTemplateColumns: `repeat(${kolom}, minmax(0, 1fr))` }}
+      style={{ gridTemplateColumns: `repeat(${kolomGrid}, minmax(0, 1fr))` }}
     >
-      {options.map((o) => {
+      {options.map((o, i) => {
         const on = o.value === value;
         return (
           <button
@@ -49,6 +62,7 @@ export function Segmented<T extends string | number>({
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.value)}
+            style={span[i] > 1 ? { gridColumn: `span ${span[i]}` } : undefined}
             className={`relative min-h-10 rounded-lg font-medium transition-colors sm:min-h-0 ${size === "sm" ? "px-2 py-1.5 text-[13px] sm:px-2.5 sm:py-1 sm:text-[12px]" : "px-2 py-2 text-[14px] sm:px-3 sm:py-1.5 sm:text-[13px]"} ${on ? "text-on-accent" : "text-ink-2 hover:text-ink"}`}
           >
             {on && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-lg bg-accent" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}

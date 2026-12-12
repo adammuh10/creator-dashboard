@@ -353,8 +353,8 @@ export function RateCardTab({ p }: { p: Penagih }) {
   const editRow = (set: typeof setManual, id: string, patch: Partial<Row>) => set((l) => l.map((r) => (r.id === id ? { ...r, ...patch } : r)));
 
   return (
-    <div className="grid gap-3 lg:grid-cols-12">
-      <Card className="lg:col-span-7">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+      <Card className="min-w-0 lg:col-span-7">
         <CardHead
           title="Buat rate card"
           sub="Pilih: isi harga sendiri, atau dihitung dari datamu"
@@ -380,7 +380,27 @@ export function RateCardTab({ p }: { p: Penagih }) {
               <Field label="Tarif per 1.000 views" className="max-w-[240px]">
                 <UangInput id="rc-tarif" value={tarif} onChange={setTarif} />
               </Field>
-              <div className="scroll-x -mx-1 mt-3 rounded-2xl border border-line">
+              <ul className="mt-3 space-y-2 sm:hidden">
+                {auto.map((a) => (
+                  <li key={a.label} className="rounded-2xl border border-line p-3">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="text-[14px] font-semibold">{a.label}</p>
+                      <p className="text-[12px] text-ink-2">median {compact(a.median)} views</p>
+                    </div>
+                    <div className="mt-2 grid grid-cols-2 items-end gap-2">
+                      <div>
+                        <p className="text-[12px] text-ink-2">Harga rumus</p>
+                        <p className="py-1.5 text-[14px] tabular-nums text-ink-2">{rupiah(a.harga)}</p>
+                      </div>
+                      <label className="block">
+                        <span className="text-[12px] text-ink-2">Harga kamu</span>
+                        <UangInput aria-label={`Harga kamu ${a.label}`} className="w-full py-1.5" value={override[a.label] ?? a.harga} onChange={(v) => setOverride((o) => ({ ...o, [a.label]: v }))} />
+                      </label>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-3 hidden overflow-x-auto rounded-2xl border border-line sm:block">
                 <table className="tbl min-w-[460px] rapat">
                   <thead>
                     <tr>

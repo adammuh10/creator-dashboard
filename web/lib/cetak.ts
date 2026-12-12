@@ -38,7 +38,9 @@ export async function cetak(judul = "Dokumen") {
     c1.fillStyle = latar;
     c1.fillRect(0, 0, 1, 1);
     const hex = `#${Array.from(c1.getImageData(0, 0, 1, 1).data.slice(0, 3), (x) => x.toString(16).padStart(2, "0")).join("")}`;
-    const kanvas = await toCanvas(wadah, {
+    // tunggu semua gambar (tanda tangan, logo, foto profil) benar-benar siap sebelum difoto
+    await Promise.all(Array.from(wadah.querySelectorAll("img"), (img) => (img.complete ? img.decode() : new Promise((r) => { img.onload = img.onerror = r; })).catch(() => {})));
+    const opsi = {
       pixelRatio: 2,
       backgroundColor: latar,
       width: LEBAR,
@@ -46,7 +48,14 @@ export async function cetak(judul = "Dokumen") {
       cacheBust: false,
       // gambar dari domain lain (sampul TikTok/IG) kadang tidak bisa diambil: ganti kotak kosong
       imagePlaceholder: "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==",
-    });
+    };
+    // Safari (semua browser di iPhone/iPad) sering belum menggambar <img> pada foto pertama,
+    // jadi tanda tangan/logo hilang. Foto ulang beberapa kali dan pakai hasil terakhir.
+    let kanvas = await toCanvas(wadah, opsi);
+    for (let i = 1; i < (diWebKit() ? (isDok ? 3 : 2) : 1); i++) {
+      await new Promise((r) => setTimeout(r, 120));
+      kanvas = await toCanvas(wadah, opsi);
+    }
 
     const pxPerMm = LEBAR / 210;
     // dokumen (invoice, rate card) jadi satu lembar selebar A4 dengan panjang mengikuti isinya, persis seperti pratinjau
@@ -102,6 +111,13 @@ export async function cetak(judul = "Dokumen") {
     document.body.style.cursor = "";
   }
 }
+
+/** Mesin Safari: semua browser di iPhone/iPad, plus Safari di Mac. */
+const diWebKit = () =>
+  typeof navigator !== "undefined" &&
+  (/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) ||
+    (/Safari/.test(navigator.userAgent) && !/Chrome|Chromium|Edg|OPR|Firefox|Android/.test(navigator.userAgent)));
 
 const diHP = () =>
   typeof navigator !== "undefined" &&

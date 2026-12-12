@@ -446,6 +446,12 @@ function Kalender({ list, best, onOpen }: { list: Konten[]; best: number; onOpen
   const lead = (first.getUTCDay() + 6) % 7;
   const cells = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`)];
   const label = (m: string) => BULAN_PANJANG[+m.slice(5, 7) - 1].slice(0, 3);
+  // HP: ketuk tanggal untuk melihat daftar lengkapnya di bawah kalender
+  const [pilih, setPilih] = useState<string>(TODAY);
+  const hari = pilih.startsWith(month) ? pilih : (cells.find((c) => c && list.some((k) => k.date === c)) ?? `${month}-01`);
+  const isiHari = list.filter((k) => k.date === hari);
+  const chipGaya = (k: Konten, lebar: number) => ({ background: tint(warnaKolom(k), 32), borderLeft: `${lebar}px solid ${telatHari(k) > 0 ? MERAH : warnaKolom(k)}` });
+  const statusTeks = (k: Konten) => `${beres(k) ? "Beres" : langkahOf(k)?.nama ?? ""}${telatHari(k) > 0 ? ` · ${labelTelat(telatHari(k))}` : ""}`;
   return (
     <Card>
       <CardHead
@@ -461,24 +467,39 @@ function Kalender({ list, best, onOpen }: { list: Konten[]; best: number; onOpen
           if (!c) return <div key={i} />;
           const wd = i % 7;
           const items = list.filter((k) => k.date === c);
+          const dipilih = c === hari;
           return (
             <motion.div
               key={`${month}${c}`}
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: i * 0.01 }}
-              className={`min-h-[64px] rounded-lg border p-1 sm:min-h-[92px] ${c === TODAY ? "border-2 border-ink" : "border-line"}`}
+              className={`relative min-h-[68px] min-w-0 overflow-hidden rounded-lg border p-1 sm:min-h-[92px] sm:overflow-visible ${c === TODAY ? "border-2 border-ink" : "border-line"} ${dipilih ? "max-sm:ring-2 max-sm:ring-[var(--c1)] max-sm:ring-offset-1 max-sm:ring-offset-card" : ""}`}
               style={wd === best ? { background: tint("var(--c1)", 10) } : undefined}
             >
               <p className={`text-[11px] ${c === TODAY ? "font-bold text-ink" : "text-ink-2"}`}>{Number(c.slice(8))}</p>
+              {/* HP: label dipotong seperti kalender di ponsel; seluruh kotak bisa diketuk */}
+              {items.slice(0, items.length > 2 ? 1 : 2).map((k) => (
+                <span key={k.id} aria-hidden className="mt-0.5 block overflow-hidden whitespace-nowrap rounded-[4px] pl-0.5 text-[12px] font-semibold leading-[17px] sm:hidden" style={chipGaya(k, 2)}>
+                  {k.title}
+                </span>
+              ))}
+              {items.length > 2 && <span aria-hidden className="mt-0.5 block text-[12px] font-semibold leading-[17px] text-ink-2 sm:hidden">+{items.length - 1}</span>}
+              <button
+                type="button"
+                onClick={() => setPilih(c)}
+                aria-pressed={dipilih}
+                aria-label={`${Number(c.slice(8))} ${BULAN_PANJANG[+c.slice(5, 7) - 1]}, ${items.length ? `${items.length} konten` : "kosong"}`}
+                className="absolute inset-0 sm:hidden"
+              />
               {items.map((k) => (
                 <button
                   key={k.id}
                   type="button"
                   onClick={() => onOpen(k)}
-                  className="mt-0.5 flex w-full items-center gap-1 [overflow-wrap:anywhere] rounded px-1 py-0.5 text-left text-[10.5px] font-semibold"
-                  style={{ background: tint(warnaKolom(k), 32), borderLeft: `3px solid ${telatHari(k) > 0 ? MERAH : warnaKolom(k)}` }}
-                  title={`${k.title} · ${beres(k) ? "Beres" : langkahOf(k)?.nama}${telatHari(k) > 0 ? ` · ${labelTelat(telatHari(k))}` : ""}`}
+                  className="mt-0.5 hidden w-full items-center gap-1 [overflow-wrap:anywhere] rounded px-1 py-0.5 text-left text-[10.5px] font-semibold sm:flex"
+                  style={chipGaya(k, 3)}
+                  title={`${k.title} · ${statusTeks(k)}`}
                 >
                   {telatHari(k) > 0 && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: MERAH }} />}
                   <span className="[overflow-wrap:anywhere]">{k.title}</span>
@@ -487,6 +508,26 @@ function Kalender({ list, best, onOpen }: { list: Konten[]; best: number; onOpen
             </motion.div>
           );
         })}
+      </div>
+      <div className="mt-4 sm:hidden" aria-live="polite">
+        <p className="text-[14px] font-semibold">{HARI_PANJANG[(new Date(`${hari}T00:00:00Z`).getUTCDay() + 6) % 7]}, {Number(hari.slice(8))} {BULAN_PANJANG[+hari.slice(5, 7) - 1]}</p>
+        {isiHari.length ? (
+          <ul className="mt-2 space-y-1.5">
+            {isiHari.map((k) => (
+              <li key={k.id}>
+                <button type="button" onClick={() => onOpen(k)} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left" style={chipGaya(k, 4)}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-semibold leading-snug [overflow-wrap:anywhere]">{k.title}</span>
+                    <span className="block text-[12px]" style={telatHari(k) > 0 ? { color: MERAH, fontWeight: 600 } : { color: "var(--ink-2)" }}>{statusTeks(k)}{k.jam ? ` · ${k.jam}` : ""}</span>
+                  </span>
+                  <span aria-hidden className="shrink-0 text-[18px] leading-none text-ink-2">›</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1 text-[13px] text-ink-2">Tidak ada konten di tanggal ini.</p>
+        )}
       </div>
       <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-ink-2">
         {KOLOM.map((k) => (

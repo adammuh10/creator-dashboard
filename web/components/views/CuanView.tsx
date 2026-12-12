@@ -512,7 +512,43 @@ export function CuanView() {
                 <CardHead title="Arsip invoice" sub="Invoice yang sudah terkirim terkunci; kwitansi dibuat saat lunas" />
                 <Segmented size="sm" label="Filter status" value={filter} onChange={setFilter} options={(["Semua", "Draft", "Terkirim", "Telat", "Lunas"] as const).map((s) => ({ value: s, label: s }))} />
               </div>
-              <div className="max-h-[70vh] overflow-auto">
+              {/* HP: tabel ringkas tiga kolom, tanpa geser ke samping */}
+              <table className="tbl w-full table-fixed sm:hidden">
+                <colgroup><col /><col className="w-[34%]" /><col className="w-[30%]" /></colgroup>
+                <thead>
+                  <tr><th>Invoice</th><th className="num">Total net</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  {arsip.map((v) => {
+                    const due = addDays(v.date, v.dueDays);
+                    const sisa = selisihHari(TODAY, due);
+                    return (
+                      <tr key={v.id} onClick={() => setEdit(v)} className="cursor-pointer align-top">
+                        <td>
+                          <p className="truncate font-semibold">{v.billTo.name}</p>
+                          <p className="truncate text-[12px] text-ink-2">{v.no}</p>
+                        </td>
+                        <td className="num font-semibold">
+                          <Pas>{rupiah(hitung(v).net)}</Pas>
+                        </td>
+                        <td>
+                          <BayarPill s={v.status} />
+                          {v.status !== "Lunas" && v.status !== "Draft" && <p className="mt-0.5 text-[12px] font-semibold leading-tight" style={{ color: sisa < 0 ? "#e5484d" : sisa <= 3 ? "#f76b15" : "var(--ink-2)" }}>{sisa < 0 ? `telat ${-sisa} hari` : sisa === 0 ? "hari ini" : `${sisa} hari lagi`}</p>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {!arsip.length && (
+                    <tr><td colSpan={3} className="py-8 text-center text-ink-2">Tidak ada invoice {filter === "Semua" ? "" : `berstatus ${filter}`}</td></tr>
+                  )}
+                </tbody>
+                {arsip.length > 1 && (
+                  <tfoot>
+                    <tr><td>{arsip.length} invoice</td><td className="num"><Pas>{rupiah(arsip.reduce((a, v) => a + hitung(v).net, 0))}</Pas></td><td /></tr>
+                  </tfoot>
+                )}
+              </table>
+              <div className="hidden max-h-[70vh] overflow-auto sm:block">
                 <table className="tbl min-w-[720px]">
                   <thead>
                     <tr>
