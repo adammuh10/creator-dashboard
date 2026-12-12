@@ -12,7 +12,7 @@ export const RILIS: Rilis[] = [
     judul: "Tabel & kalender di HP seperti di laptop, tanda tangan ikut di PDF",
     poin: [
       "Dashboard sekarang punya alamat sendiri: kreatorku.my.id. Alamat lama otomatis dipindah ke sana. Masuk lagi sekali di alamat baru, semua datamu ikut. Kunci Gemini perlu diisi ulang karena hanya tersimpan di browser.",
-      "Nama dan logo baru: Kreatorku. Logonya kucing mager yang rebahan sampai membentuk huruf K: garis lurus untuk konsisten berkarya, dua telinganya jadi kaki huruf K.",
+      "Nama dan logo baru: Kreatorku. Logonya kucing gamagerplis di dalam bingkai bidik kamera: siap bikin konten.",
       "Pindah antarmenu di HP lebih mulus: animasi masuk halaman dan bar atas dibuat lebih ringan.",
       "Halaman depan sekarang lebih halus saat digulir di HP: animasi yang bergerak terus dipindah ke kartu grafis HP, jadi tidak patah-patah lagi.",
       "To-do (Tabel) di HP kembali berbentuk tabel seperti di laptop: kolom Konten, Status, dan satu kolom pilihan (Tgl post, Platform, Status bayar, atau Fee) yang diganti lewat pilihan di atas tabel. Status bayar tetap bisa diubah langsung dari tabel.",

@@ -33,14 +33,17 @@ export function Cat({ className = "h-7 w-8", alive = false, stroke = "currentCol
   );
 }
 
-/** Tanda Kreatorku: kucing mager yang rebahan (diputar) membentuk huruf K.
- *  Garis lurus = batang K (konsisten berkarya), dua telinga = kaki K, mata setengah merem = gamager. */
-export function KMark({ className = "h-5 w-5", strokeWidth = 4 }: { className?: string; strokeWidth?: number }) {
+/** Tanda Kreatorku: kepala kucing gamagerplis di dalam sudut bidik kamera, siap bikin konten. */
+export function KMark({ className = "h-5 w-5", strokeWidth = 3.2 }: { className?: string; strokeWidth?: number }) {
   return (
-    <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
-      <path d="M10 4V52" />
-      <path d="M10 19C16 15 22 15 26 17L45 5L33 24C34.5 26.5 34.5 29.5 33 32L45 51L26 39C22 41 16 41 10 37" />
-      <path d="M19 24.5h5M19 31.5h5" />
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <path d="M6 18V9a3 3 0 0 1 3-3h9M46 6h9a3 3 0 0 1 3 3v9M58 46v9a3 3 0 0 1-3 3h-9M18 58H9a3 3 0 0 1-3-3v-9" />
+      <g transform="translate(13 15) scale(0.59)" strokeWidth={strokeWidth / 0.59}>
+        <path d="M6 42C4 30 6 20 10 12L12 3L24 12C29 10.5 35 10.5 40 12L52 3L54 12C58 20 60 30 58 42" />
+        <path d="M26 33c1.5 2.5 4.5 2.5 6 0c1.5 2.5 4.5 2.5 6 0" />
+        <circle cx={23} cy={26} r={2.5} fill="currentColor" stroke="none" />
+        <circle cx={41} cy={26} r={2.5} fill="currentColor" stroke="none" />
+      </g>
     </svg>
   );
 }
@@ -49,7 +52,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2">
       <span className="grid h-9 w-9 place-items-center rounded-xl bg-hero text-on-hero">
-        <KMark className="h-7 w-7" strokeWidth={3.6} />
+        <KMark className="h-7 w-7" />
       </span>
       <span className="leading-none">
         <span className="font-display block whitespace-nowrap text-[17px] font-bold">Kreatorku</span>
