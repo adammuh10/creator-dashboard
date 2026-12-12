@@ -400,6 +400,8 @@ table { color: inherit; font-size: inherit; }
 
 /* Salinan dokumen untuk Unduh PDF (lib/cetak.ts) */
 .pdf-root .print-area { box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; margin: 0 !important; }
+/* overflow: visible membuat margin atas kotak pertama (kop gaya Kaca) "bocor" ke luar dokumen, jadi ada pita polos di atas PDF. flow-root menahannya di dalam. */
+.pdf-root .dok { display: flow-root !important; }
 .pdf-root * { opacity: 1 !important; transform: none !important; animation: none !important; transition: none !important; }
 .pdf-root .print-area, .pdf-root .print-area > .dok, .pdf-root > .dok { border-radius: 0 !important; box-shadow: none !important; }
 .pdf-root .scroll-x, .pdf-root .overflow-x-auto, .pdf-root .overflow-auto { overflow: visible !important; }
