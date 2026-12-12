@@ -13,6 +13,7 @@ export const RILIS: Rilis[] = [
     poin: [
       "Dashboard sekarang punya alamat sendiri: kreatorku.my.id. Alamat lama otomatis dipindah ke sana. Masuk lagi sekali di alamat baru, semua datamu ikut. Kunci Gemini perlu diisi ulang karena hanya tersimpan di browser.",
       "Nama dan logo baru: Kreatorku. Logonya kucing gamagerplis di dalam bingkai bidik kamera: siap bikin konten.",
+      "Kebijakan Privasi dan Syarat Layanan diperbarui: penyedia layanan yang dipakai (Cloudflare, Supabase), cara angka dari screenshot dibaca lewat AI pilihanmu, catatan error tanpa data pribadi, dan cara pembelian akses lewat lynk.id.",
       "Pindah menu lebih cepat dan hemat kuota internet: data yang tidak berubah tidak diunduh ulang setiap kali membuka halaman.",
       "Pindah antarmenu di HP lebih mulus: animasi masuk halaman dan bar atas dibuat lebih ringan.",
       "Halaman depan sekarang lebih halus saat digulir di HP: animasi yang bergerak terus dipindah ke kartu grafis HP, jadi tidak patah-patah lagi.",
