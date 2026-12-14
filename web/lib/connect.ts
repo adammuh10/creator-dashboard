@@ -2,6 +2,7 @@
 // Sisi browser untuk "Hubungkan akun": memanggil /api/connect/* dan mengubah
 // data dari TikTok/Instagram ke format yang sama dengan hasil impor file.
 import type { InstagramData, Prov, TikTokData } from "./connect-server";
+import { gabungTotal, kalender, POTONG, type Potong, type TotalPart } from "./ig-pure";
 import { cleanTitle, type AudPart, type ImpDaily, type ImpPost } from "./importer";
 import type { AkunKey, Periode } from "./periode";
 import { supabase } from "./supabase";
@@ -23,8 +24,10 @@ async function auth(): Promise<Record<string, string>> {
   const { data } = (await supabase()?.auth.getSession()) ?? { data: { session: null } };
   return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
 }
-async function call<T>(path: string, method = "GET"): Promise<T> {
-  const r = await fetch(path, { method, headers: await auth(), cache: "no-store" });
+async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const headers: Record<string, string> = await auth();
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const r = await fetch(path, { method, headers, cache: "no-store", body: body === undefined ? undefined : JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || "Tidak bisa menghubungi server. Coba lagi.");
   return j as T;
@@ -51,7 +54,7 @@ export interface Hasil {
 }
 
 /** Naikkan kalau sinkron menarik data baru: sinkron otomatis langsung jalan lagi, tanpa menunggu 6 jam. */
-export const VERSI_SINKRON: Record<Prov, number> = { tiktok: 1, instagram: 3 };
+export const VERSI_SINKRON: Record<Prov, number> = { tiktok: 1, instagram: 4 };
 export interface InfoSinkron { v: number; at: string; kosong: string[]; galat: string[] }
 const KUNCI_INFO = "cd-sync-info";
 export function infoSinkron(): Partial<Record<Prov, InfoSinkron>> {
@@ -67,8 +70,53 @@ export function simpanInfo(p: Prov, h: Hasil) {
   } catch {}
 }
 export async function tarikData(p: Prov): Promise<Hasil> {
-  const d = await call<TikTokData | InstagramData>(`/api/connect/${p}/sync?tz=${new Date().getTimezoneOffset()}`, "POST");
-  return d.platform === "tiktok" ? dariTikTok(d) : dariInstagram(d);
+  if (p === "instagram") return dariInstagram(await tarikInstagram());
+  const d = await call<TikTokData>(`/api/connect/${p}/sync?tz=${new Date().getTimezoneOffset()}`, "POST");
+  return dariTikTok(d);
+}
+
+/**
+ * Instagram ditarik per bagian: tiap panggilan ke server dibatasi jumlah permintaannya (Cloudflare),
+ * jadi postingan, total per rentang, dan data harian diminta terpisah lalu digabung di sini.
+ */
+async function tarikInstagram(): Promise<InstagramData> {
+  const tz = new Date().getTimezoneOffset();
+  const url = (bagian: string, extra = "") => `/api/connect/instagram/sync?tz=${tz}&bagian=${bagian}${extra}`;
+  const d = await call<InstagramData>(url("akun"), "POST");
+  const galat = [...d.galat];
+
+  // insight per postingan: kirim 20 postingan per panggilan, ulangi yang belum sempat diproses
+  const mediaM: Record<string, Record<string, number>> = {};
+  const tarikMedia = async (items: { id: string; product?: string }[]) => {
+    let antre = items;
+    for (let n = 0; antre.length && n < 12; n++) {
+      const r = await call<{ m: Record<string, Record<string, number>>; sisa: typeof items }>(url("media"), "POST", { items: antre });
+      Object.assign(mediaM, r.m);
+      if (r.sisa.length === antre.length) break; // tidak ada kemajuan
+      antre = r.sisa;
+    }
+  };
+  const semua = d.media.map((x) => ({ id: x.id, product: x.productType }));
+  const kelompok = Array.from({ length: Math.ceil(semua.length / 20) }, (_, i) => semua.slice(i * 20, i * 20 + 20));
+
+  const [, totals, harian] = await Promise.all([
+    // 3 kelompok sekaligus supaya cepat tapi tidak membebani Instagram
+    (async () => {
+      for (let i = 0; i < kelompok.length; i += 3) await Promise.all(kelompok.slice(i, i + 3).map(tarikMedia));
+    })(),
+    Promise.all(POTONG.map((x) => call<TotalPart & { galat: string[] }>(url("total", `&potong=${x}`), "POST"))).then((ts) => {
+      ts.forEach((t) => galat.push(...t.galat));
+      return gabungTotal(kalender(tz), Object.fromEntries(POTONG.map((x, i) => [x, ts[i]])) as unknown as Record<Potong, TotalPart>);
+    }),
+    Promise.all([0, 15].map((dari) => call<{ harian: InstagramData["harian"]; galat: string[] }>(url("harian", `&dari=${dari}&n=15`), "POST"))).then((hs) => {
+      hs.forEach((h) => galat.push(...h.galat));
+      return hs.flatMap((h) => h.harian);
+    }),
+  ]);
+
+  await call(url("selesai", `&username=${encodeURIComponent(d.profile.username || "")}`), "POST").catch(() => {});
+  const unik = [...new Map(galat.map((g) => [g.split(":")[0], g])).values()].slice(0, 10);
+  return { ...d, media: d.media.map((x) => ({ ...x, m: mediaM[x.id] ?? {} })), totals, harian, galat: unik };
 }
 
 /* ---------- Konversi ---------- */

@@ -21,6 +21,7 @@ export const RILIS: Rilis[] = [
       "Halaman masuk tidak lagi kosong setelah keluar akun: formnya langsung tampil, dan kalau browser masih memakai versi lama, halaman dimuat ulang otomatis.",
       "Storyline di To-do list sekarang bisa diunduh sebagai file Word (.docx) dengan satu klik, tanpa perlu izin Google. Mau brand bisa komentar? Upload ke Google Drive, buka dengan Google Docs, lalu tempel link-nya di tugas.",
       "Dashboard jauh lebih mulus di HP, terutama Android: animasi yang bergerak terus dan efek kaca buram dimatikan di layar sentuh, diganti muncul pelan. Halaman Audiens (peta dunia) tidak lagi patah-patah saat digulir.",
+      "Sinkron Instagram diperbaiki: sebelumnya gagal dengan pesan \"Sambungan tidak bisa disimpan\" dan banyak periode serta audiens kosong. Sekarang data ditarik bertahap sampai lengkap (sekitar 20–40 detik). Sinkron ulang berjalan otomatis saat kamu membuka dashboard.",
     ],
   },
   {
