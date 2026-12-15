@@ -12,6 +12,8 @@ import { PrefsProvider } from "@/lib/prefs";
 import { Cat } from "../ui/Brand";
 import { Logo } from "../ui/Brand";
 import { Icon } from "../ui/Icon";
+import { btnCls, btnGhost } from "../ui/Modal";
+import { laporGalat } from "@/lib/galat";
 import { NAV, navAktif } from "./nav";
 import { BahasaProvider, useT } from "@/lib/i18n";
 import { TurProvider } from "./Tur";
@@ -196,17 +198,43 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** Kalau Supabase aktif dan belum login, arahkan ke /masuk. */
+/** Kalau Supabase aktif dan belum login, arahkan ke /masuk. Kalau tertahan di pemuat terlalu lama,
+ *  muncul tombol Muat ulang / Masuk lagi. Bantuan ini tampil lewat CSS saja (tanpa JavaScript), jadi tetap
+ *  muncul walau skrip halaman gagal dimuat. Kode: A0 = skrip tidak jalan, A1 = cek sesi tak kunjung selesai,
+ *  A2 = belum login tapi pengalihan ke /masuk tertahan. */
 function Gate({ children }: { children: ReactNode }) {
   const { ready, session, demo } = useAuth();
   const router = useRouter();
+  const path = usePathname() || "/ringkasan";
+  const [hidup, setHidup] = useState(false);
+  const tahan = !demo && (!ready || !session);
+  const kode = !hidup ? "A0" : ready ? "A2" : "A1";
+  useEffect(() => setHidup(true), []);
   useEffect(() => {
-    if (!demo && ready && !session) router.replace("/masuk");
+    if (demo || !ready || session) return;
+    router.replace("/masuk");
+    const t = setTimeout(() => window.location.replace("/masuk"), 3000); // cadangan kalau pengalihan halus tertahan
+    return () => clearTimeout(t);
   }, [demo, ready, session, router]);
-  if (!demo && (!ready || !session))
+  useEffect(() => {
+    if (!tahan || !hidup) return;
+    const t = setTimeout(() => laporGalat(new Error(`Tertahan di pemuat (${kode})`), "pemuat"), 10000);
+    return () => clearTimeout(t);
+  }, [tahan, hidup, kode]);
+  if (tahan)
     return (
-      <div className="grid min-h-dvh place-items-center bg-page text-on-page">
-        <Cat alive className="h-14 w-16" />
+      <div className="grid min-h-dvh place-items-center bg-page px-4 text-on-page">
+        <div className="text-center">
+          <Cat alive className="mx-auto h-14 w-16" />
+          <div className="pemuat-bantuan mt-6 max-w-[300px]">
+            <p className="text-[14px] text-on-page-2">Halamannya belum termuat juga. Coba muat ulang, atau masuk lagi.</p>
+            <div className="mt-4 flex justify-center gap-2">
+              <a href={`${path}?segar=1`} className={btnCls}><Icon name="refresh" className="h-4 w-4" />Muat ulang</a>
+              <a href="/masuk" className={btnGhost}>Masuk lagi</a>
+            </div>
+            <p className="mt-3 text-[12px] text-on-page-2">Kode {kode}</p>
+          </div>
+        </div>
       </div>
     );
   return <>{children}</>;

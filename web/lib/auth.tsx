@@ -37,7 +37,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const sb = supabase();
     if (!sb) return;
-    sb.auth.getSession().then(({ data }) => setSt({ session: data.session, ready: true }));
+    sb.auth
+      .getSession()
+      .then(({ data }) => setSt({ session: data.session, ready: true }))
+      .catch(() => setSt({ session: null, ready: true })); // sesi rusak: anggap belum login, arahkan ke /masuk
     const { data } = sb.auth.onAuthStateChange((_e, s) => setSt((x) => ({ ...x, session: s })));
     return () => data.subscription.unsubscribe();
   }, []);

@@ -23,6 +23,7 @@ export const RILIS: Rilis[] = [
       "Dashboard jauh lebih mulus di HP, terutama Android: animasi yang bergerak terus dan efek kaca buram dimatikan di layar sentuh, diganti muncul pelan. Halaman Audiens (peta dunia) tidak lagi patah-patah saat digulir.",
       "Sinkron Instagram diperbaiki: sebelumnya gagal dengan pesan \"Sambungan tidak bisa disimpan\" dan banyak periode serta audiens kosong. Sekarang data ditarik bertahap sampai lengkap (sekitar 20–40 detik). Sinkron ulang berjalan otomatis saat kamu membuka dashboard.",
       "Data tidak lagi tercampur kalau salah akun: dashboard mengingat akun TikTok dan Instagram milikmu. Kalau yang tersambung akun lain (misalnya browser sedang login akun teman), datanya ditahan dan kamu ditanya dulu: putuskan, atau ganti akun. Halaman izin TikTok dan Instagram juga selalu muncul dengan nama akunnya.",
+      "Aplikasi tidak lagi tertahan di layar kucing setelah masuk. Kalau sinyal lemah membuat sesi lama tak kunjung tersambung, kamu otomatis diarahkan ke halaman masuk, dan setelah 9 detik muncul tombol Muat ulang dan Masuk lagi.",
       "Data yang sudah tercampur bisa dibereskan: di Impor data, pilih akun milikmu dan postingan dari akun lain langsung dihapus.",
     ],
   },
