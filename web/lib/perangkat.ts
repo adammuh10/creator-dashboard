@@ -1,12 +1,25 @@
 "use client";
-// Daftar perangkat yang sedang login. Tiap perangkat menulis satu baris di user_state
-// (key "perangkat:<id>") selama dashboard terbuka. Perangkat lain bisa menandai baris itu
+// Daftar perangkat yang sedang login. Sumber utamanya sesi login asli di Supabase (fungsi
+// sesi_saya, lihat supabase/perangkat.sql): perangkat yang sudah keluar langsung hilang.
+// Tiap perangkat juga menulis satu baris "detak" di user_state (key "perangkat:<id>") berisi
+// nama browser, alamat situs, dan id sesinya. Perangkat lain bisa menandai baris itu
 // `keluar: true`; perangkat tersebut membacanya saat detak berikutnya lalu keluar sendiri.
 import { useEffect } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 
-export type Perangkat = { id: string; nama: string; terakhir: string; keluar?: boolean };
+export type Perangkat = { id: string; nama: string; terakhir: string; keluar?: boolean; sid?: string; host?: string; dibuat?: string };
+type Sesi = { id: string; user_agent: string | null; dibuat: string; aktif: string };
+
+/** Id sesi login (klaim session_id di token). Sama selama sesi itu hidup, di perangkat mana pun. */
+export function sesiDari(session: Session | null): string | undefined {
+  try {
+    const b = session?.access_token.split(".")[1];
+    return b ? JSON.parse(atob(b.replace(/-/g, "+").replace(/_/g, "/"))).session_id : undefined;
+  } catch {
+    return undefined;
+  }
+}
 export const AWALAN_PERANGKAT = "perangkat:";
 const KUNCI_ID = "cd-perangkat-id";
 const BASI_HARI = 30;
@@ -36,6 +49,7 @@ const tulis = (uid: string, p: Perangkat) =>
 /** Dipasang sekali di shell: catat perangkat ini dan patuhi permintaan keluar dari perangkat lain. */
 export function usePerangkat(session: Session | null, demo: boolean) {
   const uid = session?.user.id;
+  const sid = sesiDari(session);
   useEffect(() => {
     const sb = supabase();
     if (!sb || !uid || demo) return;
@@ -52,7 +66,7 @@ export function usePerangkat(session: Session | null, demo: boolean) {
         window.location.href = "/masuk";
         return;
       }
-      await tulis(uid, { id, nama: namaPerangkat(), terakhir: new Date().toISOString() });
+      await tulis(uid, { id, nama: namaPerangkat(), terakhir: new Date().toISOString(), sid, host: location.host });
     };
     detak();
     const t = setInterval(detak, 5 * 60_000);
@@ -63,23 +77,47 @@ export function usePerangkat(session: Session | null, demo: boolean) {
       clearInterval(t);
       document.removeEventListener("visibilitychange", lihat);
     };
-  }, [uid, demo]);
+  }, [uid, sid, demo]);
 }
 
-/** Perangkat yang masih login, terbaru dulu. Yang tidak aktif lebih dari 30 hari dibersihkan. */
+/** Perangkat yang masih login, terbaru dulu. */
 export async function daftarPerangkat(uid: string): Promise<Perangkat[]> {
   const sb = supabase();
   if (!sb) return [];
-  const { data } = await sb.from("user_state").select("key,value").like("key", AWALAN_PERANGKAT + "%");
-  const batas = Date.now() - BASI_HARI * 864e5;
+  const [{ data }, { data: sesi, error }] = await Promise.all([
+    sb.from("user_state").select("key,value").like("key", AWALAN_PERANGKAT + "%"),
+    sb.rpc("sesi_saya"),
+  ]);
   const semua = (data ?? []).map((r) => r.value as Perangkat).filter((p) => p?.id);
-  const basi = semua.filter((p) => Date.parse(p.terakhir) < batas);
-  if (basi.length) sb.from("user_state").delete().eq("user_id", uid).in("key", basi.map((p) => AWALAN_PERANGKAT + p.id)).then(() => {});
-  return semua.filter((p) => !p.keluar && Date.parse(p.terakhir) >= batas).sort((a, b) => b.terakhir.localeCompare(a.terakhir));
+  const hapus = (ps: Perangkat[]) =>
+    ps.length && sb.from("user_state").delete().eq("user_id", uid).in("key", ps.map((p) => AWALAN_PERANGKAT + p.id)).then(() => {});
+
+  if (error || !Array.isArray(sesi)) {
+    // fungsi sesi_saya belum dipasang: pakai catatan detak saja (perkiraan)
+    const batas = Date.now() - BASI_HARI * 864e5;
+    hapus(semua.filter((p) => Date.parse(p.terakhir) < batas));
+    return semua.filter((p) => !p.keluar && Date.parse(p.terakhir) >= batas).sort((a, b) => b.terakhir.localeCompare(a.terakhir));
+  }
+
+  // satu baris per sesi login asli; nama dan waktu terakhir dilengkapi dari catatan detak
+  const hidup = new Set((sesi as Sesi[]).map((x) => x.id));
+  const batas = Date.now() - BASI_HARI * 864e5;
+  // catatan dari sesi yang sudah keluar; yang ditandai "keluar" disimpan dulu sampai perangkatnya membacanya
+  hapus(semua.filter((p) => (!p.sid || !hidup.has(p.sid)) && (!p.keluar || Date.parse(p.terakhir) < batas)));
+  return (sesi as Sesi[])
+    .map((x): Perangkat => {
+      const d = semua.filter((p) => p.sid === x.id && !p.keluar).sort((a, b) => b.terakhir.localeCompare(a.terakhir))[0];
+      const terakhir = d && d.terakhir > x.aktif ? d.terakhir : new Date(x.aktif).toISOString();
+      return { id: d?.id ?? `sesi:${x.id}`, sid: x.id, nama: d?.nama ?? namaPerangkat(x.user_agent ?? ""), terakhir, host: d?.host, dibuat: x.dibuat };
+    })
+    .sort((a, b) => b.terakhir.localeCompare(a.terakhir));
 }
 
-/** Minta satu perangkat keluar. Perangkat itu keluar saat dibuka atau dalam 5 menit kalau sedang terbuka. */
-export const keluarkanPerangkat = (uid: string, p: Perangkat) => tulis(uid, { ...p, keluar: true });
+/** Minta satu perangkat keluar: sesinya diakhiri di server, dan kalau sedang terbuka ia keluar saat detak berikutnya. */
+export async function keluarkanPerangkat(uid: string, p: Perangkat) {
+  if (p.sid) await supabase()?.rpc("akhiri_sesi", { sid: p.sid });
+  if (!p.id.startsWith("sesi:")) await tulis(uid, { ...p, keluar: true });
+}
 
 /** Hapus catatan perangkat ini (dipanggil saat keluar biasa). */
 export async function lupakanPerangkatIni(uid: string) {

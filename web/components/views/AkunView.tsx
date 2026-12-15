@@ -20,7 +20,7 @@ import { useLocal } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { PROFILE } from "@/lib/demo";
-import { AWALAN_PERANGKAT, daftarPerangkat, idPerangkat, keluarkanPerangkat, namaPerangkat, type Perangkat } from "@/lib/perangkat";
+import { AWALAN_PERANGKAT, daftarPerangkat, idPerangkat, keluarkanPerangkat, namaPerangkat, sesiDari, type Perangkat } from "@/lib/perangkat";
 
 type Tab = "profil" | "privasi" | "notif";
 
@@ -128,12 +128,24 @@ function KartuFoto({ nama }: { nama: string }) {
   );
 }
 
+/** "Aktif 17 menit lalu · masuk 12 Des · alamat lama": cukup untuk membedakan dua perangkat bernama sama. */
+function ketPerangkat(p: Perangkat, ini: boolean) {
+  const l = lalu(p.terakhir);
+  const bagian = [ini ? "Perangkat ini · aktif sekarang" : l === "aktif sekarang" ? "Aktif sekarang" : `Aktif ${l}`];
+  if (p.dibuat) bagian.push(`masuk ${new Date(p.dibuat).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}`);
+  if (p.host && typeof location !== "undefined" && p.host !== location.host)
+    bagian.push(/workers\.dev$/.test(p.host) ? "alamat lama" : /vercel\.app$/.test(p.host) ? "alamat cadangan" : p.host);
+  return bagian.join(" · ");
+}
+
 function KartuPerangkat({ flash }: { flash: (t: string) => void }) {
   const { demo, session } = useAuth();
   const uid = session?.user.id ?? null;
   const [list, setList] = useState<Perangkat[] | null>(null);
   const [sibuk, setSibuk] = useState(false);
-  const ini = typeof window !== "undefined" ? idPerangkat() : "";
+  const idIni = typeof window !== "undefined" ? idPerangkat() : "";
+  const sidIni = sesiDari(session);
+  const iniKah = (p: Perangkat) => (p.sid && sidIni ? p.sid === sidIni : p.id === idIni);
   const muat = useCallback(async () => {
     if (!uid || demo) return setList([]);
     setList(await daftarPerangkat(uid));
@@ -142,12 +154,12 @@ function KartuPerangkat({ flash }: { flash: (t: string) => void }) {
     muat();
   }, [muat]);
 
-  const tampil: Perangkat[] = demo || !list ? [] : list.some((p) => p.id === ini) ? list : [{ id: ini, nama: namaPerangkat(), terakhir: new Date().toISOString() }, ...list];
-  const lain = tampil.filter((p) => p.id !== ini);
+  const tampil: Perangkat[] = demo || !list ? [] : list.some(iniKah) ? [...list.filter(iniKah), ...list.filter((p) => !iniKah(p))] : [{ id: idIni, sid: sidIni, nama: namaPerangkat(), terakhir: new Date().toISOString() }, ...list];
+  const lain = tampil.filter((p) => !iniKah(p));
 
   return (
     <Card>
-      <CardHead title="Perangkat yang login" sub={demo ? "Akun demo dipakai bersama, jadi daftar perangkat tidak ditampilkan." : "Perangkat yang membuka dashboard dalam 30 hari terakhir"} />
+      <CardHead title="Perangkat yang login" sub={demo ? "Akun demo dipakai bersama, jadi daftar perangkat tidak ditampilkan." : "Browser yang masih login ke akunmu. Yang sudah keluar langsung hilang dari sini."} />
       {demo ? (
         <div className="flex items-center justify-between border-b border-line py-3 text-[14px]">
           <span>{namaPerangkat()} <span className="text-[12px] text-ink-2">· perangkat ini</span></span>
@@ -157,19 +169,19 @@ function KartuPerangkat({ flash }: { flash: (t: string) => void }) {
       ) : (
         <ul className="divide-y divide-line">
           {tampil.map((p) => (
-            <li key={p.id} className="flex items-center justify-between gap-3 py-3">
+            <li key={p.sid ?? p.id} className="flex items-center justify-between gap-3 py-3">
               <span className="min-w-0">
                 <span className="block truncate text-[14px] font-medium">{p.nama}</span>
-                <span className="block text-[12px] text-ink-2">{p.id === ini ? "Perangkat ini · aktif sekarang" : lalu(p.terakhir)}</span>
+                <span className="block text-[12px] text-ink-2">{ketPerangkat(p, iniKah(p))}</span>
               </span>
-              {p.id !== ini && (
+              {!iniKah(p) && (
                 <button
                   type="button"
                   className="shrink-0 text-[12.5px] font-semibold text-link"
                   onClick={async () => {
                     if (!uid) return;
                     await keluarkanPerangkat(uid, p);
-                    setList((l) => (l ?? []).filter((x) => x.id !== p.id));
+                    setList((l) => (l ?? []).filter((x) => x !== p));
                     flash(`${p.nama} akan keluar saat dibuka berikutnya`);
                   }}
                 >
@@ -193,7 +205,7 @@ function KartuPerangkat({ flash }: { flash: (t: string) => void }) {
             await Promise.all(lain.map((p) => keluarkanPerangkat(uid, p)));
             setSibuk(false);
             if (error) return flash("Gagal. Coba masuk ulang lalu ulangi.");
-            setList((l) => (l ?? []).filter((x) => x.id === ini));
+            setList((l) => (l ?? []).filter(iniKah));
             flash("Semua perangkat lain sudah dikeluarkan");
           }}
         >
