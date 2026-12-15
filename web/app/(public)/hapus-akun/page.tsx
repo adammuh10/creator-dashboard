@@ -5,7 +5,7 @@ export const metadata = { title: "Hapus akun" };
 
 export default function Page() {
   return (
-    <Prose title="Hapus akun" updated="3 Desember 2026">
+    <Prose title="Hapus akun" updated="3 Desember 2026" lain="/delete-account">
       <p>Halaman ini bisa dibuka tanpa masuk ke menu aplikasi. Penghapusan bersifat permanen.</p>
       <ul>
         <li>Data akun, konten, tugas, ide, data impor, kerja sama, invoice, rate card, dan data penagih dihapus seketika.</li>

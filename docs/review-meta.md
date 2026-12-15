@@ -10,9 +10,9 @@ Semua dikerjakan di **developers.facebook.com → My Apps → aplikasi Kreatorku
 
 1. **App settings → Basic**:
    - **App domains**: `kreatorku.my.id`
-   - **Privacy Policy URL**: `https://kreatorku.my.id/privasi`
-   - **Terms of Service URL**: `https://kreatorku.my.id/syarat`
-   - **User data deletion**: pilih *Data deletion instructions URL*, isi `https://kreatorku.my.id/hapus-akun`
+   - **Privacy Policy URL**: `https://kreatorku.my.id/privacy` (versi Inggris dari /privasi)
+   - **Terms of Service URL**: `https://kreatorku.my.id/terms` (versi Inggris dari /syarat)
+   - **User data deletion**: pilih *Data deletion instructions URL*, isi `https://kreatorku.my.id/delete-account` (versi Inggris dari /hapus-akun)
    - **App icon**: `docs/aset/kreatorku-ikon-1024.png`
    - **Category**: Business and pages (atau yang paling dekat)
    - **Website** (Add platform → Website, kalau belum ada): `https://kreatorku.my.id`
@@ -56,14 +56,15 @@ Hanya minta izin yang benar-benar dipakai. Izin lain bikin review ditolak.
 Reviewer Meta harus bisa masuk ke Kreatorku.
 
 1. Buat akun Kreatorku khusus reviewer, misalnya `review@kreatorku.my.id`, lewat halaman daftar. Kata sandinya **jangan dikirim ke Claude**, langsung tulis di form Meta.
-2. Di form review bagian **App verification / Testing instructions**, tempel:
+2. Masuk sekali pakai akun reviewer itu, lalu **Pengaturan → Bahasa → English**, supaya reviewer langsung melihat dashboard berbahasa Inggris. Keluar lagi.
+3. Di form review bagian **App verification / Testing instructions**, tempel:
 
-> 1. Open https://kreatorku.my.id/masuk and sign in with the test account below.
-> 2. In the left menu open "Impor data" (Import data). In the "Hubungkan akun" (Connect accounts) card, click "Hubungkan Instagram" (Connect Instagram).
-> 3. Log in with any Instagram professional (Business or Creator) account and approve the permissions.
-> 4. You return to Kreatorku and sync starts automatically (about 20–40 seconds). Then open "Ringkasan" (Summary) to see account totals per period, "Postingan" (Posts) for per-post insights, and "Audiens" (Audience) for follower demographics.
-> 5. "Putuskan" (Disconnect) on the Instagram card removes the token immediately.
-> The interface can be switched to English in "Pengaturan" (Settings) → Language.
+> 1. Open https://kreatorku.my.id/masuk and sign in with the test account below. The dashboard is already set to English.
+> 2. In the left menu open "Import data". In the "Connect account" card, click "Connect Instagram".
+> 3. In the Facebook Login for Business window, choose the Facebook profile that manages an Instagram professional (Business or Creator) account, select that Instagram account, click Continue, then Save. Kreatorku only asks for access to profile and posts (instagram_basic) and insights (instagram_manage_insights).
+> 4. You return to Kreatorku and the sync starts automatically (about 20–40 seconds). Then open "Overview" and choose the "Instagram" tab for account totals per period, "Posts" for per-post insights, "Audience" for follower demographics, and "Reports" for the report card.
+> 5. "Disconnect" on the Instagram card in "Import data" deletes the access token immediately.
+> Privacy Policy: https://kreatorku.my.id/privacy. Data deletion: https://kreatorku.my.id/delete-account
 >
 > Test account: [email] / [password]
 
@@ -88,9 +89,11 @@ Persiapan: rekam di laptop pakai QuickTime (File → New Screen Recording). Gant
 
 Format MP4, usahakan di bawah 100 MB.
 
+**Status: selesai (15 Des 2026).** Video final berdurasi 2:21 (21,5 MB) dengan teks penjelasan bahasa Inggris. Layar izin hanya menampilkan dua izin (profil & postingan, insight). File disimpan Adam dan Feby, tidak di repo.
+
 ## Bagian 5. Kirim
 
-1. **App Review → Permissions and features**: klik **Request advanced access** untuk tiap izin di Bagian 2, isi penjelasan dan unggah video.
+1. **App Review → Permissions and features**: klik **Request advanced access** untuk tiap izin di Bagian 2, isi penjelasan dan unggah video yang sama untuk tiap izin.
 2. Isi **Testing instructions** (Bagian 3).
 3. **Submit for review**. Biasanya selesai dalam 1–2 minggu.
 4. Setelah disetujui, ubah **App Mode** dari Development ke **Live** (sakelar di bagian atas dashboard aplikasi).

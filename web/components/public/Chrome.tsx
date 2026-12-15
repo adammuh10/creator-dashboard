@@ -48,12 +48,17 @@ export function PublicFooter() {
   );
 }
 
-export function Prose({ title, updated, children }: { title: string; updated: string; children: React.ReactNode }) {
+/** Halaman hukum. `lain` = alamat versi bahasa lainnya (privasi ↔ privacy, dst.). */
+export function Prose({ title, updated, children, en, lain }: { title: string; updated: string; children: React.ReactNode; en?: boolean; lain?: string }) {
   return (
-    <main className="mx-auto max-w-[760px] px-4 py-10 sm:px-6">
-      <p className="mb-2 inline-block rounded-full border border-line px-3 py-1 text-[12px] text-on-page-2">Draf, perlu dicek ahli hukum sebelum rilis</p>
+    <main className="mx-auto max-w-[760px] px-4 py-10 sm:px-6" lang={en ? "en" : undefined}>
+      {lain && (
+        <Link href={lain} hrefLang={en ? "id" : "en"} className="mb-3 inline-block rounded-full border border-line px-3 py-1 text-[13px] text-on-page-2 hover:text-link">
+          {en ? "Baca dalam Bahasa Indonesia" : "Read in English"}
+        </Link>
+      )}
       <h1 className="font-display text-[34px] font-bold leading-tight">{title}</h1>
-      <p className="mt-1 text-[13px] text-on-page-2">Terakhir diperbarui {updated}</p>
+      <p className="mt-1 text-[13px] text-on-page-2">{en ? "Last updated" : "Terakhir diperbarui"} {updated}</p>
       <div className="mt-6 space-y-4 text-[16px] leading-relaxed [&_h2]:mt-8 [&_h2]:text-[20px] [&_h2]:font-bold [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1">{children}</div>
     </main>
   );

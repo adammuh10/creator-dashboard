@@ -16,6 +16,7 @@ export const RILIS: Rilis[] = [
       "Isi buatanmu sendiri (judul konten, caption, catatan, nama brand) tidak ikut diterjemahkan.",
       "Kartu Hubungkan akun di menu Impor juga ikut berbahasa Inggris: tombol Connect, waktu sinkron terakhir, dan pesan setelah akun tersambung.",
       "Kalau kamu masih masuk lalu membuka Beranda, Kebijakan Privasi, Syarat, atau Hapus akun, tombol di kanan atas kini Buka dashboard, bukan Masuk. Membuka halaman Masuk juga langsung mengantarmu ke dashboard tanpa login ulang.",
+      "Kebijakan Privasi, Syarat Layanan, dan Hapus akun kini tersedia dalam bahasa Inggris. Klik Read in English di atas judul untuk pindah bahasa.",
       "Setelah ada update, halaman tidak lagi tampil polos tanpa gaya (kucing besar dan teks hitam). Browser selalu mengambil versi terbaru, dan kalau file tampilan sempat gagal dimuat, halaman dibuka ulang otomatis.",
     ],
   },

@@ -5,7 +5,7 @@ export const metadata = { title: "Kebijakan Privasi" };
 
 export default function Page() {
   return (
-    <Prose title="Kebijakan Privasi" updated="12 Desember 2026">
+    <Prose title="Kebijakan Privasi" updated="15 Desember 2026" lain="/privacy">
       <p>{SITE.name} (kreatorku.my.id) dikelola oleh {SITE.brand}. Halaman ini menjelaskan data apa yang kami kumpulkan, untuk apa, dan hakmu sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.</p>
       <h2>Data yang kami kumpulkan</h2>
       <ul>
@@ -38,7 +38,7 @@ export default function Page() {
       <p>Koneksi memakai HTTPS. Setiap baris data di database hanya bisa dibaca oleh akun pemiliknya. Data penagih hanya dipakai untuk invoice. Token akses akun TikTok dan Instagram disimpan terenkripsi (AES-256) dan hanya dipakai server kami untuk mengambil data insight-mu.</p>
       <h2>Hakmu</h2>
       <ul>
-        <li>Mengakses dan mengunduh semua datamu (Akun → Privasi & data → Unduh semua data).</li>
+        <li>Mengakses dan mengunduh semua datamu (Pengaturan → Akun → Data & hapus akun → Unduh semua data).</li>
         <li>Memperbaiki data kapan saja.</li>
         <li>Menarik persetujuan (fitur AI, email promo) kapan saja.</li>
         <li>Memutuskan akun TikTok atau Instagram kapan saja di halaman Impor data (tombol Putuskan). Token langsung dihapus. Kamu juga bisa mencabut izin dari pengaturan TikTok (Keamanan → Izin aplikasi) atau Instagram (Situs web dan aplikasi).</li>
