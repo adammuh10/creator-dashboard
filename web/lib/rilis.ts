@@ -14,6 +14,7 @@ export const RILIS: Rilis[] = [
       "Bahasa English sekarang menerjemahkan seluruh dashboard, bukan cuma menu: semua halaman, tombol, grafik, pesan, panduan impor, dan catatan rilis. Pilih di Pengaturan → Bahasa.",
       "Dalam English, angka ditulis gaya internasional: 11.2K, 1.3M, 1,234, dan desimal pakai titik. Isian angka juga dibaca dengan gaya yang sama. Rupiah tetap ditulis Rp1.200.000.",
       "Isi buatanmu sendiri (judul konten, caption, catatan, nama brand) tidak ikut diterjemahkan.",
+      "Kartu Hubungkan akun di menu Impor juga ikut berbahasa Inggris: tombol Connect, waktu sinkron terakhir, dan pesan setelah akun tersambung.",
       "Setelah ada update, halaman tidak lagi tampil polos tanpa gaya (kucing besar dan teks hitam). Browser selalu mengambil versi terbaru, dan kalau file tampilan sempat gagal dimuat, halaman dibuka ulang otomatis.",
     ],
   },

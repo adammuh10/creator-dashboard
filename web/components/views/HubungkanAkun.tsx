@@ -171,18 +171,18 @@ export function HubungkanAkun({ onInfo }: { onInfo: (t: string) => void }) {
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-semibold">{c ? `@${c.username}` : label}</p>
-                  <p className="text-[12px] text-ink-2">{c ? `${label} · sinkron ${lalu(c.syncedAt)}` : note}</p>
+                  <p className="text-[12px] text-ink-2">{c ? `${label} · ${c.syncedAt ? `sinkron ${lalu(c.syncedAt)}` : "belum sinkron"}` : note}</p>
                   {c && <KelengkapanRingkas p={p} />}
                 </div>
               </div>
               {c && !!info[p]?.kosong.length && (
                 <div className="rounded-xl bg-hl-soft px-3 py-2 text-[12.5px] text-ink-2">
                   <p>
-                    <b className="text-ink">Tidak dikirim {label} di sinkron terakhir:</b> {info[p]!.kosong.join(", ")}.
+                    <b className="text-ink">{`Tidak dikirim ${label} di sinkron terakhir:`}</b> {info[p]!.kosong.join(", ")}.
                   </p>
                   {!!info[p]!.galat.length && (
                     <details className="mt-1">
-                      <summary className="cursor-pointer font-semibold text-ink">Alasan dari {label}</summary>
+                      <summary className="cursor-pointer font-semibold text-ink">{`Alasan dari ${label}`}</summary>
                       <ul className="mt-1 list-disc space-y-0.5 pl-4 [overflow-wrap:anywhere]">
                         {info[p]!.galat.map((g) => (
                           <li key={g}>{g}</li>

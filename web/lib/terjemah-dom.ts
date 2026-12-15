@@ -72,7 +72,10 @@ export function buatPenerjemah(kamus: Kamus) {
     pola.push({ re: new RegExp(re + "$", "s"), urut, en, kunci, huruf });
   }
   pola.sort((a, b) => b.huruf - a.huruf);
-  const nilaiKamus = (v: string) => teks.has(v) || ANGKA.test(v) || kata(v) !== null;
+  // nama platform dan deret angka ("7 & 14 & 30") aman jadi isi pola pendek seperti "Hubungkan {0}"
+  const NAMA = /^(TikTok|Instagram|YouTube|Facebook|Meta|Google|Gemini|Claude|ChatGPT|Threads)$/;
+  const DERET = /^[\d.,]+(\s*[&,/]\s*[\d.,]+)+$/;
+  const nilaiKamus = (v: string) => teks.has(v) || ANGKA.test(v) || NAMA.test(v) || DERET.test(v) || kata(v) !== null;
 
   // urutan coba: kamus persis → pola → per kalimat/bagian → simbol di tepi → label + angka → tanggal & satuan
   const coba = (s: string, dalam: number): string | null =>
