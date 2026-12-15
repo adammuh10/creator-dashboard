@@ -602,3 +602,5 @@ input[type="date"][value=""], input[type="month"][value=""] { color: color-mix(i
 .pemuat-bantuan { opacity: 0; visibility: hidden; animation: pemuat-bantuan 0.3s 9s forwards; }
 /* bahasa English: sembunyikan isi sebentar selagi kamus terjemahan dimuat (maks 2,5 dtk) */
 html.muat-bahasa body { visibility: hidden; }
+/* penanda bahwa file tampilan termuat; kalau tidak ada, halaman dibuka ulang otomatis (lihat segarScript di layout) */
+:root { --css-siap: 1; }

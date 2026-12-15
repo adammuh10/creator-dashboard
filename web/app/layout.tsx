@@ -32,7 +32,10 @@ const themeScript = `(function(){try{var d=document.documentElement;var t=null;t
 /** HP layar sentuh: pakai mode animasi hemat (lihat HematGerak dan [data-hemat] di globals.css). */
 const hematScript = `try{if(matchMedia("(pointer: coarse)").matches&&localStorage.getItem("cd-animasi")!=="penuh")document.documentElement.setAttribute("data-hemat","")}catch(e){}`;
 
-const segarScript = `addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SCRIPT"&&/\\/_next\\/static\\//.test(t.src||"")){try{if(sessionStorage.getItem("cd-segar"))return;sessionStorage.setItem("cd-segar","1")}catch(_){}location.reload()}},true);addEventListener("load",function(){setTimeout(function(){try{sessionStorage.removeItem("cd-segar")}catch(_){}},10000)})`;
+// Setelah update, browser kadang memakai halaman lama yang menunjuk file tampilan (CSS/JS) yang sudah diganti.
+// Kalau file /_next/static gagal dimuat, buka ulang halaman dengan alamat baru (paksa versi terbaru), maks sekali per 30 detik.
+// Penanda ?segar=… dihapus lagi dari alamat begitu halaman terbuka.
+const segarScript = `(function(){try{if(/[?&]segar=/.test(location.search)){var q=location.search.replace(/([?&])segar=[^&]*&?/,"$1").replace(/[?&]$/,"");history.replaceState(history.state,"",location.pathname+q+location.hash)}}catch(_){}function segar(){try{var k=+sessionStorage.getItem("cd-segar")||0;if(Date.now()-k<30000)return;sessionStorage.setItem("cd-segar",String(Date.now()))}catch(_){}var s=location.search;location.replace(location.pathname+(s?s+"&":"?")+"segar="+Date.now()+location.hash)}addEventListener("error",function(e){var t=e.target,u=t&&(t.src||t.href)||"";if(t&&(t.tagName==="SCRIPT"||t.tagName==="LINK")&&/\\/_next\\/static\\//.test(u))segar()},true);addEventListener("load",function(){if(!getComputedStyle(document.documentElement).getPropertyValue("--css-siap"))segar()})})()`;
 
 // Alamat utama. Alamat lain (workers.dev, www, salinan Vercel) dipindah ke sini, karena login TikTok/Instagram
 // hanya terdaftar di alamat utama dan data login tersimpan per alamat. Pindah hanya kalau alamat utama bisa dihubungi.

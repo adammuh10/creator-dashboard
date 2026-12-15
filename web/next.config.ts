@@ -26,7 +26,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   env: { NEXT_PUBLIC_VERSI: process.env.NODE_ENV === "production" ? versi() : "dev" },
   async headers() {
-    return [{ source: "/:path*", headers: security }];
+    return [
+      { source: "/:path*", headers: security },
+      // Halaman (bukan API/aset): browser wajib cek versi terbaru tiap dibuka, supaya setelah update tidak memakai
+      // halaman lama yang menunjuk file tampilan yang sudah tidak ada (layar polos tanpa gaya).
+      { source: "/((?!api/|_next/).*)", headers: [{ key: "Cache-Control", value: "no-cache, must-revalidate" }] },
+    ];
   },
   turbopack: {
     rules: {
