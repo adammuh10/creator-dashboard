@@ -25,6 +25,7 @@ export const RILIS: Rilis[] = [
       "Data tidak lagi tercampur kalau salah akun: dashboard mengingat akun TikTok dan Instagram milikmu. Kalau yang tersambung akun lain (misalnya browser sedang login akun teman), datanya ditahan dan kamu ditanya dulu: putuskan, atau ganti akun. Halaman izin TikTok dan Instagram juga selalu muncul dengan nama akunnya.",
       "Aplikasi tidak lagi tertahan di layar kucing setelah masuk. Kalau sinyal lemah membuat sesi lama tak kunjung tersambung, kamu otomatis diarahkan ke halaman masuk, dan setelah 9 detik muncul tombol Muat ulang dan Masuk lagi.",
       "Daftar \"Perangkat yang login\" di Akun kini akurat: isinya browser yang benar-benar masih login ke akunmu. Browser yang sudah keluar langsung hilang, dan yang tidak dipakai lebih dari 30 hari dikeluarkan otomatis. Tiap baris menampilkan kapan terakhir aktif dan tanggal masuk, jadi dua Safari · Mac bisa dibedakan. Tombol Keluarkan sekarang langsung memutus sesi browser itu.",
+      "Alamat cadangan creator-dashboard-web.vercel.app kini otomatis pindah ke kreatorku.my.id, karena menghubungkan TikTok dan Instagram hanya bisa dari alamat utama. Masuk lagi sekali di kreatorku.my.id kalau diminta.",
       "Data yang sudah tercampur bisa dibereskan: di Impor data, pilih akun milikmu dan postingan dari akun lain langsung dihapus.",
     ],
   },

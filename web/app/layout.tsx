@@ -34,10 +34,11 @@ const hematScript = `try{if(matchMedia("(pointer: coarse)").matches&&localStorag
 
 const segarScript = `addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SCRIPT"&&/\\/_next\\/static\\//.test(t.src||"")){try{if(sessionStorage.getItem("cd-segar"))return;sessionStorage.setItem("cd-segar","1")}catch(_){}location.reload()}},true);addEventListener("load",function(){setTimeout(function(){try{sessionStorage.removeItem("cd-segar")}catch(_){}},10000)})`;
 
-const utama = (() => { try { return new URL(SITE.url).host; } catch { return ""; } })();
-const pindahScript = utama && !/localhost|workers\.dev|vercel\.app/.test(utama)
-  ? `(function(){var h=location.host,u=${JSON.stringify(utama)};if(h!==u&&(/\\.workers\\.dev$/.test(h)||h==="www."+u))fetch("https://"+u+"/api/versi",{mode:"no-cors",cache:"no-store"}).then(function(){location.replace("https://"+u+location.pathname+location.search+location.hash)},function(){})})()`
-  : "";
+// Alamat utama. Alamat lain (workers.dev, www, salinan Vercel) dipindah ke sini, karena login TikTok/Instagram
+// hanya terdaftar di alamat utama dan data login tersimpan per alamat. Pindah hanya kalau alamat utama bisa dihubungi.
+const UTAMA = "kreatorku.my.id";
+const utama = (() => { try { const h = new URL(SITE.url).host; return /localhost|workers\.dev|vercel\.app/.test(h) ? UTAMA : h; } catch { return UTAMA; } })();
+const pindahScript = `(function(){var h=location.host,u=${JSON.stringify(utama)};if(h!==u&&(/\\.workers\\.dev$/.test(h)||/\\.vercel\\.app$/.test(h)||h==="www."+u))fetch("https://"+u+"/api/versi",{mode:"no-cors",cache:"no-store"}).then(function(){location.replace("https://"+u+location.pathname+location.search+location.hash)},function(){})})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
