@@ -112,6 +112,8 @@ export function authUrl(p: Prov, req: Request, state: string) {
       response_type: "code",
       redirect_uri: redirectUri(req, p),
       state,
+      // selalu tampilkan halaman izin (dengan nama akun TikTok yang sedang login), jangan langsung lolos
+      disable_auto_auth: "1",
     }).toString();
     return u.toString();
   }
@@ -135,6 +137,8 @@ export function authUrl(p: Prov, req: Request, state: string) {
     response_type: "code",
     scope: "instagram_business_basic,instagram_business_manage_insights",
     state,
+    // minta login ulang, supaya tidak otomatis memakai akun Instagram yang kebetulan sedang login di browser
+    force_reauth: "true",
   }).toString();
   return u.toString();
 }
@@ -190,7 +194,8 @@ async function ttProfile(s: Secret) {
 export interface TikTokData {
   platform: "tiktok";
   at: string;
-  profile: { username: string; name?: string; bio?: string; avatar?: string; verified?: boolean; link?: string; followers?: number; following?: number; likes?: number; videos?: number };
+  /** id = open_id TikTok: tetap sama walau username diganti */
+  profile: { id?: string; username: string; name?: string; bio?: string; avatar?: string; verified?: boolean; link?: string; followers?: number; following?: number; likes?: number; videos?: number };
   videos: { id: string; caption: string; createTime: number; duration?: number; views: number; likes: number; comments: number; shares: number; url?: string; cover?: string }[];
 }
 async function ttFetch(s: Secret, first: boolean): Promise<TikTokData> {
@@ -221,6 +226,7 @@ async function ttFetch(s: Secret, first: boolean): Promise<TikTokData> {
     platform: "tiktok",
     at: new Date().toISOString(),
     profile: {
+      id: s.accountId || p.raw.open_id || undefined,
       username: p.username,
       name: p.raw.display_name,
       bio: p.raw.bio_description,
@@ -347,7 +353,8 @@ async function igProfile(s: Secret) {
 export interface InstagramData {
   platform: "instagram";
   at: string;
-  profile: { username: string; followers?: number; posts?: number };
+  /** id = id akun Instagram: tetap sama walau username diganti */
+  profile: { id?: string; username: string; followers?: number; posts?: number };
   media: { id: string; caption: string; permalink: string; timestamp: string; mediaType: string; productType?: string; likes: number; comments: number; cover?: string; m: Num }[];
   series: Record<"reach" | "follower_count", { end: string; value: number }[]>;
   demographics: Partial<Record<"age" | "gender" | "country" | "city", { label: string; value: number }[]>>;
@@ -479,7 +486,7 @@ export async function igAkun(s: Secret, first: boolean, tz = 0): Promise<Instagr
   return {
     platform: "instagram",
     at: new Date().toISOString(),
-    profile: { username: p.username, followers: p.raw.followers_count, posts: p.raw.media_count },
+    profile: { id: String(s.accountId || p.raw.user_id || p.raw.id || "") || undefined, username: p.username, followers: p.raw.followers_count, posts: p.raw.media_count },
     media,
     series,
     demographics,

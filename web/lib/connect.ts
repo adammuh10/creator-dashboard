@@ -2,6 +2,7 @@
 // Sisi browser untuk "Hubungkan akun": memanggil /api/connect/* dan mengubah
 // data dari TikTok/Instagram ke format yang sama dengan hasil impor file.
 import type { InstagramData, Prov, TikTokData } from "./connect-server";
+import type { AkunPlatform } from "./akun-platform";
 import { gabungTotal, kalender, POTONG, type Potong, type TotalPart } from "./ig-pure";
 import { cleanTitle, type AudPart, type ImpDaily, type ImpPost } from "./importer";
 import type { AkunKey, Periode } from "./periode";
@@ -51,6 +52,8 @@ export interface Hasil {
   kosong?: string[];
   /** alasan penolakan dari platform */
   galat?: string[];
+  /** akun TikTok/Instagram asal data ini */
+  akun?: AkunPlatform;
 }
 
 /** Naikkan kalau sinkron menarik data baru: sinkron otomatis langsung jalan lagi, tanpa menunggu 6 jam. */
@@ -138,6 +141,7 @@ export function dariTikTok(d: TikTokData): Hasil {
       return {
         // sama dengan kunci hasil impor file Content.csv, supaya tidak dobel
         k: `tiktok|https://www.tiktok.com/@${d.profile.username}/video/${v.id}`,
+        akun: d.profile.username,
         tags,
         platform: "tiktok",
         title,
@@ -153,8 +157,8 @@ export function dariTikTok(d: TikTokData): Hasil {
         cover: v.cover,
       };
     });
-  const daily: ImpDaily[] = d.profile.followers ? [{ platform: "tiktok", date: hariIni(), views: 0, followers: d.profile.followers }] : [];
-  return { posts, daily, ringkas: `${d.profile.videos && d.profile.videos > posts.length ? `${posts.length} dari ${d.profile.videos} video (sisanya privat/draft)` : `${posts.length} video`}${d.profile.followers ? ` · ${d.profile.followers.toLocaleString("id-ID")} followers` : ""}` };
+  const daily: ImpDaily[] = d.profile.followers ? [{ platform: "tiktok", date: hariIni(), views: 0, followers: d.profile.followers, akun: d.profile.username }] : [];
+  return { akun: { id: d.profile.id, username: d.profile.username }, posts, daily, ringkas: `${d.profile.videos && d.profile.videos > posts.length ? `${posts.length} dari ${d.profile.videos} video (sisanya privat/draft)` : `${posts.length} video`}${d.profile.followers ? ` · ${d.profile.followers.toLocaleString("id-ID")} followers` : ""}` };
 }
 
 const IG_FORMAT = (mediaType: string, product?: string): Format =>
@@ -185,6 +189,7 @@ export function dariInstagram(d: InstagramData): Hasil {
       const m = x.m;
       return {
         k: `instagram|${x.permalink || x.id}`,
+        akun: d.profile.username,
         tags,
         platform: "instagram",
         title,
@@ -226,8 +231,8 @@ export function dariInstagram(d: InstagramData): Hasil {
   if (d.profile.followers) {
     const today = hariIni();
     const t = daily.find((x) => x.date === today);
-    if (t) t.followers = d.profile.followers;
-    else daily.push({ platform: "instagram", date: today, views: 0, followers: d.profile.followers });
+    if (t) Object.assign(t, { followers: d.profile.followers, akun: d.profile.username });
+    else daily.push({ platform: "instagram", date: today, views: 0, followers: d.profile.followers, akun: d.profile.username });
   }
 
   const aud: AudPart = {};
@@ -276,7 +281,7 @@ export function dariInstagram(d: InstagramData): Hasil {
     periode.length ? `total ${periode.map((x) => x.days).join(" & ")} hari` : "",
     aud.age || aud.gender ? "demografi" : "",
   ].filter(Boolean);
-  return { posts, daily, aud: Object.keys(aud).length ? aud : undefined, periode: periode.length ? periode : undefined, ringkas: parts.join(" · "), kosong, galat: d.galat ?? [] };
+  return { akun: { id: d.profile.id, username: d.profile.username }, posts, daily, aud: Object.keys(aud).length ? aud : undefined, periode: periode.length ? periode : undefined, ringkas: parts.join(" · "), kosong, galat: d.galat ?? [] };
 }
 
 /* ---------- Total akun Instagram → rentang tersimpan (sama seperti angka dari screenshot Insight) ---------- */

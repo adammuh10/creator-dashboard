@@ -39,6 +39,8 @@ export interface ImpPost {
   impressions?: number;
   ctr?: number;
   cover?: string;
+  /** username akun asal (diisi saat sinkron akun terhubung) */
+  akun?: string;
 }
 export interface ImpDaily {
   platform: Platform;
@@ -54,6 +56,8 @@ export interface ImpDaily {
   comments?: number;
   shares?: number;
   saves?: number;
+  /** username akun asal angka followers (diisi saat sinkron akun terhubung) */
+  akun?: string;
 }
 export interface AudPart {
   age?: Share[];
