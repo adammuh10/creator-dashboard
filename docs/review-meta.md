@@ -94,10 +94,20 @@ Format MP4, usahakan di bawah 100 MB.
 
 **Status: selesai (15 Des 2026).** Video final berdurasi 2:21 (21,5 MB) dengan teks penjelasan bahasa Inggris. Layar izin hanya menampilkan dua izin (profil & postingan, insight). File disimpan Adam dan Feby, tidak di repo.
 
-## Bagian 5. Kirim
+## Bagian 5. Kirim (dashboard Meta model baru, dikerjakan 15 Des 2026)
 
-1. **App Review → Permissions and features**: klik **Request advanced access** untuk tiap izin di Bagian 2, isi penjelasan dan unggah video yang sama untuk tiap izin.
-2. Isi **Testing instructions** (Bagian 3).
-3. **Submit for review**. Biasanya selesai dalam 1–2 minggu.
-4. Setelah disetujui, ubah **App Mode** dari Development ke **Live** (sakelar di bagian atas dashboard aplikasi).
-5. Kalau ditolak, salin alasan penolakannya ke Claude untuk diperbaiki.
+1. **Kasus penggunaan → Kelola pesan & konten di Instagram → Sesuaikan**. Langkah 3 (webhook) dilewati, Kreatorku tidak memakainya. Langkah 4 → **Buka tinjauan aplikasi** → **Lanjutkan**.
+2. Di jendela "Minta akses lanjutan", kosongkan semua yang direkomendasikan kecuali `instagram_manage_insights`. Di daftar pengajuan, hapus `instagram_manage_messages` (ikon tong sampah). Sisa: `instagram_basic`, `instagram_manage_insights`.
+3. **Penggunaan diizinkan**: teks Bagian 2 + baris menit video, unggah video yang sama di kedua izin.
+   - instagram_basic: 0:11 connect Instagram, 0:34 layar izin, 0:52 profil & postingan masuk, 1:14 Posts.
+   - instagram_manage_insights: 0:34 layar izin, 0:56 Overview → Instagram, 1:27 detail postingan, 1:32 Audience, 1:48 Reports, 1:57 Disconnect.
+4. **Penanganan data**:
+   - Pengolah data: Adam Muhammad Irsyad Rifat (Kreatorku), Indonesia; Cloudflare, Inc., Indonesia/Singapura/AS; Supabase, Inc., Singapura/AS. Cadangan GitHub tidak dicantumkan karena terenkripsi dan GitHub tidak bisa membacanya.
+   - Penanggung jawab: Adam Muhammad Irsyad Rifat, Indonesia.
+   - Permintaan otoritas publik 12 bulan terakhir: Tidak.
+   - Kebijakan: tinjauan legalitas, minimalisasi data, dokumentasi permintaan.
+5. **Petunjuk peninjau**: perlu platform **Situs web** `https://kreatorku.my.id/` di Pengaturan aplikasi → Dasar. Instruksi = Bagian 3 dalam bahasa Inggris. Facebook Login terintegrasi: Ya. Akun tes ditaruh di kolom kode akses (Kreatorku berbayar); kata sandi diketik sendiri oleh Adam.
+6. **Kirim untuk ditinjau**. Setelah terkirim pengajuan tidak bisa diedit. Biasanya selesai dalam 1–2 minggu, kabar masuk ke Kotak Masuk Pemberitahuan dan email.
+7. Selama ditinjau: jangan ubah izin, URL kebijakan, atau kata sandi akun reviewer.
+8. Setelah disetujui, buka **Terbitkan** dan terbitkan aplikasi (mode Live).
+9. Kalau ditolak, salin alasan penolakannya ke Claude untuk diperbaiki.
