@@ -11,6 +11,7 @@ import { PLATFORM_LABEL } from "./platforms";
 import { medianPlatform, rasio } from "./rapor";
 import { daurUlang, formatTujuan, kunciSeri, polaJudul } from "./strategi";
 import type { Format, Platform, PlatformFilter, Post } from "./types";
+import { koma } from "./lokal";
 
 export type JenisJurus = "sekuel" | "dicari" | "pindah" | "pemikat" | "komentar" | "tidur" | "momen" | "simpan";
 export const LABEL_JURUS: Record<JenisJurus, string> = {
@@ -43,9 +44,9 @@ export interface Jurus {
   dasar?: Post; // postingan yang jadi dasar jurus
 }
 
-const x = (r: number) => (r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1).replace(".", ",")}×`);
+const x = (r: number) => (r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1).replace(".", koma())}×`);
 const per1k = (a: number, v: number) => (v > 0 ? (a / v) * 1000 : 0);
-const satuDesimal = (n: number) => n.toFixed(1).replace(".", ",");
+const satuDesimal = (n: number) => n.toFixed(1).replace(".", koma());
 const bersih = (t: string) => t.replace(/\(carousel\)/i, "").replace(/\bpart\s*\d+\b|\(\d+\)/gi, "").replace(/\s+/g, " ").trim();
 /** Judul utuh tanpa tagar di ujung (tidak dipotong supaya informasinya tetap lengkap). */
 const potong = (t: string, _n?: number) => t.replace(/(\s*#[\p{L}\p{N}_]+)+\s*$/u, "").trim() || t;

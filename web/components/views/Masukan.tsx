@@ -10,6 +10,7 @@ import { Icon } from "../ui/Icon";
 import { Toast, btnCls, inputCls } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
 import { KePengaturan, PageHeader } from "./PageHeader";
+import { lokal } from "@/lib/lokal";
 
 type Jenis = "Saran" | "Bug" | "Lainnya";
 const CONTOH: Record<Jenis, string> = {
@@ -107,7 +108,7 @@ export function KotakUlasan() {
             <span className="text-line">{"★".repeat(5 - tersimpan.bintang)}</span>
           </p>
           {tersimpan.komentar && <p className="mt-2 text-[13.5px]">“{tersimpan.komentar}”</p>}
-          <p className="mt-2 text-[12px] text-ink-2">Terkirim {new Date(tersimpan.tanggal).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}. Terima kasih!</p>
+          <p className="mt-2 text-[12px] text-ink-2">Terkirim {new Date(tersimpan.tanggal).toLocaleDateString(lokal(), { day: "numeric", month: "long", year: "numeric" })}. Terima kasih!</p>
           <button type="button" className="mt-2 text-[13px] font-semibold text-link" onClick={() => { setBintang(tersimpan.bintang); setKomentar(tersimpan.komentar); setUbah(true); }}>Kirim ulasan baru</button>
         </div>
       ) : (

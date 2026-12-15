@@ -28,6 +28,7 @@ import { rentangPendek, type Periode } from "@/lib/periode";
 import { KONTEN, miripJudul, VERSI_ALUR, type Konten } from "@/lib/tugas";
 import type { Platform, Post } from "@/lib/types";
 import { Pas } from "../ui/Pas";
+import { koma } from "@/lib/lokal";
 
 type Prioritas = "Tinggi" | "Sedang" | "Rendah";
 type Sumber = "Manual" | "Tren" | "Pencarian" | "Momen" | "Dari datamu";
@@ -1022,7 +1023,7 @@ function BankTab({
                     return (
                       <p className="mt-2 rounded-lg bg-hl-soft px-2 py-1.5 text-[11.5px] leading-snug">
                         Mirip postinganmu &ldquo;{lama.title}&rdquo;: <b className="tnum">{compact(lama.views)}</b> views,{" "}
-                        {r >= 1.2 ? <b>{r.toFixed(1).replace(".", ",")}× biasanya. Layak dibuat lagi.</b> : r <= 0.8 ? "di bawah biasanya. Coba sudut lain." : "setara biasanya."}
+                        {r >= 1.2 ? <b>{r.toFixed(1).replace(".", koma())}× biasanya. Layak dibuat lagi.</b> : r <= 0.8 ? "di bawah biasanya. Coba sudut lain." : "setara biasanya."}
                       </p>
                     );
                   })()}

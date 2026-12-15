@@ -6,6 +6,7 @@ import { sum } from "@/lib/data";
 import type { Post } from "@/lib/types";
 import { Card, CardHead } from "../ui/Card";
 import { Insight } from "../ui/Insight";
+import { koma } from "@/lib/lokal";
 
 type Baris = { label: string; n: number; komentar: number; bagikan: number; simpan: number | null };
 export type HasilRespon = { rows: Baris[]; base: Baris; kunci: "topik" | "format"; nPost: number; adaSimpan: boolean };
@@ -22,7 +23,7 @@ const baris = (label: string, ps: Post[]): Baris => {
     simpan: ig.length ? per1k(ig, (p) => p.saves) : null,
   };
 };
-export const satuDesimal = (x: number) => (x >= 100 ? String(Math.round(x)) : x.toFixed(1).replace(".", ","));
+export const satuDesimal = (x: number) => (x >= 100 ? String(Math.round(x)) : x.toFixed(1).replace(".", koma()));
 
 export function responPer1000(all: Post[]): HasilRespon {
   const posts = all.filter((p) => p.views > 0);
@@ -73,7 +74,7 @@ export function Respon({ r, animKey, className = "lg:col-span-7" }: { r: HasilRe
   const jb = juara("bagikan");
   const jk = juara("komentar");
   const js = r.adaSimpan ? juara("simpan") : null;
-  const kali = (a: number, b: number) => (b > 0 ? `${(a / b).toFixed(1).replace(".", ",")}×` : "");
+  const kali = (a: number, b: number) => (b > 0 ? `${(a / b).toFixed(1).replace(".", koma())}×` : "");
   return (
     <Card className={`min-w-0 ${className}`}>
       <CardHead

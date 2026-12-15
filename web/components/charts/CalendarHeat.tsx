@@ -1,6 +1,7 @@
 "use client";
 import { motion, useReducedMotionConfig } from "motion/react";
 import { useState } from "react";
+import { lokal } from "@/lib/lokal";
 
 /** Kalender 13 minggu: kolom = minggu, baris = hari. Warna = views dari postingan hari itu. */
 export function CalendarHeat({
@@ -65,7 +66,7 @@ export function CalendarHeat({
         </div>
       </div>
       <p className="mt-2 min-h-[1.3em] text-[12px] text-ink-2">
-        {hd ? (hd.posts ? `${hd.label}: ${hd.posts} post, ${new Intl.NumberFormat("id-ID").format(hd.views)} views` : `${hd.label}: tidak posting`) : "Kotak abu = tidak posting. Makin pekat = views makin tinggi."}
+        {hd ? (hd.posts ? `${hd.label}: ${hd.posts} post, ${new Intl.NumberFormat(lokal()).format(hd.views)} views` : `${hd.label}: tidak posting`) : "Kotak abu = tidak posting. Makin pekat = views makin tinggi."}
       </p>
     </div>
   );

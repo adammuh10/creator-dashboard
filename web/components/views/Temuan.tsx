@@ -10,12 +10,13 @@ import { labelHari } from "@/lib/ringkas";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import type { PlatformFilter, Post } from "@/lib/types";
 import { Card } from "../ui/Card";
+import { koma } from "@/lib/lokal";
 
 const med = (xs: number[]) => {
   const a = [...xs].sort((x, y) => x - y);
   return a.length ? (a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : 0;
 };
-const kali = (x: number) => `${x.toFixed(1).replace(".", ",")}×`;
+const kali = (x: number) => `${x.toFixed(1).replace(".", koma())}×`;
 const MIN = 3; // minimal postingan per kelompok supaya tidak menyimpulkan dari 1 video
 
 type Bar = { label: string; v: number; n: number };
@@ -152,7 +153,7 @@ export function hitungTemuan(f: PlatformFilter, days: number = DS.days, akhir?: 
       key: "tanya",
       kicker: "Cara memancing komentar",
       judul: <>Caption yang diakhiri <b>pertanyaan</b> dapat <b>{kali(x)}</b> lebih banyak komentar</>,
-      detail: `Caption bertanya (${tanya.length} postingan): ${k1k(tanya).toFixed(1).replace(".", ",")} komentar tiap 1.000 views. Caption biasa: ${k1k(lain).toFixed(1).replace(".", ",")}. Tutup caption dengan pertanyaan yang gampang dijawab.`,
+      detail: `Caption bertanya (${tanya.length} postingan): ${k1k(tanya).toFixed(1).replace(".", koma())} komentar tiap 1.000 views. Caption biasa: ${k1k(lain).toFixed(1).replace(".", koma())}. Tutup caption dengan pertanyaan yang gampang dijawab.`,
       viz: (
         <MiniBars
           bars={[
@@ -181,7 +182,7 @@ export function hitungTemuan(f: PlatformFilter, days: number = DS.days, akhir?: 
         key: "simpan",
         kicker: "Paling sering disimpan (Instagram)",
         judul: <><b>{fm[0].label}</b> disimpan <b>{kali(fm[0].s / fm.at(-1)!.s)}</b> lebih sering dari {fm.at(-1)!.label}</>,
-        detail: `${fm[0].label}: ${fm[0].s.toFixed(1).replace(".", ",")} simpanan tiap 1.000 views. Orang menyimpan konten yang ingin dibuka lagi, jadi tips terbaikmu cocok dibuat ${fm[0].label}.`,
+        detail: `${fm[0].label}: ${fm[0].s.toFixed(1).replace(".", koma())} simpanan tiap 1.000 views. Orang menyimpan konten yang ingin dibuka lagi, jadi tips terbaikmu cocok dibuat ${fm[0].label}.`,
         viz: <MiniBars bars={fm.map((x) => ({ label: x.label, v: x.s / rata, n: x.n }))} best={0} semua garis="rata-rata IG" />,
       });
   }

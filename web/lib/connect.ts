@@ -8,6 +8,7 @@ import { cleanTitle, type AudPart, type ImpDaily, type ImpPost } from "./importe
 import type { AkunKey, Periode } from "./periode";
 import { supabase } from "./supabase";
 import type { Format, Share } from "./types";
+import { lokal as lokalBahasa } from "./lokal";
 
 export type { Prov };
 export interface ConnInfo {
@@ -158,7 +159,7 @@ export function dariTikTok(d: TikTokData): Hasil {
       };
     });
   const daily: ImpDaily[] = d.profile.followers ? [{ platform: "tiktok", date: hariIni(), views: 0, followers: d.profile.followers, akun: d.profile.username }] : [];
-  return { akun: { id: d.profile.id, username: d.profile.username }, posts, daily, ringkas: `${d.profile.videos && d.profile.videos > posts.length ? `${posts.length} dari ${d.profile.videos} video (sisanya privat/draft)` : `${posts.length} video`}${d.profile.followers ? ` · ${d.profile.followers.toLocaleString("id-ID")} followers` : ""}` };
+  return { akun: { id: d.profile.id, username: d.profile.username }, posts, daily, ringkas: `${d.profile.videos && d.profile.videos > posts.length ? `${posts.length} dari ${d.profile.videos} video (sisanya privat/draft)` : `${posts.length} video`}${d.profile.followers ? ` · ${d.profile.followers.toLocaleString(lokalBahasa())} followers` : ""}` };
 }
 
 const IG_FORMAT = (mediaType: string, product?: string): Format =>
@@ -277,7 +278,7 @@ export function dariInstagram(d: InstagramData): Hasil {
   ].filter(Boolean);
   const parts = [
     `${posts.length} postingan`,
-    d.profile.followers ? `${d.profile.followers.toLocaleString("id-ID")} followers` : "",
+    d.profile.followers ? `${d.profile.followers.toLocaleString(lokalBahasa())} followers` : "",
     periode.length ? `total ${periode.map((x) => x.days).join(" & ")} hari` : "",
     aud.age || aud.gender ? "demografi" : "",
   ].filter(Boolean);

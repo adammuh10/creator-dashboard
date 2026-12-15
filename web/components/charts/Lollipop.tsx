@@ -1,13 +1,14 @@
 "use client";
 import { motion, useReducedMotionConfig } from "motion/react";
 import { useState } from "react";
+import { koma } from "@/lib/lokal";
 
 export type LollipopItem = { id: string; label: string; sub: string; ratio: number; tag?: string };
 
 const L = 2; // batas skala log2: ¼× sampai 4×
 const GRID: [number, string][] = [[4, "4×"], [2, "2×"], [1, "biasanya"], [0.5, "½×"], [0.25, "¼×"]];
 /** 2,3× · 12× · 0,4× */
-export const kali = (r: number) => (r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1).replace(".", ",")}×`);
+export const kali = (r: number) => (r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1).replace(".", koma())}×`);
 /** posisi vertikal (persen dari atas): median di tengah */
 const pos = (r: number) => 50 - (Math.max(-L, Math.min(L, Math.log2(Math.max(r, 1e-3)))) / L) * 38;
 

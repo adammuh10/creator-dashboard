@@ -6,6 +6,7 @@ import { banding, bestTimes, consistency, engagement, platformsOf, postsIn, sum,
 import { HARI_PANJANG, compact, delta, pct } from "./format";
 import { PLATFORM_LABEL } from "./platforms";
 import type { PlatformFilter, Post } from "./types";
+import { koma } from "./lokal";
 
 export type Kategori = "Waktu" | "Format" | "Hook" | "Topik" | "Audiens" | "Pertumbuhan" | "Konsistensi";
 
@@ -50,7 +51,7 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
       kategori: "Waktu",
       dampak: kali > 1.6 ? "Tinggi" : "Sedang",
       judul: `Posting ${hari} jam ${blok.replace("–", ".00–")}.00`,
-      alasan: `Postingan di slot ini rata-rata ${kali.toFixed(1).replace(".", ",")}× views biasanya.`,
+      alasan: `Postingan di slot ini rata-rata ${kali.toFixed(1).replace(".", koma())}× views biasanya.`,
       aksi: `Taruh 2 konten terkuat minggu ini di ${hari} malam.`,
       bukti: [
         { label: "Rata-rata di slot ini", nilai: compact(bt.best.v) },
@@ -95,11 +96,11 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
         kategori: "Hook",
         dampak: kt / kb >= 2 ? "Tinggi" : "Sedang",
         judul: "Tutup caption dengan pertanyaan",
-        alasan: `Postingan yang caption-nya bertanya dapat ${(kt / kb).toFixed(1).replace(".", ",")}× komentar per views. Komentar membuat video terus didorong.`,
+        alasan: `Postingan yang caption-nya bertanya dapat ${(kt / kb).toFixed(1).replace(".", koma())}× komentar per views. Komentar membuat video terus didorong.`,
         aksi: "Akhiri 3 caption minggu ini dengan pertanyaan yang gampang dijawab, misalnya \"kamu tim yang mana?\"",
         bukti: [
-          { label: `Caption bertanya (${tanya.length} post)`, nilai: `${kt.toFixed(1).replace(".", ",")} komentar / 1.000 views` },
-          { label: `Caption lain (${biasa.length} post)`, nilai: `${kb.toFixed(1).replace(".", ",")} komentar / 1.000 views` },
+          { label: `Caption bertanya (${tanya.length} post)`, nilai: `${kt.toFixed(1).replace(".", koma())} komentar / 1.000 views` },
+          { label: `Caption lain (${biasa.length} post)`, nilai: `${kb.toFixed(1).replace(".", koma())} komentar / 1.000 views` },
         ],
         skor: (kt / kb) * 7,
       });
@@ -114,7 +115,7 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
       kategori: "Pertumbuhan",
       dampak: "Tinggi",
       judul: `Buat lanjutan "${star.title}"`,
-      alasan: `Dapat ${compact(star.views)} views, ${(star.views / baseViews).toFixed(1).replace(".", ",")}× rata-rata. Penonton masih mencari topik ini.`,
+      alasan: `Dapat ${compact(star.views)} views, ${(star.views / baseViews).toFixed(1).replace(".", koma())}× rata-rata. Penonton masih mencari topik ini.`,
       aksi: "Unggah part berikutnya dalam 3 hari, sebut part sebelumnya di awal.",
       bukti: [
         { label: "Share", nilai: compact(star.shares) },
@@ -139,7 +140,7 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
       kategori: "Topik",
       dampak: "Sedang",
       judul: `Jadikan "${best.t}" seri mingguan`,
-      alasan: `Topik ini rata-rata ${compact(best.v)} views${palingDibagi ? ` dan paling sering dibagikan (${best.sv.toFixed(1).replace(".", ",")} per 1.000 views)` : ""}. "${worst.t}" paling rendah (${compact(worst.v)}).`,
+      alasan: `Topik ini rata-rata ${compact(best.v)} views${palingDibagi ? ` dan paling sering dibagikan (${best.sv.toFixed(1).replace(".", koma())} per 1.000 views)` : ""}. "${worst.t}" paling rendah (${compact(worst.v)}).`,
       aksi: `Kurangi "${worst.t}", ganti dengan 1 konten ${best.t} per minggu.`,
       bukti: topics.slice(0, 3).map((x) => ({ label: `${x.t} (${x.ps.length} post)`, nilai: `${compact(x.v)} views` })),
       skor: (best.v / baseViews) * 9,
@@ -160,7 +161,7 @@ export function saranMingguIni(f: PlatformFilter): Saran[] {
           kategori: "Format",
           dampak: "Sedang",
           judul: "Ubah tips jadi carousel di Instagram",
-          alasan: `Carousel disimpan ${(sc / sr).toFixed(1).replace(".", ",")}× lebih sering dari Reels. Simpanan membuat konten muncul lagi di Explore.`,
+          alasan: `Carousel disimpan ${(sc / sr).toFixed(1).replace(".", koma())}× lebih sering dari Reels. Simpanan membuat konten muncul lagi di Explore.`,
           aksi: "Ringkas video tips terbaik jadi carousel 5 slide.",
           bukti: [
             { label: "Simpan per views, carousel", nilai: pct(sc) },

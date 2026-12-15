@@ -3,6 +3,7 @@
 // Hanya angka yang ditampilkan TikTok Studio / Instagram Insights (atau dari sinkron & file ekspor), dalam bentuk yang sama.
 // Angka akun (views, followers baru, suka/interaksi, kunjungan profil) diambil dari lib/ringkas.ts,
 // sumber yang sama dengan tabel "Data per periode" di Impor. Angka yang belum ada bisa langsung diisi di kotaknya.
+import { bacaAngkaKetik } from "@/lib/lokal";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
@@ -63,7 +64,7 @@ function perJenis(views: Record<string, number>, inter?: Record<string, number>)
 const bacaAngka = (s: string) => {
   const t = s.trim().replace(/−/g, "-").replace(/\s/g, "");
   if (!/^-?[\d.,]+$/.test(t)) return null;
-  const n = Number(t.replace(/\./g, "").replace(",", "."));
+  const n = bacaAngkaKetik(t);
   return Number.isFinite(n) ? Math.round(n) : null;
 };
 

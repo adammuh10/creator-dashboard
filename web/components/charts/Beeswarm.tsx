@@ -2,11 +2,12 @@
 import { motion, useReducedMotionConfig } from "motion/react";
 import { useState } from "react";
 import { useWidth } from "../ui/hooks";
+import { koma } from "@/lib/lokal";
 
 export type SwarmPoint = { id: string; ratio: number; color: string; title: string; sub: string };
 
 const LO = -3; // 1/8× median
-const kali = (r: number) => (r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1).replace(".", ",")}×`);
+const kali = (r: number) => (r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1).replace(".", koma())}×`);
 const label = (t: number) => (t === 0 ? "biasanya" : t === -1 ? "½×" : t === -2 ? "¼×" : t === -3 ? "⅛×" : `${2 ** t}×`);
 
 /** Tiap titik satu postingan, posisinya = views dibanding median kamu sendiri (skala log). */

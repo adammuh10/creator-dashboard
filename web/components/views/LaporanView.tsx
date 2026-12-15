@@ -5,7 +5,8 @@
 import { Icon } from "../ui/Icon";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import { bahasaAktif } from "@/lib/lokal";
 import { ChartCard } from "../charts/ChartCard";
 import { StackedArea } from "../charts/StackedArea";
 import { Card, CardHead } from "../ui/Card";
@@ -250,15 +251,18 @@ function RaporView() {
   const perMinggu = Math.max(1, weeklyTarget(platform));
   const tViews = a.views ? Math.round((Math.max(a.views.v, prev.views?.v ?? 0) * 1.1 * (28 / period)) / 1000) * 1000 : 0;
   const mulai = addDays(TODAY, 1);
-  const rencana = [
-    { j: "Ulangi yang berhasil", t: `Buat ${perMinggu} konten${bFormat ? ` ${bFormat.v}` : ""}${D.topik ? ` tentang ${D.topik.v.toLowerCase()}` : ""}${bHari ? `, unggah hari ${bHari.v}` : ""}${bJam ? ` ${bJam.v.split(" (")[0]}` : ""}.` },
+  // English: kalimat disusun dalam bahasa Inggris, nilai (hari, format, topik) di <span> sendiri supaya ikut diterjemahkan
+  const en = bahasaAktif() === "en";
+  const isiEn = (x: string) => <span>{x}</span>;
+  const rencana: { j: string; t: ReactNode }[] = [
+    { j: "Ulangi yang berhasil", t: en ? <>Make {perMinggu} {bFormat ? <>{isiEn(bFormat.v)} </> : null}post{perMinggu > 1 ? "s" : ""}{D.topik ? <> about {isiEn(D.topik.v.toLowerCase())}</> : null}{bHari ? <>, posted on {isiEn(bHari.v)}</> : null}{bJam ? <> {isiEn(bJam.v.split(" (")[0])}</> : null}.</> : `Buat ${perMinggu} konten${bFormat ? ` ${bFormat.v}` : ""}${D.topik ? ` tentang ${D.topik.v.toLowerCase()}` : ""}${bHari ? `, unggah hari ${bHari.v}` : ""}${bJam ? ` ${bJam.v.split(" (")[0]}` : ""}.` },
     {
       j: "Uji satu hal baru",
       t: kurang
         ? `Kurangi ${frasa(kurang.attr, kurang.v)}: muncul di ${kurang.n} dari ${kurang.of} postingan terlemahmu. Ganti dengan ${kurang.attr === "Durasi" && bDur ? bDur.v : kurang.attr === "Format" && bFormat ? bFormat.v : kurang.attr === "Jam unggah" && bJam ? bJam.v : kurang.attr === "Hari" && bHari ? `hari ${bHari.v}` : "pilihan yang paling berhasil"} lalu bandingkan hasilnya.`
         : `Coba satu hook baru di 3 detik pertama untuk ${perMinggu} postingan, lalu bandingkan views-nya.`,
     },
-    { j: "Daur ulang konten terbaik", t: top1 ? `Potong ulang “${top1.title}” (${num(top1.views)} views)${lain ? ` untuk ${PLATFORM_LABEL[lain]}` : " dengan hook berbeda"}, atau buat bagian 2-nya.` : "Pilih satu konten lama dengan simpan terbanyak, lalu buat versi barunya." },
+    { j: "Daur ulang konten terbaik", t: top1 ? (en ? `Re-cut “${top1.title}” (${num(top1.views)} views)${lain ? ` for ${PLATFORM_LABEL[lain]}` : " with a different hook"}, or make a part 2.` : `Potong ulang “${top1.title}” (${num(top1.views)} views)${lain ? ` untuk ${PLATFORM_LABEL[lain]}` : " dengan hook berbeda"}, atau buat bagian 2-nya.`) : "Pilih satu konten lama dengan simpan terbanyak, lalu buat versi barunya." },
     { j: "Evaluasi", t: `Kejar ${perMinggu * 4} post${tViews ? ` dan ${compact(tViews)} views dalam 4 minggu` : ""}, lalu buka rapor ini lagi tanggal ${tgl(addDays(TODAY, 28))}.` },
   ];
 
@@ -439,7 +443,7 @@ function RaporView() {
           <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {rencana.map((r, i) => (
               <li key={r.j} className="rounded-2xl border-t-4 bg-hl-soft p-3" style={{ borderColor: `var(--c${(i % 4) + 1})` }}>
-                <p className="text-[11.5px] font-semibold text-ink-2">Minggu {i + 1} · {shortDate(new Date(addDays(mulai, i * 7) + "T00:00:00Z"))}</p>
+                <p className="text-[11.5px] font-semibold text-ink-2">{`Minggu ${i + 1}`} · {shortDate(new Date(addDays(mulai, i * 7) + "T00:00:00Z"))}</p>
                 <p className="mt-0.5 text-[14px] font-bold">{r.j}</p>
                 <p className="mt-1 text-[12.5px] leading-snug">{r.t}</p>
               </li>

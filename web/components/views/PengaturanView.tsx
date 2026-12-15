@@ -75,7 +75,7 @@ export function PengaturanView() {
               </label>
             ))}
           </div>
-          {bahasa !== "id" && <p className="mt-3 rounded-xl bg-hl-soft p-3 text-[12.5px] text-ink-2">{t("Menu, judul halaman, dan Ringkasan sudah diterjemahkan. Penjelasan di halaman lain masih dalam Bahasa Indonesia dan diterjemahkan bertahap.")}</p>}
+          {bahasa === "ms" && <p className="mt-3 rounded-xl bg-hl-soft p-3 text-[12.5px] text-ink-2">{t("Menu, judul halaman, dan Ringkasan sudah diterjemahkan. Penjelasan di halaman lain masih dalam Bahasa Indonesia dan diterjemahkan bertahap.")}</p>}
         </Card>
         <PilihMataUang />
         </div>

@@ -4,6 +4,7 @@
 // Kalau buktinya tidak cukup atau saling bertentangan, rentangnya dianggap tidak diketahui.
 import { labelPeriode, selisihHari, tambahHari, type AkunKey, type Periode } from "./periode";
 import type { Platform } from "./types";
+import { lokal } from "./lokal";
 
 export type Rentang = { start: string; end: string; days: number };
 export type HasilBukti = { rentang: Rentang | null; bukti: string[]; kira?: string; alasan?: string };
@@ -91,7 +92,7 @@ export function dariTeks(teks: string[], today: string, cadangan?: { days: numbe
   }
   // sumbu grafik harus muat di dalam rentang
   const muat = (r: Rentang) => !sMin || (sMin >= tambahHari(r.start, -1) && sMax! <= tambahHari(r.end, 1));
-  const pendek = (s: string) => new Date(s + "T00:00:00Z").toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "UTC" });
+  const pendek = (s: string) => new Date(s + "T00:00:00Z").toLocaleDateString(lokal(), { day: "numeric", month: "short", timeZone: "UTC" });
   const tandaSumbu = () => sMin && bukti.push(`sumbu grafik ${sMin === sMax ? pendek(sMin) : `${pendek(sMin)} … ${pendek(sMax!)}`}`);
 
   // 2. Pembanding "vs. 10 Okt": rentang mulai sehari setelahnya
@@ -147,12 +148,12 @@ export function dariKembar(
     let beda = 0;
     for (const [k, v] of Object.entries(akun) as [AkunKey, number][]) {
       if (BUKAN_BUKTI.includes(k) || s.akun[k] === undefined) continue;
-      if (s.akun[k] === v) { if (Math.abs(v) >= 10 || (k === "netFollowers" && v !== 0)) sama.push(`${nama[k]} ${v.toLocaleString("id-ID")}`); }
+      if (s.akun[k] === v) { if (Math.abs(v) >= 10 || (k === "netFollowers" && v !== 0)) sama.push(`${nama[k]} ${v.toLocaleString(lokal())}`); }
       else beda++;
     }
     for (const [l, v] of Object.entries(tipe)) {
       if (s.tipe[l] === undefined) continue;
-      if (s.tipe[l] === v) { if (v >= 10) sama.push(`${l} ${v.toLocaleString("id-ID")}`); }
+      if (s.tipe[l] === v) { if (v >= 10) sama.push(`${l} ${v.toLocaleString(lokal())}`); }
       else beda++;
     }
     if (sama.length && !beda) cocok.push({ s, sama });

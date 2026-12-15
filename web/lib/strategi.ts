@@ -7,6 +7,7 @@ import { HARI_PANJANG } from "./format";
 import { PLATFORM_LABEL } from "./platforms";
 import { medianPlatform, rasio } from "./rapor";
 import type { Format, Platform, PlatformFilter, Post } from "./types";
+import { koma } from "./lokal";
 
 const urut = (ps: Post[]) => [...ps].sort((a, b) => a.day - b.day || a.hour - b.hour);
 const basis = (f: PlatformFilter) => urut(DS.posts.filter((p) => platformsOf(f).includes(p.platform)));
@@ -295,12 +296,12 @@ export function rencana7(f: PlatformFilter, seri: Seri[], daur: Daur[], eks: Eks
   const [aPf, aFmt] = (andalan[0]?.k ?? `${ps.at(-1)!.platform}|${ps.at(-1)!.format}`).split("|") as [Platform, Format];
   const ide: Omit<Slot, "date" | "hari" | "jam">[] = [];
   const seriJalan = seri.filter((s) => s.status !== "Turun");
-  if (seriJalan[0]) ide.push({ platform: seriJalan[0].platform, format: seriJalan[0].posts.at(-1)!.format, judul: `${seriJalan[0].nama} part ${seriJalan[0].posts.length + 1}`, jenis: "Seri", alasan: `Seri ${seriJalan[0].status.toLowerCase()}, median ${seriJalan[0].medR.toFixed(1).replace(".", ",")}× views biasanya.`, pilar: seriJalan[0].posts.at(-1)!.topic });
-  if (daur[0]) ide.push({ platform: daur[0].ke[0], format: formatTujuan(daur[0].ke[0]), judul: daur[0].post.title.replace(/\s*\(carousel\)/i, ""), jenis: "Daur ulang", alasan: `Dapat ${daur[0].r.toFixed(1).replace(".", ",")}× median di ${PLATFORM_LABEL[daur[0].post.platform]}, belum pernah diunggah di ${PLATFORM_LABEL[daur[0].ke[0]]}.`, pilar: daur[0].post.topic });
-  ide.push({ platform: aPf, format: aFmt, judul: topik ? `${aFmt} ${topik.toLowerCase()}: ide baru` : `${aFmt} andalan`, jenis: "Andalan", alasan: `${aFmt} di ${PLATFORM_LABEL[aPf]} punya median ${(andalan[0]?.r ?? 1).toFixed(1).replace(".", ",")}× views biasanya${topik ? `, topik terkuat ${topik}` : ""}.`, pilar: topik ?? aFmt });
+  if (seriJalan[0]) ide.push({ platform: seriJalan[0].platform, format: seriJalan[0].posts.at(-1)!.format, judul: `${seriJalan[0].nama} part ${seriJalan[0].posts.length + 1}`, jenis: "Seri", alasan: `Seri ${seriJalan[0].status.toLowerCase()}, median ${seriJalan[0].medR.toFixed(1).replace(".", koma())}× views biasanya.`, pilar: seriJalan[0].posts.at(-1)!.topic });
+  if (daur[0]) ide.push({ platform: daur[0].ke[0], format: formatTujuan(daur[0].ke[0]), judul: daur[0].post.title.replace(/\s*\(carousel\)/i, ""), jenis: "Daur ulang", alasan: `Dapat ${daur[0].r.toFixed(1).replace(".", koma())}× median di ${PLATFORM_LABEL[daur[0].post.platform]}, belum pernah diunggah di ${PLATFORM_LABEL[daur[0].ke[0]]}.`, pilar: daur[0].post.topic });
+  ide.push({ platform: aPf, format: aFmt, judul: topik ? `${aFmt} ${topik.toLowerCase()}: ide baru` : `${aFmt} andalan`, jenis: "Andalan", alasan: `${aFmt} di ${PLATFORM_LABEL[aPf]} punya median ${(andalan[0]?.r ?? 1).toFixed(1).replace(".", koma())}× views biasanya${topik ? `, topik terkuat ${topik}` : ""}.`, pilar: topik ?? aFmt });
   if (eks[0]) ide.push({ platform: eks[0].platform, format: formatTujuan(eks[0].platform), judul: `Eksperimen: ${eks[0].judul.toLowerCase()}`, jenis: "Eksperimen", alasan: eks[0].hipotesis, pilar: "Eksperimen", jamPaksa: eks[0].jam });
-  if (seriJalan[1]) ide.push({ platform: seriJalan[1].platform, format: seriJalan[1].posts.at(-1)!.format, judul: `${seriJalan[1].nama} part ${seriJalan[1].posts.length + 1}`, jenis: "Seri", alasan: `Seri ${seriJalan[1].status.toLowerCase()}, median ${seriJalan[1].medR.toFixed(1).replace(".", ",")}× views biasanya.`, pilar: seriJalan[1].posts.at(-1)!.topic });
-  if (daur[1]) ide.push({ platform: daur[1].ke[0], format: formatTujuan(daur[1].ke[0]), judul: daur[1].post.title.replace(/\s*\(carousel\)/i, ""), jenis: "Daur ulang", alasan: `Dapat ${daur[1].r.toFixed(1).replace(".", ",")}× median di ${PLATFORM_LABEL[daur[1].post.platform]}.`, pilar: daur[1].post.topic });
+  if (seriJalan[1]) ide.push({ platform: seriJalan[1].platform, format: seriJalan[1].posts.at(-1)!.format, judul: `${seriJalan[1].nama} part ${seriJalan[1].posts.length + 1}`, jenis: "Seri", alasan: `Seri ${seriJalan[1].status.toLowerCase()}, median ${seriJalan[1].medR.toFixed(1).replace(".", koma())}× views biasanya.`, pilar: seriJalan[1].posts.at(-1)!.topic });
+  if (daur[1]) ide.push({ platform: daur[1].ke[0], format: formatTujuan(daur[1].ke[0]), judul: daur[1].post.title.replace(/\s*\(carousel\)/i, ""), jenis: "Daur ulang", alasan: `Dapat ${daur[1].r.toFixed(1).replace(".", koma())}× median di ${PLATFORM_LABEL[daur[1].post.platform]}.`, pilar: daur[1].post.topic });
   if (eks[1]) ide.push({ platform: eks[1].platform, format: formatTujuan(eks[1].platform), judul: `Eksperimen: ${eks[1].judul.toLowerCase()}`, jenis: "Eksperimen", alasan: eks[1].hipotesis, pilar: "Eksperimen", jamPaksa: eks[1].jam });
   while (ide.length < n) ide.push({ ...ide[Math.min(2, ide.length - 1)], judul: topik ? `${aFmt} ${topik.toLowerCase()}: sudut lain` : `${aFmt} andalan`, jenis: "Andalan" });
   return pilih.map((date, i) => {

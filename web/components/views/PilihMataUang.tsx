@@ -1,4 +1,5 @@
 "use client";
+import { lokal } from "@/lib/lokal";
 import { useMataUang } from "../shell/UangProvider";
 import { Card, CardHead } from "../ui/Card";
 import { KURS_CADANGAN, MATA_UANG } from "@/lib/uang";
@@ -8,7 +9,7 @@ const rp = new Intl.NumberFormat("id-ID");
 export function PilihMataUang() {
   const { kode, setKode, kurs } = useMataUang();
   const k = kurs?.idrPer ?? KURS_CADANGAN;
-  const tanggal = kurs?.tanggal ? new Date(kurs.tanggal).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "";
+  const tanggal = kurs?.tanggal ? new Date(kurs.tanggal).toLocaleDateString(lokal(), { day: "numeric", month: "long", year: "numeric" }) : "";
   return (
     <Card>
       <CardHead title="Mata uang" sub="Untuk harga, invoice, rate card, dan media kit" />

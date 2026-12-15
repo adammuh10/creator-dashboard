@@ -1,3 +1,4 @@
+import { angkaFmt, bahasaAktif } from "./lokal";
 // Mata uang tampilan. Semua nominal tetap DISIMPAN dalam rupiah; yang berubah hanya cara
 // menampilkan dan mengisinya, memakai kurs terbaru. Jadi Rp10 juta tidak berubah jadi $10 juta,
 // melainkan tampil senilai kurs hari itu (sekitar $540 saat 1 USD = Rp18.400).
@@ -51,8 +52,9 @@ export function uangAngka(idr: number) {
 export function uangSingkat(idr: number) {
   if (aktif.kode === "IDR") {
     const a = Math.abs(idr);
-    if (a >= 1e6) return `${idr1.format(idr / 1e6)} jt`;
-    if (a >= 1e4) return `${idr1.format(idr / 1e3)} rb`;
+    const en = bahasaAktif() !== "id";
+    if (a >= 1e6) return en ? `${angkaFmt({ maximumFractionDigits: 1 }).format(idr / 1e6)}M` : `${idr1.format(idr / 1e6)} jt`;
+    if (a >= 1e4) return en ? `${angkaFmt({ maximumFractionDigits: 1 }).format(idr / 1e3)}K` : `${idr1.format(idr / 1e3)} rb`;
     return fmt.IDR.format(Math.round(idr));
   }
   const v = keMataUang(idr);

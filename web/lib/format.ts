@@ -1,26 +1,29 @@
 import { uang } from "./uang";
-const nf = new Intl.NumberFormat("id-ID");
-const nf1 = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
+import { angkaFmt, bahasaAktif } from "./lokal";
+const nf = { format: (n: number) => angkaFmt().format(n) };
+const nf1 = { format: (n: number) => angkaFmt({ maximumFractionDigits: 1 }).format(n) };
+/** Akhiran angka singkat: "rb"/"jt" (Indonesia), "K"/"M" (English), "K"/"J" (Melayu). */
+const akhiran = (juta: boolean) => (bahasaAktif() === "en" ? (juta ? "M" : "K") : bahasaAktif() === "ms" ? (juta ? "J" : "K") : juta ? " jt" : " rb");
 
 export const num = (n: number) => nf.format(Math.round(n));
 
 /** Seperti aplikasinya menulis angka yang disingkat: 11,2 rb · 1,3 jt (di bawah seribu ditulis penuh). */
 export function singkat(n: number) {
   const a = Math.abs(n);
-  if (a >= 1e6) return `${nf1.format(n / 1e6)} jt`;
-  if (a >= 1e3) return `${nf1.format(n / 1e3)} rb`;
+  if (a >= 1e6) return `${nf1.format(n / 1e6)}${akhiran(true)}`;
+  if (a >= 1e3) return `${nf1.format(n / 1e3)}${akhiran(false)}`;
   return nf.format(Math.round(n));
 }
 
 export function compact(n: number) {
   const a = Math.abs(n);
-  if (a >= 1e6) return `${nf1.format(n / 1e6)} jt`;
-  if (a >= 1e4) return `${nf1.format(n / 1e3)} rb`;
+  if (a >= 1e6) return `${nf1.format(n / 1e6)}${akhiran(true)}`;
+  if (a >= 1e4) return `${nf1.format(n / 1e3)}${akhiran(false)}`;
   return nf.format(Math.round(n));
 }
 
 export const pct = (x: number, digits = 1) =>
-  `${new Intl.NumberFormat("id-ID", { maximumFractionDigits: digits }).format(x * 100)}%`;
+  `${angkaFmt({ maximumFractionDigits: digits }).format(x * 100)}%`;
 
 /** Persen tanpa desimal, kecuali di bawah 1% (supaya tidak tampil "0%"). */
 /** Persen seperti ditulis aplikasinya: "55%" atau "41,4%" (satu desimal hanya kalau memang ada). */

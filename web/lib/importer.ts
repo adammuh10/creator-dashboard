@@ -2,6 +2,7 @@
 // (Instagram & Facebook), dan YouTube Studio, lalu menyusunnya jadi dataset.
 import type { Dataset, Metrik, Sumber } from "./dataset";
 import type { Audience, Daily, Format, Platform, Post, Share } from "./types";
+import { lokal } from "./lokal";
 
 export type Kind = "posts" | "daily" | "followers" | "activity" | "viewers" | "age" | "gender" | "countries" | "cities" | "unknown";
 export const KIND_LABEL: Record<Kind, string> = {
@@ -541,7 +542,7 @@ export function analyze(file: string, rows: string[][], fallback: Platform | nul
     case "followers": {
       const daily = toFollowers(pl, head, body);
       const lastF = daily.at(-1)?.followers;
-      return { ...base, daily, n: daily.length, ringkas: `riwayat followers ${daily.length} hari${lastF ? `, sekarang ${new Intl.NumberFormat("id-ID").format(lastF)}` : ""}` };
+      return { ...base, daily, n: daily.length, ringkas: `riwayat followers ${daily.length} hari${lastF ? `, sekarang ${new Intl.NumberFormat(lokal()).format(lastF)}` : ""}` };
     }
     case "activity": {
       const active = toActivity(head, body);

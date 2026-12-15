@@ -7,6 +7,16 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.28",
+    tanggal: "2026-12-15",
+    judul: "Dashboard lengkap dalam bahasa Inggris",
+    poin: [
+      "Bahasa English sekarang menerjemahkan seluruh dashboard, bukan cuma menu: semua halaman, tombol, grafik, pesan, panduan impor, dan catatan rilis. Pilih di Pengaturan → Bahasa.",
+      "Dalam English, angka ditulis gaya internasional: 11.2K, 1.3M, 1,234, dan desimal pakai titik. Isian angka juga dibaca dengan gaya yang sama. Rupiah tetap ditulis Rp1.200.000.",
+      "Isi buatanmu sendiri (judul konten, caption, catatan, nama brand) tidak ikut diterjemahkan.",
+    ],
+  },
+  {
     versi: "1.27",
     tanggal: "2026-12-12",
     judul: "Kreatorku: alamat, nama, dan logo baru",

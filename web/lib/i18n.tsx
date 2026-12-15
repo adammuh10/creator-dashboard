@@ -2,13 +2,16 @@
 // Bahasa tampilan: Indonesia (asli), English, Bahasa Melayu.
 // Kamus memakai kalimat Indonesia sebagai kunci, jadi teks yang belum diterjemahkan tetap tampil dalam Bahasa Indonesia.
 // Parameter ditulis {nama} dan diganti saat dipanggil: t("{n} hari", { n: 7 }).
-import { createContext, useCallback, useContext, useEffect, type ReactNode } from "react";
+import { Fragment, createContext, useCallback, useContext, useEffect, useLayoutEffect, type ReactNode } from "react";
+import { useAuth } from "./auth";
+import { aturLokal } from "./lokal";
 import { useLocal } from "./store";
+import { buatPenerjemah, pasangPenerjemah } from "./terjemah-dom";
 
 export type Bahasa = "id" | "en" | "ms";
 export const BAHASA: { v: Bahasa; label: string; ket: string }[] = [
   { v: "id", label: "Bahasa Indonesia", ket: "Bahasa asli aplikasi" },
-  { v: "en", label: "English", ket: "Menus, page titles and Overview" },
+  { v: "en", label: "English", ket: "The whole dashboard" },
   { v: "ms", label: "Bahasa Melayu", ket: "Menu, tajuk halaman dan Ringkasan" },
 ];
 
@@ -146,12 +149,66 @@ const K: Record<string, Isi> = {
 
 const Ctx = createContext<{ bahasa: Bahasa; setBahasa: (b: Bahasa) => void }>({ bahasa: "id", setBahasa: () => {} });
 
+/** Kamus English lengkap (dimuat hanya kalau English dipilih) dijadikan satu fungsi penerjemah. */
+let penerjemah: Promise<(s: string) => string> | null = null;
+const muatPenerjemah = () =>
+  (penerjemah ??= import("./kamus-en.json").then((m) => {
+    const kamus: Record<string, string> = { ...(m.default as Record<string, string>) };
+    for (const [k, v] of Object.entries(K)) if (!/\{[a-z]/i.test(k)) kamus[k] ??= v.en;
+    return buatPenerjemah(kamus);
+  }).catch((e) => {
+    penerjemah = null;
+    throw e;
+  }));
+
+/** Baca pilihan bahasa langsung dari penyimpanan lokal supaya tampilan pertama sudah benar (tanpa kedip). */
+function bahasaTersimpan(uid: string | null): Bahasa {
+  try {
+    const v = JSON.parse(localStorage.getItem(uid ? `cd-u-${uid}-bahasa` : "cd-bahasa") ?? "null");
+    return v === "en" || v === "ms" ? v : "id";
+  } catch {
+    return "id";
+  }
+}
+
 export function BahasaProvider({ children }: { children: ReactNode }) {
-  const [bahasa, setBahasa] = useLocal<Bahasa>("bahasa", "id");
+  const { session } = useAuth();
+  const uid = session?.user.id ?? null;
+  const [bahasa, setBahasa] = useLocal<Bahasa>("bahasa", typeof window === "undefined" ? "id" : bahasaTersimpan(uid));
+  aturLokal(bahasa); // angka & tanggal di fungsi lib mengikuti bahasa sebelum anak dirender
   useEffect(() => {
     document.documentElement.lang = bahasa;
   }, [bahasa]);
-  return <Ctx.Provider value={{ bahasa, setBahasa }}>{children}</Ctx.Provider>;
+  // English: pasang penerjemah sebelum layar dilukis; isi disembunyikan sebentar selagi kamus dimuat
+  useLayoutEffect(() => {
+    if (bahasa !== "en") return;
+    let lepas: (() => void) | undefined;
+    let batal = false;
+    const html = document.documentElement;
+    html.classList.add("muat-bahasa");
+    const darurat = setTimeout(() => html.classList.remove("muat-bahasa"), 2500);
+    muatPenerjemah()
+      .then((tr) => {
+        if (!batal) lepas = pasangPenerjemah(tr);
+      })
+      .catch(() => {})
+      .finally(() => {
+        clearTimeout(darurat);
+        html.classList.remove("muat-bahasa");
+      });
+    return () => {
+      batal = true;
+      clearTimeout(darurat);
+      html.classList.remove("muat-bahasa");
+      lepas?.();
+    };
+  }, [bahasa]);
+  // ganti bahasa = susun ulang halaman, supaya angka dan tanggal ikut berganti format
+  return (
+    <Ctx.Provider value={{ bahasa, setBahasa }}>
+      <Fragment key={bahasa}>{children}</Fragment>
+    </Ctx.Provider>
+  );
 }
 
 export const useBahasa = () => useContext(Ctx);

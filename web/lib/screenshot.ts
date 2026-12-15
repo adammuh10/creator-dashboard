@@ -5,6 +5,7 @@ import { platformDariTeks } from "./bukti-platform";
 import { TANPA_TANGGAL, dariKembar, dariTeks, kunciTipe, sumberTersimpan, type Rentang } from "./bukti-periode";
 import { AKUN, labelPeriode, selisihHari, simpanAudiens, simpanPeriode, tambahHari, type AkunKey, type AudMeta, type Periode } from "./periode";
 import type { Platform } from "./types";
+import { lokal } from "./lokal";
 
 type Num = number | null;
 export type Ekstrak = {
@@ -121,7 +122,7 @@ function tempel(p: ImpPost, v: Partial<Record<(typeof KUMULATIF)[number] | "avgW
     if (x === undefined || !Number.isFinite(x) || x < 0) continue;
     const lama = (p as unknown as Record<string, number | undefined>)[k];
     if ((KUMULATIF as readonly string[]).includes(k) && lama !== undefined && lama > x * 1.02 + 1) {
-      catatan.push(`"${p.title.slice(0, 30)}": ${k} ${x.toLocaleString("id-ID")} lebih kecil dari yang tersimpan (${lama.toLocaleString("id-ID")}), tetap memakai yang tersimpan.`);
+      catatan.push(`"${p.title.slice(0, 30)}": ${k} ${x.toLocaleString(lokal())} lebih kecil dari yang tersimpan (${lama.toLocaleString(lokal())}), tetap memakai yang tersimpan.`);
       continue;
     }
     (out as unknown as Record<string, number>)[k] = x;

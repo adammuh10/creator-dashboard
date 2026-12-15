@@ -21,6 +21,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { PROFILE } from "@/lib/demo";
 import { AWALAN_PERANGKAT, daftarPerangkat, idPerangkat, keluarkanPerangkat, namaPerangkat, sesiDari, type Perangkat } from "@/lib/perangkat";
+import { lokal } from "@/lib/lokal";
 
 type Tab = "profil" | "privasi" | "notif";
 
@@ -132,7 +133,7 @@ function KartuFoto({ nama }: { nama: string }) {
 function ketPerangkat(p: Perangkat, ini: boolean) {
   const l = lalu(p.terakhir);
   const bagian = [ini ? "Perangkat ini · aktif sekarang" : l === "aktif sekarang" ? "Aktif sekarang" : `Aktif ${l}`];
-  if (p.dibuat) bagian.push(`masuk ${new Date(p.dibuat).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}`);
+  if (p.dibuat) bagian.push(`masuk ${new Date(p.dibuat).toLocaleDateString(lokal(), { day: "numeric", month: "short" })}`);
   if (p.host && typeof location !== "undefined" && p.host !== location.host)
     bagian.push(/workers\.dev$/.test(p.host) ? "alamat lama" : /vercel\.app$/.test(p.host) ? "alamat cadangan" : p.host);
   return bagian.join(" · ");

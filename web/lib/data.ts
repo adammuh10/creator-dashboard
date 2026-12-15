@@ -3,6 +3,7 @@ import { DS, dateOf, weekday, type Metrik } from "./dataset";
 import { PLATFORM_LABEL } from "./platforms";
 import { HARI_PANJANG, shortDate } from "./format";
 import type { Audience, Daily, Period, Platform, PlatformFilter, Post, Share } from "./types";
+import { lokal } from "./lokal";
 
 export const platformsOf = (f: PlatformFilter): Platform[] => (f === "all" ? DS.platforms : [f]);
 
@@ -46,7 +47,7 @@ export interface Cakupan {
   singkat?: string;
 }
 const METRIK: Metrik[] = ["views", "reach", "interactions", "profileVisits", "follows", "net"];
-const tglY = (day: number) => dateOf(day).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const tglY = (day: number) => dateOf(day).toLocaleDateString(lokal(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** Dari mana angka satu metrik di satu periode berasal, dan apakah lengkap. */
 export function cakupan(m: Metrik, period: Period, f: PlatformFilter, offset = 0, akhir?: number): Cakupan {
@@ -398,7 +399,7 @@ export function milestones(f: PlatformFilter) {
     }
   }
   const best = DS.posts.filter((p) => ps.includes(p.platform)).sort((a, b) => b.views - a.views)[0];
-  if (best) out.push({ day: best.day, title: `Rekor views: ${best.title}`, sub: `${new Intl.NumberFormat("id-ID").format(best.views)} views` });
+  if (best) out.push({ day: best.day, title: `Rekor views: ${best.title}`, sub: `${new Intl.NumberFormat(lokal()).format(best.views)} views` });
   const lv = [...DS.lives].sort((a, b) => b.peak - a.peak)[0];
   if (ps.includes("tiktok") && lv) {
     out.push({ day: lv.day, title: `LIVE terbesar: ${lv.title.replace("Live: ", "")}`, sub: `${lv.peak} penonton di puncak` });
@@ -406,7 +407,7 @@ export function milestones(f: PlatformFilter) {
   const bestDay = [...Array(DS.days).keys()]
     .map((day) => ({ day, v: sum(DS.daily.filter((x) => x.day === day && ps.includes(x.platform)), (x) => x.views) }))
     .sort((a, b) => b.v - a.v)[0];
-  if (bestDay && bestDay.v > 0) out.push({ day: bestDay.day, title: `Hari terbaik: ${HARI_PANJANG[weekday(bestDay.day)]}, ${shortDate(dateOf(bestDay.day))}`, sub: `${new Intl.NumberFormat("id-ID").format(bestDay.v)} views dalam sehari` });
+  if (bestDay && bestDay.v > 0) out.push({ day: bestDay.day, title: `Hari terbaik: ${HARI_PANJANG[weekday(bestDay.day)]}, ${shortDate(dateOf(bestDay.day))}`, sub: `${new Intl.NumberFormat(lokal()).format(bestDay.v)} views dalam sehari` });
   return out.sort((a, b) => b.day - a.day).slice(0, 6);
 }
 

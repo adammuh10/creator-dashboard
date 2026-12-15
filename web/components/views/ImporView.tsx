@@ -23,6 +23,7 @@ import { isImage, tentukanPeriode, terapkan, type Ekstrak, type Konteks, type Te
 import { dariCSV, perintahCSV } from "@/lib/csv-ai";
 import { uid } from "@/lib/store";
 import type { Platform } from "@/lib/types";
+import { koma, lokal } from "@/lib/lokal";
 
 const TIKTOK_STUDIO = "https://www.tiktok.com/tiktokstudio/analytics";
 
@@ -417,7 +418,7 @@ export function ImporView() {
             <Card>
               <CardHead
                 title={hasil.length ? "Hasil impor" : "Impor terakhir"}
-                sub={undo ? `Salah impor? Kembalikan data ke sebelum ${undo.label} (${new Date(undo.at).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}).` : undefined}
+                sub={undo ? `Salah impor? Kembalikan data ke sebelum ${undo.label} (${new Date(undo.at).toLocaleString(lokal(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}).` : undefined}
                 right={
                   <div className="flex flex-wrap gap-2">
                     {undo && <button type="button" onClick={batalkan} className={btnGhost}>Batalkan impor ini</button>}
@@ -517,7 +518,7 @@ export function ImporView() {
                   {periode.filter((x) => x.platform === p).sort((x, y) => (x.end === y.end ? x.days - y.days : y.end.localeCompare(x.end))).map((x) => (
                     <p key={x.id} className="mt-1 text-[12px] text-ink-2">
                       <span className="font-semibold text-ink">{labelPeriode(x)}</span> <span className="text-[11px]">({x.sinkron?.length ? "akun terhubung" : "screenshot"})</span>:{" "}
-                      {(Object.keys(x.akun) as AkunKey[]).map((k) => `${AKUN[k]} ${x.akun[k]!.toLocaleString("id-ID")}`).join(" · ")}
+                      {(Object.keys(x.akun) as AkunKey[]).map((k) => `${AKUN[k]} ${x.akun[k]!.toLocaleString(lokal())}`).join(" · ")}
                     </p>
                   ))}
                 </li>
@@ -555,7 +556,7 @@ const KAT_AUD: { k: "countries" | "cities" | "age" | "gender"; label: string; co
   { k: "age", label: "Umur", contoh: "18-24" },
   { k: "gender", label: "Gender", contoh: "Perempuan" },
 ];
-const persen = (x: number) => `${String(Math.round(x * 10) / 10).replace(".", ",")}%`;
+const persen = (x: number) => `${String(Math.round(x * 10) / 10).replace(".", koma())}%`;
 const inputKecil = "w-full rounded-lg border border-line bg-card px-2 py-1.5 text-[13px] text-ink outline-none focus:border-accent";
 
 function PeriksaAngka({ e, ubah, onUbah, onGanti }: { e: Ekstrak; ubah: boolean; onUbah: () => void; onGanti: (f: (e: Ekstrak) => Ekstrak) => void }) {
@@ -578,7 +579,7 @@ function PeriksaAngka({ e, ubah, onUbah, onGanti }: { e: Ekstrak; ubah: boolean;
           {akun.map((k) => (
             <div key={k} className="flex gap-2">
               <dt className="w-28 shrink-0 text-ink-2">{AKUN[k]}</dt>
-              <dd className="tnum min-w-0 font-semibold">{e.account[k]!.toLocaleString("id-ID")}</dd>
+              <dd className="tnum min-w-0 font-semibold">{e.account[k]!.toLocaleString(lokal())}</dd>
             </div>
           ))}
           {aud.map((c) => (

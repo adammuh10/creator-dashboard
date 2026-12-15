@@ -14,6 +14,7 @@ import { ASAL_LABEL, PERIODE_PLATFORM, aturAkhir, angkaPlatform, isiManual, jend
 import type { Platform } from "@/lib/types";
 import { Card, CardHead } from "../ui/Card";
 import { Segmented } from "../ui/Segmented";
+import { bacaAngkaKetik, lokal } from "@/lib/lokal";
 
 export const BARIS: Record<"tiktok" | "instagram", { k: AkunKey; label: string; minus?: boolean }[]> = {
   // persis kotak angka di TikTok Studio (Ikhtisar, Penonton, Pengikut); TikTok tidak memberi follow/unfollow terpisah
@@ -65,7 +66,7 @@ const baca = (s: string) => {
   const t = s.trim().replace(/−/g, "-").replace(/\s/g, "");
   if (!t) return null;
   if (!/^-?[\d.,]+$/.test(t)) return NaN;
-  return Math.round(Number(t.replace(/\./g, "").replace(",", ".")));
+  return Math.round(bacaAngkaKetik(t));
 };
 
 /** Satu sel angka: ketuk untuk mengisi atau mengubah. Kosongkan lalu simpan untuk menghapus isianmu. */
@@ -287,7 +288,7 @@ export function DataPeriode() {
               <tbody>
                 {tanggal.map((t, i) => {
                   const d = peta.get(t);
-                  const tg = new Date(t + "T00:00:00Z").toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+                  const tg = new Date(t + "T00:00:00Z").toLocaleDateString(lokal(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
                   return (
                     <tr key={t} className={i % 2 ? "" : "bg-hl-soft/40"}>
                       <th scope="row" className={`sticky left-0 z-10 whitespace-nowrap py-1.5 pr-3 text-left text-[12.5px] font-medium ${i % 2 ? "bg-card" : "bg-[color-mix(in_oklab,var(--hl-soft)_40%,var(--card))]"}`}>{tg}</th>

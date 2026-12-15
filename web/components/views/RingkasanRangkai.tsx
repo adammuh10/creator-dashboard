@@ -17,6 +17,7 @@ import { rentangPendek, type AkunKey, type Periode } from "@/lib/periode";
 import { labelHari, periodeUntuk, tulisNilai, type Angka, type JendelaHari, type Nilai } from "@/lib/ringkas";
 import type { Daily, Platform, Post } from "@/lib/types";
 import { Pas } from "../ui/Pas";
+import { koma } from "@/lib/lokal";
 
 const WARNA = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--seq)", "color-mix(in oklab, var(--c1) 45%, var(--card))"];
 const INTERAKSI: [AkunKey, string][] = [
@@ -29,7 +30,7 @@ const INTERAKSI: [AkunKey, string][] = [
 const samaRentang = (a?: Nilai, b?: Nilai) => !!a && !!b && a.start === b.start && a.end === b.end;
 const per1000 = (v: number, views: number) => {
   const x = (v / views) * 1000;
-  return x >= 10 ? num(x) : x.toFixed(1).replace(".", ",");
+  return x >= 10 ? num(x) : x.toFixed(1).replace(".", koma());
 };
 
 /** Lebar kartu dalam satu baris: 1 kartu = penuh, 2 = setengah, 3 = sepertiga, 4 = dua per baris. */
@@ -171,7 +172,7 @@ export function RingkasanRangkai({ satu, ps, a, cocok, periode, period, w, posts
                 />
                 <Insight>
                   {baru.v / viewers.v >= 0.6 ? "Sebagian besar penontonmu orang baru: kontenmu sedang menjangkau keluar." : "Banyak penonton yang kembali: kamu punya penonton setia."}
-                  {tontonPerOrang && tontonPerOrang >= 1 ? ` Rata-rata tiap penonton menonton ${tontonPerOrang.toFixed(1).replace(".", ",")} kali (views ÷ penonton).` : ""}
+                  {tontonPerOrang && tontonPerOrang >= 1 ? ` Rata-rata tiap penonton menonton ${tontonPerOrang.toFixed(1).replace(".", koma())} kali (views ÷ penonton).` : ""}
                 </Insight>
               </Card>
             )}
