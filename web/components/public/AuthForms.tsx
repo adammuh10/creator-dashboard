@@ -55,6 +55,12 @@ function Msg({ text, ok }: { text: string | null; ok?: boolean }) {
 
 export function MasukForm() {
   const router = useRouter();
+  // sesi masih aktif: tidak perlu masuk lagi, langsung ke dashboard
+  useEffect(() => {
+    supabase()?.auth.getSession().then(({ data }) => {
+      if (data.session) router.replace("/ringkasan");
+    });
+  }, [router]);
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [msg, setMsg] = useState<string | null>(null);

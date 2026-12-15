@@ -3,6 +3,7 @@
 import { Icon } from "../ui/Icon";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotionConfig, type Transition } from "motion/react";
 import Link from "next/link";
+import { useSudahMasuk } from "./SudahMasuk";
 import { SITE } from "@/lib/site";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { StackedArea } from "../charts/StackedArea";
@@ -357,6 +358,7 @@ const LANGKAH = [
 ];
 
 export function Landing() {
+  const sudahMasuk = useSudahMasuk();
   const reduce = useReducedMotionConfig();
   const [open, setOpen] = useState<number | null>(0);
   const muncul = (d: number): { initial: false | { opacity: number; y: number }; animate: { opacity: number; y: number }; transition: Transition } => ({ initial: reduce ? false : { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { delay: d } });
@@ -381,8 +383,8 @@ export function Landing() {
             Performa TikTok, Instagram, dan YouTube, saran mingguan yang jelas, alur kerja sama brand, sampai invoice dengan pajak yang benar. Semua di satu tempat.
           </motion.p>
           <motion.div {...muncul(0.2)} className="mt-7 flex flex-wrap items-center gap-3">
-            <a href={SITE.beli || "/masuk"} {...(SITE.beli ? { target: "_blank", rel: "noopener" } : {})} className="group inline-flex items-center gap-2 rounded-xl bg-[var(--btn)] px-5 py-3 text-[15px] font-semibold text-[var(--on-btn)] shadow-[0_10px_24px_-12px_var(--btn)] transition hover:-translate-y-0.5">
-              {SITE.beli ? "Dapatkan akses" : "Masuk"}
+            <a href={sudahMasuk ? "/ringkasan" : SITE.beli || "/masuk"} {...(SITE.beli && !sudahMasuk ? { target: "_blank", rel: "noopener" } : {})} className="group inline-flex items-center gap-2 rounded-xl bg-[var(--btn)] px-5 py-3 text-[15px] font-semibold text-[var(--on-btn)] shadow-[0_10px_24px_-12px_var(--btn)] transition hover:-translate-y-0.5">
+              {sudahMasuk ? "Buka dashboard" : SITE.beli ? "Dapatkan akses" : "Masuk"}
               <span className="transition group-hover:translate-x-0.5"><Icon name="arrow" className="h-4 w-4" /></span>
             </a>
             <a href="#fitur" className="rounded-xl border border-line bg-card px-5 py-3 text-[15px] font-semibold text-ink transition hover:-translate-y-0.5">Lihat fiturnya</a>
