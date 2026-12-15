@@ -38,18 +38,21 @@ Hanya minta izin yang benar-benar dipakai. Izin lain bikin review ditolak.
 |---|---|---|
 | `instagram_basic` | `instagram_business_basic` | Username, foto profil, followers, daftar postingan |
 | `instagram_manage_insights` | `instagram_business_manage_insights` | Views, jangkauan, interaksi per postingan dan akun, demografi followers |
-| `pages_show_list` (kalau Meta mewajibkan) | — | Menemukan akun Instagram yang terhubung ke Page |
+
+Yang **diajukan**: cuma `instagram_basic` dan `instagram_manage_insights` (keduanya sudah ribuan panggilan API, syarat Meta terpenuhi).
+
+Yang **tidak** diajukan:
+- `pages_show_list`, `business_management`: tidak perlu. Kreatorku menemukan akun IG lewat `me/assigned_instagram_accounts` (akun yang dicentang di jendela izin), bukan lewat Page.
+- `instagram_business_basic`, `instagram_business_manage_insights`: untuk jalur Login Instagram, tidak dipakai selama Login Terpadu aktif. Biarkan di akses standar.
+- `instagram_manage_messages`: tidak dipakai. Hapus dari kasus penggunaan.
 
 ### Penjelasan per izin (kolom "How will your app use this permission?")
 
 **instagram_basic / instagram_business_basic**
-> Kreatorku is an analytics dashboard for content creators. We use this permission to read the connected Instagram professional account's username, profile picture, follower count, media count and the list of the creator's own posts (caption, media type, permalink, timestamp, like and comment counts). This data is shown only to the creator who connected the account: on the "Connected accounts" card, the Summary page (followers and best posts) and the Posts page (all posts with their metrics). We never publish, edit or delete content.
+> Kreatorku is an analytics dashboard for content creators. We use this permission to read the connected Instagram professional account's username, profile picture, follower count, media count and the list of the creator's own posts (caption, media type, permalink, timestamp, like and comment counts). This data is shown only to the creator who connected the account: on the "Connect account" card in Import data, the Overview page (followers and best posts) and the Posts page (all posts with their metrics). We never publish, edit or delete content.
 
 **instagram_manage_insights / instagram_business_manage_insights**
-> We use this permission to read insights for the creator's own professional account and posts: views, reach, saves, shares and total interactions per post, account-level views, reach, interactions and follows for the last 7, 14, 30, 60 and 90 days, and follower demographics (age, gender, city, country) plus online follower hours. These numbers power the Summary page (period totals and charts), the Audience page (demographics map and best posting hours) and the monthly report / media kit the creator downloads and shares with brands. Data is only visible to that creator and is never sold or shared with third parties. Disconnecting removes the access token immediately, and all data is deleted when the creator deletes their account.
-
-**pages_show_list** (kalau diminta)
-> Used only during login to find the Instagram professional account linked to the Facebook Page the creator selects, so we can read that account's insights. We do not read or manage Page content.
+> We use this permission to read insights for the creator's own professional account and posts: views, reach, saves, shares and total interactions per post, account-level views, reach, interactions and follows for the last 7, 14, 30, 60 and 90 days, and follower demographics (age, gender, city, country) plus online follower hours. These numbers power the Overview page (period totals and charts), the Audience page (demographics map and best posting hours) and the Reports page, where the creator downloads a monthly report / media kit to share with brands. Data is only visible to that creator and is never sold or shared with third parties. Disconnecting removes the access token immediately, and all data is deleted when the creator deletes their account.
 
 ## Bagian 3. Akun tes untuk reviewer
 
