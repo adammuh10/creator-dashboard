@@ -8,5 +8,8 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   // variabel yang diisi di dashboard Cloudflare tidak dihapus saat deploy
   "keep_vars": true,
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Rem biaya: satu permintaan dihentikan kalau CPU-nya lewat 10 detik atau memanggil lebih dari 150 layanan luar
+  // (sinkron TikTok terbanyak ~105, tiap bagian sinkron Instagram ~45). Normalnya halaman cuma butuh puluhan milidetik.
+  "limits": { "cpu_ms": 10000, "subrequests": 150 }
 }
