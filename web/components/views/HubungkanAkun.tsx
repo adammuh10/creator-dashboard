@@ -11,11 +11,22 @@ import { useData } from "@/lib/data-context";
 import { PLATFORM_COLOR } from "@/lib/platforms";
 import { uid, useLocal } from "@/lib/store";
 import { KelengkapanRingkas } from "./Kelengkapan";
+import { PROFILE } from "@/lib/demo";
 
 const PROV: { p: Prov; label: string; note: string }[] = [
   { p: "tiktok", label: "TikTok", note: "Followers, likes, serta views, suka, komentar, dan bagikan tiap video." },
   { p: "instagram", label: "Instagram", note: "Khusus akun Kreator atau Bisnis. Views per hari, total 7, 14, 30, 60, 90 hari, kunjungan profil, follow/unfollow, umur, gender, kota, jam aktif." },
 ];
+
+/** Akun demo: TikTok dan Instagram contoh tampil tersambung, tanpa memanggil server. */
+const statusDemo = (): ConnStatus => {
+  const u = PROFILE.handle.replace(/^@/, "");
+  const t = (m: number) => new Date(Date.now() - m * 60000).toISOString();
+  return {
+    enabled: { tiktok: true, instagram: true },
+    connections: { tiktok: { username: u, connectedAt: t(60 * 24 * 40), syncedAt: t(12) }, instagram: { username: u, connectedAt: t(60 * 24 * 40), syncedAt: t(9) } },
+  };
+};
 
 const lalu = (iso?: string) => {
   if (!iso) return "belum pernah";
@@ -127,8 +138,8 @@ export function HubungkanAkun({ onInfo }: { onInfo: (t: string) => void }) {
   };
 
   useEffect(() => {
-    if (demo) return;
-    muat();
+    if (demo) setSt(statusDemo());
+    else muat();
   }, [demo, muat]);
 
   // kembali dari halaman izin TikTok/Instagram
@@ -143,7 +154,6 @@ export function HubungkanAkun({ onInfo }: { onInfo: (t: string) => void }) {
     if (ok === "tiktok" || ok === "instagram") sinkron(ok, true);
   }, [q, demo, ready, siapPemilik, router, path, sinkron]);
 
-  if (demo) return null;
   const anyOn = PROV.some(({ p }) => st?.enabled[p]);
 
   return (
@@ -208,13 +218,14 @@ export function HubungkanAkun({ onInfo }: { onInfo: (t: string) => void }) {
                   <span className="text-[12.5px] text-ink-2">Memuat…</span>
                 ) : c ? (
                   <>
-                    <button className={`${btnCls} !px-3 !py-1.5 !text-[12.5px]`} disabled={!!b || !on} onClick={() => sinkron(p)}>
+                    <button className={`${btnCls} !px-3 !py-1.5 !text-[12.5px]`} disabled={!!b || !on} onClick={() => (demo ? onInfo(`Akun demo: data ${label} di sini data contoh, jadi tidak perlu disinkron.`) : sinkron(p))}>
                       <Icon name="refresh" className="h-4 w-4 shrink-0" />{b === "sinkron" ? "Mengambil data…" : "Sinkronkan"}
                     </button>
                     <button
                       className={`${btnGhost} !px-3 !py-1.5 !text-[12.5px]`}
                       disabled={!!b}
                       onClick={async () => {
+                        if (demo) return onInfo(`Akun demo: ${label} contoh tidak bisa diputuskan.`);
                         if (yakin !== p) {
                           setYakin(p);
                           setTimeout(() => setYakin(null), 4000);

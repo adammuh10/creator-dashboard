@@ -414,7 +414,7 @@ function makePeriode(daily: Daily[]): Periode[] {
         kueri: [
           { label: "rate card tiktok", pct: n <= 7 ? 0.19 : 0.16 },
           { label: "cara jadi content creator", pct: 0.13 },
-          { label: "nayla kreator", pct: n <= 7 ? 0.1 : 0.12 },
+          { label: "john doe", pct: n <= 7 ? 0.1 : 0.12 },
           { label: "cara nego endorse", pct: 0.09 },
           { label: "template rate card", pct: 0.07 },
           { label: "brief endorse", pct: 0.05 },
@@ -457,10 +457,10 @@ function makePeriode(daily: Daily[]): Periode[] {
 }
 export const DEMO_PERIODE: Periode[] = makePeriode(DAILY);
 export const PROFILE = {
-  name: "Nayla",
-  full: "Nayla Putri",
-  handle: "@nayla.kreator",
-  email: "nayla.kreator@email.com",
+  name: "John",
+  full: "John Doe",
+  handle: "@johndoe.creates",
+  email: "john.doe@example.com",
   niche: "Creator economy & brand content",
   weeklyTarget: 6,
   monthlyViews: 420_000,

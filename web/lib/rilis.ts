@@ -7,6 +7,14 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.29",
+    tanggal: "2026-12-16",
+    judul: "Akun demo dengan TikTok dan Instagram tersambung",
+    poin: [
+      "Akun demo kini menampilkan TikTok dan Instagram dalam keadaan tersambung di Impor data, lengkap dengan waktu sinkron terakhir, jadi tampilan setelah akun terhubung bisa dilihat tanpa login ke TikTok atau Instagram. Nama contohnya kini John Doe (@johndoe.creates).",
+    ],
+  },
+  {
     versi: "1.28",
     tanggal: "2026-12-15",
     judul: "Dashboard lengkap dalam bahasa Inggris",
