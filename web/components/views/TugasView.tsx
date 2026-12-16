@@ -11,7 +11,7 @@ import { Segmented } from "../ui/Segmented";
 import { PageHeader } from "./PageHeader";
 import { KontenForm, warnaPrio } from "./KontenForm";
 import { TugasTabel } from "./TugasTabel";
-import { addDays, BULAN_PANJANG, DEALS, INVOICES, tgl, TODAY, ymAdd, type Deal, type Invoice } from "@/lib/cuan";
+import { addDays, BULAN_PANJANG, DEALS, INVOICES, selaraskanSow, tgl, TODAY, ymAdd, type Deal, type Invoice } from "@/lib/cuan";
 import { bestTimes } from "@/lib/data";
 import { useData } from "@/lib/data-context";
 import { saranBasis } from "@/lib/insights";
@@ -302,8 +302,14 @@ export function TugasView() {
   const [tab, setTab] = useState<Tab>("papan");
   const { demo } = useAuth();
   const [list, setList, siap] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
-  const [deals, setDeals] = useLocal<Deal[]>("deals", demo ? DEALS : []);
-  const [invoices] = useLocal<Invoice[]>("invoices", demo ? INVOICES : []);
+  const [deals, setDeals, siapDeal] = useLocal<Deal[]>("deals", demo ? DEALS : []);
+  const [invoices, , siapInv] = useLocal<Invoice[]>("invoices", demo ? INVOICES : []);
+  // Fee dan SOW kerja sama selalu ikut invoice-nya
+  useEffect(() => {
+    if (!siapDeal || !siapInv) return;
+    const baru = selaraskanSow(deals, invoices);
+    if (baru) setDeals(baru);
+  }, [siapDeal, siapInv, deals, invoices, setDeals]);
   const [form, setForm] = useState<{ open: boolean; k: Konten | null }>({ open: false, k: null });
   const [tanya, setTanya] = useState<Parameters<typeof Tanya>[0]["q"]>(null);
   const { ds } = useData();

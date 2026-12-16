@@ -32,6 +32,8 @@ export interface Deal {
   dp?: WaktuDP;
   dpPersen?: number;
   dpDate?: string;
+  /** DP yang benar-benar masuk (dicatat saat DP masuk, supaya tidak ikut berubah kalau SOW diubah sesudahnya) */
+  dpJumlah?: number;
 }
 export type Pajak = "none" | "pph21" | "pph21x" | "pph23";
 export interface Invoice {
@@ -49,8 +51,12 @@ export interface Invoice {
   paidDate?: string;
   /** rekening tujuan di invoice: 1, 2, atau 0 = keduanya (bawaan 1) */
   rekening?: 0 | 1 | 2;
-  /** kerja sama ber-DP: invoice DP atau invoice pelunasan */
+  /** kerja sama ber-DP: invoice DP atau invoice pelunasan. Item tetap SOW lengkap; yang ditagih sebagian. */
   tahap?: "dp" | "pelunasan";
+  /** invoice DP: persen dari nilai kerja sama yang ditagih */
+  porsi?: number;
+  /** invoice pelunasan: DP yang sudah dibayar, dikurangkan dari nilai kerja sama */
+  dpDibayar?: number;
 }
 export interface Penagih {
   nama: string;
@@ -110,7 +116,7 @@ export const DEALS: Deal[] = [
   // barter: barang sedang dikirim brand
   { id: "d11", brand: "Serum Pagi", akun: H, jenis: "barter", barang: "2 botol serum + 1 toner", nilaiBarang: 450_000, items: [{ desc: "Video TikTok", qty: 1, price: 0 }], postDate: isoRel(10), konten: "Deal", bayar: "Ditagih", billTo: bill("Serum Pagi", "Bandung", "Nia", "halo@serumpagi.id") },
   // DP di awal sudah masuk, konten sedang diproduksi
-  { id: "d12", brand: "Tas Ringkas", akun: H, items: [{ desc: "Video TikTok", qty: 1, price: 1_100_000 }], postDate: isoRel(8), konten: "Draft", bayar: "DP", dp: "awal", dpPersen: 30, dpDate: isoRel(-4), billTo: bill("PT Tas Ringkas Nusantara", "Jl. Pemuda 3, Semarang", "Bima", "bima@tasringkas.id") },
+  { id: "d12", brand: "Tas Ringkas", akun: H, items: [{ desc: "Video TikTok", qty: 1, price: 1_100_000 }], postDate: isoRel(8), konten: "Draft", bayar: "DP", dp: "awal", dpPersen: 30, dpDate: isoRel(-4), dpJumlah: 330_000, billTo: bill("PT Tas Ringkas Nusantara", "Jl. Pemuda 3, Semarang", "Bima", "bima@tasringkas.id") },
 ];
 
 export const DEFAULT_PENAGIH: Penagih = {
@@ -129,27 +135,39 @@ export const DEFAULT_PENAGIH: Penagih = {
 
 export const subtotal = (items: Item[]) => items.reduce((a, i) => a + i.qty * i.price, 0);
 
-/** Hitung tagihan. Gross-up: harga dinaikkan supaya setelah dipotong tetap terima subtotal. */
-export function hitung(inv: Pick<Invoice, "items" | "pajak" | "grossUp">) {
+/** Invoice berisi SOW lengkap (invoice DP/pelunasan lama berisi satu baris ringkasan saja). */
+export const sowLengkap = (inv: Pick<Invoice, "tahap" | "porsi" | "dpDibayar">) => !inv.tahap || (inv.tahap === "dp" ? inv.porsi !== undefined : inv.dpDibayar !== undefined);
+
+/**
+ * Hitung tagihan. Gross-up: harga dinaikkan supaya setelah dipotong tetap terima yang seharusnya.
+ * Invoice DP menagih `porsi`% dari nilai kerja sama; invoice pelunasan menagih nilai kerja sama dikurangi DP.
+ * full = nilai kerja sama di invoice, billed = yang ditagih di invoice ini, target = yang ingin diterima sebelum pajak.
+ */
+export function hitung(inv: Pick<Invoice, "items" | "pajak" | "grossUp" | "tahap" | "porsi" | "dpDibayar">) {
   const rate = PAJAK[inv.pajak].rate;
-  const net0 = subtotal(inv.items);
+  const full0 = subtotal(inv.items);
+  const sebagian = !!inv.tahap && sowLengkap(inv);
+  const target = !sebagian ? full0 : inv.tahap === "dp" ? Math.round((full0 * (inv.porsi ?? 100)) / 100) : Math.max(0, full0 - (inv.dpDibayar ?? 0));
+  const naik = (n: number) => Math.ceil(n / (1 - rate) / 1000) * 1000;
   let items = inv.items;
-  let billed = net0;
+  let full = full0;
+  let billed = target;
   if (inv.grossUp && rate > 0) {
-    billed = Math.ceil(net0 / (1 - rate) / 1000) * 1000;
+    full = naik(full0);
     let acc = 0;
     items = inv.items.map((it, i) => {
       if (i === inv.items.length - 1) {
-        const rest = billed - acc;
+        const rest = full - acc;
         return { ...it, price: Math.round(rest / it.qty) };
       }
       const p = Math.ceil((it.price / (1 - rate)) / 1000) * 1000;
       acc += p * it.qty;
       return { ...it, price: p };
     });
+    billed = sebagian ? naik(target) : full;
   }
   const potongan = Math.round(billed * rate);
-  return { items, billed, potongan, net: billed - potongan, rate };
+  return { items, full, billed, target, sebagian, potongan, net: billed - potongan, rate };
 }
 
 const SATUAN = ["", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas"];
@@ -216,7 +234,7 @@ export const dpMasuk = (d: Deal) => d.bayar === "DP" || d.bayar === "Lunas" || !
 /** Uang yang masuk per tanggal: DP di tanggal DP, sisanya di tanggal lunas. Barter tidak menghasilkan uang. */
 export function arusMasuk(d: Deal): { tgl: string; nilai: number }[] {
   if (isBarter(d)) return [];
-  const dp = d.dp && d.dpDate ? dpNominal(d) : 0;
+  const dp = d.dp && d.dpDate ? d.dpJumlah ?? dpNominal(d) : 0;
   const out = dp ? [{ tgl: d.dpDate!, nilai: dp }] : [];
   if (d.bayar === "Lunas" && d.paidDate) out.push({ tgl: d.paidDate, nilai: subtotal(d.items) - dp });
   return out;
@@ -266,10 +284,12 @@ export const statusBayarOf = (d: Deal): OpsiBayar => {
 /** Terapkan pilihan status bayar; tanggal DP/lunas diisi hari ini kalau belum ada. */
 export function pilihBayar(d: Deal, k: string, hari = TODAY): Deal {
   if (isBarter(d)) return k === "terima" ? { ...d, bayar: "Lunas", paidDate: d.paidDate ?? hari } : { ...d, bayar: k === "kirim" ? "Ditagih" : "Belum", paidDate: undefined };
-  if (k === "belum") return { ...d, bayar: "Belum", paidDate: undefined, dpDate: undefined };
-  if (k === "dp-tagih") return { ...d, bayar: "Ditagih", paidDate: undefined, dpDate: undefined };
-  if (k === "dp") return { ...d, bayar: "DP", paidDate: undefined, dpDate: d.dpDate ?? hari };
-  if (k === "tagih") return { ...d, bayar: "Ditagih", paidDate: undefined, dpDate: d.dp ? d.dpDate ?? hari : undefined };
+  // DP masuk dicatat nominalnya saat itu juga
+  const dpBaru = (x: Deal): Deal => (x.dpDate ? x : { ...x, dpDate: hari, dpJumlah: dpNominal(x) });
+  if (k === "belum") return { ...d, bayar: "Belum", paidDate: undefined, dpDate: undefined, dpJumlah: undefined };
+  if (k === "dp-tagih") return { ...d, bayar: "Ditagih", paidDate: undefined, dpDate: undefined, dpJumlah: undefined };
+  if (k === "dp") return dpBaru({ ...d, bayar: "DP", paidDate: undefined });
+  if (k === "tagih") return d.dp ? dpBaru({ ...d, bayar: "Ditagih", paidDate: undefined }) : { ...d, bayar: "Ditagih", paidDate: undefined, dpDate: undefined, dpJumlah: undefined };
   if (k === "lunas") return { ...d, bayar: "Lunas", paidDate: d.paidDate ?? hari };
   if (k === "telat") return { ...d, bayar: "Telat", paidDate: undefined };
   return d;
@@ -279,11 +299,25 @@ export function rapikanDeal(d: Deal): Deal {
   if (isBarter(d))
     return { ...d, jenis: "barter", dp: undefined, dpPersen: undefined, dpDate: undefined, items: d.items.map((i) => ({ ...i, price: 0 })), bayar: d.bayar === "DP" || d.bayar === "Telat" ? "Ditagih" : d.bayar };
   const x: Deal = { ...d, jenis: undefined, barang: undefined, nilaiBarang: undefined };
-  if (!x.dp) return { ...x, dpPersen: undefined, dpDate: undefined, bayar: x.bayar === "DP" ? "Ditagih" : x.bayar };
+  if (!x.dp) return { ...x, dpPersen: undefined, dpDate: undefined, dpJumlah: undefined, bayar: x.bayar === "DP" ? "Ditagih" : x.bayar };
   return { ...x, dpPersen: Math.min(99, Math.max(1, Math.round(x.dpPersen ?? 50))) };
 }
-/** "Reels IG, Video TikTok ×2" untuk baris invoice DP/pelunasan. */
-export const ringkasSow = (d: Deal) => d.items.map((i) => (i.qty > 1 ? `${i.desc} ×${i.qty}` : i.desc)).join(", ");
+/**
+ * SOW dan fee mengikuti invoice: yang diubah di invoice jadi isi kerja sama. Sumbernya invoice pelunasan/biasa
+ * kalau ada, kalau belum invoice DP. Hasil null berarti sudah sama semua.
+ */
+export function selaraskanSow(deals: Deal[], invs: Invoice[]): Deal[] | null {
+  let ubah = false;
+  const out = deals.map((d) => {
+    if (isBarter(d)) return d;
+    const punya = invs.filter((v) => v.dealId === d.id && sowLengkap(v) && v.items.length);
+    const src = punya.find((v) => v.tahap !== "dp") ?? punya[0];
+    if (!src || JSON.stringify(src.items) === JSON.stringify(d.items)) return d;
+    ubah = true;
+    return { ...d, items: src.items };
+  });
+  return ubah ? out : null;
+}
 
 /** Rate card otomatis: median views x tarif per 1.000 views x faktor engagement x faktor format. */
 export function rateOtomatis(tarifPer1000: number) {
@@ -310,6 +344,6 @@ export const INVOICES: Invoice[] = [
   { id: "v1", no: noInv(-5, 3), dealId: "d2", date: isoRel(-5), dueDays: 3, items: DEALS[1].items, billTo: DEALS[1].billTo, pajak: "pph21", grossUp: false, view: "rinci", status: "Telat" },
   { id: "v2", no: noInv(-13, 2), dealId: "d3", date: isoRel(-13), dueDays: 7, items: DEALS[2].items, billTo: DEALS[2].billTo, pajak: "none", grossUp: false, view: "ringkas", status: "Lunas", paidDate: isoRel(-7) },
   { id: "v3", no: noInv(-22, 1), dealId: "d5", date: isoRel(-22), dueDays: 14, items: DEALS[4].items, billTo: DEALS[4].billTo, pajak: "pph21", grossUp: true, view: "rinci", status: "Lunas", paidDate: isoRel(-12) },
-  { id: "v4", no: noInv(-1, 5), dealId: "d10", date: isoRel(-1), dueDays: 7, items: [{ desc: "DP 50% · Reels IG, IG Story (1 frame) ×2", qty: 1, price: 900_000 }], billTo: DEALS[9].billTo, pajak: "none", grossUp: false, view: "ringkas", status: "Terkirim", tahap: "dp" },
-  { id: "v5", no: noInv(-6, 4), dealId: "d12", date: isoRel(-6), dueDays: 7, items: [{ desc: "DP 30% · Video TikTok", qty: 1, price: 330_000 }], billTo: DEALS[11].billTo, pajak: "none", grossUp: false, view: "ringkas", status: "Lunas", paidDate: isoRel(-4), tahap: "dp" },
+  { id: "v4", no: noInv(-1, 5), dealId: "d10", date: isoRel(-1), dueDays: 7, items: DEALS[9].items, billTo: DEALS[9].billTo, pajak: "none", grossUp: false, view: "rinci", status: "Terkirim", tahap: "dp", porsi: 50 },
+  { id: "v5", no: noInv(-6, 4), dealId: "d12", date: isoRel(-6), dueDays: 7, items: DEALS[11].items, billTo: DEALS[11].billTo, pajak: "none", grossUp: false, view: "rinci", status: "Lunas", paidDate: isoRel(-4), tahap: "dp", porsi: 30 },
 ];

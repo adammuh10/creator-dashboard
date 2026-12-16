@@ -33,8 +33,9 @@ import {
   persenDP,
   pilihBayar,
   rapikanDeal,
-  ringkasSow,
+  selaraskanSow,
   sisaBayar,
+  sowLengkap,
   statusBayarOf,
   subtotal,
   sudahMasuk,
@@ -120,6 +121,7 @@ function InvoiceEditor({ inv, p, onSave, onClose, onDelete }: { inv: Invoice; p:
           <Field label="Alamat"><input id="inv-alamat" className={inputCls} value={d.billTo.address} onChange={(e) => setD({ ...d, billTo: { ...d.billTo, address: e.target.value } })} /></Field>
           <div>
             <p className="mb-1 text-[12px] font-medium text-ink-2">Item (dari SOW)</p>
+            {!locked && <p className="mb-1.5 text-[11.5px] text-ink-2">SOW dan harga di sini jadi isi kerja sama, termasuk Fee dan SOW di tabel To-do list.</p>}
             {d.items.map((it, i) => (
               <div key={i} className="mb-1.5 grid grid-cols-[1fr_52px_112px_auto] gap-1.5">
                 <input aria-label="Deskripsi" className={inputCls} value={it.desc} onChange={(e) => setItem(i, { desc: e.target.value })} />
@@ -144,7 +146,7 @@ function InvoiceEditor({ inv, p, onSave, onClose, onDelete }: { inv: Invoice; p:
             <label className="flex items-center justify-between gap-3 rounded-xl border border-line p-3">
               <span>
                 <span className="block text-[13.5px] font-semibold">Gross-up</span>
-                <span className="block text-[12px] text-ink-2">Naikkan tagihan supaya tetap terima {rupiah(subtotal(d.items))}</span>
+                <span className="block text-[12px] text-ink-2">Naikkan tagihan supaya tetap terima {rupiah(h.target)}</span>
               </span>
               <input id="inv-grossup" type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={d.grossUp} onChange={(e) => setD({ ...d, grossUp: e.target.checked })} />
             </label>
@@ -165,7 +167,9 @@ function InvoiceEditor({ inv, p, onSave, onClose, onDelete }: { inv: Invoice; p:
           )}
           <Segmented label="Tampilan invoice" value={d.view} onChange={(v) => setD({ ...d, view: v })} options={[{ value: "rinci", label: "Rinci" }, { value: "ringkas", label: "Ringkas" }]} />
           <div className="rounded-xl bg-accent-soft p-3 text-[13px]">
-            <div className="flex justify-between"><span>Ditagih</span><b className="tnum">{rupiah(h.billed)}</b></div>
+            {h.sebagian && <div className="flex justify-between text-ink-2"><span>Nilai kerja sama</span><span className="tnum">{rupiah(h.full)}</span></div>}
+            {h.sebagian && d.tahap === "pelunasan" && <div className="flex justify-between text-ink-2"><span>Dikurangi DP</span><span className="tnum">−{rupiah(h.full - h.billed)}</span></div>}
+            <div className="flex justify-between"><span>{!h.sebagian ? "Ditagih" : d.tahap === "dp" ? `Ditagih (DP ${d.porsi}%)` : "Ditagih (sisa pelunasan)"}</span><b className="tnum">{rupiah(h.billed)}</b></div>
             {h.potongan > 0 && <div className="flex justify-between text-ink-2"><span>Dipotong {PAJAK[d.pajak].label.split(" (")[0]}</span><span className="tnum">−{rupiah(h.potongan)}</span></div>}
             <div className="flex justify-between"><span>Kamu terima</span><b className="tnum text-link">{rupiah(h.net)}</b></div>
           </div>
@@ -273,7 +277,7 @@ const PILIH_DP: { v: WaktuDP | ""; l: string }[] = [
   { v: "awal", l: "DP di awal, sebelum mulai storyline" },
   { v: "storyline", l: "DP setelah storyline disetujui, sebelum produksi" },
 ];
-function DealForm({ open, awal, onClose, onSave }: { open: boolean; awal?: Deal; onClose: () => void; onSave: (d: Deal) => void }) {
+function DealForm({ open, awal, kunciSow, onClose, onSave }: { open: boolean; awal?: Deal; kunciSow?: boolean; onClose: () => void; onSave: (d: Deal) => void }) {
   const { demo } = useAuth();
   const { syarat } = useRateCard();
   const blank = (): Deal => ({ id: "", brand: "", akun: demo ? PROFILE.handle : "", items: [], postDate: addDays(TODAY, 7), konten: "Deal", bayar: "Belum", billTo: { name: "", address: "", pic: "", email: "" } });
@@ -331,7 +335,23 @@ function DealForm({ open, awal, onClose, onSave }: { open: boolean; awal?: Deal;
             <Field label="Perkiraan nilai barang"><UangInput aria-label="Perkiraan nilai barang" value={d.nilaiBarang ?? 0} onChange={(v) => setD({ ...d, nilaiBarang: v || undefined })} /></Field>
           </div>
         )}
-        <SowPilih items={d.items} tanpaHarga={barter} setItems={(f) => setD((x) => ({ ...x, items: f(x.items) }))} />
+        {kunciSow && !barter ? (
+          // sudah ada invoice: SOW dan harga diubah di invoice, di sini hanya ditampilkan
+          <div>
+            <p className="mb-1 text-[12px] font-medium text-ink-2">SOW</p>
+            <ul className="divide-y divide-line rounded-xl border border-line">
+              {d.items.map((it, i) => (
+                <li key={i} className="flex justify-between gap-3 px-3 py-2 text-[13.5px]">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{it.desc} ×{it.qty}</span>
+                  <span className="tnum shrink-0">{rupiah(it.qty * it.price)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-[12px] text-ink-2">Sudah ada invoice, jadi SOW dan harga mengikuti invoice. Ubahnya di invoice selama masih draft.</p>
+          </div>
+        ) : (
+          <SowPilih items={d.items} tanpaHarga={barter} setItems={(f) => setD((x) => ({ ...x, items: f(x.items) }))} />
+        )}
         {!barter && (
           <div>
             <div className="grid grid-cols-[1fr_92px] gap-2">
@@ -361,8 +381,14 @@ function DealForm({ open, awal, onClose, onSave }: { open: boolean; awal?: Deal;
 export function CuanView() {
   const [tab, setTab] = useState<Tab>("deal");
   const { demo } = useAuth();
-  const [deals, setDeals] = useLocal<Deal[]>("deals", demo ? DEALS : []);
-  const [invs, setInvs] = useLocal<Invoice[]>("invoices", demo ? INVOICES : []);
+  const [deals, setDeals, siapDeal] = useLocal<Deal[]>("deals", demo ? DEALS : []);
+  const [invs, setInvs, siapInv] = useLocal<Invoice[]>("invoices", demo ? INVOICES : []);
+  // SOW dan fee kerja sama mengikuti invoice-nya (juga untuk invoice yang dulu diubah sebelum ini tersambung)
+  useEffect(() => {
+    if (!siapDeal || !siapInv) return;
+    const baru = selaraskanSow(deals, invs);
+    if (baru) setDeals(baru);
+  }, [siapDeal, siapInv, deals, invs, setDeals]);
   const [p, setP] = useLocal<Penagih>("penagih", demo ? DEFAULT_PENAGIH : EMPTY_PENAGIH);
   // tugas endorse yang terhubung ke kerja sama (alur di menu To-do list)
   const [simpanan, setKonten] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
@@ -408,21 +434,18 @@ export function CuanView() {
     const { ada, tahap } = invoiceBerikut(d);
     if (ada) return setEdit(ada);
     const n = invs.length + 1;
-    const p = persenDP(d);
-    const items: Item[] =
-      tahap === "dp"
-        ? [{ desc: `DP ${p}% · ${ringkasSow(d)}`, qty: 1, price: dpNominal(d) }]
-        : tahap === "pelunasan"
-          ? [{ desc: `Pelunasan ${100 - p}% · ${ringkasSow(d)}`, qty: 1, price: subtotal(d.items) - dpNominal(d) }]
-          : d.items;
-    setEdit({ id: uid(), no: `${invPrefix()}${String(n).padStart(3, "0")}`, dealId: d.id, date: TODAY, dueDays: tahap === "dp" ? 7 : 14, items, billTo: d.billTo, pajak: "pph21", grossUp: false, view: "rinci", status: "Draft", tahap });
+    // invoice DP dan pelunasan tetap memuat SOW lengkap; yang ditagih sebagian
+    const bagian: Partial<Invoice> = tahap === "dp" ? { tahap, porsi: persenDP(d) } : tahap === "pelunasan" ? { tahap, dpDibayar: d.dpJumlah ?? dpNominal(d) } : {};
+    setEdit({ id: uid(), no: `${invPrefix()}${String(n).padStart(3, "0")}`, dealId: d.id, date: TODAY, dueDays: tahap === "dp" ? 7 : 14, items: d.items, billTo: d.billTo, pajak: "pph21", grossUp: false, view: "rinci", status: "Draft", ...bagian });
   };
   const simpan = (v: Invoice) => {
     setInvs((l) => (l.some((x) => x.id === v.id) ? l.map((x) => (x.id === v.id ? v : x)) : [v, ...l]));
     // status bayar kerja sama mengikuti invoice: invoice DP lunas = DP masuk, invoice pelunasan lunas = lunas
-    const dariInvoice = (d: Deal): Deal => {
+    const dariInvoice = (d0: Deal): Deal => {
+      // SOW dan fee mengikuti invoice
+      const d: Deal = sowLengkap(v) && !isBarter(d0) && v.items.length ? { ...d0, items: v.items } : d0;
       if (v.tahap === "dp") {
-        if (v.status === "Lunas") return { ...d, bayar: d.bayar === "Lunas" ? "Lunas" : "DP", dpDate: v.paidDate ?? d.dpDate ?? TODAY };
+        if (v.status === "Lunas") return { ...d, bayar: d.bayar === "Lunas" ? "Lunas" : "DP", dpDate: v.paidDate ?? d.dpDate ?? TODAY, dpJumlah: d.dpJumlah ?? hitung(v).target };
         if (dpMasuk(d) || v.status === "Draft") return d;
         return { ...d, bayar: v.status === "Telat" ? "Telat" : "Ditagih" };
       }
@@ -458,7 +481,7 @@ export function CuanView() {
     const dl = deals.find((d) => d.id === v.dealId);
     // status bayar mundur: hapus invoice DP = belum ditagih; hapus invoice pelunasan = kembali ke DP masuk
     if (tersimpan && dl)
-      ubahDeal(v.tahap === "dp" ? (dl.bayar === "Lunas" ? dl : { ...dl, bayar: "Belum", dpDate: undefined, paidDate: undefined }) : dl.dp && dl.dpDate ? { ...dl, bayar: "DP", paidDate: undefined } : { ...dl, bayar: "Belum", paidDate: undefined });
+      ubahDeal(v.tahap === "dp" ? (dl.bayar === "Lunas" ? dl : { ...dl, bayar: "Belum", dpDate: undefined, dpJumlah: undefined, paidDate: undefined }) : dl.dp && dl.dpDate ? { ...dl, bayar: "DP", paidDate: undefined } : { ...dl, bayar: "Belum", paidDate: undefined });
     setEdit(null);
     if (tersimpan) flash(`Invoice ${v.no} dihapus`);
   };
@@ -761,6 +784,7 @@ export function CuanView() {
       <DealForm
         open={formDeal.open}
         awal={formDeal.d}
+        kunciSow={!!formDeal.d && invs.some((v) => v.dealId === formDeal.d?.id && sowLengkap(v))}
         onClose={() => setFormDeal((f) => ({ ...f, open: false }))}
         onSave={(d) => {
           if (deals.some((x) => x.id === d.id)) {

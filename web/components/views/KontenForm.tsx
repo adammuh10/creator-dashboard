@@ -245,9 +245,11 @@ export function KontenForm({
     const nk = k.menunggu ? disetujui(k, komen.trim() || undefined, ex) : maju(k, "Video siap diposting", ex);
     terapkan({ ...nk, fu: catat(nk, teks) }, kabar(nk));
   };
-  const konfirmasiSelesai = () => {
-    if (!lk.link.trim()) return;
-    const nk = maju(k, "Sudah terposting", { link: lk.link.trim(), link2: lk.link2.trim() || undefined, revisi: false });
+  // link postingan dianjurkan (views dan sampul tersambung), tapi boleh selesai tanpa link
+  const konfirmasiSelesai = (pakaiLink = true) => {
+    const l1 = pakaiLink ? lk.link.trim() : "";
+    const l2 = pakaiLink ? lk.link2.trim() : "";
+    const nk = maju(k, l1 || l2 ? "Sudah terposting" : "Selesai tanpa link postingan", { link: l1 || k.link, link2: l2 || k.link2, revisi: false });
     terapkan(nk, kabar(nk));
   };
   const mundur = () => {
@@ -802,11 +804,12 @@ export function KontenForm({
         <span className="text-ink-2"> · {sisa > 0 ? `${sisa} hari lagi` : sisa === 0 ? "hari ini" : `lewat ${-sisa} hari`} · </span>
         <button type="button" className="font-semibold text-link" onClick={() => setJadwal({ date: k.date, jam: k.jam ?? "" })}>Ubah</button>
       </p>
-      <p className="mt-1 text-[12.5px] text-ink-2">{sisa > 0 ? "Sudah terposting lebih cepat? Tempel link videonya untuk konfirmasi." : "Sudah terposting? Tempel link videonya untuk konfirmasi selesai."} Postingan dari sinkron akun juga tersambung sendiri.</p>
+      <p className="mt-1 text-[12.5px] text-ink-2">{sisa > 0 ? "Sudah terposting lebih cepat? Tempel link videonya untuk konfirmasi." : "Sudah terposting? Tempel link videonya untuk konfirmasi selesai."} Postingan dari sinkron akun juga tersambung sendiri. Belum ada link? Boleh selesai tanpa link.</p>
       {inputLink("link", lk.link, (v) => setLk((x) => ({ ...x, link: v })))}
       {k.tayang === "mirror" && inputLink("link2", lk.link2, (v) => setLk((x) => ({ ...x, link2: v })))}
       <div className={baris}>
-        <button type="button" className={`${btnCls} ${kecil}`} disabled={!lk.link.trim()} onClick={konfirmasiSelesai}><Icon name="check" className="h-4 w-4 shrink-0" />Konfirmasi selesai</button>
+        <button type="button" className={`${btnCls} ${kecil}`} disabled={!lk.link.trim() && !lk.link2.trim()} onClick={() => konfirmasiSelesai()}><Icon name="check" className="h-4 w-4 shrink-0" />Konfirmasi selesai</button>
+        <button type="button" className={`${btnGhost} ${kecil}`} onClick={() => konfirmasiSelesai(false)}>Selesai tanpa link</button>
       </div>
     </>
   ) : null;

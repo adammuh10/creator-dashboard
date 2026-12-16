@@ -80,7 +80,12 @@ export function Paper({ inv, p, kwitansi = false, gaya = "minimalis", warna = "m
         <div className="flex flex-wrap items-start justify-between gap-3">
           <p className="dok-mut max-w-[260px] pt-1 italic">Terbilang: {terbilangRupiah(jumlah)}</p>
           <div className="dok-blok ml-auto w-full max-w-[250px] space-y-0.5">
-            <div className="flex justify-between"><span>Subtotal</span><span className="tnum">{rupiah(h.billed)}</span></div>
+            {h.sebagian && <div className="flex justify-between"><span>Nilai kerja sama</span><span className="tnum">{rupiah(h.full)}</span></div>}
+            {h.sebagian && inv.tahap === "pelunasan" && <div className="flex justify-between"><span>Dikurangi DP</span><span className="tnum">−{rupiah(h.full - h.billed)}</span></div>}
+            <div className="flex justify-between">
+              <span>{!h.sebagian ? "Subtotal" : inv.tahap === "dp" ? `DP ${inv.porsi}%` : "Sisa pelunasan"}</span>
+              <span className="tnum">{rupiah(h.billed)}</span>
+            </div>
             {rinci && (
               <div className="flex justify-between"><span>{PAJAK[inv.pajak].label.split(" (")[0]} dipotong</span><span className="tnum">−{rupiah(h.potongan)}</span></div>
             )}

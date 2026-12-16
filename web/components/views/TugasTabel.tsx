@@ -7,7 +7,6 @@ import {
   dpNominal,
   isBarter,
   kunciBayar,
-  nilaiDeal,
   opsiBayar,
   persenDP,
   pilihBayar,
@@ -18,14 +17,12 @@ import {
   TODAY,
   type Deal,
   type Invoice,
-  type Item,
 } from "@/lib/cuan";
 import { rupiah } from "@/lib/format";
 import { uangAngka } from "@/lib/uang";
 import { Icon } from "../ui/Icon";
 import { Segmented } from "../ui/Segmented";
 import { PilihanSel, SelEdit } from "../ui/SelEdit";
-import { UangInput } from "../ui/UangInput";
 import { akunDari, useAkunSaya } from "@/lib/akun";
 import { alurOf, beres, keLangkah, labelTayang, lamaMenunggu, langkahOf, macetHari, pesanMacet, telatHari, type Konten } from "@/lib/tugas";
 import type { Format, Platform } from "@/lib/types";
@@ -89,50 +86,61 @@ function Kepala({ ikon, children, kanan }: { ikon: NamaIkon; children: ReactNode
 const sel_td = "whitespace-nowrap border-b border-line/70 px-3 py-2.5 align-middle text-[13px] group-last:border-b-0";
 const kosongSel = <span className="text-ink-2/60">–</span>;
 
-/** Isi kerja sama (SOW dan fee, atau barang barter) yang diubah langsung dari tabel. */
-function EditorIsi({ d, onUbahDeal }: { d: Deal; onUbahDeal: (d: Deal) => void }) {
-  const barter = isBarter(d);
-  const ubahItem = (i: number, p: Partial<Item>) => onUbahDeal({ ...d, items: d.items.map((x, j) => (j === i ? { ...x, ...p } : x)) });
-  return (
-    <div className="space-y-2.5 p-1.5">
-      {barter && (
-        <>
-          <label className="block">
-            <span className={labelInp}>Barang yang diterima</span>
-            <input className={inp} value={d.barang ?? ""} placeholder="mis. 2 botol serum" onChange={(e) => onUbahDeal({ ...d, barang: e.target.value || undefined })} />
-          </label>
-          <label className="block">
-            <span className={labelInp}>Perkiraan nilai barang</span>
-            <UangInput aria-label="Perkiraan nilai barang" className="!rounded-lg !py-2 sm:!py-1.5 sm:!text-[13px]" value={d.nilaiBarang ?? 0} onChange={(v) => onUbahDeal({ ...d, nilaiBarang: v || undefined })} />
-          </label>
-        </>
-      )}
-      <div>
-        <span className={labelInp}>{barter ? "SOW (konten yang dibuat)" : "SOW dan fee"}</span>
-        <ul className="space-y-1.5">
-          {d.items.map((it, i) => (
-            <li key={i} className={`grid items-center gap-1 ${barter ? "grid-cols-[48px_1fr_auto]" : "grid-cols-[44px_1fr_auto] sm:grid-cols-[44px_1fr_104px_auto]"}`}>
-              <input aria-label={`Jumlah ${it.desc}`} inputMode="numeric" className={`${inp} tnum text-center`} value={it.qty} onChange={(e) => ubahItem(i, { qty: Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1) })} />
-              <input aria-label="Nama SOW" className={inp} value={it.desc} placeholder="mis. Reels IG" onChange={(e) => ubahItem(i, { desc: e.target.value })} />
-              {!barter && (
-                <span className="col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto">
-                  <UangInput aria-label={`Harga ${it.desc}`} className="!rounded-lg !py-2 sm:!py-1.5 sm:!text-[13px]" value={it.price} onChange={(v) => ubahItem(i, { price: v })} />
-                </span>
-              )}
-              <button type="button" onClick={() => onUbahDeal({ ...d, items: d.items.filter((_, j) => j !== i) })} className="rounded-lg px-1.5 py-1 text-ink-2 hover:bg-hl-soft" aria-label={`Hapus ${it.desc}`}>✕</button>
-            </li>
-          ))}
-        </ul>
-        <button type="button" onClick={() => onUbahDeal({ ...d, items: [...d.items, { desc: "", qty: 1, price: 0 }] })} className="mt-1.5 text-[12.5px] font-semibold text-link">+ SOW</button>
-      </div>
-      {!barter && (
-        <div className="space-y-0.5 border-t border-line pt-2 text-[12.5px]">
-          <p className="flex justify-between"><span className="text-ink-2">Total fee</span><b className="tnum">{rupiah(subtotal(d.items))}</b></p>
-          {d.dp && <p className="flex justify-between text-ink-2"><span>DP {persenDP(d)}%</span><span className="tnum">{rupiah(dpNominal(d))}</span></p>}
+/** Isi panel Status konten: pilih langkah. Selesai minta link postingan dulu, tapi boleh dilewati. */
+function IsiStatus({ k, tutup, onUbah, onOpen }: { k: Konten; tutup: () => void; onUbah: (k: Konten) => void; onOpen: (k: Konten) => void }) {
+  const a = alurOf(k);
+  const sekarang = Math.min(k.stage, a.length);
+  const [isian, setIsian] = useState<{ link: string; link2: string } | null>(null);
+  const mirror = k.tayang === "mirror";
+  if (isian) {
+    const selesai = (pakai: boolean) => {
+      const l1 = pakai ? isian.link.trim() : "";
+      const l2 = pakai ? isian.link2.trim() : "";
+      onUbah(keLangkah(k, a.length, l1 || l2 ? "Sudah terposting (dari tabel)" : 'Status diubah ke "Selesai" dari tabel', { revisi: false, link: l1 || k.link, link2: l2 || k.link2 }));
+      tutup();
+    };
+    const kolom = (f: "link" | "link2", label: string) => (
+      <label className="block">
+        <span className={labelInp}>{label}</span>
+        <input type="url" inputMode="url" autoFocus={f === "link"} className={inp} value={isian[f]} placeholder="https://…" onChange={(e) => setIsian({ ...isian, [f]: e.target.value })} />
+      </label>
+    );
+    return (
+      <form className="space-y-2.5 p-1.5" onSubmit={(e) => { e.preventDefault(); selesai(true); }}>
+        <p className="text-[12.5px] font-semibold">Tandai selesai</p>
+        {kolom("link", k.tayang === "owning" ? "Link postingan di akun brand" : mirror ? "Link TikTok" : "Link postingan")}
+        {mirror && kolom("link2", "Link Instagram")}
+        <p className="text-[11.5px] text-ink-2">Tempel link supaya views dan sampulnya tersambung. Belum ada? Lewati saja, link bisa ditempel nanti.</p>
+        <div className="flex justify-end gap-1.5">
+          <button type="button" onClick={() => selesai(false)} className="rounded-lg px-3 py-1.5 text-[12.5px] font-semibold text-ink-2 hover:bg-hl-soft">Lewati</button>
+          <button type="submit" disabled={!isian.link.trim() && !isian.link2.trim()} className="inline-flex items-center gap-1 rounded-lg bg-[var(--btn)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--on-btn)] disabled:opacity-40">
+            <Icon name="check" className="h-3.5 w-3.5 shrink-0" />Selesai
+          </button>
         </div>
-      )}
-      <p className="text-[11.5px] text-ink-2">Invoice yang sudah terkirim tidak ikut berubah.</p>
-    </div>
+      </form>
+    );
+  }
+  return (
+    <PilihanSel
+      judul="Ubah status konten"
+      opsi={[...a, null].map((x, i) => ({
+        kunci: x?.id ?? "selesai",
+        isi: <Pill warna={x === null ? HIJAU : x.tunggu ? KUNING : BIRU} titik>{x?.nama ?? "Selesai"}</Pill>,
+        aktif: i === sekarang,
+        onPilih: () => {
+          if (i === sekarang) return tutup();
+          // selesai tanpa link: tanya link dulu (boleh dilewati)
+          if (x === null && !k.link && !k.link2) return setIsian({ link: "", link2: "" });
+          onUbah(keLangkah(k, i, `Status diubah ke "${x?.nama ?? "Selesai"}" dari tabel`, { revisi: false }));
+          tutup();
+        },
+      }))}
+      catatan={
+        <button type="button" onClick={() => { tutup(); onOpen(k); }} className="font-semibold text-link">
+          Buka detail tugas ›
+        </button>
+      }
+    />
   );
 }
 
@@ -185,14 +193,12 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
 
   /* ---------- sel yang bisa diubah, dipakai di laptop dan HP ---------- */
   const selStatus = (k: Konten, hp = false) => {
-    const a = alurOf(k);
     const telat = telatHari(k);
     const macet = macetHari(k);
     const tunggu = lamaMenunggu(k);
     const l = langkahOf(k);
     // gerbang DP/barang sudah tertulis di label, cukup lamanya
     const catatan = macet > 0 ? pesanMacet(k, macet) : telat > 0 ? `Telat ${telat} hari` : tunggu > 0 ? (l?.gerbang ? `sudah ${tunggu} hari` : `${hp ? "Menunggu" : "Menunggu brand"} ${tunggu} hari`) : "";
-    const sekarang = Math.min(k.stage, a.length);
     return (
       <SelEdit
         label={`Ubah status konten ${nama(k)}`}
@@ -208,25 +214,7 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
           </span>
         }
       >
-        {(tutup) => (
-          <PilihanSel
-            judul="Ubah status konten"
-            opsi={[...a, null].map((x, i) => ({
-              kunci: x?.id ?? "selesai",
-              isi: <Pill warna={x === null ? HIJAU : x.tunggu ? KUNING : BIRU} titik>{x?.nama ?? "Selesai"}</Pill>,
-              aktif: i === sekarang,
-              onPilih: () => {
-                if (i !== sekarang) onUbah(keLangkah(k, i, `Status diubah ke "${x?.nama ?? "Selesai"}" dari tabel`, { revisi: false }));
-                tutup();
-              },
-            }))}
-            catatan={
-              <button type="button" onClick={() => { tutup(); onOpen(k); }} className="font-semibold text-link">
-                Buka detail tugas ›
-              </button>
-            }
-          />
-        )}
+        {(tutup) => <IsiStatus k={k} tutup={tutup} onUbah={onUbah} onOpen={onOpen} />}
       </SelEdit>
     );
   };
@@ -278,7 +266,7 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
             opsi={opsiBayar(d).map((x) => ({
               kunci: x.k,
               isi: <Pill warna={x.c} titik>{x.l}</Pill>,
-              ket: x.k === "dp" ? rupiah(dpNominal(d)) : undefined,
+              ket: x.k === "dp" ? rupiah(d.dpJumlah ?? dpNominal(d)) : undefined,
               aktif: x.k === kini,
               onPilih: () => {
                 if (x.k !== kini) onUbahDeal(pilihBayar(d, x.k));
@@ -330,7 +318,7 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
                   onChange={(e) => {
                     const v = e.target.value;
                     if (v) onUbahDeal({ ...(["belum", "dp-tagih"].includes(kunciBayar(d)) ? pilihBayar(d, "dp") : d), dpDate: v });
-                    else onUbahDeal(d.bayar === "DP" ? pilihBayar(d, "dp-tagih") : { ...d, dpDate: undefined });
+                    else onUbahDeal(d.bayar === "DP" ? pilihBayar(d, "dp-tagih") : { ...d, dpDate: undefined, dpJumlah: undefined });
                   }}
                 />
               </label>
@@ -356,32 +344,26 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
     );
   };
 
-  const selFee = (d: Deal) => (
-    <SelEdit
-      label={`Ubah ${isBarter(d) ? "nilai barter" : "fee"} ${d.brand}`}
-      lebar={340}
-      onBuka={onBuka}
-      kanan
-      isi={
-        isBarter(d) ? (
-          <span className="block text-right leading-tight">
-            <span className="tnum">{d.nilaiBarang ? angka(d.nilaiBarang) : "–"}</span>
-            <span className="block text-[11px] text-ink-2">barter</span>
-          </span>
-        ) : (
-          <span className="tnum font-semibold">{angka(nilaiDeal(d))}</span>
-        )
-      }
-    >
-      {() => <EditorIsi d={d} onUbahDeal={onUbahDeal} />}
-    </SelEdit>
-  );
-
-  const selSow = (d: Deal) => (
-    <SelEdit label={`Ubah SOW ${d.brand}`} lebar={340} onBuka={onBuka} isi={<span className="block truncate">{isBarter(d) && <Pill warna="#12a594">Barter</Pill>} {d.items.map((i) => `${i.qty}x ${i.desc}`).join(" + ") || kosongSel}</span>}>
-      {() => <EditorIsi d={d} onUbahDeal={onUbahDeal} />}
-    </SelEdit>
-  );
+  // Fee dan SOW tidak diubah di sini: ikut invoice di Endorsement (angka fee membuka invoice-nya)
+  const isiFee = (d: Deal) =>
+    isBarter(d) ? (
+      <span className="block text-right leading-tight">
+        <span className="tnum">{d.nilaiBarang ? angka(d.nilaiBarang) : "–"}</span>
+        <span className="block text-[11px] text-ink-2">barter</span>
+      </span>
+    ) : (
+      <Link href={`/cuan?deal=${d.id}`} className="tnum font-semibold decoration-line underline-offset-2 hover:underline" title="Buka invoice di Endorsement">
+        {angka(subtotal(d.items))}
+      </Link>
+    );
+  const isiSow = (d: Deal) => {
+    const sow = d.items.map((i) => `${i.qty}x ${i.desc}`).join(" + ");
+    return (
+      <span className="block max-w-[280px] truncate" title={sow}>
+        {isBarter(d) && <Pill warna="#12a594">Barter</Pill>} {sow || kosongSel}
+      </span>
+    );
+  };
 
   const selPlatform = (k: Konten) => {
     const lt = labelTayang(k);
@@ -503,7 +485,7 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
                       {kolom === "tgl" && selTgl(k, true)}
                       {kolom === "platform" && selPlatform(k)}
                       {kolom === "bayar" && selBayar(k, d, true)}
-                      {kolom === "fee" && (d ? selFee(d) : kosongSel)}
+                      {kolom === "fee" && (d ? isiFee(d) : kosongSel)}
                     </td>
                   </tr>
                 );
@@ -551,10 +533,10 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
                   <td className={sel_td}>{selTgl(k)}</td>
                   {bayar && <td className={sel_td}>{selBayar(k, d)}</td>}
                   {bayar && <td className={sel_td}>{d ? selTglBayar(d) : null}</td>}
-                  {bayar && <td className={`${sel_td} text-right`}>{d ? selFee(d) : null}</td>}
+                  {bayar && <td className={`${sel_td} text-right`}>{d ? isiFee(d) : null}</td>}
                   <td className={sel_td}>{selPlatform(k)}</td>
                   <td className={sel_td}>{selAkun(k)}</td>
-                  {bayar && <td className={`${sel_td} max-w-[280px]`}>{d ? selSow(d) : null}</td>}
+                  {bayar && <td className={`${sel_td} max-w-[280px]`}>{d ? isiSow(d) : null}</td>}
                 </tr>
               );
             })}
@@ -569,7 +551,7 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => onBaru(saring === "endorse")} className="rounded-xl px-3 py-2 text-[13px] font-semibold text-ink-2 hover:bg-hl-soft">+ Baris baru</button>
-        <p className="text-[12px] text-ink-2">Ketuk sel mana saja untuk langsung mengubahnya. Ketuk nama untuk membuka detail.</p>
+        <p className="text-[12px] text-ink-2">Ketuk sel untuk langsung mengubahnya. Fee dan SOW mengikuti invoice di Endorsement.</p>
       </div>
     </div>
   );
