@@ -7,7 +7,7 @@ import { JamInput } from "../ui/JamInput";
 import { Icon } from "../ui/Icon";
 import { Sampul } from "../ui/Sampul";
 import { Segmented } from "../ui/Segmented";
-import { addDays, subtotal, tgl, TODAY, type Deal } from "@/lib/cuan";
+import { addDays, dpNominal, isBarter, persenDP, subtotal, tgl, TODAY, type Deal } from "@/lib/cuan";
 import { HARI_PANJANG, num, rupiah } from "@/lib/format";
 import { PLATFORM_COLOR, PLATFORM_LABEL } from "@/lib/platforms";
 import { uid, useLocal } from "@/lib/store";
@@ -20,17 +20,20 @@ import { AI_STUDIO, kunciGemini, simpanKunciGemini, tesKunciGemini, tulisGemini 
 import { GAYA, gayaKet, naskahLama, perintahBagian, perintahGaya, perintahStoryline } from "@/lib/storyline";
 import {
   aksiBerikut,
-  ALUR,
+  alurOf,
+  aturGerbang,
   beres,
   catat,
   disetujui,
   dueOf,
+  gerbangDari,
   idxLangkah,
   keLangkah as pindahKe,
   KOLOM,
   kolomOf,
   labelTayang,
   langkahOf,
+  lewatiGerbang,
   macetHari,
   maju,
   mintaRevisi,
@@ -198,7 +201,7 @@ export function KontenForm({
   const set = <K extends keyof Konten>(f: K, v: Konten[K]) => setK((x) => ({ ...x, [f]: v }));
   const alur: Alur = k.alur ?? "daily";
   const e = alur === "endorse";
-  const langkah = ALUR[alur];
+  const langkah = alurOf(k);
   const deal = deals.find((d) => d.id === k.dealId);
   const kunci = !!deal && !buka;
   const post = postDariLink(posts, k.link);
@@ -211,7 +214,10 @@ export function KontenForm({
   const akunTampil = akunDari(k, saya);
 
   /** Aksi status langsung tersimpan, lalu tampil pesan + tombol urungkan. */
-  const terapkan = (nk: Konten, teks: string) => {
+  const terapkan = (nk0: Konten, teks0: string) => {
+    // maju ke gerbang yang sudah terpenuhi (DP sudah masuk / barang sudah datang): langsung dilewati
+    const nk = nk0.stage > k.stage ? lewatiGerbang(nk0, deal) : nk0;
+    const teks = nk === nk0 ? teks0 : kabar(nk);
     setInfo({ teks, lama: k });
     setK(nk);
     onSave(nk);
@@ -366,14 +372,22 @@ export function KontenForm({
       ? dealTerpakai
           .filter((d) => d.brand.trim().toLowerCase() === brandKetik)
           .map((d) => tugasDari(d.id)!)
-          .sort((x, y) => Number(x.stage >= ALUR.endorse.length) - Number(y.stage >= ALUR.endorse.length))[0]
+          .sort((x, y) => Number(beres(x)) - Number(beres(y)))[0]
       : undefined;
   /** Status awal dari Endorsement: sudah deal/invoice berarti langsung Tulis storyline. */
-  const tahapDeal = (d: Deal) => {
-    const i = (id: string) => idxLangkah("endorse", id);
-    return d.konten === "Posted" ? ALUR.endorse.length : d.konten === "Approved" ? i("posting") : d.konten === "Draft" || d.konten === "Revisi" ? i("draft") : 0;
+  const tahapDeal = (d: Deal, x: Konten) => {
+    const i = (id: string) => idxLangkah(x, id);
+    return d.konten === "Posted" ? alurOf(x).length : d.konten === "Approved" ? i("posting") : d.konten === "Draft" || d.konten === "Revisi" ? i("draft") : 0;
   };
-  const pakaiDeal = (d: Deal) => setK((x) => ({ ...x, dealId: d.id, brand: d.brand, date: d.postDate, akun: x.akun || d.akun || undefined, stage: edit ? x.stage : tahapDeal(d) }));
+  // syarat DP/barang dari kerja sama ikut jadi langkah tugas
+  const pakaiDeal = (d: Deal) =>
+    setK((x) => {
+      const nk: Konten = { ...x, dealId: d.id, brand: d.brand, date: d.postDate, akun: x.akun || d.akun || undefined };
+      if (edit) return lewatiGerbang(aturGerbang(nk, gerbangDari(d)), d);
+      const g: Konten = { ...nk, gerbang: gerbangDari(d) };
+      const st = tahapDeal(d, g);
+      return lewatiGerbang({ ...g, stage: st, menunggu: !!alurOf(g)[st]?.tunggu }, d);
+    });
   const isiBrand = (v: string) => {
     const d = !k.dealId ? dealCocok(v) : undefined;
     if (d) pakaiDeal(d);
@@ -388,7 +402,10 @@ export function KontenForm({
         onChange={(v) => {
           if (v === alur) return;
           if (edit && k.stage > 0 && !confirm("Ganti jenis konten? Statusnya mulai lagi dari Tulis storyline.")) return;
-          setK((x) => ({ ...x, alur: v, stage: 0, v: VERSI_ALUR, menunggu: false, sejak: undefined, tenggat: undefined, revisi: false, dealId: v === "daily" ? undefined : x.dealId, tayang: v === "daily" && x.tayang === "owning" ? undefined : x.tayang }));
+          setK((x) => {
+            const g = v === "daily" ? undefined : x.gerbang;
+            return { ...x, alur: v, gerbang: g, stage: 0, v: VERSI_ALUR, menunggu: v === "endorse" && !!alurOf({ alur: v, gerbang: g })[0]?.tunggu, sejak: undefined, tenggat: undefined, revisi: false, dealId: v === "daily" ? undefined : x.dealId, tayang: v === "daily" && x.tayang === "owning" ? undefined : x.tayang };
+          });
         }}
         options={[{ value: "daily", label: "Non-endorse" }, { value: "endorse", label: "Endorse" }]}
       />
@@ -414,8 +431,14 @@ export function KontenForm({
             {deal ? (
               <div className="flex min-h-[42px] items-center gap-2 rounded-xl bg-hl-soft px-3 py-2 text-[13px]">
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: HIJAU }} />
-                <span className="min-w-0 flex-1">{deal.items.map((i) => i.desc).join(", ")} · <b className="tnum">{rupiah(subtotal(deal.items))}</b></span>
-                <button type="button" onClick={() => { setK((x) => ({ ...x, dealId: undefined })); setBuka(false); }} className="shrink-0 text-[12px] font-semibold text-link">Lepas</button>
+                <span className="min-w-0 flex-1">
+                  {isBarter(deal) ? (
+                    <>Barter{deal.barang ? `: ${deal.barang}` : ""}{deal.nilaiBarang ? <> · senilai <b className="tnum">{rupiah(deal.nilaiBarang)}</b></> : ""}</>
+                  ) : (
+                    <>{deal.items.map((i) => i.desc).join(", ")} · <b className="tnum">{rupiah(subtotal(deal.items))}</b>{deal.dp ? ` · DP ${persenDP(deal)}%` : ""}</>
+                  )}
+                </span>
+                <button type="button" onClick={() => { setK((x) => aturGerbang({ ...x, dealId: undefined }, undefined)); setBuka(false); }} className="shrink-0 text-[12px] font-semibold text-link">Lepas</button>
               </div>
             ) : dealBebas.length ? (
               <select
@@ -717,6 +740,21 @@ export function KontenForm({
         )}
       </div>
     </>
+  ) : l?.gerbang ? (
+    <>
+      <p className={ket}>
+        {l.gerbang === "dp"
+          ? `Syarat kerja sama ini: DP ${deal ? `${persenDP(deal)}%${dpNominal(deal) ? ` (${rupiah(dpNominal(deal))})` : ""}` : ""} dibayar ${id === "dp-awal" ? "sebelum mulai storyline" : "setelah storyline disetujui, sebelum produksi"}. Tagih lewat invoice DP, lalu konfirmasi di sini kalau uangnya sudah masuk.`
+          : `Kerja sama barter: tunggu ${deal?.barang ? deal.barang : "barangnya"} sampai dulu, baru take konten. Konfirmasi di sini kalau barang sudah diterima.`}
+      </p>
+      <div className={baris}>
+        {deal && l.gerbang === "dp" && <Link href={`/cuan?deal=${deal.id}`} className={`${btnGhost} ${kecil}`}>Invoice DP</Link>}
+        <button type="button" className={`${btnCls} ${kecil}`} onClick={() => lanjut(l.gerbang === "dp" ? "DP sudah masuk" : "Barang sudah diterima")}>
+          <Icon name="check" className="h-4 w-4 shrink-0" />{aksiBerikut(k)}
+        </button>
+      </div>
+      {deal && <p className="mt-2 text-[11.5px] text-ink-2">{l.gerbang === "dp" ? "Status bayar di Endorsement ikut jadi DP masuk." : "Status bayar di Endorsement ikut jadi Barang diterima."}</p>}
+    </>
   ) : l?.tunggu ? (
     <>
       <p className={ket}>
@@ -730,7 +768,7 @@ export function KontenForm({
       <div className={baris}>
         <button type="button" className={`${btnGhost} ${kecil}`} onClick={revisi}>{id === "kirim-sl" ? "Revisi storyline" : "Revisi"}</button>
         {id === "kirim-sl" ? (
-          <button type="button" className={`${btnCls} ${kecil}`} onClick={setuju}><Icon name="arrow" className="h-4 w-4 shrink-0" />Take konten</button>
+          <button type="button" className={`${btnCls} ${kecil}`} onClick={setuju}><Icon name="arrow" className="h-4 w-4 shrink-0" />{aksiBerikut(k)}</button>
         ) : (
           <button type="button" className={`${btnCls} ${kecil}`} onClick={() => setJadwal({ date: k.date, jam: k.jam ?? "" })}><Icon name="calendar" className="h-4 w-4 shrink-0" />Video siap diposting</button>
         )}
@@ -785,7 +823,7 @@ export function KontenForm({
         <span className="tnum">{tuntas ? `Semua ${langkah.length} langkah selesai` : `Langkah ${k.stage + 1} dari ${langkah.length}`}</span>
         {k.menunggu && (
           <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: `color-mix(in oklab, ${KUNING} 22%, var(--card))`, color: `color-mix(in oklab, ${KUNING} 40%, var(--ink))` }}>
-            Menunggu brand{hariDi ? ` · ${hariDi} hari` : ""}
+            {l?.gerbang ? (hariDi ? `Sudah ${hariDi} hari` : "Mulai hari ini") : `Menunggu brand${hariDi ? ` · ${hariDi} hari` : ""}`}
           </span>
         )}
       </div>
@@ -818,7 +856,7 @@ export function KontenForm({
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] font-semibold">
         <button type="button" onClick={() => setSemuaLangkah((v) => !v)} className="text-link">{semuaLangkah ? "Sembunyikan alur" : `Lihat alur ${langkah.length} langkah`}</button>
         {k.stage > 0 && <button type="button" onClick={mundur} className="text-ink-2 hover:text-ink">‹ Mundur ke {langkah[k.stage - 1]?.nama}</button>}
-        {deal && (
+        {deal && !isBarter(deal) && (
           <Link href={`/cuan?deal=${deal.id}`} className="flex items-center gap-1 text-link">
             Invoice {deal.brand} di Endorsement <Icon name="arrow" className="h-3.5 w-3.5" />
           </Link>

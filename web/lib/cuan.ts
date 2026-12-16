@@ -6,7 +6,12 @@ import type { Platform } from "./types";
 import { keMataUang, mataUangAktif, namaTerbilang } from "./uang";
 
 export type StatusKonten = "Deal" | "Draft" | "Revisi" | "Approved" | "Posted";
-export type StatusBayar = "Belum" | "Ditagih" | "Lunas" | "Telat";
+/** DP = uang muka sudah masuk, pelunasan belum. Untuk barter: Belum/Ditagih/Lunas = barang belum dikirim/dikirim/diterima. */
+export type StatusBayar = "Belum" | "Ditagih" | "DP" | "Lunas" | "Telat";
+/** bayar = fee uang (bawaan); barter = dibayar barang/produk, brand dapat promosi. */
+export type JenisDeal = "bayar" | "barter";
+/** Kapan brand bayar DP: di awal sebelum storyline, atau setelah storyline disetujui sebelum produksi. */
+export type WaktuDP = "awal" | "storyline";
 export interface Item { desc: string; qty: number; price: number }
 export interface BillTo { name: string; address: string; pic: string; email: string }
 export interface Deal {
@@ -19,6 +24,14 @@ export interface Deal {
   bayar: StatusBayar;
   paidDate?: string;
   billTo: BillTo;
+  jenis?: JenisDeal;
+  /** barter: barang yang diterima dan perkiraan nilainya */
+  barang?: string;
+  nilaiBarang?: number;
+  /** syarat DP (kosong = tanpa DP), persen DP (bawaan 50), dan tanggal DP masuk */
+  dp?: WaktuDP;
+  dpPersen?: number;
+  dpDate?: string;
 }
 export type Pajak = "none" | "pph21" | "pph21x" | "pph23";
 export interface Invoice {
@@ -36,6 +49,8 @@ export interface Invoice {
   paidDate?: string;
   /** rekening tujuan di invoice: 1, 2, atau 0 = keduanya (bawaan 1) */
   rekening?: 0 | 1 | 2;
+  /** kerja sama ber-DP: invoice DP atau invoice pelunasan */
+  tahap?: "dp" | "pelunasan";
 }
 export interface Penagih {
   nama: string;
@@ -90,6 +105,12 @@ export const DEALS: Deal[] = [
   { id: "d7", brand: "Kreasi Studio", akun: H, items: [{ desc: "Reels IG", qty: 1, price: 1_100_000 }], postDate: isoRel(-65), konten: "Posted", bayar: "Lunas", paidDate: isoRel(-53), billTo: bill("PT Kreasi Studio Digital", "Jl. Kemang Raya 12, Jakarta Selatan", "Rina", "rina@kreasistudio.id") },
   { id: "d8", brand: "Kelas Konten", akun: H, items: [{ desc: "Video TikTok", qty: 1, price: 850_000 }, { desc: "Hak pakai 1 bulan", qty: 1, price: 250_000 }], postDate: isoRel(-79), konten: "Posted", bayar: "Lunas", paidDate: isoRel(-67), billTo: bill("Kelas Konten Indonesia", "Yogyakarta", "Hana", "hana@kelaskonten.id") },
   { id: "d9", brand: "Ransel Rekam", akun: H, items: [{ desc: "Reels IG", qty: 1, price: 950_000 }], postDate: isoRel(-103), konten: "Posted", bayar: "Lunas", paidDate: isoRel(-89), billTo: bill("PT Ransel Rekam Abadi", "Tangerang", "Rudi", "rudi@ranselrekam.id") },
+  // DP setelah storyline disetujui: invoice DP sudah dikirim, tugas menunggu DP
+  { id: "d10", brand: "GlowLab", akun: H, items: [{ desc: "Reels IG", qty: 1, price: 1_500_000 }, { desc: "IG Story (1 frame)", qty: 2, price: 150_000 }], postDate: isoRel(12), konten: "Deal", bayar: "Ditagih", dp: "storyline", dpPersen: 50, billTo: bill("PT Glow Lab Indonesia", "Jl. Senopati 40, Jakarta Selatan", "Sasa", "sasa@glowlab.id") },
+  // barter: barang sedang dikirim brand
+  { id: "d11", brand: "Serum Pagi", akun: H, jenis: "barter", barang: "2 botol serum + 1 toner", nilaiBarang: 450_000, items: [{ desc: "Video TikTok", qty: 1, price: 0 }], postDate: isoRel(10), konten: "Deal", bayar: "Ditagih", billTo: bill("Serum Pagi", "Bandung", "Nia", "halo@serumpagi.id") },
+  // DP di awal sudah masuk, konten sedang diproduksi
+  { id: "d12", brand: "Tas Ringkas", akun: H, items: [{ desc: "Video TikTok", qty: 1, price: 1_100_000 }], postDate: isoRel(8), konten: "Draft", bayar: "DP", dp: "awal", dpPersen: 30, dpDate: isoRel(-4), billTo: bill("PT Tas Ringkas Nusantara", "Jl. Pemuda 3, Semarang", "Bima", "bima@tasringkas.id") },
 ];
 
 export const DEFAULT_PENAGIH: Penagih = {
@@ -177,11 +198,92 @@ export const invPrefix = () => `INV/${TODAY.slice(0, 4)}/${TODAY.slice(5, 7)}/`;
 
 export function incomeByMonth(deals: Deal[]) {
   const months = [-4, -3, -2, -1, 0].map((n) => ymAdd(TODAY.slice(0, 7), n));
+  const arus = deals.flatMap(arusMasuk);
   return months.map((m) => ({
     label: BLN[Number(m.slice(5)) - 1],
-    value: deals.filter((d) => d.bayar === "Lunas" && d.paidDate?.startsWith(m)).reduce((a, d) => a + subtotal(d.items), 0),
+    value: arus.filter((x) => x.tgl.startsWith(m)).reduce((a, x) => a + x.nilai, 0),
   }));
 }
+
+/* ---------- Barter dan DP ---------- */
+export const isBarter = (d: Deal) => d.jenis === "barter";
+/** Nilai kerja sama: fee uang, atau perkiraan nilai barang untuk barter. */
+export const nilaiDeal = (d: Deal) => (isBarter(d) ? d.nilaiBarang ?? 0 : subtotal(d.items));
+export const persenDP = (d: Deal) => d.dpPersen ?? 50;
+export const dpNominal = (d: Deal) => (d.dp && !isBarter(d) ? Math.round((subtotal(d.items) * persenDP(d)) / 100) : 0);
+/** DP sudah masuk (atau sudah lunas sekalian). */
+export const dpMasuk = (d: Deal) => d.bayar === "DP" || d.bayar === "Lunas" || !!d.dpDate;
+/** Uang yang masuk per tanggal: DP di tanggal DP, sisanya di tanggal lunas. Barter tidak menghasilkan uang. */
+export function arusMasuk(d: Deal): { tgl: string; nilai: number }[] {
+  if (isBarter(d)) return [];
+  const dp = d.dp && d.dpDate ? dpNominal(d) : 0;
+  const out = dp ? [{ tgl: d.dpDate!, nilai: dp }] : [];
+  if (d.bayar === "Lunas" && d.paidDate) out.push({ tgl: d.paidDate, nilai: subtotal(d.items) - dp });
+  return out;
+}
+export const sudahMasuk = (d: Deal) => (d.bayar === "Lunas" && !isBarter(d) ? subtotal(d.items) : arusMasuk(d).reduce((a, x) => a + x.nilai, 0));
+/** Uang yang masih harus dibayar brand. */
+export const sisaBayar = (d: Deal) => (isBarter(d) || d.bayar === "Lunas" ? 0 : Math.max(0, subtotal(d.items) - sudahMasuk(d)));
+/** Uang masuk di rentang tanggal (YYYY-MM-DD, inklusif). */
+export const masukAntara = (deals: Deal[], a: string, b: string) =>
+  deals.flatMap(arusMasuk).filter((x) => x.tgl >= a && x.tgl <= b).reduce((s, x) => s + x.nilai, 0);
+
+/** Pilihan status bayar sesuai jenis kerja sama. `k` = kunci pilihan, `pendek` = label sempit untuk HP. */
+export interface OpsiBayar { k: string; l: string; pendek: string; c: string }
+const W_ABU = "#8b8d98", W_BIRU = "#3e7bfa", W_UNGU = "#8e4ec6", W_HIJAU = "#30a46c", W_MERAH = "#e5484d";
+export function opsiBayar(d: Deal): OpsiBayar[] {
+  if (isBarter(d))
+    return [
+      { k: "belum", l: "Barang belum dikirim", pendek: "Belum dikirim", c: W_ABU },
+      { k: "kirim", l: "Barang dikirim brand", pendek: "Dikirim", c: W_BIRU },
+      { k: "terima", l: "Barang diterima", pendek: "Diterima", c: W_HIJAU },
+    ];
+  const p = persenDP(d);
+  return [
+    { k: "belum", l: "Belum ditagih", pendek: "Belum tagih", c: W_ABU },
+    ...(d.dp
+      ? [
+          { k: "dp-tagih", l: `DP ${p}% ditagih`, pendek: "DP ditagih", c: W_BIRU },
+          { k: "dp", l: `DP ${p}% masuk`, pendek: "DP masuk", c: W_UNGU },
+          { k: "tagih", l: "Pelunasan ditagih", pendek: "Sisa ditagih", c: W_BIRU },
+        ]
+      : [{ k: "tagih", l: "Sudah ditagih", pendek: "Ditagih", c: W_BIRU }]),
+    { k: "lunas", l: "Lunas", pendek: "Lunas", c: W_HIJAU },
+    { k: "telat", l: "Telat bayar", pendek: "Telat", c: W_MERAH },
+  ];
+}
+export function kunciBayar(d: Deal): string {
+  if (isBarter(d)) return d.bayar === "Lunas" ? "terima" : d.bayar === "Belum" ? "belum" : "kirim";
+  if (d.bayar === "Belum") return "belum";
+  if (d.bayar === "DP") return d.dp ? "dp" : "tagih";
+  if (d.bayar === "Ditagih") return d.dp && !d.dpDate ? "dp-tagih" : "tagih";
+  return d.bayar === "Lunas" ? "lunas" : "telat";
+}
+export const statusBayarOf = (d: Deal): OpsiBayar => {
+  const o = opsiBayar(d);
+  return o.find((x) => x.k === kunciBayar(d)) ?? o[0];
+};
+/** Terapkan pilihan status bayar; tanggal DP/lunas diisi hari ini kalau belum ada. */
+export function pilihBayar(d: Deal, k: string, hari = TODAY): Deal {
+  if (isBarter(d)) return k === "terima" ? { ...d, bayar: "Lunas", paidDate: d.paidDate ?? hari } : { ...d, bayar: k === "kirim" ? "Ditagih" : "Belum", paidDate: undefined };
+  if (k === "belum") return { ...d, bayar: "Belum", paidDate: undefined, dpDate: undefined };
+  if (k === "dp-tagih") return { ...d, bayar: "Ditagih", paidDate: undefined, dpDate: undefined };
+  if (k === "dp") return { ...d, bayar: "DP", paidDate: undefined, dpDate: d.dpDate ?? hari };
+  if (k === "tagih") return { ...d, bayar: "Ditagih", paidDate: undefined, dpDate: d.dp ? d.dpDate ?? hari : undefined };
+  if (k === "lunas") return { ...d, bayar: "Lunas", paidDate: d.paidDate ?? hari };
+  if (k === "telat") return { ...d, bayar: "Telat", paidDate: undefined };
+  return d;
+}
+/** Bersihkan isian yang tidak berlaku setelah jenis/syarat kerja sama diubah. */
+export function rapikanDeal(d: Deal): Deal {
+  if (isBarter(d))
+    return { ...d, jenis: "barter", dp: undefined, dpPersen: undefined, dpDate: undefined, items: d.items.map((i) => ({ ...i, price: 0 })), bayar: d.bayar === "DP" || d.bayar === "Telat" ? "Ditagih" : d.bayar };
+  const x: Deal = { ...d, jenis: undefined, barang: undefined, nilaiBarang: undefined };
+  if (!x.dp) return { ...x, dpPersen: undefined, dpDate: undefined, bayar: x.bayar === "DP" ? "Ditagih" : x.bayar };
+  return { ...x, dpPersen: Math.min(99, Math.max(1, Math.round(x.dpPersen ?? 50))) };
+}
+/** "Reels IG, Video TikTok ×2" untuk baris invoice DP/pelunasan. */
+export const ringkasSow = (d: Deal) => d.items.map((i) => (i.qty > 1 ? `${i.desc} ×${i.qty}` : i.desc)).join(", ");
 
 /** Rate card otomatis: median views x tarif per 1.000 views x faktor engagement x faktor format. */
 export function rateOtomatis(tarifPer1000: number) {
@@ -208,4 +310,6 @@ export const INVOICES: Invoice[] = [
   { id: "v1", no: noInv(-5, 3), dealId: "d2", date: isoRel(-5), dueDays: 3, items: DEALS[1].items, billTo: DEALS[1].billTo, pajak: "pph21", grossUp: false, view: "rinci", status: "Telat" },
   { id: "v2", no: noInv(-13, 2), dealId: "d3", date: isoRel(-13), dueDays: 7, items: DEALS[2].items, billTo: DEALS[2].billTo, pajak: "none", grossUp: false, view: "ringkas", status: "Lunas", paidDate: isoRel(-7) },
   { id: "v3", no: noInv(-22, 1), dealId: "d5", date: isoRel(-22), dueDays: 14, items: DEALS[4].items, billTo: DEALS[4].billTo, pajak: "pph21", grossUp: true, view: "rinci", status: "Lunas", paidDate: isoRel(-12) },
+  { id: "v4", no: noInv(-1, 5), dealId: "d10", date: isoRel(-1), dueDays: 7, items: [{ desc: "DP 50% · Reels IG, IG Story (1 frame) ×2", qty: 1, price: 900_000 }], billTo: DEALS[9].billTo, pajak: "none", grossUp: false, view: "ringkas", status: "Terkirim", tahap: "dp" },
+  { id: "v5", no: noInv(-6, 4), dealId: "d12", date: isoRel(-6), dueDays: 7, items: [{ desc: "DP 30% · Video TikTok", qty: 1, price: 330_000 }], billTo: DEALS[11].billTo, pajak: "none", grossUp: false, view: "ringkas", status: "Lunas", paidDate: isoRel(-4), tahap: "dp" },
 ];

@@ -7,6 +7,20 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.30",
+    tanggal: "2026-12-16",
+    judul: "Barter, DP, dan tabel To-do yang bisa diubah langsung",
+    poin: [
+      "Kerja sama sekarang bisa barter: kamu dapat barang, brand dapat promosi. Catat barangnya dan perkiraan nilainya. Status bayarnya jadi Barang belum dikirim, Barang dikirim brand, dan Barang diterima, tanpa invoice.",
+      "Kerja sama berbayar bisa pakai syarat DP: DP di awal sebelum mulai storyline, atau DP setelah storyline disetujui sebelum produksi. Persennya bisa diatur (bawaan 50%).",
+      "Tugas endorse ikut syarat itu: muncul langkah Menunggu DP atau Menunggu barang di To-do list (kolom Followup brand). Begitu DP masuk atau barang diterima, tugas lanjut sendiri ke langkah berikutnya, dan status bayar di Endorsement ikut berubah.",
+      "Invoice untuk kerja sama ber-DP dibuat dua kali: invoice DP dulu, lalu invoice pelunasan untuk sisanya. Invoice DP yang ditandai lunas langsung mencatat DP masuk.",
+      "Kerja sama yang sudah dicatat sekarang bisa diubah: buka titik tiga di daftar kerja sama, pilih Ubah kerja sama. Status bayar juga bisa diubah langsung dengan mengetuk labelnya.",
+      "Pemasukan, Belum dibayar, dan Laporan menghitung DP di bulan DP masuk dan sisanya di bulan lunas. Barter tidak dihitung sebagai uang masuk; nilainya ditampilkan terpisah, dan Laporan kampanye memakai nilai barang untuk biaya per 1.000 views.",
+      "Tabel To-do list sekarang bisa diubah langsung seperti Notion: ketuk Status konten, Tgl post, Status bayar, Tgl bayar, Fee, Platform, Akun, atau SOW, lalu pilih atau ketik isinya tanpa membuka detail. Bisa juga di HP.",
+    ],
+  },
+  {
     versi: "1.29",
     tanggal: "2026-12-16",
     judul: "Akun demo dengan TikTok dan Instagram tersambung",

@@ -32,10 +32,11 @@ import {
   postDariLink,
   tautkanOtomatis,
   aksiBerikut,
+  dealIkutTugas,
   macetHari,
   pesanMacet,
-  statusDeal,
   telatHari,
+  terapkanDeal,
   type Alur,
   type KolomId,
   type Konten,
@@ -156,7 +157,7 @@ function KartuKanban({ k, post, onOpen, onGeser, onLink }: {
                   </select>
                 </label>
               )}
-              <button type="button" onClick={onOpen} className={`flex-1 ${kol !== "fu" ? "border-l border-line" : ""} ${tombol}`}>{kol === "fu" ? "Balasan brand ›" : `${aksiBerikut(k)} ›`}</button>
+              <button type="button" onClick={onOpen} className={`flex-1 ${kol !== "fu" ? "border-l border-line" : ""} ${tombol}`}>{kol === "fu" ? (l?.gerbang ? `${aksiBerikut(k)}? ›` : "Balasan brand ›") : `${aksiBerikut(k)} ›`}</button>
             </>
           )}
         </div>
@@ -317,8 +318,15 @@ export function TugasView() {
 
   /** Ubah satu konten; status kerja sama di Endorsement ikut diperbarui. */
   const simpan = (k: Konten) => {
+    const sebelum = list.find((x) => x.id === k.id);
     setList((l) => (l.some((x) => x.id === k.id) ? l.map((x) => (x.id === k.id ? k : x)) : [...l, k]));
-    if (k.alur === "endorse" && k.dealId) setDeals((l) => l.map((d) => (d.id === k.dealId ? { ...d, konten: statusDeal(k), postDate: k.date } : d)));
+    if (k.alur === "endorse" && k.dealId) setDeals((l) => l.map((d) => (d.id === k.dealId ? dealIkutTugas(d, k, sebelum) : d)));
+  };
+  /** Ubah kerja sama dari tabel; tugasnya ikut (gerbang DP/barang yang sudah terpenuhi dilewati). */
+  const simpanDeal = (d: Deal) => {
+    const r = terapkanDeal(d, list);
+    setDeals((l) => l.map((x) => (x.id === d.id ? r.deal : x)));
+    setList(r.list);
   };
   const ubah = (k: Konten, f: (k: Konten) => Konten) => simpan(f(k));
   const act = {
@@ -373,7 +381,8 @@ export function TugasView() {
           deals={deals}
           invoices={invoices}
           onOpen={buka}
-          onBayar={(id, s) => setDeals((l) => l.map((d) => (d.id === id ? { ...d, bayar: s, paidDate: s === "Lunas" ? d.paidDate ?? TODAY : undefined } : d)))}
+          onUbah={simpan}
+          onUbahDeal={simpanDeal}
           onBaru={(e) => baru(e ? "endorse" : "daily")}
         />
       )}

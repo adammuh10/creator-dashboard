@@ -1,7 +1,7 @@
 import { DS, dateOf, weekday } from "./dataset";
 import { banding, engagement, median, postsIn, range, sum, totals, weeklyTarget } from "./data";
 import { HARI_PANJANG, pct } from "./format";
-import { subtotal, type Deal } from "./cuan";
+import { arusMasuk, isBarter, nilaiDeal, sisaBayar, type Deal } from "./cuan";
 import type { Period, Platform, Post } from "./types";
 
 /** Median views per platform, dari semua postingan. */
@@ -120,15 +120,17 @@ export function cuanPeriode(deals: Deal[], period: Period) {
   const a = iso(dateOf(r.start));
   const b = iso(dateOf(r.end));
   const inR = (d?: string) => !!d && d >= a && d <= b;
-  const cair = deals.filter((d) => d.bayar === "Lunas" && inR(d.paidDate));
+  // uang masuk per tanggal: DP dihitung di tanggal DP, sisanya di tanggal lunas; barter bukan uang
+  const cair = deals.map((d) => ({ d, n: sum(arusMasuk(d).filter((x) => inR(x.tgl)), (x) => x.nilai) })).filter((x) => x.n > 0);
   const tayang = deals.filter((d) => inR(d.postDate));
-  const nunggak = deals.filter((d) => d.bayar !== "Lunas" && d.konten === "Posted");
+  const nunggak = deals.filter((d) => sisaBayar(d) > 0 && d.konten === "Posted");
   return {
-    cair: sum(cair, (d) => subtotal(d.items)),
+    cair: sum(cair, (x) => x.n),
     nCair: cair.length,
     tayang: tayang.length,
-    nilaiTayang: sum(tayang, (d) => subtotal(d.items)),
-    nunggak: sum(nunggak, (d) => subtotal(d.items)),
+    nBarter: tayang.filter(isBarter).length,
+    nilaiTayang: sum(tayang, nilaiDeal),
+    nunggak: sum(nunggak, sisaBayar),
     nNunggak: nunggak.length,
     telat: nunggak.filter((d) => d.bayar === "Telat").length,
   };

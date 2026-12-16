@@ -388,7 +388,7 @@ function RaporView() {
                     {[
                       ["Sudah cair", rupiah(cuan.cair), `${cuan.nCair} deal`],
                       ["Belum dibayar", rupiah(cuan.nunggak), cuan.telat ? `${cuan.telat} telat` : `${cuan.nNunggak} deal`],
-                      ["Tayang", String(cuan.tayang), "kerja sama"],
+                      ["Tayang", String(cuan.tayang), cuan.nBarter ? `kerja sama, ${cuan.nBarter} barter` : "kerja sama"],
                     ].map(([x, y, z], i) => (
                       <div key={x} className={`rounded-xl p-2.5 ${i === 1 && cuan.telat ? "bg-ink text-card" : "bg-hl-soft"}`}>
                         <Pas className="tnum text-[15px] font-bold leading-tight">{y}</Pas>

@@ -6,7 +6,7 @@ import { Card } from "../ui/Card";
 import { Dok, GayaWarnaPicker, useGayaDok } from "../ui/Gaya";
 import { Field, inputCls } from "../ui/Modal";
 import { Sampul } from "../ui/Sampul";
-import { DEALS, subtotal, TODAY, tgl, type Deal } from "@/lib/cuan";
+import { DEALS, isBarter, nilaiDeal, TODAY, tgl, type Deal } from "@/lib/cuan";
 import { sum } from "@/lib/data";
 import { dateOf, DS } from "@/lib/dataset";
 import { useAuth } from "@/lib/auth";
@@ -83,7 +83,8 @@ export function LaporanKampanye() {
     setTempel("");
     setPesan({ ok: true, t: `Tersambung: "${p.title.slice(0, 60)}"${t ? ". Link juga disimpan ke tugasnya di To-do list." : "."}` });
   };
-  const fee = subtotal(deal.items);
+  // barter: nilai kerja sama = perkiraan nilai barang
+  const fee = nilaiDeal(deal);
   const t = {
     views: sum(posts, (p) => p.views),
     likes: sum(posts, (p) => p.likes),
@@ -208,9 +209,9 @@ export function LaporanKampanye() {
                     <p className="dok-lbl mb-2">Nilai untuk brand</p>
                     <ul className="space-y-1.5">
                       {[
-                        ["Nilai kerja sama", rupiah(fee)],
-                        ["Biaya per 1.000 views", t.views ? rupiah(cpm) : "–"],
-                        ["Biaya per interaksi", inter ? rupiah(fee / inter) : "–"],
+                        [isBarter(deal) ? "Nilai barter (perkiraan)" : "Nilai kerja sama", fee ? rupiah(fee) : "–"],
+                        ["Biaya per 1.000 views", t.views && fee ? rupiah(cpm) : "–"],
+                        ["Biaya per interaksi", inter && fee ? rupiah(fee / inter) : "–"],
                         ...(t.visits ? [["Kunjungan profil", num(t.visits)]] : []),
                       ].map(([a, b]) => (
                         <li key={a} className="dok-garis flex justify-between gap-2 border-b pb-1.5 last:border-0">

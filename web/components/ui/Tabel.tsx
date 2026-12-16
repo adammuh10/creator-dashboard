@@ -29,9 +29,10 @@ export const WARNA_STATUS: Record<string, string> = {
   Telat: "#e5484d",
   Draft: "#8b8d98",
   Belum: "#8b8d98",
+  DP: "#8e4ec6",
 };
-export function StatusPill({ s }: { s: string }) {
-  const c = WARNA_STATUS[s] ?? "#8b8d98";
+export function StatusPill({ s, c: warna }: { s: string; c?: string }) {
+  const c = warna ?? WARNA_STATUS[s] ?? "#8b8d98";
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11.5px] font-semibold" style={{ background: `color-mix(in oklab, ${c} 14%, var(--card))`, color: `color-mix(in oklab, ${c} 62%, var(--ink))` }}>
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: c }} />
