@@ -5,7 +5,7 @@ export const metadata = { title: "Kebijakan Privasi" };
 
 export default function Page() {
   return (
-    <Prose title="Kebijakan Privasi" updated="15 Desember 2026" lain="/privacy">
+    <Prose title="Kebijakan Privasi" updated="17 Desember 2026" lain="/privacy">
       <p>{SITE.name} (kreatorku.my.id) dikelola oleh {SITE.brand}. Halaman ini menjelaskan data apa yang kami kumpulkan, untuk apa, dan hakmu sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.</p>
       <h2>Data yang kami kumpulkan</h2>
       <ul>
@@ -15,7 +15,8 @@ export default function Page() {
         <li>Kalau kamu menghubungkan akun TikTok atau Instagram: nama pengguna, foto profil, jumlah followers, daftar postingan beserta angkanya (views, suka, komentar, bagikan, simpan), dan untuk Instagram juga demografi followers (umur, gender, kota, negara) serta jam online. Kami hanya membaca; kami tidak pernah memposting, mengirim pesan, atau mengubah apa pun di akunmu.</li>
         <li>Isi yang kamu buat: konten, tugas, ide, kerja sama, invoice, rate card.</li>
         <li>Data penagih untuk invoice: nama sesuai rekening, NIK, NPWP, nomor HP, rekening, dan tanda tangan.</li>
-        <li>Data teknis: log masuk dan perangkat, untuk keamanan (disimpan 90 hari).</li>
+        <li>Data pembelian: nama, email, nomor WhatsApp, dan nomor order lynk.id, serta waktu dan perangkat saat link daftar dipakai. Dipakai untuk membuktikan pembelian dan membantu kalau ada kendala akun, dan disimpan selama akunmu ada.</li>
+        <li>Data teknis: log masuk dan perangkat, untuk keamanan dan batas perangkat per akun (disimpan 90 hari).</li>
         <li>Catatan error: kalau halaman mengalami error, kami mencatat pesan error, halaman, jenis browser, dan versi aplikasi, tanpa nama, email, atau isi datamu. Catatan ini dipakai untuk memperbaiki masalah dan terhapus otomatis dalam beberapa hari.</li>
       </ul>
       <h2>Untuk apa</h2>

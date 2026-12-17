@@ -6,7 +6,7 @@ export const metadata = { title: "Privacy Policy" };
 /** Terjemahan Inggris dari /privasi. Isinya harus selalu sama dengan versi Indonesia. */
 export default function Page() {
   return (
-    <Prose title="Privacy Policy" updated="15 December 2026" en lain="/privasi">
+    <Prose title="Privacy Policy" updated="17 December 2026" en lain="/privasi">
       <p>{SITE.name} (kreatorku.my.id) is operated by {SITE.brand}. This page explains what data we collect, why, and your rights under Indonesia&apos;s Personal Data Protection Law (Law No. 27 of 2022).</p>
       <h2>Data we collect</h2>
       <ul>
@@ -16,7 +16,8 @@ export default function Page() {
         <li>If you connect a TikTok or Instagram account: username, profile picture, follower count, your posts with their numbers (views, likes, comments, shares, saves), and for Instagram also follower demographics (age, gender, city, country) and online hours. We only read; we never post, send messages, or change anything on your account.</li>
         <li>Content you create: content plans, tasks, ideas, brand deals, invoices, rate cards.</li>
         <li>Billing details for invoices: account holder name, national ID number (NIK), tax ID (NPWP), phone number, bank account, and signature.</li>
-        <li>Technical data: sign-in and device logs, for security (kept for 90 days).</li>
+        <li>Purchase data: name, email, WhatsApp number, and lynk.id order number, plus the time and device when the sign-up link was used. Used to verify purchases and help with account issues, and kept as long as your account exists.</li>
+        <li>Technical data: sign-in and device logs, for security and the per-account device limit (kept for 90 days).</li>
         <li>Error reports: if a page hits an error, we record the error message, page, browser type, and app version, without your name, email, or data. These reports are used to fix problems and are deleted automatically within a few days.</li>
       </ul>
       <h2>What we use it for</h2>

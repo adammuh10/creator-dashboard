@@ -59,15 +59,18 @@ export function usePerangkat(session: Session | null, demo: boolean) {
     const detak = async () => {
       const { data } = await sb.from("user_state").select("value").eq("key", key).maybeSingle();
       if (mati) return;
-      if ((data?.value as Perangkat | undefined)?.keluar) {
+      const v = data?.value as (Perangkat & { alasan?: string }) | undefined;
+      if (v?.keluar) {
         mati = true;
         await sb.from("user_state").delete().eq("user_id", uid).eq("key", key);
         await sb.auth.signOut({ scope: "local" });
-        window.location.href = "/masuk";
+        window.location.href = v.alasan ? `/masuk?keluar=${encodeURIComponent(v.alasan)}` : "/masuk";
         return;
       }
       await tulis(uid, { id, nama: namaPerangkat(), terakhir: new Date().toISOString(), sid, host: location.host });
     };
+    // batas perangkat per akun (supabase/admin.sql): perangkat terlama diminta keluar kalau melebihi batas
+    sb.rpc("rapikan_sesi").then(() => {}, () => {});
     detak();
     const t = setInterval(detak, 5 * 60_000);
     const lihat = () => document.visibilityState === "visible" && detak();

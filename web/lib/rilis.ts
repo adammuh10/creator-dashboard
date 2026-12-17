@@ -7,6 +7,18 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.32",
+    tanggal: "2026-12-17",
+    judul: "Link daftar sekali pakai dan batas perangkat",
+    poin: [
+      "Akun baru sekarang dibuat lewat link daftar khusus yang dikirim setelah pembelian. Satu link hanya untuk satu akun: begitu dipakai, link itu tidak bisa dipakai lagi oleh orang lain.",
+      "Membuka link yang sudah dipakai, dicabut, atau terpotong sekarang langsung memberi tahu apa yang terjadi dan apa yang harus dilakukan.",
+      "Satu akun bisa dipakai masuk di maksimal 2 perangkat sekaligus (mis. HP dan laptop). Kalau masuk di perangkat ketiga, perangkat yang paling lama otomatis keluar, dan halaman Masuk menjelaskan alasannya.",
+      "Akun yang dinonaktifkan sekarang mendapat pesan yang jelas saat mencoba masuk.",
+      "Syarat Layanan dan Kebijakan Privasi diperbarui: satu akun untuk satu orang, link daftar tidak boleh dibagikan, dan data pembelian yang kami simpan.",
+    ],
+  },
+  {
     versi: "1.31",
     tanggal: "2026-12-17",
     judul: "Hubungkan TikTok terbuka untuk semua",

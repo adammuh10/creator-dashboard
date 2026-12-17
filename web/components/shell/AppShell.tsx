@@ -15,6 +15,7 @@ import { Icon } from "../ui/Icon";
 import { btnCls, btnGhost } from "../ui/Modal";
 import { laporGalat } from "@/lib/galat";
 import { NAV, navAktif } from "./nav";
+import { useAdmin } from "@/lib/admin";
 import { BahasaProvider, useT } from "@/lib/i18n";
 import { TurProvider } from "./Tur";
 import { useRilisBaru } from "@/lib/rilis";
@@ -31,9 +32,11 @@ import { FotoProfil, useFoto } from "../ui/FotoProfil";
 function DaftarMenu({ path, laci = false }: { path: string; laci?: boolean }) {
   const baru = useRilisBaru();
   const t = useT();
+  const admin = useAdmin();
+  const menu = admin ? [...NAV, { group: "Pemilik", items: [{ href: "/admin", label: "Admin", icon: "shield", ready: true }] }] : NAV;
   return (
     <nav className="flex-1 space-y-5 overflow-y-auto" aria-label={t("Menu utama")}>
-      {NAV.map((g) => (
+      {menu.map((g) => (
         <div key={g.group}>
           <p className={`mb-1 px-2 font-semibold uppercase tracking-wide opacity-60 ${laci ? "text-[12px]" : "text-[11px]"}`}>{t(g.group)}</p>
           <ul className="space-y-0.5">

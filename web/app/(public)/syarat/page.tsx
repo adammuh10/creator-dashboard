@@ -5,12 +5,13 @@ export const metadata = { title: "Syarat Layanan" };
 
 export default function Page() {
   return (
-    <Prose title="Syarat Layanan" updated="12 Desember 2026" lain="/terms">
+    <Prose title="Syarat Layanan" updated="17 Desember 2026" lain="/terms">
       <p>Dengan membuat akun di {SITE.name} (kreatorku.my.id), kamu setuju dengan syarat berikut dan dengan <a href="/privasi" className="text-link underline">Kebijakan Privasi</a>.</p>
       <h2>Akun</h2>
       <ul>
         <li>Kamu berusia 18 tahun ke atas dan memberikan email yang benar.</li>
         <li>Kamu bertanggung jawab menjaga kata sandi akunmu.</li>
+        <li>Satu akun untuk satu orang. Akun tidak boleh dibagikan atau dipakai bersama. Satu akun bisa masuk di beberapa perangkat sekaligus sesuai batas yang berlaku (saat ini 2 perangkat); kalau melebihi batas, perangkat yang paling lama otomatis keluar.</li>
       </ul>
       <h2>Penggunaan</h2>
       <ul>
@@ -23,11 +24,11 @@ export default function Page() {
       <h2>Akses dan pembayaran</h2>
       <ul>
         <li>Akses dibeli lewat lynk.id. Harga dan masa akses tertera di halaman pembelian sebelum membayar.</li>
-        <li>Setelah pembayaran, undangan masuk dikirim ke email yang dipakai saat membeli.</li>
-        <li>Pembayaran yang sudah berjalan tidak dikembalikan, kecuali ada kesalahan tagihan atau undangan tidak bisa dipakai dan tidak kami perbaiki.</li>
+        <li>Setelah pembayaran, link daftar khusus dikirim lewat WhatsApp atau email yang kamu pakai saat membeli, paling lambat 1×24 jam. Link itu hanya bisa dipakai sekali untuk membuat satu akun dan tidak boleh dibagikan.</li>
+        <li>Pembayaran yang sudah berjalan tidak dikembalikan, kecuali ada kesalahan tagihan atau link daftar tidak bisa dipakai dan tidak kami perbaiki. Kalau pembayaran dikembalikan, link daftarnya dicabut atau akun yang dibuat dari pembelian itu dinonaktifkan.</li>
       </ul>
       <h2>Penghentian</h2>
-      <p>Kamu bisa menghapus akun kapan saja. Kami dapat menonaktifkan akun yang melanggar syarat ini setelah pemberitahuan.</p>
+      <p>Kamu bisa menghapus akun kapan saja. Kami dapat menonaktifkan akun yang melanggar syarat ini, termasuk akun yang dibagikan atau dibuat tanpa pembelian, setelah pemberitahuan.</p>
       <h2>Perubahan</h2>
       <p>Jika syarat berubah, kami memberi tahu lewat email atau di dalam aplikasi sebelum berlaku.</p>
       <h2>Kontak</h2>
