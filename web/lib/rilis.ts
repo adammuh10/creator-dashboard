@@ -7,6 +7,16 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.31",
+    tanggal: "2026-12-17",
+    judul: "Hubungkan TikTok terbuka untuk semua",
+    poin: [
+      "Hubungkan TikTok sekarang bisa dipakai semua akun TikTok, tidak lagi terbatas akun uji coba. Buka Impor data, lalu klik Hubungkan TikTok.",
+      "Lewat login, TikTok membagikan judul, waktu unggah, durasi, views, suka, komentar, dan bagikan tiap video, plus total followers. Data audiens dan views per hari tetap dilengkapi lewat screenshot atau file dari TikTok Studio.",
+      "Kalau kamu pernah menyambungkan TikTok sebelumnya, putuskan lalu hubungkan ulang sekali supaya sinkron berjalan lagi.",
+    ],
+  },
+  {
     versi: "1.30",
     tanggal: "2026-12-16",
     judul: "Barter, DP, dan tabel To-do yang bisa diubah langsung",
