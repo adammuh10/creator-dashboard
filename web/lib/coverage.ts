@@ -58,7 +58,7 @@ export function tiktokCoverage(posts: ImpPost[], daily: ImpDaily[], aud: ImpAud,
     { key: "city", label: "Kota pengikut", group: "Audiens", status: s(!!a?.cities?.length) },
     { key: "active", label: "Jam aktif pengikut", group: "Audiens", status: s(!!a?.active?.some((r) => r.some((v) => v > 0))) },
     // tidak ikut di file ekspor TikTok Studio (Viewers.xlsx hanya berisi penonton baru vs kembali)
-    { key: "pdemo", label: "Gender, umur, lokasi penonton", group: "Audiens", status: s(!!(a?.penonton?.gender?.length || a?.penonton?.age?.length || a?.penonton?.countries?.length)), cara: "Tidak ada di file ekspor TikTok. Isi dari screenshot tab Penonton (Viewers), bukan tab Pengikut (Followers)." },
+    { key: "pdemo", label: "Gender, umur, lokasi penonton", group: "Audiens", status: s(!!(a?.penonton?.gender?.length || a?.penonton?.age?.length || a?.penonton?.countries?.length)) },
     { key: "newv", label: "Penonton baru", group: "Audiens", status: s(a?.penonton?.newViewers !== undefined || !!dariSS(periode, "tiktok", "newViewers")) },
   ];
 }
@@ -99,3 +99,53 @@ export function instagramCoverage(posts: ImpPost[], daily: ImpDaily[], aud: ImpA
     { key: "active", label: "Jam aktif followers", group: "Audiens", status: s(!!a?.active?.length) },
   ];
 }
+
+/* ---------- Data apa dari mana ---------- */
+/** ya = didapat lengkap · sebagian = lihat keterangan */
+export type Tingkat = "ya" | "sebagian";
+export type Jalur = "akun" | "file" | "ss";
+export interface Asal { akun?: Tingkat; file?: Tingkat; ss?: Tingkat; ket?: string }
+export const JALUR: { k: Jalur; label: string }[] = [
+  { k: "akun", label: "Hubungkan akun" },
+  { k: "file", label: "File ekspor" },
+  { k: "ss", label: "Screenshot + AI" },
+];
+/** Screenshot tidak membuat video baru; angkanya ditempel ke video yang sudah ada dari akun atau file. */
+const PV = { akun: "ya", file: "ya", ss: "sebagian" } as const;
+export const ASAL: Record<"tiktok" | "instagram", Record<string, Asal>> = {
+  tiktok: {
+    title: { akun: "ya", file: "ya" },
+    date: { akun: "ya", file: "ya" },
+    dur: { akun: "ya", ss: "sebagian" },
+    views: PV, likes: PV, comments: PV, shares: PV,
+    profile: { file: "ya", ss: "ya", ket: "File: per hari. Screenshot: total periode." },
+    followers: { akun: "ya", file: "ya", ss: "ya" },
+    dviews: { file: "ya" },
+    dfollow: { akun: "sebagian", file: "ya", ket: "Akun: dicatat tiap sinkron, mulai hari terhubung." },
+    age: { ss: "ya" },
+    gender: { file: "ya", ss: "ya" },
+    country: { file: "ya", ss: "ya" },
+    city: { ss: "ya" },
+    active: { file: "ya", ss: "ya", ket: "Screenshot: satu hari per screenshot." },
+    pdemo: { ss: "ya", ket: "Screenshot tab Penonton (Viewers), bukan tab Pengikut (Followers)." },
+    newv: { file: "ya", ss: "ya" },
+  },
+  instagram: {
+    title: { akun: "ya", file: "ya" },
+    date: { akun: "ya", file: "ya" },
+    likes: PV, comments: PV, views: PV, shares: PV, saves: PV,
+    followers: { akun: "ya", ss: "ya" },
+    profile: { akun: "ya", file: "ya", ss: "ya" },
+    dfollow: { akun: "ya", file: "ya" },
+    age: { akun: "ya", ss: "ya", ket: "Akun: minimal 100 followers." },
+    gender: { akun: "ya", ss: "ya", ket: "Akun: minimal 100 followers." },
+    country: { akun: "ya", ss: "ya", ket: "Akun: minimal 100 followers." },
+    city: { akun: "ya", ss: "ya", ket: "Akun: minimal 100 followers." },
+    active: { akun: "ya", ss: "sebagian", ket: "Screenshot: diperkirakan dari tinggi batang." },
+  },
+};
+/** Jalur yang bisa mengisi satu data, mis. "File ekspor · Screenshot + AI". */
+export const jalurOf = (p: "tiktok" | "instagram", key: string) => {
+  const a = ASAL[p][key];
+  return a ? JALUR.filter((j) => a[j.k]).map((j) => j.label) : [];
+};

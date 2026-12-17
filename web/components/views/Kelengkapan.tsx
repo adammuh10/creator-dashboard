@@ -3,7 +3,7 @@ import { Icon } from "../ui/Icon";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Modal, btnCls, btnGhost } from "../ui/Modal";
-import { SUMBER, instagramCoverage, tiktokCoverage, type Item, type Status } from "@/lib/coverage";
+import { ASAL, SUMBER, instagramCoverage, jalurOf, tiktokCoverage, type Item, type Status } from "@/lib/coverage";
 import { useData } from "@/lib/data-context";
 import { usePrefs } from "@/lib/prefs";
 import { useLocal } from "@/lib/store";
@@ -28,6 +28,41 @@ const MARK: Record<Status, { t: string; cls: string; sr: string }> = {
   kira: { t: "≈", cls: "bg-accent-soft text-link", sr: "sebagian" },
   tidak: { t: "–", cls: "border border-line text-ink-2", sr: "belum ada" },
 };
+export function Tanda({ s, sr }: { s: Status; sr?: string }) {
+  return (
+    <span className={`grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full text-[11px] font-bold ${MARK[s].cls}`}>
+      <span aria-hidden>{MARK[s].t}</span>
+      {sr !== "" && <span className="sr-only">{sr ?? MARK[s].sr}</span>}
+    </span>
+  );
+}
+
+/** Untuk data yang belum ada: bisa diisi lewat cara apa saja. */
+function BisaDari({ p, i, tanpaAkun }: { p: P; i: Item; tanpaAkun?: boolean }) {
+  if (i.status !== "tidak") return null;
+  // akun TikTok sudah terhubung: jangan sarankan hubungkan lagi
+  const j = jalurOf(p, i.key).filter((x) => !(tanpaAkun && x === "Hubungkan akun"));
+  const ket = ASAL[p][i.key]?.ket;
+  return (
+    <span className="block text-[12px] text-ink-2">
+      {j.length > 0 && (
+        <>
+          Bisa dari:{" "}
+          {j.map((x, n) => (
+            <span key={x}>{n > 0 && " · "}<span>{x}</span></span>
+          ))}
+        </>
+      )}
+      {ket && <span className="block">{ket}</span>}
+    </span>
+  );
+}
+
+const LinkTabel = ({ onClose }: { onClose: () => void }) => (
+  <Link href="/impor#sumber-data" onClick={onClose} className="mt-3 inline-block text-[13px] font-semibold text-link">
+    Lihat tabel lengkap: data apa dari mana ›
+  </Link>
+);
 
 function Rincian({ open, onClose, p = "tiktok" }: { open: boolean; onClose: () => void; p?: P }) {
   const c = useCoverage(p);
@@ -51,7 +86,7 @@ function Rincian({ open, onClose, p = "tiktok" }: { open: boolean; onClose: () =
       <p className="text-[13.5px] text-ink-2">
         <b className="text-ink">{c.ada} dari {c.items.length}</b> data terbaca
         {c.kira.length ? `, ${c.kira.length} sebagian` : ""}, {c.kurang.length} belum ada.
-        {c.viaKoneksi && c.kurang.length ? " Login TikTok hanya membagikan data dasar (views, suka, komentar, bagikan, followers). Sisanya hanya ada di TikTok Studio." : ""}
+        {c.viaKoneksi && c.kurang.length ? ` Hubungkan akun TikTok hanya memberi ${Object.values(ASAL.tiktok).filter((a) => a.akun === "ya").length} data dasar. Sisanya hanya ada di TikTok Studio, lewat file ekspor atau screenshot.` : ""}
       </p>
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         {groups.map((g) => (
@@ -66,7 +101,7 @@ function Rincian({ open, onClose, p = "tiktok" }: { open: boolean; onClose: () =
                     <span className="sr-only"> ({MARK[i.status].sr})</span>
                     {i.status === "kira" && i.note && <span className="block text-[11.5px] text-ink-2">{i.note}</span>}
                     {i.status !== "tidak" && i.dari && <span className="block text-[11.5px] text-ink-2">{i.dari}</span>}
-                    {i.status === "tidak" && i.cara && <span className="block text-[12px] text-link">{i.cara}</span>}
+                    <BisaDari p="tiktok" i={i} tanpaAkun={c.viaKoneksi} />
                   </span>
                 </li>
               ))}
@@ -74,6 +109,7 @@ function Rincian({ open, onClose, p = "tiktok" }: { open: boolean; onClose: () =
           </div>
         ))}
       </div>
+      <LinkTabel onClose={onClose} />
       {c.kurang.length > 0 && shots.length > 0 && (
         <div className="mt-5">
           <p className="text-[13.5px] font-semibold">Cara tercepat: screenshot dari HP</p>
@@ -110,6 +146,7 @@ function Daftar({ items, label }: { items: Item[]; label: (g: string) => string 
                   {i.label}
                   <span className="sr-only"> ({MARK[i.status].sr})</span>
                   {i.status !== "tidak" && i.dari && <span className="block text-[11.5px] text-ink-2">{i.dari}</span>}
+                  <BisaDari p="instagram" i={i} />
                 </span>
               </li>
             ))}
@@ -143,6 +180,7 @@ function RincianIG({ open, onClose, c }: { open: boolean; onClose: () => void; c
         <b className="text-ink">{c.ada} dari {c.items.length}</b> data terbaca, {c.kurang.length} belum ada.
       </p>
       <Daftar items={c.items} label={(g) => (g === "Per video" ? "Per postingan" : g)} />
+      <LinkTabel onClose={onClose} />
       {(insight || ss) && (
         <div className="mt-4 rounded-2xl bg-hl-soft p-4 text-[13px]">
           <p className="font-semibold">Kenapa masih kosong</p>

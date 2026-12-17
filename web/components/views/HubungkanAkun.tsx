@@ -14,7 +14,7 @@ import { KelengkapanRingkas } from "./Kelengkapan";
 import { PROFILE } from "@/lib/demo";
 
 const PROV: { p: Prov; label: string; note: string }[] = [
-  { p: "tiktok", label: "TikTok", note: "Followers, likes, serta views, suka, komentar, dan bagikan tiap video." },
+  { p: "tiktok", label: "TikTok", note: "Judul, waktu unggah, durasi, views, suka, komentar, dan bagikan tiap video, plus total followers." },
   { p: "instagram", label: "Instagram", note: "Khusus akun Kreator atau Bisnis. Views per hari, total 7, 14, 30, 60, 90 hari, kunjungan profil, follow/unfollow, umur, gender, kota, jam aktif." },
 ];
 

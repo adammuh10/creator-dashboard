@@ -13,6 +13,7 @@ export const RILIS: Rilis[] = [
     poin: [
       "Hubungkan TikTok sekarang bisa dipakai semua akun TikTok, tidak lagi terbatas akun uji coba. Buka Impor data, lalu klik Hubungkan TikTok.",
       "Lewat login, TikTok membagikan judul, waktu unggah, durasi, views, suka, komentar, dan bagikan tiap video, plus total followers. Data audiens dan views per hari tetap dilengkapi lewat screenshot atau file dari TikTok Studio.",
+      "Tabel baru Data apa dari mana di bagian bawah Impor data: untuk TikTok dan Instagram, terlihat data mana yang didapat dari Hubungkan akun, mana yang hanya ada di file ekspor, dan mana yang bisa dibaca dari screenshot lewat AI. Rincian kelengkapan data juga menyebut cara mengisi tiap data yang masih kosong.",
       "Kalau kamu pernah menyambungkan TikTok sebelumnya, putuskan lalu hubungkan ulang sekali supaya sinkron berjalan lagi.",
     ],
   },
