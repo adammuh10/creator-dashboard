@@ -160,7 +160,7 @@ function KartuKanban({ k, post, onOpen, onGeser, onLink }: {
                   </select>
                 </label>
               )}
-              <button type="button" onClick={onOpen} className={`flex-1 ${kol !== "fu" ? "border-l border-line" : ""} ${tombol}`}>{kol === "fu" ? (l?.gerbang ? `${aksiBerikut(k)}? ›` : "Balasan brand ›") : `${aksiBerikut(k)} ›`}</button>
+              <button type="button" onClick={onOpen} className={`flex-1 ${kol !== "fu" ? "border-l border-line" : ""} ${tombol}`}>{kol === "fu" ? (l?.gerbang || l?.id === "brief" ? `${aksiBerikut(k)}? ›` : "Balasan brand ›") : `${aksiBerikut(k)} ›`}</button>
             </>
           )}
         </div>
@@ -368,7 +368,7 @@ export function TugasView() {
   const buka = (k: Konten | null) => setForm({ open: true, k });
   const baru = (alur: Alur, kol: KolomId = "nanti") => {
     const tenggat = kol === "hari" ? TODAY : kol === "besok" ? BESOK : undefined;
-    buka({ id: "", title: "", platform: "tiktok", format: "Video", date: "", stage: 0, v: VERSI_ALUR, alur, prioritas: alur === "endorse" ? "tinggi" : "sedang", tenggat });
+    buka({ id: "", title: "", platform: "tiktok", format: "Video", date: "", stage: 0, v: VERSI_ALUR, alur, ...(alur === "endorse" ? { pakaiBrief: true, menunggu: true, sejak: TODAY } : {}), prioritas: alur === "endorse" ? "tinggi" : "sedang", tenggat });
   };
   const pilarList = useMemo(
     () => Array.from(new Set([...list.map((k) => k.pilar).filter(Boolean), ...ds.posts.map((p) => p.topic).filter((t) => t.startsWith("#"))] as string[])).slice(0, 20),

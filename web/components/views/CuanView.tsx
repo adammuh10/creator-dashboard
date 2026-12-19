@@ -126,7 +126,7 @@ function InvoiceEditor({ inv, p, onSave, onClose, onDelete }: { inv: Invoice; p:
             <Field label="No invoice"><input id="inv-no" className={inputCls} value={d.no} onChange={(e) => setD({ ...d, no: e.target.value })} /></Field>
             <Field label="Tanggal"><TanggalInput id="inv-tgl" label="Tanggal invoice" value={d.date} bolehKosong={false} disabled={locked} onChange={(v) => v && setD({ ...d, date: v })} /></Field>
           </div>
-          <Field label="Jatuh tempo">
+          <Field label="Tanggal payment">
             <select id="inv-due" className={inputCls} value={d.dueDays} onChange={(e) => setD({ ...d, dueDays: Number(e.target.value) })}>
               {[7, 14, 30].map((n) => (
                 <option key={n} value={n}>NET {n} ({tgl(addDays(d.date, n))})</option>
@@ -827,7 +827,7 @@ export function CuanView() {
                 <table className="tbl min-w-[720px]">
                   <thead>
                     <tr>
-                      {["No", "Bill to", "Tanggal", "Jatuh tempo", "Total net", "Status", ""].map((h, i) => (
+                      {["No", "Bill to", "Tanggal", "Tanggal payment", "Total net", "Status", ""].map((h, i) => (
                         <th key={i} className={h === "Total net" ? "num" : ""}>{h}</th>
                       ))}
                     </tr>

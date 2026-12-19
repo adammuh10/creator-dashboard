@@ -293,7 +293,7 @@ function VisInvoice() {
     <div className="relative mx-auto max-w-[340px] rotate-[-1.5deg] rounded-xl border border-line bg-card p-4 shadow-[0_18px_40px_-24px_rgba(0,0,0,.4)]">
       <div className="flex items-start justify-between">
         <p className="font-display text-[20px] font-black">INVOICE</p>
-        <p className="text-right text-[10px] text-ink-2">INV/2026/12/003<br />Jatuh tempo 8 Des</p>
+        <p className="text-right text-[10px] text-ink-2">INV/2026/12/003<br />Tanggal payment 8 Des</p>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3 text-[10.5px]">
         <div><p className="text-ink-2">DARI</p><p className="font-bold">NAMA KAMU</p><p className="text-ink-2">@akunmu</p></div>

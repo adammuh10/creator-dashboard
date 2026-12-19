@@ -40,7 +40,7 @@ const labelInp = "mb-1 block text-[12px] font-semibold text-ink-2 sm:text-[11.5p
 type Saring = "semua" | "endorse" | "daily";
 
 /** Urutan baris: yang paling dekat ke langkah terakhir paling atas (Siap posting dulu), Selesai paling bawah. */
-const URUT_STATUS = ["posting", "kirim-draft", "draft", "take", "barang", "dp-sl", "kirim-sl", "storyline", "dp-awal"];
+const URUT_STATUS = ["posting", "kirim-draft", "draft", "take", "barang", "dp-sl", "kirim-sl", "storyline", "dp-awal", "brief"];
 export const posisiStatus = (k: Konten) => {
   if (beres(k)) return 99;
   const i = URUT_STATUS.indexOf(langkahOf(k)?.id ?? "");
@@ -228,7 +228,7 @@ function IsiTglBayar({ d, jt, tutup, onUbahDeal }: { d: Deal; jt?: string; tutup
         }}
         bawah={
           <div className="space-y-0.5 px-1 text-[12px] text-ink-2 sm:text-[11.5px]">
-            {jt && <p className="tnum">{`Jatuh tempo invoice: ${tglAngka(jt)}`}</p>}
+            {jt && <p className="tnum">{`Tanggal payment invoice: ${tglAngka(jt)}`}</p>}
             <p>{pilih === "dp" ? "Isi tanggal = status ikut jadi DP masuk." : b ? "Isi tanggal = status ikut jadi Barang diterima." : "Isi tanggal = status ikut jadi Lunas."}</p>
           </div>
         }
@@ -296,13 +296,13 @@ export function SelBayar({ d, nama, onUbahDeal, onBuka, diEndorsement }: { d: De
   );
 }
 
-/** Jatuh tempo invoice yang belum lunas (invoice DP yang sudah dibayar tidak dihitung). */
+/** Tanggal payment (jatuh tempo) invoice yang belum lunas (invoice DP yang sudah dibayar tidak dihitung). */
 const tempoDari = (d: Deal, invoices: Invoice[]) => {
   const inv = invoices.filter((v) => v.dealId === d.id && v.status !== "Lunas").sort((a, b) => b.date.localeCompare(a.date))[0];
   return inv ? addDays(inv.date, inv.dueDays) : undefined;
 };
 
-/** Sel Tgl bayar: tanggal lunas / DP masuk / jatuh tempo, bisa diisi langsung. */
+/** Sel Tgl bayar: tanggal lunas / DP masuk / tanggal payment, bisa diisi langsung. */
 export function SelTglBayar({ d, invoices, onUbahDeal, onBuka }: { d: Deal; invoices: Invoice[]; onUbahDeal: (d: Deal) => void; onBuka?: (b: boolean) => void }) {
   const b = isBarter(d);
   const jt = d.bayar !== "Lunas" && !b ? tempoDari(d, invoices) : undefined;
@@ -318,7 +318,7 @@ export function SelTglBayar({ d, invoices, onUbahDeal, onBuka }: { d: Deal; invo
         ) : d.dpDate && d.dp && !b ? (
           <span className="tnum text-[12px] text-ink-2">DP {tglAngka(d.dpDate)}</span>
         ) : jt ? (
-          <span className={`tnum text-[12px] ${jt < TODAY ? "font-semibold text-[#e5484d]" : "text-ink-2"}`}>tempo {tglAngka(jt)}</span>
+          <span className={`tnum text-[12px] ${jt < TODAY ? "font-semibold text-[#e5484d]" : "text-ink-2"}`}>{`payment ${tglAngka(jt)}`}</span>
         ) : (
           kosongSel
         )
@@ -385,7 +385,7 @@ export function SelTglPost({ nilai, jam, label, onTgl, onJam, catatan, onBuka }:
 // Status bayar: telat dulu (perlu dikejar), lalu sesuai alur bayar, lunas paling bawah
 const URUT_BAYAR: Record<string, number> = { telat: 0, belum: 1, "dp-tagih": 2, dp: 3, kirim: 3, tagih: 4, lunas: 5, terima: 5 };
 export const nilaiBayar = (d: Deal) => URUT_BAYAR[kunciBayar(d)] ?? 9;
-/** jatuh tempo terdekat dulu, yang belum ada tanggalnya sesudahnya, yang sudah lunas paling bawah */
+/** tanggal payment terdekat dulu, yang belum ada tanggalnya sesudahnya, yang sudah lunas paling bawah */
 export const nilaiTglBayar = (d: Deal, invoices: Invoice[]): Nilai[] => {
   if (d.bayar === "Lunas") return [2, tglN(d.paidDate)];
   const jt = isBarter(d) ? undefined : tempoDari(d, invoices);
@@ -393,7 +393,7 @@ export const nilaiTglBayar = (d: Deal, invoices: Invoice[]): Nilai[] => {
 };
 export const nilaiFee = (d: Deal) => (isBarter(d) ? d.nilaiBarang ?? 0 : subtotal(d.items));
 export const KET_BAYAR = "Telat bayar paling atas, Lunas paling bawah";
-export const KET_TGL_BAYAR = "Jatuh tempo terdekat dulu, yang sudah lunas paling bawah";
+export const KET_TGL_BAYAR = "Tanggal payment terdekat dulu, yang sudah lunas paling bawah";
 export const KET_FEE = "Barter dihitung dari perkiraan nilai barangnya";
 
 function defUrutTugas(dealOf: (k: Konten) => Deal | undefined, invoices: Invoice[], saya: Parameters<typeof akunDari>[1], bayar: boolean): DefUrut<Konten>[] {

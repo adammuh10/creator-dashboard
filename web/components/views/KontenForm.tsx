@@ -407,10 +407,10 @@ export function KontenForm({
         value={alur}
         onChange={(v) => {
           if (v === alur) return;
-          if (edit && k.stage > 0 && !confirm("Ganti jenis konten? Statusnya mulai lagi dari Tulis storyline.")) return;
+          if (edit && k.stage > 0 && !confirm("Ganti jenis konten? Statusnya mulai lagi dari langkah pertama.")) return;
           setK((x) => {
             const g = v === "daily" ? undefined : x.gerbang;
-            return { ...x, alur: v, gerbang: g, stage: 0, v: VERSI_ALUR, menunggu: v === "endorse" && !!alurOf({ alur: v, gerbang: g })[0]?.tunggu, sejak: undefined, tenggat: undefined, revisi: false, dealId: v === "daily" ? undefined : x.dealId, tayang: v === "daily" && x.tayang === "owning" ? undefined : x.tayang };
+            return { ...x, alur: v, gerbang: g, pakaiBrief: v === "endorse" || undefined, stage: 0, v: VERSI_ALUR, menunggu: v === "endorse", sejak: v === "endorse" ? TODAY : undefined, tenggat: undefined, revisi: false, dealId: v === "daily" ? undefined : x.dealId, tayang: v === "daily" && x.tayang === "owning" ? undefined : x.tayang };
           });
         }}
         options={[{ value: "daily", label: "Non-endorse" }, { value: "endorse", label: "Endorse" }]}
@@ -744,6 +744,20 @@ export function KontenForm({
             <Icon name={e ? "send" : "arrow"} className="h-4 w-4 shrink-0" />{aksiBerikut(k)}
           </button>
         )}
+      </div>
+    </>
+  ) : id === "brief" ? (
+    <>
+      <p className={ket}>
+        <span>{hariDi ? `Brand belum mengirim brief, sudah ${hariDi} hari.` : "Brand belum mengirim brief."}</span>{" "}
+        {hariDi >= 2 && <span>Coba follow up lewat chat. </span>}
+        <span>Kalau brief sudah masuk, konfirmasi di sini supaya status pindah ke Tulis storyline. Link atau dokumen brief bisa disimpan di bagian Storyline.</span>
+      </p>
+      <div className={baris}>
+        <button type="button" className={`${btnGhost} ${kecil}`} onClick={() => lompat("bag-story", false, "Link brief")}>Simpan link brief</button>
+        <button type="button" className={`${btnCls} ${kecil}`} onClick={() => lanjut("Brief diterima dari brand")}>
+          <Icon name="check" className="h-4 w-4 shrink-0" />{aksiBerikut(k)}
+        </button>
       </div>
     </>
   ) : l?.gerbang ? (

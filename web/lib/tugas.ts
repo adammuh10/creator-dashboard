@@ -43,6 +43,8 @@ export const ALUR: Record<Alur, Langkah[]> = {
  * (sebelum produksi), dan barang barter yang harus datang sebelum take.
  */
 export interface Gerbang { dp?: WaktuDP; barang?: boolean }
+/** Langkah pertama endorse: brand belum mengirim brief. */
+const G_BRIEF: Langkah = { id: "brief", nama: "Menunggu brief", off: -14, tunggu: "Menunggu brief dari brand" };
 const G_DP_AWAL: Langkah = { id: "dp-awal", nama: "Menunggu DP", off: -12, tunggu: "Menunggu DP masuk dari brand", gerbang: "dp" };
 const G_DP_SL: Langkah = { id: "dp-sl", nama: "Menunggu DP", off: -7, tunggu: "Menunggu DP masuk dari brand", gerbang: "dp" };
 const G_BARANG: Langkah = { id: "barang", nama: "Menunggu barang", off: -7, tunggu: "Menunggu barang dikirim brand", gerbang: "barang" };
@@ -125,6 +127,9 @@ export interface Konten {
   briefTeks?: string; // isi dokumen brief yang dimasukkan ke deskripsi (supaya bisa dihapus/diganti tanpa menghapus tulisan sendiri)
   gaya?: string; // gaya tulisan storyline: profesional, santai, …
   gerbang?: Gerbang; // syarat DP/barang dari kerja sama (endorse saja)
+  /** alur endorse diawali langkah Menunggu brief. Data lama tanpa tanda ini dimigrasi (stage +1), supaya tab
+   *  yang masih memakai kode lama tidak salah membaca lalu menimpa statusnya. */
+  pakaiBrief?: boolean;
 }
 
 /** Platform tempat konten tayang. Mirroring = TikTok dan Instagram. */
@@ -138,18 +143,20 @@ export function labelTayang(k: Konten): string {
   return k.format ?? k.platform;
 }
 
-/** Langkah-langkah tugas ini: alur dasar, plus gerbang DP/barang untuk endorse yang punya syarat. */
-export function alurOf(k: Pick<Konten, "alur" | "gerbang">): Langkah[] {
-  const a = k.alur ?? "daily";
-  const g = a === "endorse" ? k.gerbang : undefined;
-  if (!g?.dp && !g?.barang) return ALUR[a];
-  const kunci = `${g.dp ?? ""}|${g.barang ? 1 : 0}`;
+/** Langkah-langkah tugas ini: alur dasar; untuk endorse diawali Menunggu brief, plus gerbang DP/barang kalau ada syaratnya. */
+export function alurOf(k: Pick<Konten, "alur" | "gerbang" | "pakaiBrief">): Langkah[] {
+  if ((k.alur ?? "daily") !== "endorse") return ALUR.daily;
+  const g = k.gerbang;
+  const b = !!k.pakaiBrief;
+  if (!g?.dp && !g?.barang && !b) return ALUR.endorse;
+  const kunci = `${g?.dp ?? ""}|${g?.barang ? 1 : 0}|${b ? 1 : 0}`;
   let r = cacheAlur.get(kunci);
   if (!r) {
     r = [...ALUR.endorse];
-    const sisip = [...(g.dp === "storyline" ? [G_DP_SL] : []), ...(g.barang ? [G_BARANG] : [])];
+    const sisip = [...(g?.dp === "storyline" ? [G_DP_SL] : []), ...(g?.barang ? [G_BARANG] : [])];
     r.splice(r.findIndex((l) => l.id === "take"), 0, ...sisip);
-    if (g.dp === "awal") r.unshift(G_DP_AWAL);
+    if (g?.dp === "awal") r.unshift(G_DP_AWAL);
+    if (b) r.unshift(G_BRIEF);
     cacheAlur.set(kunci, r);
   }
   return r;
@@ -158,6 +165,7 @@ export const beres = (k: Konten) => k.stage >= alurOf(k).length;
 export const langkahOf = (k: Konten): Langkah | undefined => alurOf(k)[k.stage];
 /** Warna label status konten, seperti opsi status di Notion: tiap status punya warna sendiri (nama sama = warna sama). */
 const WARNA_LANGKAH: Record<string, string> = {
+  brief: "#8db600", // hijau limau
   storyline: "#8b8d98", // abu
   "kirim-sl": "#d6409f", // pink
   "dp-awal": "#f76b15", // oranye
@@ -171,7 +179,7 @@ const WARNA_LANGKAH: Record<string, string> = {
 export const WARNA_SELESAI = "#30a46c"; // hijau
 export const warnaLangkah = (l?: Pick<Langkah, "id"> | null) => (l ? WARNA_LANGKAH[l.id] ?? "#8b8d98" : WARNA_SELESAI);
 export const warnaStatus = (k: Konten) => (beres(k) ? WARNA_SELESAI : warnaLangkah(langkahOf(k)));
-export const idxLangkah = (k: Pick<Konten, "alur" | "gerbang">, id: string) => alurOf(k).findIndex((l) => l.id === id);
+export const idxLangkah = (k: Pick<Konten, "alur" | "gerbang" | "pakaiBrief">, id: string) => alurOf(k).findIndex((l) => l.id === id);
 /** Jatuh tempo langkah yang sedang dikerjakan; kosong kalau tanggal posting dan tenggat belum diisi. */
 export const dueOf = (k: Konten): string | undefined => k.tenggat ?? (k.date ? addDays(k.date, langkahOf(k)?.off ?? 0) : undefined);
 const selisih = selisihHari;
@@ -201,6 +209,7 @@ export function aksiBerikut(k: Konten): string {
   const id = langkahOf(k)?.id;
   const e = k.alur === "endorse";
   if (beres(k)) return "Lihat postingan";
+  if (id === "brief") return "Brief sudah diterima";
   if (id === "storyline") return !e ? "Mulai take konten" : k.naskah?.trim() || k.docs ? "Kirim storyline ke brand" : "Tulis storyline";
   if (id === "dp-awal" || id === "dp-sl") return "DP sudah masuk";
   if (id === "barang") return "Barang sudah diterima";
@@ -212,8 +221,10 @@ export function aksiBerikut(k: Konten): string {
 }
 
 /** Ubah data tersimpan dari alur lama (rate card, invoice, pelunasan, insight) ke alur sekarang. */
+/** Tugas endorse lama belum punya langkah Menunggu brief: pasang langkahnya, status tetap di langkah yang sama. */
+const tambahBrief = (k: Konten): Konten => (k.alur === "endorse" && !k.pakaiBrief ? { ...k, pakaiBrief: true, stage: k.stage + 1 } : k);
 export function migrasiKonten(k: Konten): Konten {
-  if (k.v === VERSI_ALUR) return k;
+  if (k.v === VERSI_ALUR) return tambahBrief(k);
   const a = k.alur ?? "daily";
   const baru = ALUR[a];
   const id = LAMA[a][k.stage];
@@ -226,9 +237,9 @@ export function migrasiKonten(k: Konten): Konten {
     if (baru[stage]?.tunggu && !k.menunggu) stage = Math.max(0, stage - 1);
   }
   const t = !!baru[stage]?.tunggu;
-  return { ...k, stage, menunggu: t, sejak: t ? k.sejak ?? TODAY : k.sejak, v: VERSI_ALUR };
+  return tambahBrief({ ...k, stage, menunggu: t, sejak: t ? k.sejak ?? TODAY : k.sejak, v: VERSI_ALUR });
 }
-export const migrasiSemua = (l: Konten[]) => (l.some((k) => k.v !== VERSI_ALUR) ? l.map(migrasiKonten) : l);
+export const migrasiSemua = (l: Konten[]) => (l.some((k) => k.v !== VERSI_ALUR || (k.alur === "endorse" && !k.pakaiBrief)) ? l.map(migrasiKonten) : l);
 
 export const catat = (k: Konten, teks: string): CatatanFu[] => [...(k.fu ?? []), { id: Math.random().toString(36).slice(2, 9), tgl: TODAY, jam: jamSekarang(), teks, auto: true }];
 
@@ -317,10 +328,10 @@ export function dealIkutTugas(d: Deal, k: Konten, sebelum?: Konten): Deal {
   return nd;
 }
 
-/** Tugas endorse baru dari kerja sama di Endorsement: langsung mulai dari Tulis storyline. */
+/** Tugas endorse baru dari kerja sama di Endorsement: mulai dari Menunggu brief. */
 export function tugasDariDeal(d: Deal, id: string): Konten {
   const pf: Platform = /tiktok/i.test(d.items.map((i) => i.desc).join(" ")) && !/reels|ig\b|instagram/i.test(d.items[0]?.desc ?? "") ? "tiktok" : /reels|ig\b|instagram|carousel/i.test(d.items[0]?.desc ?? "") ? "instagram" : "tiktok";
-  const k: Konten = { id, title: `${d.items[0]?.desc ?? "Konten"} ${d.brand}`, platform: pf, date: d.postDate, stage: 0, v: VERSI_ALUR, alur: "endorse", brand: d.brand, dealId: d.id, prioritas: "tinggi", asal: "Endorsement", akun: d.akun || undefined, format: pf === "instagram" ? "Reels" : "Video", gerbang: gerbangDari(d) };
+  const k: Konten = { id, title: `${d.items[0]?.desc ?? "Konten"} ${d.brand}`, platform: pf, date: d.postDate, stage: 0, v: VERSI_ALUR, pakaiBrief: true, alur: "endorse", brand: d.brand, dealId: d.id, prioritas: "tinggi", asal: "Endorsement", akun: d.akun || undefined, format: pf === "instagram" ? "Reels" : "Video", gerbang: gerbangDari(d) };
   const a = alurOf(k);
   return lewatiGerbang({ ...k, menunggu: !!a[0]?.tunggu, sejak: TODAY }, d);
 }
@@ -425,7 +436,7 @@ const KONTEN_LAMA: Konten[] = [
   { id: "k6", title: "Berapa penghasilan kreator 10rb followers?", platform: "tiktok", date: d(6), stage: 0, format: "Video", pilar: "Rate card & nego", prioritas: "sedang", checklist: cek("Video", 1) },
   { id: "k7", title: "Nego fee tanpa canggung", platform: "tiktok", date: d(0), stage: 3, format: "Video", jam: "19:00", pilar: "Rate card & nego", prioritas: "sedang", hook: "Brand nawar fee-mu? Jawab pakai kalimat ini", checklist: cek("Video", 5) },
   { id: "k8", title: "Video Ringlite", platform: "tiktok", date: d(-6), stage: 8, alur: "endorse", menunggu: true, sejak: d(-4), dealId: "d2", brand: "Ringlite", format: "Video", prioritas: "tinggi", link: "https://www.tiktok.com/@nayla.kreator/video/tiktok-32", fu: [fu(-6, "Sudah posting"), fu(-4, "Follow up pelunasan: terkirim"), fu(-1, "Andi bilang finance transfer minggu ini")] },
-  { id: "k11", title: "Kopi Kerja: rutinitas pagi", platform: "tiktok", date: d(14), stage: 0, alur: "endorse", brand: "Kopi Kerja", format: "Video", prioritas: "sedang", deskripsi: "Brand reachout lewat WA, minta rate card untuk 1 video." },
+  { id: "k11", title: "Kopi Kerja: rutinitas pagi", platform: "tiktok", date: d(14), stage: 0, v: VERSI_ALUR, pakaiBrief: true, menunggu: true, sejak: d(-2), alur: "endorse", brand: "Kopi Kerja", format: "Video", prioritas: "sedang", deskripsi: "Brand reachout lewat WA, minta rate card untuk 1 video." },
   { id: "k9", title: "Hook 3 detik biar ga di-skip", platform: "tiktok", date: d(-2), stage: 4, format: "Video", pilar: "Tips pemula", prioritas: "sedang", checklist: cek("Video", 6), link: "https://www.tiktok.com/@nayla.kreator/video/tiktok-33" },
   { id: "k10", title: "Ngonten sambil kerja di kafe", platform: "tiktok", date: d(-4), stage: 4, format: "Video", pilar: "Day in my life", prioritas: "rendah", checklist: cek("Video", 6) },
 ];
@@ -436,4 +447,4 @@ const KONTEN_SYARAT: Konten[] = [
   endorseDemo({ id: "k13", title: "Video Serum Pagi", platform: "tiktok", format: "Video", date: d(10), stage: 2, gerbang: { barang: true }, menunggu: true, sejak: d(-2), dealId: "d11", brand: "Serum Pagi", deskripsi: "Barter: 2 botol serum + 1 toner. Review jujur setelah pakai 5 hari.", naskah: "Hook: aku coba serum lokal ini 5 hari, hasilnya...", fu: [fu(-4, "Storyline disetujui brand"), fu(-2, "Brand kirim barang, resi sudah dibagikan")] }),
   endorseDemo({ id: "k14", title: "Video Tas Ringkas", platform: "tiktok", format: "Video", date: d(8), stage: 3, gerbang: { dp: "awal" }, sejak: d(-1), dealId: "d12", brand: "Tas Ringkas", jam: "20:00", deskripsi: "Isi tas kerja harian, fokus kompartemen laptop.", naskah: "Hook: semua ini muat di satu tas?", fu: [fu(-4, "DP sudah masuk"), fu(-3, "Storyline dikirim ke brand"), fu(-1, "Storyline disetujui brand")] }),
 ];
-export const KONTEN: Konten[] = [...KONTEN_LAMA.map(migrasiKonten), ...KONTEN_SYARAT];
+export const KONTEN: Konten[] = [...KONTEN_LAMA, ...KONTEN_SYARAT].map(migrasiKonten);

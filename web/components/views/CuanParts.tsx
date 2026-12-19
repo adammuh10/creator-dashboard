@@ -35,7 +35,7 @@ export function Paper({ inv, p, kwitansi = false, gaya = "minimalis", warna = "m
           </div>
           <div className="text-right text-[11.5px]">
             <p><span className="dok-mut">Tanggal</span> {tanggal}</p>
-            {!kwitansi && <p><span className="dok-mut">Jatuh tempo</span> {tgl(addDays(inv.date, inv.dueDays))}</p>}
+            {!kwitansi && <p><span className="dok-mut">Tanggal payment</span> {tgl(addDays(inv.date, inv.dueDays))}</p>}
             {kwitansi && <span className="dok-pill mt-1">LUNAS</span>}
           </div>
         </div>
