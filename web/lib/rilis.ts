@@ -7,6 +7,21 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.33",
+    tanggal: "2026-12-19",
+    judul: "Tanggal ala Notion, tabel To-do yang rapi, dan hapus yang nyambung",
+    poin: [
+      "To-do list sekarang langsung terbuka di tampilan Tabel. Barisnya otomatis urut sesuai status konten: dari Menunggu DP dan Tulis storyline sampai Siap posting, lalu Selesai paling bawah.",
+      "Di HP, tabel To-do sekarang sama lengkapnya dengan di laptop. Geser tabelnya ke samping untuk melihat kolom lain; nama konten di kolom pertama tetap terlihat.",
+      "Semua isian tanggal sekarang memakai kalender ala Notion: pilih tanggal di kalender, klik Hari ini, ketik langsung (mis. 19/12/2026), atau Kosongkan.",
+      "Tanggal posting tidak perlu diisi di awal. Isi saat video siap diposting (tombol Video siap diposting), atau kapan saja langsung dari kolom Tgl post di tabel. Tugas yang belum bertanggal ada di daftar Belum ada tanggal posting di bawah Kalender.",
+      "Menghapus tugas endorse di To-do list ikut menghapus kerja samanya di Endorsement beserta invoice-nya, dan sebaliknya. Konfirmasinya menyebut apa saja yang ikut terhapus.",
+      "Menghapus invoice terakhir sebuah kerja sama ikut menghapus tugasnya di To-do list. Kerja samanya tetap ada di daftar.",
+      "Saat mengisi Kerja sama baru, tekan Enter di baris SOW untuk menambah baris SOW berikutnya. Form hanya tersimpan lewat tombol Simpan.",
+      "Invoice DP sekarang bawaannya Tidak dipotong pajak. Pilihan PPh tetap bisa diganti kalau brand memotong pajak.",
+    ],
+  },
+  {
     versi: "1.32",
     tanggal: "2026-12-17",
     judul: "Link daftar sekali pakai dan batas perangkat",

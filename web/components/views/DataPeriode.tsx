@@ -14,6 +14,9 @@ import { ASAL_LABEL, PERIODE_PLATFORM, aturAkhir, angkaPlatform, isiManual, jend
 import type { Platform } from "@/lib/types";
 import { Card, CardHead } from "../ui/Card";
 import { Segmented } from "../ui/Segmented";
+import { SelEdit } from "../ui/SelEdit";
+import { KalenderTanggal } from "../ui/Tanggal";
+import { TODAY } from "@/lib/hari";
 import { bacaAngkaKetik, lokal } from "@/lib/lokal";
 
 export const BARIS: Record<"tiktok" | "instagram", { k: AkunKey; label: string; minus?: boolean }[]> = {
@@ -208,18 +211,29 @@ export function DataPeriode() {
                   {kolom.map((c) => (
                     <th key={c.days} className={`min-w-[92px] pb-2 pl-3 text-right align-bottom ${c.days !== kolAktif ? "max-sm:hidden" : ""}`}>
                       <span className="block text-[12.5px] font-semibold">{labelHari(c.days)}</span>
-                      <label className="relative block cursor-pointer whitespace-nowrap text-[10.5px] font-normal text-ink-2 underline decoration-dotted underline-offset-2" title="Ubah tanggal sesuai screenshot">
-                        {rentangPendek(c.w)} ✎
-                        {!demo && (
-                          <input
-                            type="date"
-                            aria-label={`Tanggal akhir ${labelHari(c.days)}`}
-                            value={c.w.end}
-                            onChange={(e) => e.target.value && setPeriode((l) => aturAkhir(l, platform as Platform, c.w, e.target.value))}
-                            className="absolute inset-0 opacity-0"
-                          />
-                        )}
-                      </label>
+                      {demo ? (
+                        <span className="block whitespace-nowrap text-[12px] font-normal text-ink-2 sm:text-[10.5px]">{rentangPendek(c.w)}</span>
+                      ) : (
+                        <SelEdit
+                          label={`Tanggal akhir ${labelHari(c.days)}`}
+                          lebar={288}
+                          kanan
+                          tombolCls="block w-full cursor-pointer whitespace-nowrap text-right text-[12px] font-normal text-ink-2 underline decoration-dotted underline-offset-2 hover:text-ink sm:text-[10.5px]"
+                          isi={<>{rentangPendek(c.w)} ✎</>}
+                        >
+                          {(tutup) => (
+                            <KalenderTanggal
+                              value={c.w.end}
+                              max={TODAY}
+                              bolehKosong={false}
+                              onPilih={(iso) => {
+                                if (iso) setPeriode((l) => aturAkhir(l, platform as Platform, c.w, iso));
+                                tutup();
+                              }}
+                            />
+                          )}
+                        </SelEdit>
+                      )}
                     </th>
                   ))}
                 </tr>

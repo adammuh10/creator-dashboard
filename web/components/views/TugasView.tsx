@@ -57,7 +57,10 @@ function keKolom(k: Konten, kol: KolomId): Konten {
   if (beres(k) || k.menunggu) return k;
   if (kol === "hari") return { ...k, tenggat: TODAY };
   if (kol === "besok") return { ...k, tenggat: BESOK };
-  if (kol === "nanti") return { ...k, tenggat: dueOf({ ...k, tenggat: undefined }) > BESOK ? undefined : addDays(TODAY, 3) };
+  if (kol === "nanti") {
+    const asli = dueOf({ ...k, tenggat: undefined });
+    return { ...k, tenggat: !asli || asli > BESOK ? undefined : addDays(TODAY, 3) };
+  }
   return k;
 }
 
@@ -97,7 +100,7 @@ function KartuKanban({ k, post, onOpen, onGeser, onLink }: {
           {/* baris 2: apa yang harus dikerjakan / sedang ditunggu */}
           <span className="mt-1 block text-[11.5px] font-medium">
             {kol === "beres" ? (
-              post ? <span className="text-ink-2"><b className="tnum text-ink">{compact(post.views)}</b> views · {compact(post.likes)} suka</span> : <span className="text-ink-2">Terbit {tglPendek(k.date)}</span>
+              post ? <span className="text-ink-2"><b className="tnum text-ink">{compact(post.views)}</b> views · {compact(post.likes)} suka</span> : <span className="text-ink-2">{k.date ? `Terbit ${tglPendek(k.date)}` : "Selesai"}</span>
             ) : kol === "fu" ? (
               <span style={{ color: "color-mix(in oklab, #f5b100 50%, var(--ink))" }}>{l?.tunggu ?? "Menunggu balasan brand"}{tunggu ? ` · ${tunggu} hari` : ""}</span>
             ) : (
@@ -111,8 +114,8 @@ function KartuKanban({ k, post, onOpen, onGeser, onLink }: {
             {k.brand ? <span className="font-semibold text-ink">{k.brand}</span> : <span>{k.tayang === "mirror" ? "Mirroring" : PLATFORM_LABEL[k.platform]}</span>}
             {telat ? (
               <b className="shrink-0" style={{ color: MERAH }}>{labelTelat(nTelat)}</b>
-            ) : kol === "besok" || kol === "nanti" ? (
-              <span className="shrink-0">· {tglPendek(dueOf(k))}</span>
+            ) : (kol === "besok" || kol === "nanti") && dueOf(k) ? (
+              <span className="shrink-0">· {tglPendek(dueOf(k)!)}</span>
             ) : null}
             {nFu > 0 && (
               <span className="ml-auto flex shrink-0 items-center gap-0.5" title={akhir ? `${tglPendek(akhir.tgl)}: ${akhir.teks}` : undefined}>
@@ -203,7 +206,7 @@ function Papan({ list, posts, onOpen, onAdd, act }: {
         {KOLOM.map((kol) => {
           const semua = tampil
             .filter((k) => kolomOf(k) === kol.id)
-            .sort((a, b) => (kol.id === "beres" ? b.date.localeCompare(a.date) : telatHari(b) - telatHari(a) || dueOf(a).localeCompare(dueOf(b))));
+            .sort((a, b) => (kol.id === "beres" ? b.date.localeCompare(a.date) : telatHari(b) - telatHari(a) || (dueOf(a) ?? "9999").localeCompare(dueOf(b) ?? "9999")));
           const isi = kol.id === "beres" && !semuaBeres ? semua.slice(0, 6) : semua;
           const nTelat = semua.filter((k) => telatHari(k) > 0).length;
           return (
@@ -299,11 +302,11 @@ function Tanya({ q, onClose }: { q: { judul: string; label: string; placeholder:
 }
 
 export function TugasView() {
-  const [tab, setTab] = useState<Tab>("papan");
+  const [tab, setTab] = useState<Tab>("tabel");
   const { demo } = useAuth();
   const [list, setList, siap] = useLocal<Konten[]>("konten", demo ? KONTEN : []);
   const [deals, setDeals, siapDeal] = useLocal<Deal[]>("deals", demo ? DEALS : []);
-  const [invoices, , siapInv] = useLocal<Invoice[]>("invoices", demo ? INVOICES : []);
+  const [invoices, setInvoices, siapInv] = useLocal<Invoice[]>("invoices", demo ? INVOICES : []);
   // Fee dan SOW kerja sama selalu ikut invoice-nya
   useEffect(() => {
     if (!siapDeal || !siapInv) return;
@@ -334,6 +337,21 @@ export function TugasView() {
     setDeals((l) => l.map((x) => (x.id === d.id ? r.deal : x)));
     setList(r.list);
   };
+  /** Hapus tugas. Tugas endorse satu paket dengan kerja samanya: kerja sama dan invoice-nya ikut terhapus. */
+  const hapusTugas = (id: string) => {
+    const k = list.find((x) => x.id === id);
+    if (!k) return false;
+    const d = k.dealId ? deals.find((x) => x.id === k.dealId) : undefined;
+    const v = d ? invoices.filter((x) => x.dealId === d.id) : [];
+    const ikut = d ? ` Kerja sama ${d.brand} di Endorsement${v.length ? (v.some((x) => x.status === "Lunas") ? " beserta invoice dan kwitansinya" : " beserta invoice-nya") : ""} ikut terhapus.` : "";
+    if (!confirm(`Hapus "${k.title || d?.brand || "tugas ini"}"?${ikut} Tidak bisa dibatalkan.`)) return false;
+    setList((l) => l.filter((x) => x.id !== id && !(d && x.dealId === d.id)));
+    if (d) {
+      setDeals((l) => l.filter((x) => x.id !== d.id));
+      setInvoices((l) => l.filter((x) => x.dealId !== d.id));
+    }
+    return true;
+  };
   const ubah = (k: Konten, f: (k: Konten) => Konten) => simpan(f(k));
   const act = {
     pindah: (id: string, kol: KolomId) => {
@@ -350,7 +368,7 @@ export function TugasView() {
   const buka = (k: Konten | null) => setForm({ open: true, k });
   const baru = (alur: Alur, kol: KolomId = "nanti") => {
     const tenggat = kol === "hari" ? TODAY : kol === "besok" ? BESOK : undefined;
-    buka({ id: "", title: "", platform: "tiktok", format: "Video", date: addDays(TODAY, alur === "endorse" ? 14 : 4), stage: 0, v: VERSI_ALUR, alur, prioritas: alur === "endorse" ? "tinggi" : "sedang", tenggat });
+    buka({ id: "", title: "", platform: "tiktok", format: "Video", date: "", stage: 0, v: VERSI_ALUR, alur, prioritas: alur === "endorse" ? "tinggi" : "sedang", tenggat });
   };
   const pilarList = useMemo(
     () => Array.from(new Set([...list.map((k) => k.pilar).filter(Boolean), ...ds.posts.map((p) => p.topic).filter((t) => t.startsWith("#"))] as string[])).slice(0, 20),
@@ -369,7 +387,7 @@ export function TugasView() {
         </div>
       </PageHeader>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Segmented<Tab> label="Tampilan tugas" value={tab} onChange={setTab} options={[{ value: "papan", label: "Papan" }, { value: "tabel", label: "Tabel" }, { value: "kalender", label: "Kalender" }]} />
+        <Segmented<Tab> label="Tampilan tugas" value={tab} onChange={setTab} options={[{ value: "tabel", label: "Tabel" }, { value: "papan", label: "Papan" }, { value: "kalender", label: "Kalender" }]} />
         <p className="text-[12.5px] text-ink-2">
           <b className="text-ink">{nHari}</b> dikerjakan hari ini{nFu > 0 && <> · <b className="text-ink">{nFu}</b> menunggu brand</>}
         </p>
@@ -398,7 +416,7 @@ export function TugasView() {
         awal={form.k}
         onClose={() => setForm((f) => ({ ...f, open: false }))}
         onSave={simpan}
-        onDelete={(id) => setList((l) => l.filter((k) => k.id !== id))}
+        onDelete={hapusTugas}
         pilarList={pilarList}
         saranJam={saranJam}
         deals={deals}
@@ -456,6 +474,7 @@ function Kalender({ list, best, onOpen }: { list: Konten[]; best: number; onOpen
   const [pilih, setPilih] = useState<string>(TODAY);
   const hari = pilih.startsWith(month) ? pilih : (cells.find((c) => c && list.some((k) => k.date === c)) ?? `${month}-01`);
   const isiHari = list.filter((k) => k.date === hari);
+  const tanpaTgl = list.filter((k) => !k.date && !beres(k));
   const chipGaya = (k: Konten, lebar: number) => ({ background: tint(warnaKolom(k), 32), borderLeft: `${lebar}px solid ${telatHari(k) > 0 ? MERAH : warnaKolom(k)}` });
   const statusTeks = (k: Konten) => `${beres(k) ? "Beres" : langkahOf(k)?.nama ?? ""}${telatHari(k) > 0 ? ` · ${labelTelat(telatHari(k))}` : ""}`;
   return (
@@ -535,6 +554,18 @@ function Kalender({ list, best, onOpen }: { list: Konten[]; best: number; onOpen
           <p className="mt-1 text-[13px] text-ink-2">Tidak ada konten di tanggal ini.</p>
         )}
       </div>
+      {tanpaTgl.length > 0 && (
+        <div className="mt-4 border-t border-line pt-3">
+          <p className="text-[13px] font-semibold">Belum ada tanggal posting <span className="font-normal text-ink-2">({tanpaTgl.length})</span></p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {tanpaTgl.map((k) => (
+              <button key={k.id} type="button" onClick={() => onOpen(k)} className="max-w-full truncate rounded-md px-2 py-1 text-left text-[12px] font-semibold" style={chipGaya(k, 3)} title={statusTeks(k)}>
+                {k.brand || k.title}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-ink-2">
         {KOLOM.map((k) => (
           <span key={k.id} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: k.warna }} />{k.nama}</span>

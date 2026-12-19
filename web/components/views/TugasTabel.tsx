@@ -21,8 +21,8 @@ import {
 import { rupiah } from "@/lib/format";
 import { uangAngka } from "@/lib/uang";
 import { Icon } from "../ui/Icon";
-import { Segmented } from "../ui/Segmented";
 import { PilihanSel, SelEdit } from "../ui/SelEdit";
+import { KalenderTanggal, tglAngka } from "../ui/Tanggal";
 import { akunDari, useAkunSaya } from "@/lib/akun";
 import { alurOf, beres, keLangkah, labelTayang, lamaMenunggu, langkahOf, macetHari, pesanMacet, telatHari, type Konten } from "@/lib/tugas";
 import type { Format, Platform } from "@/lib/types";
@@ -36,13 +36,17 @@ const BIRU = "#3e7bfa";
 const ZEBRA = "color-mix(in oklab, var(--accent) 6%, var(--card))";
 // isian di panel: 16px di HP supaya iPhone tidak zoom
 const inp = "w-full rounded-lg border border-line bg-card px-2.5 py-2 text-[16px] text-ink outline-none focus:border-accent sm:py-1.5 sm:text-[13px]";
-const labelInp = "mb-1 block text-[11.5px] font-semibold text-ink-2";
+const labelInp = "mb-1 block text-[12px] font-semibold text-ink-2 sm:text-[11.5px]";
 
 type Saring = "semua" | "endorse" | "daily";
-type KolomHP = "tgl" | "platform" | "bayar" | "fee";
 
-// tanggal ala Notion: 06/01/2026
-const tglAngka = (iso?: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
+/** Urutan baris = urutan status konten (seperti grup status di Notion); Selesai paling bawah. */
+const URUT_STATUS = ["dp-awal", "storyline", "kirim-sl", "dp-sl", "barang", "take", "draft", "kirim-draft", "posting"];
+const posisiStatus = (k: Konten) => {
+  if (beres(k)) return 99;
+  const i = URUT_STATUS.indexOf(langkahOf(k)?.id ?? "");
+  return i < 0 ? 50 : i;
+};
 const angka = (n: number) => uangAngka(n);
 // warna pill platform, seperti label berwarna di Notion
 const WARNA_TAYANG: Record<string, string> = { Mirroring: "#30a46c", Owning: "#a18072", TikTok: "#3e7bfa", Reels: "#8e4ec6", Carousel: "#f76b15", Foto: "#d6409f" };
@@ -110,7 +114,7 @@ function IsiStatus({ k, tutup, onUbah, onOpen }: { k: Konten; tutup: () => void;
         <p className="text-[12.5px] font-semibold">Tandai selesai</p>
         {kolom("link", k.tayang === "owning" ? "Link postingan di akun brand" : mirror ? "Link TikTok" : "Link postingan")}
         {mirror && kolom("link2", "Link Instagram")}
-        <p className="text-[11.5px] text-ink-2">Tempel link supaya views dan sampulnya tersambung. Belum ada? Lewati saja, link bisa ditempel nanti.</p>
+        <p className="text-[12px] text-ink-2 sm:text-[11.5px]">Tempel link supaya views dan sampulnya tersambung. Belum ada? Lewati saja, link bisa ditempel nanti.</p>
         <div className="flex justify-end gap-1.5">
           <button type="button" onClick={() => selesai(false)} className="rounded-lg px-3 py-1.5 text-[12.5px] font-semibold text-ink-2 hover:bg-hl-soft">Lewati</button>
           <button type="submit" disabled={!isian.link.trim() && !isian.link2.trim()} className="inline-flex items-center gap-1 rounded-lg bg-[var(--btn)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--on-btn)] disabled:opacity-40">
@@ -144,7 +148,60 @@ function IsiStatus({ k, tutup, onUbah, onOpen }: { k: Konten; tutup: () => void;
   );
 }
 
-/** Tabel to-do ala database Notion: satu baris per konten, label berwarna, tiap sel bisa langsung diubah. Di HP kolomnya diringkas jadi tiga. */
+/** Panel tanggal bayar: tanggal DP masuk dan tanggal lunas (atau barang diterima), pilih salah satu lalu klik tanggalnya. */
+function IsiTglBayar({ d, jt, tutup, onUbahDeal }: { d: Deal; jt?: string; tutup: () => void; onUbahDeal: (d: Deal) => void }) {
+  const b = isBarter(d);
+  const lunas = d.bayar === "Lunas";
+  const adaDp = !!d.dp && !b;
+  const [pilih, setPilih] = useState<"dp" | "lunas">(adaDp && !d.dpDate && !lunas ? "dp" : "lunas");
+  const ubahDp = (v?: string) => {
+    if (v) onUbahDeal({ ...(["belum", "dp-tagih"].includes(kunciBayar(d)) ? pilihBayar(d, "dp") : d), dpDate: v });
+    else onUbahDeal(d.bayar === "DP" ? pilihBayar(d, "dp-tagih") : { ...d, dpDate: undefined, dpJumlah: undefined });
+  };
+  const ubahLunas = (v?: string) => {
+    if (v) onUbahDeal({ ...d, bayar: "Lunas", paidDate: v });
+    else if (lunas) onUbahDeal(pilihBayar(d, b ? "kirim" : d.dp ? (d.dpDate ? "dp" : "dp-tagih") : "tagih"));
+  };
+  const tab = (v: "dp" | "lunas", l: string, tgl?: string) => (
+    <button
+      type="button"
+      aria-pressed={pilih === v}
+      onClick={() => setPilih(v)}
+      className={`flex-1 rounded-md px-2 py-1.5 text-left text-[12px] font-semibold ${pilih === v ? "bg-card text-ink shadow-[0_1px_2px_rgba(0,0,0,.08)]" : "text-ink-2"}`}
+    >
+      {l}
+      <span className="tnum block font-normal text-ink-2">{tgl ? tglAngka(tgl) : "Kosong"}</span>
+    </button>
+  );
+  return (
+    <div>
+      {adaDp ? (
+        <div className="mx-1.5 mt-1.5 flex gap-1 rounded-lg bg-hl-soft p-1">
+          {tab("dp", "DP masuk", d.dpDate)}
+          {tab("lunas", "Lunas", lunas ? d.paidDate : undefined)}
+        </div>
+      ) : (
+        <p className={`${labelInp} px-2.5 pt-2`}>{b ? "Tanggal barang diterima" : "Tanggal lunas"}</p>
+      )}
+      <KalenderTanggal
+        key={pilih}
+        value={pilih === "dp" ? d.dpDate : lunas ? d.paidDate : undefined}
+        onPilih={(iso) => {
+          (pilih === "dp" ? ubahDp : ubahLunas)(iso);
+          tutup();
+        }}
+        bawah={
+          <div className="space-y-0.5 px-1 text-[12px] text-ink-2 sm:text-[11.5px]">
+            {jt && <p className="tnum">{`Jatuh tempo invoice: ${tglAngka(jt)}`}</p>}
+            <p>{pilih === "dp" ? "Isi tanggal = status ikut jadi DP masuk." : b ? "Isi tanggal = status ikut jadi Barang diterima." : "Isi tanggal = status ikut jadi Lunas."}</p>
+          </div>
+        }
+      />
+    </div>
+  );
+}
+
+/** Tabel to-do ala database Notion: satu baris per konten, label berwarna, tiap sel bisa langsung diubah. Di HP tabelnya digeser ke samping. */
 export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, onBaru }: {
   list: Konten[];
   deals: Deal[];
@@ -163,7 +220,8 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
   const [beku, setBeku] = useState<string[] | null>(null);
   const urut = list
     .filter((k) => saring === "semua" || (saring === "endorse" ? k.alur === "endorse" : k.alur !== "endorse"))
-    .sort((a, b) => Number(beres(a)) - Number(beres(b)) || (beres(a) ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
+    // status dulu, lalu tanggal posting terdekat; yang belum bertanggal di bawah grupnya, Selesai terbaru di atas
+    .sort((a, b) => posisiStatus(a) - posisiStatus(b) || (beres(a) ? b.date.localeCompare(a.date) : (a.date || "9999").localeCompare(b.date || "9999")));
   const tampil = beku ? [...urut].sort((a, b) => (beku.indexOf(a.id) + 1 || 1e9) - (beku.indexOf(b.id) + 1 || 1e9)) : urut;
   const onBuka = (b: boolean) => setBeku(b ? tampil.map((k) => k.id) : null);
   const dealOf = (k: Konten) => deals.find((d) => d.id === k.dealId);
@@ -179,26 +237,19 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
   const sisa = dibayar.reduce((a, d) => a + sisaBayar(d), 0);
   const barter = dealTampil.filter(isBarter);
   const bayar = saring !== "daily" && tampil.some((k) => k.alur === "endorse");
-  const opsiKolom: { value: KolomHP; label: string }[] = [
-    { value: "tgl", label: "Tgl post" },
-    { value: "platform", label: "Platform" },
-    ...(bayar ? ([{ value: "bayar", label: "Status bayar" }, { value: "fee", label: "Fee" }] as const) : []),
-  ];
-  const [kolomPilih, setKolom] = useState<KolomHP>("tgl");
-  const kolom = opsiKolom.some((o) => o.value === kolomPilih) ? kolomPilih : "tgl";
   const akunDikenal = Array.from(
     new Set([...Object.values(saya), ...list.flatMap((k) => (k.akun ? k.akun.split(" · ") : [])), ...deals.map((d) => d.akun)].map((a) => a?.trim()).filter(Boolean) as string[]),
   ).slice(0, 8);
   const nama = (k: Konten) => k.brand || k.title;
 
   /* ---------- sel yang bisa diubah, dipakai di laptop dan HP ---------- */
-  const selStatus = (k: Konten, hp = false) => {
+  const selStatus = (k: Konten) => {
     const telat = telatHari(k);
     const macet = macetHari(k);
     const tunggu = lamaMenunggu(k);
     const l = langkahOf(k);
     // gerbang DP/barang sudah tertulis di label, cukup lamanya
-    const catatan = macet > 0 ? pesanMacet(k, macet) : telat > 0 ? `Telat ${telat} hari` : tunggu > 0 ? (l?.gerbang ? `sudah ${tunggu} hari` : `${hp ? "Menunggu" : "Menunggu brand"} ${tunggu} hari`) : "";
+    const catatan = macet > 0 ? pesanMacet(k, macet) : telat > 0 ? `Telat ${telat} hari` : tunggu > 0 ? (l?.gerbang ? `sudah ${tunggu} hari` : `Menunggu brand ${tunggu} hari`) : "";
     return (
       <SelEdit
         label={`Ubah status konten ${nama(k)}`}
@@ -206,11 +257,11 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
         onBuka={onBuka}
         isi={
           <span className="block min-w-0">
-            <Pill warna={telat || macet ? MERAH : beres(k) ? HIJAU : k.menunggu ? KUNING : BIRU} titik bungkus={hp}>
+            <Pill warna={telat || macet ? MERAH : beres(k) ? HIJAU : k.menunggu ? KUNING : BIRU} titik>
               {beres(k) ? "Selesai" : l?.nama}
               {k.revisi && !beres(k) ? " (revisi)" : ""}
             </Pill>
-            {catatan && <span className={`mt-0.5 block font-semibold leading-tight ${hp ? "text-[12px]" : "text-[11px]"}`} style={macet || telat ? { color: MERAH } : { color: "var(--ink-2)" }}>{catatan}</span>}
+            {catatan && <span className="mt-0.5 block text-[12px] font-semibold leading-tight sm:text-[11px]" style={macet || telat ? { color: MERAH } : { color: "var(--ink-2)" }}>{catatan}</span>}
           </span>
         }
       >
@@ -219,47 +270,49 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
     );
   };
 
-  const selTgl = (k: Konten, hp = false) => (
+  const selTgl = (k: Konten) => (
     <SelEdit
       label={`Ubah tanggal posting ${nama(k)}`}
-      lebar={232}
+      lebar={288}
       onBuka={onBuka}
       isi={
-        hp ? (
-          <span className="tnum block leading-snug">
-            {k.date ? <>{tglAngka(k.date).slice(0, 5)}{k.date.slice(0, 4) !== TODAY.slice(0, 4) && <span className="text-ink-2">/{k.date.slice(2, 4)}</span>}</> : "–"}
-            {k.jam && <span className="block text-[12px] text-ink-2">{k.jam}</span>}
-          </span>
-        ) : (
+        k.date ? (
           <span className="tnum">
             {tglAngka(k.date)}
-            {k.jam && <span className="ml-1.5 text-[11.5px] text-ink-2">{k.jam}</span>}
+            {k.jam && <span className="ml-1.5 text-[12px] text-ink-2 sm:text-[11.5px]">{k.jam}</span>}
           </span>
+        ) : (
+          <span className="text-ink-2/60">Kosong</span>
         )
       }
     >
-      {() => (
-        <div className="space-y-2.5 p-1.5">
-          <label className="block">
-            <span className={labelInp}>Tanggal posting</span>
-            <input type="date" className={`${inp} tnum`} value={k.date} onChange={(e) => e.target.value && onUbah({ ...k, date: e.target.value })} />
-          </label>
-          <label className="block">
-            <span className={labelInp}>Jam unggah</span>
-            <input type="time" className={`${inp} tnum`} value={k.jam ?? ""} onChange={(e) => onUbah({ ...k, jam: e.target.value || undefined })} />
-          </label>
-          {k.dealId && <p className="text-[11.5px] text-ink-2">Tanggal posting di Endorsement ikut berubah.</p>}
-        </div>
+      {(tutup) => (
+        <KalenderTanggal
+          value={k.date || undefined}
+          onPilih={(iso) => {
+            onUbah({ ...k, date: iso ?? "" });
+            tutup();
+          }}
+          bawah={
+            <>
+              <label className="block px-1">
+                <span className={labelInp}>Jam unggah</span>
+                <input type="time" className={`${inp} tnum`} value={k.jam ?? ""} onChange={(e) => onUbah({ ...k, jam: e.target.value || undefined })} />
+              </label>
+              {k.dealId && <p className="mt-1.5 px-1 text-[12px] text-ink-2 sm:text-[11.5px]">Tanggal posting di Endorsement ikut berubah.</p>}
+            </>
+          }
+        />
       )}
     </SelEdit>
   );
 
-  const selBayar = (k: Konten, d: Deal | undefined, hp = false) => {
-    if (!d) return k.alur === "endorse" ? <Link href="/cuan" className="text-[12px] font-semibold text-link">Catat kerja sama →</Link> : hp ? kosongSel : null;
+  const selBayar = (k: Konten, d: Deal | undefined) => {
+    if (!d) return k.alur === "endorse" ? <Link href="/cuan" className="text-[12px] font-semibold text-link">Catat kerja sama →</Link> : null;
     const o = statusBayarOf(d);
     const kini = kunciBayar(d);
     return (
-      <SelEdit label={`Ubah status bayar ${nama(k)}`} lebar={256} onBuka={onBuka} isi={<Pill warna={o.c} titik bungkus={hp}>{hp ? o.pendek : o.l}</Pill>}>
+      <SelEdit label={`Ubah status bayar ${nama(k)}`} lebar={256} onBuka={onBuka} isi={<Pill warna={o.c} titik>{o.l}</Pill>}>
         {(tutup) => (
           <PilihanSel
             judul={isBarter(d) ? "Status barang barter" : "Status bayar"}
@@ -292,7 +345,7 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
     return (
       <SelEdit
         label={`Ubah tanggal bayar ${d.brand}`}
-        lebar={236}
+        lebar={288}
         onBuka={onBuka}
         isi={
           lunas ? (
@@ -306,40 +359,7 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
           )
         }
       >
-        {() => (
-          <div className="space-y-2.5 p-1.5">
-            {d.dp && !b && (
-              <label className="block">
-                <span className={labelInp}>Tanggal DP masuk</span>
-                <input
-                  type="date"
-                  className={`${inp} tnum`}
-                  value={d.dpDate ?? ""}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (v) onUbahDeal({ ...(["belum", "dp-tagih"].includes(kunciBayar(d)) ? pilihBayar(d, "dp") : d), dpDate: v });
-                    else onUbahDeal(d.bayar === "DP" ? pilihBayar(d, "dp-tagih") : { ...d, dpDate: undefined, dpJumlah: undefined });
-                  }}
-                />
-              </label>
-            )}
-            <label className="block">
-              <span className={labelInp}>{b ? "Tanggal barang diterima" : "Tanggal lunas"}</span>
-              <input
-                type="date"
-                className={`${inp} tnum`}
-                value={lunas ? d.paidDate ?? "" : ""}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (v) onUbahDeal({ ...d, bayar: "Lunas", paidDate: v });
-                  else if (lunas) onUbahDeal(pilihBayar(d, b ? "kirim" : d.dp ? (d.dpDate ? "dp" : "dp-tagih") : "tagih"));
-                }}
-              />
-            </label>
-            {jt && <p className="text-[11.5px] text-ink-2">Jatuh tempo invoice: {tglAngka(jt)}</p>}
-            <p className="text-[11.5px] text-ink-2">{b ? "Isi tanggal = status ikut jadi Barang diterima." : "Isi tanggal = status ikut jadi Lunas."}</p>
-          </div>
-        )}
+        {(tutup) => <IsiTglBayar d={d} jt={jt} tutup={tutup} onUbahDeal={onUbahDeal} />}
       </SelEdit>
     );
   };
@@ -349,7 +369,7 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
     isBarter(d) ? (
       <span className="block text-right leading-tight">
         <span className="tnum">{d.nilaiBarang ? angka(d.nilaiBarang) : "–"}</span>
-        <span className="block text-[11px] text-ink-2">barter</span>
+        <span className="block text-[12px] text-ink-2 sm:text-[11px]">barter</span>
       </span>
     ) : (
       <Link href={`/cuan?deal=${d.id}`} className="tnum font-semibold decoration-line underline-offset-2 hover:underline" title="Buka invoice di Endorsement">
@@ -426,9 +446,9 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
     );
   };
 
-  const ringkasan = (kecil = false) =>
+  const ringkasan = () =>
     bayar && dealTampil.length > 0 && (
-      <p className={`flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-hl-soft/50 py-2.5 text-ink-2 ${kecil ? "px-3 text-[13px]" : "px-4 text-[12.5px]"}`}>
+      <p className="sticky left-0 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-hl-soft/50 px-3 py-2.5 text-[13px] text-ink-2 sm:px-4 sm:text-[12.5px]">
         {totalFee > 0 && <span>Total fee <b className="tnum text-ink">{rupiah(totalFee)}</b></span>}
         {totalFee > 0 && <span>Sudah masuk <b className="tnum text-ink">{rupiah(masuk)}</b></span>}
         {totalFee > 0 && <span>Belum dibayar <b className="tnum text-ink">{rupiah(sisa)}</b></span>}
@@ -451,57 +471,9 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
         ))}
       </div>
 
-      {/* HP: tabel yang sama seperti di laptop; kolom ketiga dipilih di atas supaya tidak geser ke samping */}
-      <div className="sm:hidden">
-        <Segmented size="sm" label="Kolom ketiga yang ditampilkan" value={kolom} onChange={setKolom} options={opsiKolom} />
-        <div className="mt-2 overflow-hidden rounded-2xl border border-line bg-card">
-          <table className="w-full table-fixed border-separate border-spacing-0 text-[13px] [&_tbody_tr:last-child_td]:border-b-0">
-            <colgroup>
-              <col />
-              <col className={kolom === "bayar" ? "w-[32%]" : "w-[36%]"} />
-              <col className={kolom === "bayar" ? "w-[38%]" : kolom === "tgl" ? "w-[22%]" : "w-[28%]"} />
-            </colgroup>
-            <thead>
-              <tr>
-                <Kepala ikon="file">{bayar ? "Brand / konten" : "Konten"}</Kepala>
-                <Kepala ikon="check">Status</Kepala>
-                <Kepala ikon={kolom === "tgl" ? "calendar" : kolom === "platform" ? "grid" : "wallet"} kanan={kolom === "fee"}>{kolom === "bayar" ? "Bayar" : opsiKolom.find((o) => o.value === kolom)?.label}</Kepala>
-              </tr>
-            </thead>
-            <tbody>
-              {tampil.map((k, i) => {
-                const d = dealOf(k);
-                const td = "border-b border-line/70 px-2.5 py-2.5 align-top first:pl-3 last:pr-3";
-                return (
-                  <tr key={k.id} style={{ background: i % 2 ? ZEBRA : "var(--card)" }}>
-                    <td className={td}>
-                      <button type="button" onClick={() => onOpen(k)} className="block w-full text-left">
-                        <span className="line-clamp-2 font-semibold leading-snug [overflow-wrap:anywhere]">{k.brand || k.title}</span>
-                        {k.brand && <span className="block truncate text-[12px] text-ink-2">{k.title}</span>}
-                      </button>
-                    </td>
-                    <td className={td}>{selStatus(k, true)}</td>
-                    <td className={`${td} ${kolom === "fee" ? "text-right" : ""}`}>
-                      {kolom === "tgl" && selTgl(k, true)}
-                      {kolom === "platform" && selPlatform(k)}
-                      {kolom === "bayar" && selBayar(k, d, true)}
-                      {kolom === "fee" && (d ? isiFee(d) : kosongSel)}
-                    </td>
-                  </tr>
-                );
-              })}
-              {!tampil.length && (
-                <tr>
-                  <td colSpan={3} className="px-3 py-8 text-center text-[13px] text-ink-2">{saring === "endorse" ? "Belum ada konten endorse." : "Belum ada konten."}</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-          {ringkasan(true)}
-        </div>
-      </div>
-
-      <div className="hidden overflow-x-auto rounded-2xl border border-line bg-card shadow-[0_1px_2px_rgba(0,0,0,.04)] sm:block">
+      {/* HP: tabel sama seperti di laptop, digeser ke samping; kolom pertama tetap menempel */}
+      <p className="mb-1.5 flex items-center gap-1 text-[12px] text-ink-2 sm:hidden">Geser tabel ke samping untuk kolom lainnya <span aria-hidden>→</span></p>
+      <div className="overflow-x-auto overscroll-x-contain rounded-2xl border border-line bg-card shadow-[0_1px_2px_rgba(0,0,0,.04)] [-webkit-overflow-scrolling:touch]">
         <table className="w-full border-separate border-spacing-0 text-[13px] [&_tbody_tr:last-child_td]:border-b-0">
           <thead>
             <tr>
@@ -526,7 +498,7 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
                   <td className="sticky left-0 z-[1] max-w-[150px] border-b border-line/70 px-3 py-2.5 align-middle text-[13px] group-last:border-b-0 sm:max-w-[260px]" style={{ background: i % 2 ? ZEBRA : "var(--card)" }}>
                     <button type="button" onClick={() => onOpen(k)} className="block w-full min-w-[110px] text-left sm:min-w-[170px]" title="Buka detail">
                       <span className="block truncate font-semibold group-hover:underline group-hover:decoration-line group-hover:underline-offset-2">{k.brand || k.title}</span>
-                      {k.brand && <span className="block truncate text-[11.5px] text-ink-2">{k.title}</span>}
+                      {k.brand && <span className="block truncate text-[12px] text-ink-2 sm:text-[11.5px]">{k.title}</span>}
                     </button>
                   </td>
                   <td className={sel_td}>{selStatus(k)}</td>

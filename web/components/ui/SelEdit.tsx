@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-export function SelEdit({ label, isi, children, lebar = 248, className = "", onBuka, kanan }: {
+export function SelEdit({ label, isi, children, lebar = 248, className = "", onBuka, kanan, tombolCls, id }: {
   /** nama untuk pembaca layar, mis. "Ubah status bayar Kopi Kerja" */
   label: string;
   /** isi sel saat tidak diubah */
@@ -16,6 +16,9 @@ export function SelEdit({ label, isi, children, lebar = 248, className = "", onB
   onBuka?: (buka: boolean) => void;
   /** isi rata kanan (angka) */
   kanan?: boolean;
+  /** ganti gaya tombol bawaan (sel tabel), mis. supaya mirip kolom isian di form */
+  tombolCls?: string;
+  id?: string;
 }) {
   const [buka, setBuka] = useState(false);
   const [siap, setSiap] = useState(false);
@@ -81,13 +84,17 @@ export function SelEdit({ label, isi, children, lebar = 248, className = "", onB
     <>
       <button
         ref={tombol}
+        id={id}
         type="button"
         aria-label={label}
         title={label}
         aria-haspopup="dialog"
         aria-expanded={buka}
         onClick={() => ubahBuka(!buka)}
-        className={`-mx-1.5 -my-1 block w-[calc(100%+12px)] rounded-md px-1.5 py-1 transition-colors ${kanan ? "text-right" : "text-left"} hover:bg-[color-mix(in_oklab,var(--ink)_7%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${buka ? "bg-[color-mix(in_oklab,var(--ink)_7%,transparent)]" : ""} ${className}`}
+        className={
+          tombolCls ??
+          `-mx-1.5 -my-1 block w-[calc(100%+12px)] rounded-md px-1.5 py-1 transition-colors ${kanan ? "text-right" : "text-left"} hover:bg-[color-mix(in_oklab,var(--ink)_7%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${buka ? "bg-[color-mix(in_oklab,var(--ink)_7%,transparent)]" : ""} ${className}`
+        }
       >
         {isi}
       </button>

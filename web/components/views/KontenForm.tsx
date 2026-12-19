@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Field, Modal, btnCls, btnGhost, inputCls } from "../ui/Modal";
 import { JamInput } from "../ui/JamInput";
+import { TanggalInput } from "../ui/Tanggal";
 import { Icon } from "../ui/Icon";
 import { Sampul } from "../ui/Sampul";
 import { Segmented } from "../ui/Segmented";
@@ -74,7 +75,7 @@ const PILIH_PF: { v: Platform | "mirror"; l: string; warna: string[] }[] = [
   { v: "facebook", l: "Facebook", warna: [PLATFORM_COLOR.facebook] },
 ];
 
-const kosong = (): Konten => ({ id: "", title: "", platform: "tiktok", format: "Video", date: addDays(TODAY, 4), stage: 0, v: VERSI_ALUR, alur: "daily", prioritas: "sedang" });
+const kosong = (): Konten => ({ id: "", title: "", platform: "tiktok", format: "Video", date: "", stage: 0, v: VERSI_ALUR, alur: "daily", prioritas: "sedang" });
 const tint = (c: string, n: number) => `color-mix(in oklab, ${c} ${n}%, var(--card))`;
 
 /** Satu bagian di detail tugas (gaya Trello): ikon + judul di kiri, isi di bawahnya. */
@@ -126,7 +127,8 @@ export function KontenForm({
   open: boolean;
   onClose: () => void;
   onSave: (k: Konten) => void;
-  onDelete?: (id: string) => void;
+  /** Mengembalikan false kalau batal (konfirmasi ada di pemanggil). */
+  onDelete?: (id: string) => boolean;
   awal?: Konten | null;
   pilarList: string[];
   saranJam?: string;
@@ -169,7 +171,7 @@ export function KontenForm({
     if (open) {
       const a = awal ?? kosong();
       // catatan lama digabung ke daftar catatan supaya hanya ada satu tempat catatan
-      const nk = a.catatan ? { ...a, catatan: undefined, fu: [{ id: "lama", tgl: a.date, teks: a.catatan }, ...(a.fu ?? [])] } : a;
+      const nk = a.catatan ? { ...a, catatan: undefined, fu: [{ id: "lama", tgl: a.date || TODAY, teks: a.catatan }, ...(a.fu ?? [])] } : a;
       dibuka.current = nk;
       setK(nk);
       setErr(null);
@@ -203,7 +205,8 @@ export function KontenForm({
   const e = alur === "endorse";
   const langkah = alurOf(k);
   const deal = deals.find((d) => d.id === k.dealId);
-  const kunci = !!deal && !buka;
+  // tanggal dari Endorsement dikunci; kalau di sana belum diisi, boleh langsung diisi di sini
+  const kunci = !!deal && !!k.date && !buka;
   const post = postDariLink(posts, k.link);
   const nFu = k.fu?.length ?? 0;
   const l = langkahOf(k);
@@ -360,7 +363,7 @@ export function KontenForm({
     const b = brand.trim().toLowerCase();
     if (!b) return undefined;
     const dipakai = new Set(semua.filter((x) => x.id !== k.id && x.dealId).map((x) => x.dealId));
-    const jarak = (d: Deal) => Math.abs(+new Date(d.postDate) - +new Date(TODAY));
+    const jarak = (d: Deal) => (d.postDate ? Math.abs(+new Date(d.postDate) - +new Date(TODAY)) : 9e15);
     return deals.filter((d) => d.brand.trim().toLowerCase() === b && !dipakai.has(d.id) && d.konten !== "Posted").sort((x, y) => jarak(x) - jarak(y))[0];
   };
   /** Kerja sama yang sudah punya tugas lain di To-do list: tidak bisa dipilih lagi, cukup ubah tugas itu. */
@@ -453,7 +456,7 @@ export function KontenForm({
               >
                 <option value="">Belum terhubung (masih nego)</option>
                 {[...dealBebas].sort((a, b) => Number(b.brand === k.brand) - Number(a.brand === k.brand)).map((d) => (
-                  <option key={d.id} value={d.id}>{d.brand} · {d.items.map((i) => i.desc).join(", ")} · {tglPendek(d.postDate)}</option>
+                  <option key={d.id} value={d.id}>{d.brand} · {d.items.map((i) => i.desc).join(", ")}{d.postDate ? ` · ${tglPendek(d.postDate)}` : ""}</option>
                 ))}
                 {dealTerpakai.length > 0 && (
                   <optgroup label="Sudah ada di To-do list">
@@ -582,7 +585,7 @@ export function KontenForm({
           {kunci ? "Tanggal posting · dari Endorsement" : "Tanggal posting"}
           {kunci && <button type="button" onClick={() => setBuka(true)} className="font-semibold text-link">Ubah</button>}
         </span>
-        <input type="date" aria-label="Tanggal posting" disabled={kunci} className={inputCls} value={k.date} onChange={(ev) => set("date", ev.target.value)} />
+        <TanggalInput label="Tanggal posting" disabled={kunci} value={k.date || undefined} kosong="Isi saat mau posting" onChange={(v) => set("date", v ?? "")} />
         {deal && buka && <p className="mt-1 text-[11px] text-ink-2">Tanggal di Endorsement ikut berubah.</p>}
       </div>
       <Field label="Jam unggah">
@@ -666,7 +669,7 @@ export function KontenForm({
   const hariDi = k.sejak ? Math.max(0, selisihHari(k.sejak, TODAY)) : 0;
   const macet = macetHari(k);
   const adaStoryline = !!(k.naskah?.trim() || k.docs);
-  const sisa = selisihHari(TODAY, k.date);
+  const sisa = k.date ? selisihHari(TODAY, k.date) : 0;
   const linkLabel = (f: "link" | "link2") => (k.tayang === "owning" ? "Link postingan di akun brand" : k.tayang === "mirror" ? (f === "link" ? "Link TikTok" : "Link Instagram") : `Link video ${PLATFORM_LABEL[k.platform]}`);
   const linkContoh = (f: "link" | "link2") => (f === "link2" || k.platform === "instagram" ? "https://www.instagram.com/reel/…" : "https://www.tiktok.com/@kamu/video/…");
   const ket = "text-[13px] leading-relaxed text-ink-2";
@@ -677,7 +680,7 @@ export function KontenForm({
       <p className="text-[13.5px] font-semibold">{id === "posting" ? "Ubah jadwal posting" : "Kapan video ini diposting?"}</p>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <Field label="Tanggal">
-          <input type="date" className={inputCls} value={jadwal.date} onChange={(ev) => setJadwal({ ...jadwal, date: ev.target.value })} />
+          <TanggalInput label="Tanggal posting" value={jadwal.date || undefined} kosong="Pilih tanggal" bolehKosong={false} onChange={(v) => setJadwal({ ...jadwal, date: v ?? "" })} />
         </Field>
         <Field label="Jam">
           <JamInput value={jadwal.jam || undefined} onChange={(v) => setJadwal({ ...jadwal, jam: v ?? "" })} />
@@ -800,9 +803,18 @@ export function KontenForm({
   ) : id === "posting" ? (
     <>
       <p className="text-[13.5px]">
-        Jadwal tayang <b>{tgl(k.date)}{k.jam ? `, jam ${k.jam}` : ""}</b>
-        <span className="text-ink-2"> · {sisa > 0 ? `${sisa} hari lagi` : sisa === 0 ? "hari ini" : `lewat ${-sisa} hari`} · </span>
-        <button type="button" className="font-semibold text-link" onClick={() => setJadwal({ date: k.date, jam: k.jam ?? "" })}>Ubah</button>
+        {k.date ? (
+          <>
+            Jadwal tayang <b>{tgl(k.date)}{k.jam ? `, jam ${k.jam}` : ""}</b>
+            <span className="text-ink-2"> · {sisa > 0 ? `${sisa} hari lagi` : sisa === 0 ? "hari ini" : `lewat ${-sisa} hari`} · </span>
+          </>
+        ) : (
+          <>
+            <span className="text-ink-2">Tanggal posting belum diisi</span>
+            <span className="text-ink-2"> · </span>
+          </>
+        )}
+        <button type="button" className="font-semibold text-link" onClick={() => setJadwal({ date: k.date, jam: k.jam ?? "" })}>{k.date ? "Ubah" : "Isi tanggal"}</button>
       </p>
       <p className="mt-1 text-[12.5px] text-ink-2">{sisa > 0 ? "Sudah terposting lebih cepat? Tempel link videonya untuk konfirmasi." : "Sudah terposting? Tempel link videonya untuk konfirmasi selesai."} Postingan dari sinkron akun juga tersambung sendiri. Belum ada link? Boleh selesai tanpa link.</p>
       {inputLink("link", lk.link, (v) => setLk((x) => ({ ...x, link: v })))}
@@ -1102,10 +1114,7 @@ export function KontenForm({
               type="button"
               className="mr-auto rounded-xl px-3 py-2 text-[13px] font-semibold text-ink-2 hover:bg-hl-soft hover:text-[#e5484d]"
               onClick={() => {
-                if (confirm(`Hapus "${k.title}"?`)) {
-                  onDelete(k.id);
-                  onClose();
-                }
+                if (onDelete(k.id)) onClose();
               }}
             >
               Hapus
@@ -1171,7 +1180,7 @@ export function KontenForm({
               placeholder="Judul konten"
             />
             <dl className="mt-2 flex flex-wrap items-baseline gap-x-6 gap-y-1.5 text-[13px]">
-              <div className="flex gap-1.5"><dt className="text-ink-2">Posting</dt><dd className="font-semibold">{tglPendek(k.date)}{k.jam ? `, ${k.jam.replace(":", ".")}` : ""}</dd></div>
+              <div className="flex gap-1.5"><dt className="text-ink-2">Posting</dt><dd className="font-semibold">{k.date ? tglPendek(k.date) : "Belum diisi"}{k.jam ? `, ${k.jam.replace(":", ".")}` : ""}</dd></div>
               <div className="flex gap-1.5"><dt className="text-ink-2">Platform</dt><dd className="font-semibold">{labelTayang(k)}{k.tayang === "mirror" ? " (TikTok + IG)" : ""}</dd></div>
               {akunTampil && <div className="flex gap-1.5"><dt className="text-ink-2">Akun</dt><dd className="font-semibold">{akunTampil}</dd></div>}
               <div className="flex gap-1.5"><dt className="text-ink-2">Prioritas</dt><dd className="font-semibold">{PRIO.find((p) => p.v === k.prioritas)?.l ?? "Sedang"}</dd></div>

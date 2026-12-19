@@ -150,7 +150,8 @@ export function dayOfIso(s: string) {
 }
 /** Kandidat postingan di sekitar tanggal tayang deal, dan tebakan otomatis. */
 export function kandidatKampanye(deal: Deal) {
-  const day = dayOfIso(deal.postDate);
+  // belum ada tanggal posting: pakai hari terakhir data sebagai patokan
+  const day = deal.postDate ? dayOfIso(deal.postDate) : DS.days - 1;
   const pf = new Set(deal.items.map((i) => platformItem(i.desc)).filter((p): p is Platform => !!p));
   const near = [...DS.posts].sort((a, b) => Math.abs(a.day - day) - Math.abs(b.day - day) || b.views - a.views);
   const kandidat = near.slice(0, 12).sort((a, b) => a.day - b.day || a.hour - b.hour);

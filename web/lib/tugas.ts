@@ -90,7 +90,7 @@ export interface Konten {
   id: string;
   title: string;
   platform: Platform;
-  date: string; // tanggal posting YYYY-MM-DD
+  date: string; // tanggal posting YYYY-MM-DD; "" = belum diisi (diisi saat mau posting)
   stage: number; // indeks langkah di ALUR; = panjang alur berarti beres
   alur?: Alur; // kosong = daily
   menunggu?: boolean; // sudah dikirim ke brand, menunggu balasan
@@ -157,15 +157,19 @@ export function alurOf(k: Pick<Konten, "alur" | "gerbang">): Langkah[] {
 export const beres = (k: Konten) => k.stage >= alurOf(k).length;
 export const langkahOf = (k: Konten): Langkah | undefined => alurOf(k)[k.stage];
 export const idxLangkah = (k: Pick<Konten, "alur" | "gerbang">, id: string) => alurOf(k).findIndex((l) => l.id === id);
-/** Jatuh tempo langkah yang sedang dikerjakan. */
-export const dueOf = (k: Konten) => k.tenggat ?? addDays(k.date, langkahOf(k)?.off ?? 0);
+/** Jatuh tempo langkah yang sedang dikerjakan; kosong kalau tanggal posting dan tenggat belum diisi. */
+export const dueOf = (k: Konten): string | undefined => k.tenggat ?? (k.date ? addDays(k.date, langkahOf(k)?.off ?? 0) : undefined);
 const selisih = selisihHari;
-export const telatHari = (k: Konten) => (beres(k) || k.menunggu ? 0 : Math.max(0, selisih(dueOf(k), TODAY)));
+export const telatHari = (k: Konten) => {
+  const d = dueOf(k);
+  return beres(k) || k.menunggu || !d ? 0 : Math.max(0, selisih(d, TODAY));
+};
 export const lamaMenunggu = (k: Konten) => (k.menunggu && k.sejak ? Math.max(0, selisih(k.sejak, TODAY)) : 0);
 export function kolomOf(k: Konten): KolomId {
   if (beres(k)) return "beres";
   if (k.menunggu) return "fu";
   const d = dueOf(k);
+  if (!d) return "nanti";
   return d <= TODAY ? "hari" : d === addDays(TODAY, 1) ? "besok" : "nanti";
 }
 /** Sudah berapa hari langkah ini dikerjakan, kalau melewati batasnya (take dan edit maks 3 hari). */
@@ -337,6 +341,8 @@ const tglPost = (p: Post) => dateOf(p.day).toISOString().slice(0, 10);
  */
 export function postUntuk(k: Konten, pf: Platform, posts: Post[], dipakai: Set<string>): Post | undefined {
   const brand = (k.alur === "endorse" && k.brand?.trim().toLowerCase()) || "";
+  // tanpa tanggal posting tidak ada patokan waktu: tidak menebak
+  if (!k.date) return undefined;
   const skor = posts
     .filter((p) => p.platform === pf && !dipakai.has(p.id) && Math.abs(selisih(k.date, tglPost(p))) <= 5)
     .map((p) => {

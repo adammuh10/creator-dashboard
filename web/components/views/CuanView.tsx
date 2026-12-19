@@ -1,6 +1,7 @@
 "use client";
 
 import { UangInput } from "../ui/UangInput";
+import { TanggalInput } from "../ui/Tanggal";
 import { uangSingkat } from "@/lib/uang";
 import { MenuBaris } from "../ui/MenuBaris";
 import { Icon } from "../ui/Icon";
@@ -105,7 +106,7 @@ function InvoiceEditor({ inv, p, onSave, onClose, onDelete }: { inv: Invoice; p:
         <fieldset disabled={locked} className="space-y-3 disabled:opacity-60">
           <div className="grid grid-cols-2 gap-2">
             <Field label="No invoice"><input id="inv-no" className={inputCls} value={d.no} onChange={(e) => setD({ ...d, no: e.target.value })} /></Field>
-            <Field label="Tanggal"><input id="inv-tgl" type="date" className={inputCls} value={d.date} onChange={(e) => setD({ ...d, date: e.target.value })} /></Field>
+            <Field label="Tanggal"><TanggalInput id="inv-tgl" label="Tanggal invoice" value={d.date} bolehKosong={false} disabled={locked} onChange={(v) => v && setD({ ...d, date: v })} /></Field>
           </div>
           <Field label="Jatuh tempo">
             <select id="inv-due" className={inputCls} value={d.dueDays} onChange={(e) => setD({ ...d, dueDays: Number(e.target.value) })}>
@@ -199,11 +200,13 @@ function SowPilih({ items, setItems, tanpaHarga = false }: { items: Item[]; setI
     ...paket.filter((p) => p.nama.trim()).map((p) => ({ label: p.nama, harga: paketHarga(p).harga, grup: "Paket" as const })),
   ];
   const [sendiri, setSendiri] = useState<boolean[]>([]);
+  const [fokusBaru, setFokusBaru] = useState(false);
   const tambah = (it: Item, bebas = false) => {
     const ada = bebas ? -1 : items.findIndex((x) => x.desc === it.desc);
     if (ada >= 0) return setItems((l) => l.map((x, k) => (k === ada ? { ...x, qty: x.qty + 1 } : x)));
     setItems((l) => [...l, it]);
     setSendiri((b) => [...Array.from({ length: items.length }, (_, k) => b[k] ?? false), bebas]);
+    setFokusBaru(bebas);
   };
   const ubah = (i: number, patch: Partial<Item>) => setItems((l) => l.map((x, k) => (k === i ? { ...x, ...patch } : x)));
   const hapus = (i: number) => {
@@ -211,7 +214,14 @@ function SowPilih({ items, setItems, tanpaHarga = false }: { items: Item[]; setI
     setSendiri((b) => b.filter((_, k) => k !== i));
   };
   return (
-    <div>
+    <div
+      onKeyDown={(e) => {
+        // Enter di baris SOW = tambah baris SOW baru, bukan simpan form
+        if (e.key !== "Enter" || (e.target as HTMLElement).tagName !== "INPUT") return;
+        e.preventDefault();
+        if (!items.some((x) => !x.desc.trim())) tambah({ desc: "", qty: 1, price: 0 }, true);
+      }}
+    >
       <p className="mb-1 text-[12px] font-medium text-ink-2">SOW: pilih dari rate card</p>
       {pilihan.length === 0 ? (
         <p className="rounded-xl bg-hl-soft px-3 py-2 text-[12.5px] text-ink-2">Rate card-mu masih kosong. Isi harga per format di tab Rate card supaya bisa dipilih di sini, atau tulis SOW sendiri.</p>
@@ -248,7 +258,7 @@ function SowPilih({ items, setItems, tanpaHarga = false }: { items: Item[]; setI
           {items.map((it, i) => (
             <li key={i} className={`grid grid-cols-[auto_1fr_auto] items-center gap-1.5 px-2.5 py-1.5 ${tanpaHarga ? "sm:grid-cols-[1fr_auto_auto]" : "sm:grid-cols-[1fr_auto_112px_auto]"}`}>
               {sendiri[i] ? (
-                <input aria-label="Nama SOW" className={`${inputCls} col-span-3 sm:col-span-1`} value={it.desc} placeholder="mis. Live 1 jam" onChange={(e) => ubah(i, { desc: e.target.value })} />
+                <input aria-label="Nama SOW" autoFocus={fokusBaru && i === items.length - 1} className={`${inputCls} col-span-3 sm:col-span-1`} value={it.desc} placeholder="mis. Live 1 jam" onChange={(e) => ubah(i, { desc: e.target.value })} />
               ) : (
                 <span className="col-span-3 truncate text-[13.5px] font-medium sm:col-span-1">{it.desc}</span>
               )}
@@ -280,7 +290,7 @@ const PILIH_DP: { v: WaktuDP | ""; l: string }[] = [
 function DealForm({ open, awal, kunciSow, onClose, onSave }: { open: boolean; awal?: Deal; kunciSow?: boolean; onClose: () => void; onSave: (d: Deal) => void }) {
   const { demo } = useAuth();
   const { syarat } = useRateCard();
-  const blank = (): Deal => ({ id: "", brand: "", akun: demo ? PROFILE.handle : "", items: [], postDate: addDays(TODAY, 7), konten: "Deal", bayar: "Belum", billTo: { name: "", address: "", pic: "", email: "" } });
+  const blank = (): Deal => ({ id: "", brand: "", akun: demo ? PROFILE.handle : "", items: [], postDate: "", konten: "Deal", bayar: "Belum", billTo: { name: "", address: "", pic: "", email: "" } });
   const [d, setD] = useState<Deal>(blank);
   useEffect(() => {
     if (open) setD(awal ?? blank());
@@ -308,6 +318,8 @@ function DealForm({ open, awal, kunciSow, onClose, onSave }: { open: boolean; aw
       <form
         id="form-deal"
         className="space-y-3"
+        // Enter saat mengisi tidak langsung menyimpan; simpan lewat tombol Simpan
+        onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT" && e.preventDefault()}
         onSubmit={(e) => {
           e.preventDefault();
           if (!d.brand.trim()) return;
@@ -317,7 +329,7 @@ function DealForm({ open, awal, kunciSow, onClose, onSave }: { open: boolean; aw
       >
         <div className="grid grid-cols-2 gap-2">
           <Field label="Brand"><input id="deal-brand" className={inputCls} value={d.brand} onChange={(e) => setD({ ...d, brand: e.target.value })} placeholder="mis. GlowLab" /></Field>
-          <Field label="Tanggal posting"><input id="deal-tgl" type="date" className={inputCls} value={d.postDate} onChange={(e) => setD({ ...d, postDate: e.target.value })} /></Field>
+          <Field label="Tanggal posting"><TanggalInput id="deal-tgl" label="Tanggal posting" value={d.postDate || undefined} kosong="Isi saat mau posting" onChange={(v) => setD({ ...d, postDate: v ?? "" })} /></Field>
         </div>
         <div>
           <p className="mb-1 text-[12px] font-medium text-ink-2">Dibayar dengan</p>
@@ -436,7 +448,7 @@ export function CuanView() {
     const n = invs.length + 1;
     // invoice DP dan pelunasan tetap memuat SOW lengkap; yang ditagih sebagian
     const bagian: Partial<Invoice> = tahap === "dp" ? { tahap, porsi: persenDP(d) } : tahap === "pelunasan" ? { tahap, dpDibayar: d.dpJumlah ?? dpNominal(d) } : {};
-    setEdit({ id: uid(), no: `${invPrefix()}${String(n).padStart(3, "0")}`, dealId: d.id, date: TODAY, dueDays: tahap === "dp" ? 7 : 14, items: d.items, billTo: d.billTo, pajak: "pph21", grossUp: false, view: "rinci", status: "Draft", ...bagian });
+    setEdit({ id: uid(), no: `${invPrefix()}${String(n).padStart(3, "0")}`, dealId: d.id, date: TODAY, dueDays: tahap === "dp" ? 7 : 14, items: d.items, billTo: d.billTo, pajak: tahap === "dp" ? "none" : "pph21", grossUp: false, view: "rinci", status: "Draft", ...bagian });
   };
   const simpan = (v: Invoice) => {
     setInvs((l) => (l.some((x) => x.id === v.id) ? l.map((x) => (x.id === v.id ? v : x)) : [v, ...l]));
@@ -473,17 +485,21 @@ export function CuanView() {
     setInvs((l) => l.filter((x) => x.dealId !== d.id));
     flash(`Kerja sama ${d.brand} dihapus`);
   };
-  /** Hapus invoice saja; kerja samanya tetap ada dan statusnya kembali belum ditagih. */
+  /** Hapus invoice; kalau itu invoice terakhir kerja sama ini, tugasnya di To-do list ikut terhapus. Kerja samanya tetap ada. */
   const hapusInvoice = (v: Invoice) => {
     const tersimpan = invs.some((x) => x.id === v.id);
-    if (tersimpan && !confirm(`Hapus ${v.status === "Lunas" ? "invoice dan kwitansi" : "invoice"} ${v.no}? Kerja samanya tetap ada.`)) return;
+    const terakhir = tersimpan && !invs.some((x) => x.id !== v.id && x.dealId === v.dealId);
+    const tugas = terakhir && simpanan.some((k) => k.dealId === v.dealId);
+    if (tersimpan && !confirm(`Hapus ${v.status === "Lunas" ? "invoice dan kwitansi" : "invoice"} ${v.no}?${tugas ? " Tugasnya di To-do list ikut terhapus." : ""} Kerja samanya tetap ada di daftar.`)) return;
     setInvs((l) => l.filter((x) => x.id !== v.id));
     const dl = deals.find((d) => d.id === v.dealId);
     // status bayar mundur: hapus invoice DP = belum ditagih; hapus invoice pelunasan = kembali ke DP masuk
     if (tersimpan && dl)
       ubahDeal(v.tahap === "dp" ? (dl.bayar === "Lunas" ? dl : { ...dl, bayar: "Belum", dpDate: undefined, dpJumlah: undefined, paidDate: undefined }) : dl.dp && dl.dpDate ? { ...dl, bayar: "DP", paidDate: undefined } : { ...dl, bayar: "Belum", paidDate: undefined });
+    // sesudah ubahDeal (yang ikut menulis daftar tugas), supaya tugasnya benar-benar terhapus
+    if (tugas) setKonten((l) => l.filter((k) => k.dealId !== v.dealId));
     setEdit(null);
-    if (tersimpan) flash(`Invoice ${v.no} dihapus`);
+    if (tersimpan) flash(`Invoice ${v.no} dihapus${tugas ? ", tugasnya juga" : ""}`);
   };
   const buatTugas = (d: Deal) => {
     setKonten((l) => (l.some((k) => k.dealId === d.id) ? l : [...l, tugasDariDeal(d, uid())]));
@@ -545,7 +561,7 @@ export function CuanView() {
                     {barter.length > 0 && (barter.some((d) => d.nilaiBarang) ? `Barter ${barter.length} kerja sama, barang senilai ${rupiah(barter.reduce((a, d) => a + (d.nilaiBarang ?? 0), 0))} (tidak dihitung sebagai uang masuk).` : `Barter ${barter.length} kerja sama (tidak dihitung sebagai uang masuk).`)}
                   </Insight>
                   {(() => {
-                    const tunggu = deals.filter((d) => sisaBayar(d) > 0).sort((a, b) => Number(b.bayar === "Telat") - Number(a.bayar === "Telat") || a.postDate.localeCompare(b.postDate));
+                    const tunggu = deals.filter((d) => sisaBayar(d) > 0).sort((a, b) => Number(b.bayar === "Telat") - Number(a.bayar === "Telat") || (a.postDate || "9999").localeCompare(b.postDate || "9999"));
                     const brand = Object.entries(deals.filter((d) => sudahMasuk(d) > 0).reduce<Record<string, number>>((m, d) => ({ ...m, [d.brand]: (m[d.brand] ?? 0) + sudahMasuk(d) }), {})).sort((a, b) => b[1] - a[1]).slice(0, 3);
                     const bmax = brand[0]?.[1] ?? 1;
                     return (
@@ -589,7 +605,7 @@ export function CuanView() {
                   </div>
                   <ul className="border-t border-line">
                     <AnimatePresence initial={false}>
-                      {[...deals].sort((a, b) => b.postDate.localeCompare(a.postDate)).map((d) => {
+                      {[...deals].sort((a, b) => (b.postDate || "9999").localeCompare(a.postDate || "9999")).map((d) => {
                         const iv = invoiceBerikut(d);
                         const b = isBarter(d);
                         const st = statusBayarOf(d);
@@ -603,7 +619,7 @@ export function CuanView() {
                               <p className="[overflow-wrap:anywhere] text-[14px] font-semibold">{d.brand}</p>
                               <p className="[overflow-wrap:anywhere] text-[12px] text-ink-2">
                                 {b && <><b className="text-ink">Barter</b>{d.barang ? `: ${d.barang}` : ""} · </>}
-                                {d.items.map((i) => `${i.desc} ×${i.qty}`).join(", ")} · posting {tgl(d.postDate).replace(` ${TODAY.slice(0, 4)}`, "")}
+                                {d.items.map((i) => `${i.desc} ×${i.qty}`).join(", ")} · {d.postDate ? `posting ${tgl(d.postDate).replace(` ${TODAY.slice(0, 4)}`, "")}` : "tanggal posting belum diisi"}
                                 {d.dp && !b && ` · ${d.dp === "awal" ? `DP ${persenDP(d)}% di awal` : `DP ${persenDP(d)}% setelah storyline`}`}
                                 {post && <> · <b className="text-ink">{compact(post.views)}</b> views</>}
                               </p>

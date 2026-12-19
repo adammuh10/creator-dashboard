@@ -35,7 +35,7 @@ export function LaporanKampanye() {
   const [tempel, setTempel] = useState("");
   const [pesan, setPesan] = useState<{ ok: boolean; t: string } | null>(null);
 
-  const urut = useMemo(() => [...deals].sort((a, b) => b.postDate.localeCompare(a.postDate)), [deals]);
+  const urut = useMemo(() => [...deals].sort((a, b) => (b.postDate || "9999").localeCompare(a.postDate || "9999")), [deals]);
   const deal = urut.find((d) => d.id === kp.deal) ?? urut.find((d) => d.konten === "Posted" && !kandidatKampanye(d).diLuar) ?? urut[0];
   const K = useMemo(() => (deal ? kandidatKampanye(deal) : null), [deal]);
 
@@ -109,7 +109,7 @@ export function LaporanKampanye() {
             <select className={inputCls} value={deal.id} onChange={(e) => setKp((s) => ({ ...s, deal: e.target.value }))}>
               {urut.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.brand} · {tgl(d.postDate)} · {d.konten === "Posted" ? "tayang" : "belum tayang"}
+                  {d.brand} · {d.postDate ? tgl(d.postDate) : "tanggal belum diisi"} · {d.konten === "Posted" ? "tayang" : "belum tayang"}
                 </option>
               ))}
             </select>
@@ -174,7 +174,7 @@ export function LaporanKampanye() {
                 <p className="dok-lbl">Laporan kampanye</p>
                 <h2 className="dok-h mt-1 text-[30px] sm:text-[38px]">{deal.brand}</h2>
                 <p className="dok-tx mt-1 text-[13.5px] font-semibold">{isi}</p>
-                <p className="dok-mut text-[12.5px]">Tayang {tgl(deal.postDate)} · oleh {nama}{mk.user ? ` (${mk.user})` : ""}</p>
+                <p className="dok-mut text-[12.5px]">{deal.postDate ? `Tayang ${tgl(deal.postDate)}` : "Belum tayang"} · oleh {nama}{mk.user ? ` (${mk.user})` : ""}</p>
               </div>
               <span className="dok-pill">{posts.length} konten</span>
             </div>

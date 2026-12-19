@@ -10,6 +10,7 @@ import { SumberData } from "./SumberData";
 import { Card, CardHead } from "../ui/Card";
 import { Toast, btnCls, btnGhost } from "../ui/Modal";
 import { Segmented } from "../ui/Segmented";
+import { TanggalInput } from "../ui/Tanggal";
 import { HubungkanAkun } from "./HubungkanAkun";
 import { PanduanScreenshot } from "./Kelengkapan";
 import { PageHeader } from "./PageHeader";
@@ -691,16 +692,10 @@ function PilihRentang({ platform, nilai, onPilih, onBatal }: { platform: Platfor
       </div>
       {nilai && (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px]">
-          <label className="flex items-center gap-1.5 text-ink-2">
+          <span className="flex items-center gap-1.5 text-ink-2">
             sampai
-            <input
-              type="date"
-              value={end}
-              max={today()}
-              onChange={(x) => x.target.value && onPilih({ days: nilai.days, end: x.target.value })}
-              className="rounded-lg border border-line bg-card px-2 py-1 text-ink"
-            />
-          </label>
+            <TanggalInput kecil label="Tanggal akhir periode" value={end} max={today()} bolehKosong={false} onChange={(v) => v && onPilih({ days: nilai.days, end: v })} />
+          </span>
           <span className="text-ink-2">{end === kemarin ? "(kemarin, bawaan aplikasi)" : ""}</span>
         </div>
       )}
