@@ -559,70 +559,78 @@ export function CuanView() {
                   </Card>
                 ))}
               </div>
-              {/* HP: tabel kerja sama dulu, ringkasan pemasukan di bawahnya; laptop: pemasukan melebar di atas tabel */}
-              <div className="mt-3 flex flex-col gap-3">
+              {/* laptop: tiga kartu ringkasan di kiri, tabel kerja sama di kanan; HP: tabel dulu, kartu di bawahnya */}
+              <div className="mt-3 grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start xl:grid-cols-[320px_minmax(0,1fr)]">
+              <div className="order-2 flex min-w-0 flex-col gap-3 lg:order-1">
               {(() => {
                 const tunggu = deals.filter((d) => sisaBayar(d) > 0).sort((a, b) => Number(b.bayar === "Telat") - Number(a.bayar === "Telat") || (a.postDate || "9999").localeCompare(b.postDate || "9999"));
-                const brand = Object.entries(deals.filter((d) => sudahMasuk(d) > 0).reduce<Record<string, number>>((m, d) => ({ ...m, [d.brand]: (m[d.brand] ?? 0) + sudahMasuk(d) }), {})).sort((a, b) => b[1] - a[1]).slice(0, 4);
-                const bmax = brand[0]?.[1] ?? 1;
+                const totalTunggu = tunggu.reduce((a, d) => a + sisaBayar(d), 0);
+                // brand terbesar = uang yang SUDAH dibayar brand (lunas + DP masuk), semua kerja sama, barter tidak dihitung
+                const perBrand = deals.filter((d) => sudahMasuk(d) > 0).reduce<Record<string, { n: number; k: number }>>((m, d) => ({ ...m, [d.brand]: { n: (m[d.brand]?.n ?? 0) + sudahMasuk(d), k: (m[d.brand]?.k ?? 0) + 1 } }), {});
+                const brand = Object.entries(perBrand).sort((a, b) => b[1].n - a[1].n).slice(0, 5);
+                const bmax = brand[0]?.[1].n ?? 1;
                 return (
-                  // melebar: grafik, uang yang akan masuk, dan brand terbesar berjajar di laptop
-                  <Card className="order-2 lg:order-1">
-                    <CardHead title="Pemasukan per bulan" sub="Uang yang sudah masuk, termasuk DP" />
-                    <div className="flex flex-col gap-5 lg:flex-row">
-                      <div className="min-w-0 lg:flex-[1.4]">
-                        <div className="flex h-36 items-end gap-3" role="img" aria-label="Pemasukan per bulan">
-                          {income.map((m, i) => (
-                            <div key={m.label} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                              <span className="tnum text-[12px] font-semibold">{m.value ? uangSingkat(m.value) : "–"}</span>
-                              <motion.span className="w-full rounded-t-[6px]" style={{ background: i === income.length - 1 ? "var(--d-blue)" : "var(--d-soft)" }} initial={{ height: 0 }} animate={{ height: `${(m.value / imax) * 80}%` }} transition={{ type: "spring", stiffness: 120, damping: 16, delay: i * 0.08 }} />
-                              <span className="text-[12px] text-ink-2">{m.label}</span>
-                            </div>
-                          ))}
-                        </div>
-                        <Insight>
-                          Rata-rata {rupiah(income.reduce((a, m) => a + m.value, 0) / income.length)} per bulan. Belum dibayar {rupiah(unpaid)}.
-                          {barter.length > 0 && " "}
-                          {barter.length > 0 && (barter.some((d) => d.nilaiBarang) ? `Barter ${barter.length} kerja sama, barang senilai ${rupiah(barter.reduce((a, d) => a + (d.nilaiBarang ?? 0), 0))} (tidak dihitung sebagai uang masuk).` : `Barter ${barter.length} kerja sama (tidak dihitung sebagai uang masuk).`)}
-                        </Insight>
+                  <>
+                    <Card>
+                      <CardHead title="Pemasukan per bulan" sub="Uang yang sudah masuk, termasuk DP" />
+                      <div className="flex h-40 items-end gap-3" role="img" aria-label="Pemasukan per bulan">
+                        {income.map((m, i) => (
+                          <div key={m.label} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                            <span className="tnum text-[12px] font-semibold">{m.value ? uangSingkat(m.value) : "–"}</span>
+                            <motion.span className="w-full rounded-t-[6px]" style={{ background: i === income.length - 1 ? "var(--d-blue)" : "var(--d-soft)" }} initial={{ height: 0 }} animate={{ height: `${(m.value / imax) * 80}%` }} transition={{ type: "spring", stiffness: 120, damping: 16, delay: i * 0.08 }} />
+                            <span className="text-[12px] text-ink-2">{m.label}</span>
+                          </div>
+                        ))}
                       </div>
-                      {tunggu.length > 0 && (
-                        <div className="min-w-0 lg:flex-1 lg:border-l lg:border-line lg:pl-5">
-                          <p className="mb-2 text-[12.5px] font-semibold">Uang yang akan masuk</p>
-                          <ul className="space-y-1.5">
-                            {tunggu.slice(0, 5).map((d) => (
-                              <li key={d.id} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${d.bayar === "Telat" ? "bg-[color-mix(in_oklab,#e5484d_10%,var(--card))]" : "bg-hl-soft"}`}>
-                                <span className={`h-2 w-2 shrink-0 rounded-full ${d.bayar === "Telat" ? "bg-[#e5484d]" : "bg-[var(--c3)]"}`} />
-                                <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-[12.5px]">{d.brand}{d.dp && dpMasuk(d) ? <span className="text-ink-2"> · {"sisa setelah DP"}</span> : null}</span>
-                                <span className="tnum text-[12.5px] font-semibold">{uangSingkat(sisaBayar(d))}</span>
-                              </li>
-                            ))}
-                          </ul>
-                          {tunggu.length > 5 && <p className="mt-1.5 text-[12px] text-ink-2">{`+${tunggu.length - 5} kerja sama lain di tabel`}</p>}
-                        </div>
-                      )}
-                      {brand.length > 0 && (
-                        <div className="min-w-0 lg:flex-1 lg:border-l lg:border-line lg:pl-5">
-                          <p className="mb-2 text-[12.5px] font-semibold">Brand penyumbang terbesar</p>
-                          <ul className="space-y-2.5">
-                            {brand.map(([b, v], i) => (
-                              <li key={b}>
-                                <div className="flex justify-between gap-2 text-[12.5px]"><span className="min-w-0 truncate">{b}</span><span className="tnum font-semibold">{uangSingkat(v)}</span></div>
-                                <div className="mt-1 h-2 overflow-hidden rounded-full bg-hl-soft">
-                                  <motion.div className="h-full rounded-full bg-[var(--d-blue)]" initial={{ width: 0 }} animate={{ width: `${(v / bmax) * 100}%` }} transition={{ duration: 0.6, delay: i * 0.1 }} />
-                                </div>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </div>
-                  </Card>
+                      <Insight>
+                        Rata-rata {rupiah(income.reduce((a, m) => a + m.value, 0) / income.length)} per bulan.
+                        {barter.length > 0 && " "}
+                        {barter.length > 0 && (barter.some((d) => d.nilaiBarang) ? `Barter ${barter.length} kerja sama, barang senilai ${rupiah(barter.reduce((a, d) => a + (d.nilaiBarang ?? 0), 0))} (tidak dihitung sebagai uang masuk).` : `Barter ${barter.length} kerja sama (tidak dihitung sebagai uang masuk).`)}
+                      </Insight>
+                    </Card>
+                    {tunggu.length > 0 && (
+                      <Card>
+                        <CardHead title="Uang yang akan masuk" sub={`Belum dibayar brand, total ${rupiah(totalTunggu)}. Yang telat paling atas.`} />
+                        <ul className="space-y-1.5">
+                          {tunggu.slice(0, 6).map((d) => (
+                            <li key={d.id} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${d.bayar === "Telat" ? "bg-[color-mix(in_oklab,#e5484d_10%,var(--card))]" : "bg-hl-soft"}`}>
+                              <span className={`h-2 w-2 shrink-0 rounded-full ${d.bayar === "Telat" ? "bg-[#e5484d]" : "bg-[var(--c3)]"}`} />
+                              <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-[12.5px]">
+                                {d.brand}
+                                {d.bayar === "Telat" ? <span className="font-semibold text-[#e5484d]"> · telat</span> : d.dp && dpMasuk(d) ? <span className="text-ink-2"> · sisa setelah DP</span> : null}
+                              </span>
+                              <span className="tnum text-[12.5px] font-semibold">{uangSingkat(sisaBayar(d))}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        {tunggu.length > 6 && <p className="mt-1.5 text-[12px] text-ink-2">{`+${tunggu.length - 6} kerja sama lain di tabel`}</p>}
+                      </Card>
+                    )}
+                    {brand.length > 0 && (
+                      <Card>
+                        <CardHead title="Brand penyumbang terbesar" sub="Total uang yang sudah dibayar tiap brand (lunas dan DP masuk), dari semua kerja sama. Barter tidak dihitung." />
+                        <ul className="space-y-2.5">
+                          {brand.map(([b, v], i) => (
+                            <li key={b}>
+                              <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
+                                <span className="min-w-0 truncate">{b}{v.k > 1 && <span className="text-ink-2">{` · ${v.k} kerja sama`}</span>}</span>
+                                <span className="tnum font-semibold">{uangSingkat(v.n)}</span>
+                              </div>
+                              <div className="mt-1 h-2 overflow-hidden rounded-full bg-hl-soft">
+                                <motion.div className="h-full rounded-full bg-[var(--d-blue)]" initial={{ width: 0 }} animate={{ width: `${(v.n / bmax) * 100}%` }} transition={{ duration: 0.6, delay: i * 0.1 }} />
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      </Card>
+                    )}
+                  </>
                 );
               })()}
+              </div>
 
               {/* Kerja sama: tabel ala To-do list (Notion), tiap sel bisa langsung diubah; di HP digeser ke samping */}
-              <Card className="order-1 !p-0 lg:order-2">
+              <Card className="order-1 min-w-0 !p-0 lg:order-2">
                 <div className="p-4 pb-3 sm:p-5 sm:pb-3">
                   <CardHead title={`${deals.length} kerja sama`} sub={deals.length ? "Ketuk sel untuk langsung mengubahnya. Status konten sama dengan To-do list." : "Belum ada. Klik Kerja sama untuk menambah deal pertamamu."} />
                 </div>
@@ -637,11 +645,11 @@ export function CuanView() {
                               <span className="inline-flex items-center gap-1.5"><Icon name="file" className="h-3.5 w-3.5 opacity-60" />Brand</span>
                             </th>
                             <Kepala ikon="check">Status konten</Kepala>
-                            <Kepala ikon="calendar">Tgl post</Kepala>
                             <Kepala ikon="wallet">Status bayar</Kepala>
-                            <Kepala ikon="calendar">Tgl bayar</Kepala>
                             <Kepala ikon="wallet" kanan>Fee</Kepala>
                             <Kepala ikon="file">Invoice</Kepala>
+                            <Kepala ikon="calendar">Tgl post</Kepala>
+                            <Kepala ikon="calendar">Tgl bayar</Kepala>
                             <Kepala ikon="user">Akun</Kepala>
                             <Kepala ikon="pencil">SOW</Kepala>
                           </tr>
@@ -659,7 +667,7 @@ export function CuanView() {
                               <tr key={d.id} className="group" style={{ background: latar }}>
                                 <td className="sticky left-0 z-[1] border-b border-line/70 px-3 py-2 align-middle group-last:border-b-0" style={{ background: latar }}>
                                   <div className="flex items-center gap-1">
-                                    <button type="button" onClick={() => setFormDeal({ open: true, d })} className="block min-w-[110px] max-w-[150px] flex-1 text-left sm:min-w-[170px] sm:max-w-[240px]" title="Ubah kerja sama">
+                                    <button type="button" onClick={() => setFormDeal({ open: true, d })} className="block min-w-[110px] max-w-[150px] flex-1 text-left sm:min-w-[150px] sm:max-w-[180px]" title="Ubah kerja sama">
                                       <span className="block truncate text-[13.5px] font-semibold group-hover:underline group-hover:decoration-line group-hover:underline-offset-2">{d.brand}</span>
                                       {ket && <span className="block truncate text-[12px] text-ink-2 sm:text-[11.5px]">{ket}</span>}
                                     </button>
@@ -681,19 +689,7 @@ export function CuanView() {
                                     <button type="button" onClick={() => buatTugas(d)} className="text-[12.5px] font-semibold text-link">+ Buat tugas</button>
                                   )}
                                 </td>
-                                <td className={sel_td}>
-                                  <SelTglPost
-                                    label={`Ubah tanggal posting ${d.brand}`}
-                                    nilai={d.postDate || undefined}
-                                    jam={t?.jam}
-                                    onBuka={onBukaDeal}
-                                    onTgl={(iso) => ubahTglDeal(d, iso)}
-                                    onJam={t ? (jam) => ubahTugas({ ...t, jam }) : undefined}
-                                    catatan={t ? "Tanggal posting di To-do list ikut berubah." : undefined}
-                                  />
-                                </td>
                                 <td className={sel_td}><SelBayar d={d} nama={d.brand} onUbahDeal={ubahDeal} onBuka={onBukaDeal} diEndorsement /></td>
-                                <td className={sel_td}><SelTglBayar d={d} invoices={invs} onUbahDeal={ubahDeal} onBuka={onBukaDeal} /></td>
                                 <td className={`${sel_td} text-right`}>
                                   {b ? (
                                     <span className="block leading-tight">
@@ -714,6 +710,18 @@ export function CuanView() {
                                     </button>
                                   )}
                                 </td>
+                                <td className={sel_td}>
+                                  <SelTglPost
+                                    label={`Ubah tanggal posting ${d.brand}`}
+                                    nilai={d.postDate || undefined}
+                                    jam={t?.jam}
+                                    onBuka={onBukaDeal}
+                                    onTgl={(iso) => ubahTglDeal(d, iso)}
+                                    onJam={t ? (jam) => ubahTugas({ ...t, jam }) : undefined}
+                                    catatan={t ? "Tanggal posting di To-do list ikut berubah." : undefined}
+                                  />
+                                </td>
+                                <td className={sel_td}><SelTglBayar d={d} invoices={invs} onUbahDeal={ubahDeal} onBuka={onBukaDeal} /></td>
                                 <td className={sel_td}>{d.akun ? <Label warna={warnaAkun(d.akun)}>{d.akun}</Label> : kosongSel}</td>
                                 <td className={`${sel_td} max-w-[280px]`}>
                                   <span className="block max-w-[280px] truncate" title={sow}>{sow || kosongSel}</span>
