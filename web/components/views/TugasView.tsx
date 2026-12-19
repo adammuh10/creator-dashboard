@@ -408,6 +408,7 @@ export function TugasView() {
           onUbah={simpan}
           onUbahDeal={simpanDeal}
           onBaru={(e) => baru(e ? "endorse" : "daily")}
+          onHapus={hapusTugas}
         />
       )}
       {tab === "kalender" && <Kalender list={list} best={bt.best.v > 0 ? bt.best.d : -1} onOpen={buka} />}

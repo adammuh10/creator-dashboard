@@ -516,7 +516,8 @@ table { color: inherit; font-size: inherit; }
   background: linear-gradient(150deg, color-mix(in oklab, var(--p-card) 72%, transparent), color-mix(in oklab, var(--p-card) 48%, transparent));
   -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
 }
-[data-style="kaca"] .tbl, [data-style="kaca"] .dok { --card: var(--p-card); }
+/* Tabel (termasuk tabel ala Notion) tetap padat, supaya kolom yang menempel menutup isi di belakangnya. */
+[data-style="kaca"] .tbl, [data-style="kaca"] .dok, [data-style="kaca"] .tabel-notion { --card: var(--p-card); }
 [data-style="kaca"] .sisi {
   background: color-mix(in oklab, var(--p-card) 50%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);

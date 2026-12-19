@@ -21,10 +21,12 @@ import {
 import { rupiah } from "@/lib/format";
 import { uangAngka } from "@/lib/uang";
 import { Icon } from "../ui/Icon";
+import { MenuBaris } from "../ui/MenuBaris";
+import { tglN, UrutPilih, useUrut, type DefUrut, type Nilai } from "./Urutan";
 import { PilihanSel, SelEdit } from "../ui/SelEdit";
 import { KalenderTanggal, tglAngka } from "../ui/Tanggal";
 import { akunDari, useAkunSaya } from "@/lib/akun";
-import { alurOf, beres, warnaLangkah, warnaStatus, keLangkah, labelTayang, lamaMenunggu, langkahOf, macetHari, pesanMacet, telatHari, type Konten } from "@/lib/tugas";
+import { alurOf, beres, dueOf, warnaLangkah, warnaStatus, keLangkah, labelTayang, lamaMenunggu, langkahOf, macetHari, pesanMacet, telatHari, type Konten } from "@/lib/tugas";
 import type { Format, Platform } from "@/lib/types";
 
 const tint = (c: string, n: number) => `color-mix(in oklab, ${c} ${n}%, var(--card))`;
@@ -73,16 +75,49 @@ export function Pill({ warna, children, titik, bungkus }: { warna: string; child
 }
 
 type NamaIkon = Parameters<typeof Icon>[0]["name"];
-export function Kepala({ ikon, children, kanan }: { ikon: NamaIkon; children: ReactNode; kanan?: boolean }) {
+/** Latar judul kolom: selalu padat (tidak tembus pandang) supaya isi tabel tidak terlihat di belakangnya saat digulir. */
+export const LATAR_KEPALA = "linear-gradient(color-mix(in oklab, var(--hl-soft) 70%, transparent), color-mix(in oklab, var(--hl-soft) 70%, transparent)), var(--card)";
+/** Latar sel yang menempel (kolom pertama, kolom aksi): warna baris di atas warna kartu yang padat. */
+export const latarPadat = (latar: string) => `linear-gradient(${latar}, ${latar}), var(--card)`;
+/** Pembungkus tabel: bisa digeser ke samping, tetap padat walau gaya Kaca (lihat .tabel-notion di globals.css). */
+export const BUNGKUS_TABEL = "tabel-notion overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]";
+type UrutKepala = { aktif: boolean; naik: boolean; onKlik: () => void };
+const Panah = ({ naik }: { naik: boolean }) => (
+  <svg viewBox="0 0 12 12" className="h-3 w-3 shrink-0 text-link" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d={naik ? "M6 10V2M2.5 5.5 6 2l3.5 3.5" : "M6 2v8M2.5 6.5 6 10l3.5-3.5"} />
+  </svg>
+);
+export function Kepala({ ikon, children, kanan, urut, nempel }: { ikon: NamaIkon; children: ReactNode; kanan?: boolean; urut?: UrutKepala; nempel?: boolean }) {
+  const isi = (
+    <span className="inline-flex items-center gap-1.5">
+      <Icon name={ikon} className="h-3.5 w-3.5 opacity-60" />
+      {children}
+      {urut?.aktif && <Panah naik={urut.naik} />}
+    </span>
+  );
   return (
-    <th className={`whitespace-nowrap border-b border-line bg-hl-soft/70 px-3 py-2.5 text-[12px] font-semibold text-ink-2 ${kanan ? "text-right" : "text-left"}`}>
-      <span className={`inline-flex items-center gap-1.5 ${kanan ? "flex-row-reverse" : ""}`}>
-        <Icon name={ikon} className="h-3.5 w-3.5 opacity-60" />
-        {children}
-      </span>
+    <th
+      aria-sort={urut?.aktif ? (urut.naik ? "ascending" : "descending") : undefined}
+      className={`sticky top-0 whitespace-nowrap border-b border-line px-3 py-2.5 text-[12px] font-semibold text-ink-2 ${nempel ? "left-0 z-[4]" : "z-[2]"} ${kanan ? "text-right" : "text-left"}`}
+      style={{ background: LATAR_KEPALA }}
+    >
+      {urut ? (
+        <button type="button" onClick={urut.onKlik} title="Klik untuk mengurutkan" className={`-mx-1.5 -my-1 rounded-md px-1.5 py-1 hover:bg-[color-mix(in_oklab,var(--ink)_7%,transparent)] hover:text-ink ${urut.aktif ? "text-ink" : ""}`}>
+          {isi}
+        </button>
+      ) : (
+        isi
+      )}
     </th>
   );
 }
+/** Judul kolom aksi (titik tiga) di ujung kanan, menempel saat tabel digeser. */
+export const KepalaAksi = () => (
+  <th className="sticky right-0 top-0 z-[4] w-10 border-b border-l border-line px-1" style={{ background: LATAR_KEPALA }}>
+    <span className="sr-only">Pilihan</span>
+  </th>
+);
+export const td_aksi = "sticky right-0 z-[1] w-10 border-b border-l border-line/70 px-1 text-center align-middle group-last:border-b-0";
 
 export const sel_td = "whitespace-nowrap border-b border-line/70 px-3 py-2.5 align-middle text-[13px] group-last:border-b-0";
 export const kosongSel = <span className="text-ink-2/60">–</span>;
@@ -346,8 +381,46 @@ export function SelTglPost({ nilai, jam, label, onTgl, onJam, catatan, onBuka }:
   );
 }
 
+/* ---------- Urutan tabel (dipakai juga oleh tabel kerja sama di Endorsement) ---------- */
+// Status bayar: telat dulu (perlu dikejar), lalu sesuai alur bayar, lunas paling bawah
+const URUT_BAYAR: Record<string, number> = { telat: 0, belum: 1, "dp-tagih": 2, dp: 3, kirim: 3, tagih: 4, lunas: 5, terima: 5 };
+export const nilaiBayar = (d: Deal) => URUT_BAYAR[kunciBayar(d)] ?? 9;
+/** jatuh tempo terdekat dulu, yang belum ada tanggalnya sesudahnya, yang sudah lunas paling bawah */
+export const nilaiTglBayar = (d: Deal, invoices: Invoice[]): Nilai[] => {
+  if (d.bayar === "Lunas") return [2, tglN(d.paidDate)];
+  const jt = isBarter(d) ? undefined : tempoDari(d, invoices);
+  return jt ? [0, tglN(jt)] : [1, tglN(d.dpDate)];
+};
+export const nilaiFee = (d: Deal) => (isBarter(d) ? d.nilaiBarang ?? 0 : subtotal(d.items));
+export const KET_BAYAR = "Telat bayar paling atas, Lunas paling bawah";
+export const KET_TGL_BAYAR = "Jatuh tempo terdekat dulu, yang sudah lunas paling bawah";
+export const KET_FEE = "Barter dihitung dari perkiraan nilai barangnya";
+
+function defUrutTugas(dealOf: (k: Konten) => Deal | undefined, invoices: Invoice[], saya: Parameters<typeof akunDari>[1], bayar: boolean): DefUrut<Konten>[] {
+  const lewatDeal = (f: (d: Deal) => Nilai[]) => (k: Konten) => {
+    const d = dealOf(k);
+    return d ? f(d) : [undefined];
+  };
+  return [
+    // Selesai: yang terbaru di atas grupnya; yang lain: tenggat terdekat (yang telat duluan)
+    { kunci: "prioritas", label: "Prioritas", ket: "Paling dekat ke posting di atas, Selesai paling bawah", naik: true, nilai: (k) => [posisiStatus(k), beres(k) ? -(tglN(k.date) ?? 0) : tglN(dueOf(k))] },
+    { kunci: "tenggat", label: "Tenggat terdekat", ket: "Yang telat paling atas, Selesai paling bawah", naik: true, nilai: (k) => [beres(k) ? 1 : 0, tglN(dueOf(k))] },
+    { kunci: "tglpost", label: "Tanggal posting", ket: "Paling awal dulu, yang belum diisi paling bawah", naik: true, nilai: (k) => [tglN(k.date)] },
+    ...(bayar
+      ? ([
+          { kunci: "bayar", label: "Status bayar", ket: KET_BAYAR, naik: true, nilai: lewatDeal((d) => [nilaiBayar(d)]) },
+          { kunci: "tglbayar", label: "Tanggal bayar", ket: KET_TGL_BAYAR, naik: true, nilai: lewatDeal((d) => nilaiTglBayar(d, invoices)) },
+          { kunci: "fee", label: "Fee terbesar", ket: KET_FEE, naik: false, nilai: lewatDeal((d) => [-nilaiFee(d)]) },
+        ] as DefUrut<Konten>[])
+      : []),
+    { kunci: "nama", label: "Nama A–Z", naik: true, nilai: (k) => [k.brand || k.title] },
+    { kunci: "platform", label: "Platform", naik: true, diMenu: false, nilai: (k) => [labelTayang(k)] },
+    { kunci: "akun", label: "Akun", naik: true, diMenu: false, nilai: (k) => [akunDari(k, saya) || undefined] },
+  ];
+}
+
 /** Tabel to-do ala database Notion: satu baris per konten, label berwarna, tiap sel bisa langsung diubah. Di HP tabelnya digeser ke samping. */
-export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, onBaru }: {
+export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, onBaru, onHapus }: {
   list: Konten[];
   deals: Deal[];
   invoices: Invoice[];
@@ -357,26 +430,28 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
   /** simpan perubahan kerja sama (tugasnya ikut diperbarui) */
   onUbahDeal: (d: Deal) => void;
   onBaru: (endorse: boolean) => void;
+  /** hapus tugas (konfirmasi di pemanggil) */
+  onHapus?: (id: string) => void;
 }) {
   const saya = useAkunSaya();
   const nEndorse = list.filter((k) => k.alur === "endorse").length;
   const [saring, setSaring] = useState<Saring>("semua");
   // urutan dibekukan selama panel terbuka, supaya baris tidak lompat saat tanggalnya diubah
   const [beku, setBeku] = useState<string[] | null>(null);
-  const urut = list
-    .filter((k) => saring === "semua" || (saring === "endorse" ? k.alur === "endorse" : k.alur !== "endorse"))
-    // status dulu, lalu tanggal posting terdekat; yang belum bertanggal di bawah grupnya, Selesai terbaru di atas
-    .sort((a, b) => posisiStatus(a) - posisiStatus(b) || (beres(a) ? b.date.localeCompare(a.date) : (a.date || "9999").localeCompare(b.date || "9999")));
+  const tersaring = list.filter((k) => saring === "semua" || (saring === "endorse" ? k.alur === "endorse" : k.alur !== "endorse"));
+  const bayar = saring !== "daily" && tersaring.some((k) => k.alur === "endorse");
+  const dealOf = (k: Konten) => deals.find((d) => d.id === k.dealId);
+  const defs = defUrutTugas(dealOf, invoices, saya, bayar);
+  const u = useUrut<Konten>(defs);
+  const urut = u.sortir(tersaring);
   const tampil = beku ? [...urut].sort((a, b) => (beku.indexOf(a.id) + 1 || 1e9) - (beku.indexOf(b.id) + 1 || 1e9)) : urut;
   const onBuka = (b: boolean) => setBeku(b ? tampil.map((k) => k.id) : null);
-  const dealOf = (k: Konten) => deals.find((d) => d.id === k.dealId);
   const dealTampil = Array.from(new Set(tampil.map(dealOf).filter(Boolean) as Deal[]));
   const dibayar = dealTampil.filter((d) => !isBarter(d));
   const totalFee = dibayar.reduce((a, d) => a + subtotal(d.items), 0);
   const masuk = dibayar.reduce((a, d) => a + sudahMasuk(d), 0);
   const sisa = dibayar.reduce((a, d) => a + sisaBayar(d), 0);
   const barter = dealTampil.filter(isBarter);
-  const bayar = saring !== "daily" && tampil.some((k) => k.alur === "endorse");
   const akunDikenal = Array.from(
     new Set([...Object.values(saya), ...list.flatMap((k) => (k.akun ? k.akun.split(" · ") : [])), ...deals.map((d) => d.akun)].map((a) => a?.trim()).filter(Boolean) as string[]),
   ).slice(0, 8);
@@ -487,7 +562,7 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
 
   const ringkasan = () =>
     bayar && dealTampil.length > 0 && (
-      <p className="sticky left-0 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-hl-soft/50 px-3 py-2.5 text-[13px] text-ink-2 sm:px-4 sm:text-[12.5px]">
+      <p className="sticky bottom-0 left-0 z-[3] flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-3 py-2.5 text-[13px] text-ink-2 sm:px-4 sm:text-[12.5px]" style={{ background: latarPadat("color-mix(in oklab, var(--hl-soft) 50%, transparent)") }}>
         {totalFee > 0 && <span>Total fee <b className="tnum text-ink">{rupiah(totalFee)}</b></span>}
         {totalFee > 0 && <span>Sudah masuk <b className="tnum text-ink">{rupiah(masuk)}</b></span>}
         {totalFee > 0 && <span>Belum dibayar <b className="tnum text-ink">{rupiah(sisa)}</b></span>}
@@ -502,31 +577,33 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap gap-1.5 text-[13px] sm:text-[12px]">
+      <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[13px] sm:text-[12px]">
         {([["semua", "Semua", list.length], ["endorse", "Endorse", nEndorse], ["daily", "Non-endorse", list.length - nEndorse]] as [Saring, string, number][]).map(([v, l, n]) => (
           <button key={v} type="button" onClick={() => setSaring(v)} aria-pressed={saring === v} className={`rounded-full border px-3 py-1.5 font-semibold sm:px-2.5 sm:py-1 ${saring === v ? "border-transparent bg-[var(--btn)] text-[var(--on-btn)]" : "border-line bg-card hover:bg-hl-soft"}`}>
             {l} <span className="opacity-70">{n}</span>
           </button>
         ))}
+        <div className="ml-auto">
+          <UrutPilih defs={defs} u={u} />
+        </div>
       </div>
 
       {/* HP: tabel sama seperti di laptop, digeser ke samping; kolom pertama tetap menempel */}
       <p className="mb-1.5 flex items-center gap-1 text-[12px] text-ink-2 sm:hidden">Geser tabel ke samping untuk kolom lainnya <span aria-hidden>→</span></p>
-      <div className="overflow-x-auto overscroll-x-contain rounded-2xl border border-line bg-card shadow-[0_1px_2px_rgba(0,0,0,.04)] [-webkit-overflow-scrolling:touch]">
+      <div className={`${BUNGKUS_TABEL} rounded-2xl border border-line bg-card shadow-[0_1px_2px_rgba(0,0,0,.04)]`}>
         <table className="w-full border-separate border-spacing-0 text-[13px] [&_tbody_tr:last-child_td]:border-b-0">
           <thead>
             <tr>
-              <th className="sticky left-0 z-[2] whitespace-nowrap border-b border-line bg-[color-mix(in_oklab,var(--hl-soft)_70%,var(--card))] px-3 py-2.5 text-left text-[12px] font-semibold text-ink-2">
-                <span className="inline-flex items-center gap-1.5"><Icon name="file" className="h-3.5 w-3.5 opacity-60" />{bayar ? "Brand / konten" : "Konten"}</span>
-              </th>
-              <Kepala ikon="check">Status konten</Kepala>
-              <Kepala ikon="calendar">Tgl post</Kepala>
-              {bayar && <Kepala ikon="wallet">Status bayar</Kepala>}
-              {bayar && <Kepala ikon="calendar">Tgl bayar</Kepala>}
-              {bayar && <Kepala ikon="wallet" kanan>Fee</Kepala>}
-              <Kepala ikon="grid">Platform</Kepala>
-              <Kepala ikon="user">Akun</Kepala>
+              <Kepala ikon="file" nempel urut={u.kepala("nama")}>{bayar ? "Brand / konten" : "Konten"}</Kepala>
+              <Kepala ikon="check" urut={u.kepala("prioritas")}>Status konten</Kepala>
+              <Kepala ikon="calendar" urut={u.kepala("tglpost")}>Tgl post</Kepala>
+              {bayar && <Kepala ikon="wallet" urut={u.kepala("bayar")}>Status bayar</Kepala>}
+              {bayar && <Kepala ikon="calendar" urut={u.kepala("tglbayar")}>Tgl bayar</Kepala>}
+              {bayar && <Kepala ikon="wallet" kanan urut={u.kepala("fee")}>Fee</Kepala>}
+              <Kepala ikon="grid" urut={u.kepala("platform")}>Platform</Kepala>
+              <Kepala ikon="user" urut={u.kepala("akun")}>Akun</Kepala>
               {bayar && <Kepala ikon="pencil">SOW</Kepala>}
+              <KepalaAksi />
             </tr>
           </thead>
           <tbody>
@@ -534,7 +611,7 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
               const d = dealOf(k);
               return (
                 <tr key={k.id} className="group" style={{ background: i % 2 ? ZEBRA : "var(--card)" }}>
-                  <td className="sticky left-0 z-[1] max-w-[150px] border-b border-line/70 px-3 py-2.5 align-middle text-[13px] group-last:border-b-0 sm:max-w-[260px]" style={{ background: i % 2 ? ZEBRA : "var(--card)" }}>
+                  <td className="sticky left-0 z-[1] max-w-[150px] border-b border-line/70 px-3 py-2.5 align-middle text-[13px] group-last:border-b-0 sm:max-w-[260px]" style={{ background: latarPadat(i % 2 ? ZEBRA : "var(--card)") }}>
                     <button type="button" onClick={() => onOpen(k)} className="block w-full min-w-[110px] text-left sm:min-w-[170px]" title="Buka detail">
                       <span className="block truncate font-semibold group-hover:underline group-hover:decoration-line group-hover:underline-offset-2">{k.brand || k.title}</span>
                       {k.brand && <span className="block truncate text-[12px] text-ink-2 sm:text-[11.5px]">{k.title}</span>}
@@ -548,12 +625,21 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
                   <td className={sel_td}>{selPlatform(k)}</td>
                   <td className={sel_td}>{selAkun(k)}</td>
                   {bayar && <td className={`${sel_td} max-w-[280px]`}>{d ? isiSow(d) : null}</td>}
+                  <td className={td_aksi} style={{ background: latarPadat(i % 2 ? ZEBRA : "var(--card)") }}>
+                    <MenuBaris
+                      label={`Pilihan untuk ${nama(k)}`}
+                      aksi={[
+                        { label: "Buka detail", icon: "pencil", onClick: () => onOpen(k) },
+                        ...(onHapus ? [{ label: "Hapus tugas", icon: "trash", bahaya: true, onClick: () => onHapus(k.id) }] : []),
+                      ]}
+                    />
+                  </td>
                 </tr>
               );
             })}
             {!tampil.length && (
               <tr>
-                <td colSpan={9} className="px-3 py-8 text-center text-[13px] text-ink-2">{saring === "endorse" ? "Belum ada konten endorse." : "Belum ada konten."}</td>
+                <td colSpan={10} className="px-3 py-8 text-center text-[13px] text-ink-2">{saring === "endorse" ? "Belum ada konten endorse." : "Belum ada konten."}</td>
               </tr>
             )}
           </tbody>

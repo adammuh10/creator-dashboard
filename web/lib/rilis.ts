@@ -7,6 +7,18 @@ export type Rilis = { versi: string; tanggal: string; judul: string; poin: strin
 
 export const RILIS: Rilis[] = [
   {
+    versi: "1.34",
+    tanggal: "2026-12-19",
+    judul: "Urutkan tabel sesukamu, dan tabel yang tidak tembus pandang",
+    poin: [
+      "Tabel To-do list dan tabel kerja sama di Endorsement sekarang bisa diurutkan. Klik tombol Urut di atas tabel, atau klik judul kolomnya (klik lagi untuk membalik urutan). Panah di judul kolom menunjukkan urutan yang sedang dipakai.",
+      "Setiap kali dibuka, tabel diurutkan berdasarkan Prioritas: yang paling dekat ke posting di atas, yang sudah selesai di bawah. Di Endorsement, kerja sama yang sudah selesai tapi belum dibayar ada di atas yang sudah lunas.",
+      "Pilihan urutan lain: Status bayar (telat bayar paling atas), Tanggal bayar (jatuh tempo terdekat dulu), Fee terbesar, Tanggal posting, dan Nama A–Z. Di To-do list ada juga Tenggat terdekat.",
+      "Tombol titik tiga untuk Ubah dan Hapus sekarang ada di ujung kanan setiap baris dan tetap terlihat saat tabel digeser. Di To-do list, tugas juga bisa dihapus langsung dari sini.",
+      "Tabel tidak lagi tembus pandang di gaya Kaca. Kolom pertama yang menempel saat tabel digeser kini menutup isi di belakangnya, jadi tulisannya tidak bertumpuk.",
+    ],
+  },
+  {
     versi: "1.33",
     tanggal: "2026-12-19",
     judul: "Tanggal ala Notion, tabel To-do yang rapi, dan hapus yang nyambung",

@@ -54,8 +54,31 @@ import { isoRel } from "@/lib/hari";
 import { PROFILE } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
 import { useData } from "@/lib/data-context";
-import { dealIkutTugas, KONTEN, postDariLink, tautkanOtomatis, terapkanDeal, tugasDariDeal, WARNA_SELESAI, type Konten } from "@/lib/tugas";
-import { Kepala, kosongSel, Pill as Label, posisiStatus, sel_td, SelBayar, SelStatusKonten, SelTglBayar, SelTglPost, warnaAkun, ZEBRA } from "./TugasTabel";
+import { dealIkutTugas, dueOf, KONTEN, postDariLink, tautkanOtomatis, terapkanDeal, tugasDariDeal, WARNA_SELESAI, type Konten } from "@/lib/tugas";
+import {
+  BUNGKUS_TABEL,
+  Kepala,
+  KepalaAksi,
+  KET_BAYAR,
+  KET_FEE,
+  KET_TGL_BAYAR,
+  kosongSel,
+  latarPadat,
+  nilaiBayar,
+  nilaiFee,
+  nilaiTglBayar,
+  Pill as Label,
+  posisiStatus,
+  sel_td,
+  SelBayar,
+  SelStatusKonten,
+  SelTglBayar,
+  SelTglPost,
+  td_aksi,
+  warnaAkun,
+  ZEBRA,
+} from "./TugasTabel";
+import { tglN, UrutPilih, useUrut, type DefUrut } from "./Urutan";
 import { Pas } from "../ui/Pas";
 
 const EMPTY_PENAGIH: Penagih = { nama: "", hp: "", nik: "", npwp: "", bank: "", rek: "", atasNama: "", kota: "", ttd: null };
@@ -402,14 +425,30 @@ export function CuanView() {
   const { ds } = useData();
   const konten = useMemo(() => tautkanOtomatis(simpanan, ds.posts) ?? simpanan, [simpanan, ds]);
   const tugasOf = (d: Deal) => konten.find((k) => k.dealId === d.id);
-  // tabel kerja sama: urut seperti To-do list (paling dekat ke posting di atas, Selesai paling bawah);
-  // urutan dibekukan selama panel sel terbuka supaya baris tidak lompat
+  // tabel kerja sama: bawaan Prioritas seperti To-do list (paling dekat ke posting di atas); yang sudah selesai:
+  // belum dibayar dulu, lunas paling bawah. Urutan dibekukan selama panel sel terbuka supaya baris tidak lompat.
   const [bekuDeal, setBekuDeal] = useState<string[] | null>(null);
-  const posisiDeal = (d: Deal) => {
-    const t = tugasOf(d);
-    return t ? posisiStatus(t) : d.konten === "Posted" ? 99 : 60;
-  };
-  const urutDeal = [...deals].sort((a, b) => posisiDeal(a) - posisiDeal(b) || (posisiDeal(a) === 99 ? (b.postDate || "").localeCompare(a.postDate || "") : (a.postDate || "9999").localeCompare(b.postDate || "9999")));
+  const defUrutDeal: DefUrut<Deal>[] = [
+    {
+      kunci: "prioritas",
+      label: "Prioritas",
+      ket: "Paling dekat ke posting di atas. Yang sudah selesai: belum dibayar dulu, Lunas paling bawah",
+      naik: true,
+      nilai: (d) => {
+        const t = tugasOf(d);
+        const p = t ? posisiStatus(t) : d.konten === "Posted" ? 99 : 60;
+        return p === 99 ? [d.bayar === "Lunas" ? 100 : 99, -(tglN(d.postDate) ?? 0)] : [p, tglN(t ? dueOf(t) : d.postDate)];
+      },
+    },
+    { kunci: "bayar", label: "Status bayar", ket: KET_BAYAR, naik: true, nilai: (d) => [nilaiBayar(d)] },
+    { kunci: "tglbayar", label: "Tanggal bayar", ket: KET_TGL_BAYAR, naik: true, nilai: (d) => nilaiTglBayar(d, invs) },
+    { kunci: "fee", label: "Fee terbesar", ket: KET_FEE, naik: false, nilai: (d) => [-nilaiFee(d)] },
+    { kunci: "tglpost", label: "Tanggal posting", ket: "Paling awal dulu, yang belum diisi paling bawah", naik: true, nilai: (d) => [tglN(d.postDate)] },
+    { kunci: "nama", label: "Brand A–Z", naik: true, nilai: (d) => [d.brand] },
+    { kunci: "akun", label: "Akun", naik: true, diMenu: false, nilai: (d) => [d.akun || undefined] },
+  ];
+  const urutDealU = useUrut<Deal>(defUrutDeal);
+  const urutDeal = urutDealU.sortir(deals);
   const dealTampil = bekuDeal ? [...urutDeal].sort((a, b) => (bekuDeal.indexOf(a.id) + 1 || 1e9) - (bekuDeal.indexOf(b.id) + 1 || 1e9)) : urutDeal;
   const onBukaDeal = (buka: boolean) => setBekuDeal(buka ? dealTampil.map((d) => d.id) : null);
   const [edit, setEdit] = useState<Invoice | null>(null);
@@ -632,26 +671,29 @@ export function CuanView() {
               {/* Kerja sama: tabel ala To-do list (Notion), tiap sel bisa langsung diubah; di HP digeser ke samping */}
               <Card className="order-1 min-w-0 !p-0 lg:order-2">
                 <div className="p-4 pb-3 sm:p-5 sm:pb-3">
-                  <CardHead title={`${deals.length} kerja sama`} sub={deals.length ? "Ketuk sel untuk langsung mengubahnya. Status konten sama dengan To-do list." : "Belum ada. Klik Kerja sama untuk menambah deal pertamamu."} />
+                  <CardHead
+                    title={`${deals.length} kerja sama`}
+                    sub={deals.length ? "Ketuk sel untuk langsung mengubahnya. Status konten sama dengan To-do list." : "Belum ada. Klik Kerja sama untuk menambah deal pertamamu."}
+                    right={deals.length > 1 ? <UrutPilih defs={defUrutDeal} u={urutDealU} /> : undefined}
+                  />
                 </div>
                 {deals.length > 0 && (
                   <>
                     <p className="mb-1.5 flex items-center gap-1 px-4 text-[12px] text-ink-2 sm:hidden">Geser tabel ke samping untuk kolom lainnya <span aria-hidden>→</span></p>
-                    <div className="overflow-x-auto overscroll-x-contain border-t border-line [-webkit-overflow-scrolling:touch]">
+                    <div className={`${BUNGKUS_TABEL} rounded-b-[inherit] border-t border-line`}>
                       <table className="w-full border-separate border-spacing-0 text-[13px] [&_tbody_tr:last-child_td]:border-b-0">
                         <thead>
                           <tr>
-                            <th className="sticky left-0 z-[2] whitespace-nowrap border-b border-line bg-[color-mix(in_oklab,var(--hl-soft)_70%,var(--card))] px-3 py-2.5 text-left text-[12px] font-semibold text-ink-2">
-                              <span className="inline-flex items-center gap-1.5"><Icon name="file" className="h-3.5 w-3.5 opacity-60" />Brand</span>
-                            </th>
-                            <Kepala ikon="check">Status konten</Kepala>
-                            <Kepala ikon="wallet">Status bayar</Kepala>
-                            <Kepala ikon="wallet" kanan>Fee</Kepala>
+                            <Kepala ikon="file" nempel urut={urutDealU.kepala("nama")}>Brand</Kepala>
+                            <Kepala ikon="check" urut={urutDealU.kepala("prioritas")}>Status konten</Kepala>
+                            <Kepala ikon="wallet" urut={urutDealU.kepala("bayar")}>Status bayar</Kepala>
+                            <Kepala ikon="wallet" kanan urut={urutDealU.kepala("fee")}>Fee</Kepala>
                             <Kepala ikon="file">Invoice</Kepala>
-                            <Kepala ikon="calendar">Tgl post</Kepala>
-                            <Kepala ikon="calendar">Tgl bayar</Kepala>
-                            <Kepala ikon="user">Akun</Kepala>
+                            <Kepala ikon="calendar" urut={urutDealU.kepala("tglpost")}>Tgl post</Kepala>
+                            <Kepala ikon="calendar" urut={urutDealU.kepala("tglbayar")}>Tgl bayar</Kepala>
+                            <Kepala ikon="user" urut={urutDealU.kepala("akun")}>Akun</Kepala>
                             <Kepala ikon="pencil">SOW</Kepala>
+                            <KepalaAksi />
                           </tr>
                         </thead>
                         <tbody>
@@ -665,20 +707,11 @@ export function CuanView() {
                             const latar = i % 2 ? ZEBRA : "var(--card)";
                             return (
                               <tr key={d.id} className="group" style={{ background: latar }}>
-                                <td className="sticky left-0 z-[1] border-b border-line/70 px-3 py-2 align-middle group-last:border-b-0" style={{ background: latar }}>
-                                  <div className="flex items-center gap-1">
-                                    <button type="button" onClick={() => setFormDeal({ open: true, d })} className="block min-w-[110px] max-w-[150px] flex-1 text-left sm:min-w-[150px] sm:max-w-[180px]" title="Ubah kerja sama">
-                                      <span className="block truncate text-[13.5px] font-semibold group-hover:underline group-hover:decoration-line group-hover:underline-offset-2">{d.brand}</span>
-                                      {ket && <span className="block truncate text-[12px] text-ink-2 sm:text-[11.5px]">{ket}</span>}
-                                    </button>
-                                    <MenuBaris
-                                      label={`Pilihan untuk kerja sama ${d.brand}`}
-                                      aksi={[
-                                        { label: "Ubah kerja sama", icon: "pencil", onClick: () => setFormDeal({ open: true, d }) },
-                                        { label: "Hapus kerja sama", icon: "trash", bahaya: true, onClick: () => hapusDeal(d) },
-                                      ]}
-                                    />
-                                  </div>
+                                <td className="sticky left-0 z-[1] border-b border-line/70 px-3 py-2 align-middle group-last:border-b-0" style={{ background: latarPadat(latar) }}>
+                                  <button type="button" onClick={() => setFormDeal({ open: true, d })} className="block w-full min-w-[110px] max-w-[150px] text-left sm:min-w-[150px] sm:max-w-[200px]" title="Ubah kerja sama">
+                                    <span className="block truncate text-[13.5px] font-semibold group-hover:underline group-hover:decoration-line group-hover:underline-offset-2">{d.brand}</span>
+                                    {ket && <span className="block truncate text-[12px] text-ink-2 sm:text-[11.5px]">{ket}</span>}
+                                  </button>
                                 </td>
                                 <td className={sel_td}>
                                   {t ? (
@@ -725,6 +758,15 @@ export function CuanView() {
                                 <td className={sel_td}>{d.akun ? <Label warna={warnaAkun(d.akun)}>{d.akun}</Label> : kosongSel}</td>
                                 <td className={`${sel_td} max-w-[280px]`}>
                                   <span className="block max-w-[280px] truncate" title={sow}>{sow || kosongSel}</span>
+                                </td>
+                                <td className={td_aksi} style={{ background: latarPadat(latar) }}>
+                                  <MenuBaris
+                                    label={`Pilihan untuk kerja sama ${d.brand}`}
+                                    aksi={[
+                                      { label: "Ubah kerja sama", icon: "pencil", onClick: () => setFormDeal({ open: true, d }) },
+                                      { label: "Hapus kerja sama", icon: "trash", bahaya: true, onClick: () => hapusDeal(d) },
+                                    ]}
+                                  />
                                 </td>
                               </tr>
                             );
