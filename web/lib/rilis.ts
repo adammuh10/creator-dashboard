@@ -19,6 +19,8 @@ export const RILIS: Rilis[] = [
       "Menghapus tugas endorse di To-do list ikut menghapus kerja samanya di Endorsement beserta invoice-nya, dan sebaliknya. Konfirmasinya menyebut apa saja yang ikut terhapus.",
       "Menghapus invoice terakhir sebuah kerja sama ikut menghapus tugasnya di To-do list. Kerja samanya tetap ada di daftar.",
       "Saat mengisi Kerja sama baru, tekan Enter di baris SOW untuk menambah baris SOW berikutnya. Form hanya tersimpan lewat tombol Simpan.",
+      "Daftar kerja sama di Endorsement sekarang berupa tabel seperti To-do list: status konten, tanggal posting, status bayar, dan tanggal bayar bisa diubah langsung dari selnya. Urutannya sama dengan To-do list, dan di HP tabelnya digeser ke samping.",
+      "Pemasukan per bulan sekarang melebar di atas tabel kerja sama: grafik, uang yang akan masuk, dan brand penyumbang terbesar berjajar. Di HP, tabel kerja sama tampil lebih dulu.",
       "Invoice baru sekarang bawaannya Tidak dipotong pajak. Pilihan PPh tetap bisa diganti kalau brand memotong pajak.",
     ],
   },

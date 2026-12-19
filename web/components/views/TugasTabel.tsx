@@ -30,7 +30,7 @@ import type { Format, Platform } from "@/lib/types";
 const tint = (c: string, n: number) => `color-mix(in oklab, ${c} ${n}%, var(--card))`;
 const MERAH = "#e5484d";
 // baris selang-seling: sedikit warna aksen palet, buram supaya kolom pertama yang menempel tetap menutup isi di belakangnya
-const ZEBRA = "color-mix(in oklab, var(--accent) 6%, var(--card))";
+export const ZEBRA = "color-mix(in oklab, var(--accent) 6%, var(--card))";
 // isian di panel: 16px di HP supaya iPhone tidak zoom
 const inp = "w-full rounded-lg border border-line bg-card px-2.5 py-2 text-[16px] text-ink outline-none focus:border-accent sm:py-1.5 sm:text-[13px]";
 const labelInp = "mb-1 block text-[12px] font-semibold text-ink-2 sm:text-[11.5px]";
@@ -39,7 +39,7 @@ type Saring = "semua" | "endorse" | "daily";
 
 /** Urutan baris: yang paling dekat ke langkah terakhir paling atas (Siap posting dulu), Selesai paling bawah. */
 const URUT_STATUS = ["posting", "kirim-draft", "draft", "take", "barang", "dp-sl", "kirim-sl", "storyline", "dp-awal"];
-const posisiStatus = (k: Konten) => {
+export const posisiStatus = (k: Konten) => {
   if (beres(k)) return 99;
   const i = URUT_STATUS.indexOf(langkahOf(k)?.id ?? "");
   return i < 0 ? 50 : i;
@@ -49,7 +49,7 @@ const angka = (n: number) => uangAngka(n);
 const WARNA_TAYANG: Record<string, string> = { Mirroring: "#30a46c", Owning: "#a18072", TikTok: "#3e7bfa", Reels: "#8e4ec6", Carousel: "#f76b15", Foto: "#d6409f" };
 const warnaTayang = (l: string) => WARNA_TAYANG[l] ?? Object.entries(WARNA_TAYANG).find(([k]) => l.includes(k))?.[1] ?? "#8b8d98";
 const WARNA_AKUN = ["#ffb224", "#e93d82", "#12a594", "#6e56cf", "#0090ff"];
-const warnaAkun = (a: string) => WARNA_AKUN[[...a].reduce((h, c) => h + c.charCodeAt(0), 0) % WARNA_AKUN.length];
+export const warnaAkun = (a: string) => WARNA_AKUN[[...a].reduce((h, c) => h + c.charCodeAt(0), 0) % WARNA_AKUN.length];
 
 /** Pilihan platform di tabel = label yang sama dengan pill-nya. */
 const OPSI_PF: { l: string; ket?: string; patch: Partial<Konten>; endorse?: boolean }[] = [
@@ -62,7 +62,7 @@ const OPSI_PF: { l: string; ket?: string; patch: Partial<Konten>; endorse?: bool
   { l: "Owning", ket: "Diunggah di akun brand", patch: { tayang: "owning" }, endorse: true },
 ];
 
-function Pill({ warna, children, titik, bungkus }: { warna: string; children: ReactNode; titik?: boolean; bungkus?: boolean }) {
+export function Pill({ warna, children, titik, bungkus }: { warna: string; children: ReactNode; titik?: boolean; bungkus?: boolean }) {
   // bungkus: teks boleh dua baris (kolom sempit di HP) supaya "Menunggu DP" dan "Menunggu barang" tidak sama-sama terpotong
   return (
     <span className={`inline-flex max-w-full gap-1.5 rounded-md px-1.5 py-0.5 text-[12.5px] font-medium ${bungkus ? "items-baseline leading-snug" : "items-center whitespace-nowrap"}`} style={{ background: tint(warna, 22), color: `color-mix(in oklab, ${warna} 55%, var(--ink))` }}>
@@ -73,7 +73,7 @@ function Pill({ warna, children, titik, bungkus }: { warna: string; children: Re
 }
 
 type NamaIkon = Parameters<typeof Icon>[0]["name"];
-function Kepala({ ikon, children, kanan }: { ikon: NamaIkon; children: ReactNode; kanan?: boolean }) {
+export function Kepala({ ikon, children, kanan }: { ikon: NamaIkon; children: ReactNode; kanan?: boolean }) {
   return (
     <th className={`whitespace-nowrap border-b border-line bg-hl-soft/70 px-3 py-2.5 text-[12px] font-semibold text-ink-2 ${kanan ? "text-right" : "text-left"}`}>
       <span className={`inline-flex items-center gap-1.5 ${kanan ? "flex-row-reverse" : ""}`}>
@@ -84,11 +84,11 @@ function Kepala({ ikon, children, kanan }: { ikon: NamaIkon; children: ReactNode
   );
 }
 
-const sel_td = "whitespace-nowrap border-b border-line/70 px-3 py-2.5 align-middle text-[13px] group-last:border-b-0";
-const kosongSel = <span className="text-ink-2/60">–</span>;
+export const sel_td = "whitespace-nowrap border-b border-line/70 px-3 py-2.5 align-middle text-[13px] group-last:border-b-0";
+export const kosongSel = <span className="text-ink-2/60">–</span>;
 
 /** Isi panel Status konten: pilih langkah. Selesai minta link postingan dulu, tapi boleh dilewati. */
-function IsiStatus({ k, tutup, onUbah, onOpen }: { k: Konten; tutup: () => void; onUbah: (k: Konten) => void; onOpen: (k: Konten) => void }) {
+function IsiStatus({ k, tutup, onUbah, onOpen }: { k: Konten; tutup: () => void; onUbah: (k: Konten) => void; onOpen?: (k: Konten) => void }) {
   const a = alurOf(k);
   const sekarang = Math.min(k.stage, a.length);
   const [isian, setIsian] = useState<{ link: string; link2: string } | null>(null);
@@ -137,9 +137,13 @@ function IsiStatus({ k, tutup, onUbah, onOpen }: { k: Konten; tutup: () => void;
         },
       }))}
       catatan={
-        <button type="button" onClick={() => { tutup(); onOpen(k); }} className="font-semibold text-link">
-          Buka detail tugas ›
-        </button>
+        onOpen ? (
+          <button type="button" onClick={() => { tutup(); onOpen(k); }} className="font-semibold text-link">
+            Buka detail tugas ›
+          </button>
+        ) : (
+          <Link href="/tugas" className="font-semibold text-link">Buka di To-do list ›</Link>
+        )
       }
     />
   );
@@ -198,6 +202,150 @@ function IsiTglBayar({ d, jt, tutup, onUbahDeal }: { d: Deal; jt?: string; tutup
   );
 }
 
+/** Sel Status konten (label berwarna + telat/menunggu), bisa diubah langsung. Dipakai di To-do list dan Endorsement. */
+export function SelStatusKonten({ k, nama, onUbah, onOpen, onBuka }: { k: Konten; nama: string; onUbah: (k: Konten) => void; onOpen?: (k: Konten) => void; onBuka?: (b: boolean) => void }) {
+  const telat = telatHari(k);
+  const macet = macetHari(k);
+  const tunggu = lamaMenunggu(k);
+  const l = langkahOf(k);
+  // gerbang DP/barang sudah tertulis di label, cukup lamanya
+  const catatan = macet > 0 ? pesanMacet(k, macet) : telat > 0 ? `Telat ${telat} hari` : tunggu > 0 ? (l?.gerbang ? `sudah ${tunggu} hari` : `Menunggu brand ${tunggu} hari`) : "";
+  return (
+    <SelEdit
+      label={`Ubah status konten ${nama}`}
+      lebar={264}
+      onBuka={onBuka}
+      isi={
+        <span className="block min-w-0">
+          <Pill warna={warnaStatus(k)} titik>
+            {beres(k) ? "Selesai" : l?.nama}
+            {k.revisi && !beres(k) ? " (revisi)" : ""}
+          </Pill>
+          {catatan && <span className="mt-0.5 block text-[12px] font-semibold leading-tight sm:text-[11px]" style={macet || telat ? { color: MERAH } : { color: "var(--ink-2)" }}>{catatan}</span>}
+        </span>
+      }
+    >
+      {(tutup) => <IsiStatus k={k} tutup={tutup} onUbah={onUbah} onOpen={onOpen} />}
+    </SelEdit>
+  );
+}
+
+/** Sel Status bayar / status barang barter. */
+export function SelBayar({ d, nama, onUbahDeal, onBuka, diEndorsement }: { d: Deal; nama: string; onUbahDeal: (d: Deal) => void; onBuka?: (b: boolean) => void; diEndorsement?: boolean }) {
+  const o = statusBayarOf(d);
+  const kini = kunciBayar(d);
+  return (
+    <SelEdit label={`Ubah status bayar ${nama}`} lebar={256} onBuka={onBuka} isi={<Pill warna={o.c} titik>{o.l}</Pill>}>
+      {(tutup) => (
+        <PilihanSel
+          judul={isBarter(d) ? "Status barang barter" : "Status bayar"}
+          opsi={opsiBayar(d).map((x) => ({
+            kunci: x.k,
+            isi: <Pill warna={x.c} titik>{x.l}</Pill>,
+            ket: x.k === "dp" ? rupiah(d.dpJumlah ?? dpNominal(d)) : undefined,
+            aktif: x.k === kini,
+            onPilih: () => {
+              if (x.k !== kini) onUbahDeal(pilihBayar(d, x.k));
+              tutup();
+            },
+          }))}
+          catatan={
+            <>
+              {isBarter(d) ? "Barter: dibayar barang, tanpa invoice." : d.dp ? (d.dp === "awal" ? `Syarat DP ${persenDP(d)}% di awal.` : `Syarat DP ${persenDP(d)}% setelah storyline.`) : "Tanpa DP."}
+              {!diEndorsement && <>{" "}<Link href="/cuan" className="font-semibold text-link">Ubah di Endorsement ›</Link></>}
+            </>
+          }
+        />
+      )}
+    </SelEdit>
+  );
+}
+
+/** Jatuh tempo invoice yang belum lunas (invoice DP yang sudah dibayar tidak dihitung). */
+const tempoDari = (d: Deal, invoices: Invoice[]) => {
+  const inv = invoices.filter((v) => v.dealId === d.id && v.status !== "Lunas").sort((a, b) => b.date.localeCompare(a.date))[0];
+  return inv ? addDays(inv.date, inv.dueDays) : undefined;
+};
+
+/** Sel Tgl bayar: tanggal lunas / DP masuk / jatuh tempo, bisa diisi langsung. */
+export function SelTglBayar({ d, invoices, onUbahDeal, onBuka }: { d: Deal; invoices: Invoice[]; onUbahDeal: (d: Deal) => void; onBuka?: (b: boolean) => void }) {
+  const b = isBarter(d);
+  const jt = d.bayar !== "Lunas" && !b ? tempoDari(d, invoices) : undefined;
+  const lunas = d.bayar === "Lunas";
+  return (
+    <SelEdit
+      label={`Ubah tanggal bayar ${d.brand}`}
+      lebar={288}
+      onBuka={onBuka}
+      isi={
+        lunas ? (
+          <span className="tnum">{tglAngka(d.paidDate)}</span>
+        ) : d.dpDate && d.dp && !b ? (
+          <span className="tnum text-[12px] text-ink-2">DP {tglAngka(d.dpDate)}</span>
+        ) : jt ? (
+          <span className={`tnum text-[12px] ${jt < TODAY ? "font-semibold text-[#e5484d]" : "text-ink-2"}`}>tempo {tglAngka(jt)}</span>
+        ) : (
+          kosongSel
+        )
+      }
+    >
+      {(tutup) => <IsiTglBayar d={d} jt={jt} tutup={tutup} onUbahDeal={onUbahDeal} />}
+    </SelEdit>
+  );
+}
+
+/** Sel tanggal posting: kalender ala Notion + jam (jam hanya kalau ada tugasnya). */
+export function SelTglPost({ nilai, jam, label, onTgl, onJam, catatan, onBuka }: {
+  nilai?: string;
+  jam?: string;
+  label: string;
+  onTgl: (iso: string | undefined) => void;
+  onJam?: (jam: string | undefined) => void;
+  catatan?: string;
+  onBuka?: (b: boolean) => void;
+}) {
+  return (
+    <SelEdit
+      label={label}
+      lebar={288}
+      onBuka={onBuka}
+      isi={
+        nilai ? (
+          <span className="tnum">
+            {tglAngka(nilai)}
+            {jam && <span className="ml-1.5 text-[12px] text-ink-2 sm:text-[11.5px]">{jam}</span>}
+          </span>
+        ) : (
+          <span className="text-ink-2/60">Kosong</span>
+        )
+      }
+    >
+      {(tutup) => (
+        <KalenderTanggal
+          value={nilai}
+          onPilih={(iso) => {
+            onTgl(iso);
+            tutup();
+          }}
+          bawah={
+            onJam || catatan ? (
+              <>
+                {onJam && (
+                  <label className="block px-1">
+                    <span className={labelInp}>Jam unggah</span>
+                    <input type="time" className={`${inp} tnum`} value={jam ?? ""} onChange={(e) => onJam(e.target.value || undefined)} />
+                  </label>
+                )}
+                {catatan && <p className="mt-1.5 px-1 text-[12px] text-ink-2 sm:text-[11.5px]">{catatan}</p>}
+              </>
+            ) : undefined
+          }
+        />
+      )}
+    </SelEdit>
+  );
+}
+
 /** Tabel to-do ala database Notion: satu baris per konten, label berwarna, tiap sel bisa langsung diubah. Di HP tabelnya digeser ke samping. */
 export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, onBaru }: {
   list: Konten[];
@@ -222,11 +370,6 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
   const tampil = beku ? [...urut].sort((a, b) => (beku.indexOf(a.id) + 1 || 1e9) - (beku.indexOf(b.id) + 1 || 1e9)) : urut;
   const onBuka = (b: boolean) => setBeku(b ? tampil.map((k) => k.id) : null);
   const dealOf = (k: Konten) => deals.find((d) => d.id === k.dealId);
-  const tempo = (d: Deal) => {
-    // jatuh tempo invoice yang belum lunas (invoice DP yang sudah dibayar tidak dihitung)
-    const inv = invoices.filter((v) => v.dealId === d.id && v.status !== "Lunas").sort((a, b) => b.date.localeCompare(a.date))[0];
-    return inv ? addDays(inv.date, inv.dueDays) : undefined;
-  };
   const dealTampil = Array.from(new Set(tampil.map(dealOf).filter(Boolean) as Deal[]));
   const dibayar = dealTampil.filter((d) => !isBarter(d));
   const totalFee = dibayar.reduce((a, d) => a + subtotal(d.items), 0);
@@ -240,126 +383,25 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
   const nama = (k: Konten) => k.brand || k.title;
 
   /* ---------- sel yang bisa diubah, dipakai di laptop dan HP ---------- */
-  const selStatus = (k: Konten) => {
-    const telat = telatHari(k);
-    const macet = macetHari(k);
-    const tunggu = lamaMenunggu(k);
-    const l = langkahOf(k);
-    // gerbang DP/barang sudah tertulis di label, cukup lamanya
-    const catatan = macet > 0 ? pesanMacet(k, macet) : telat > 0 ? `Telat ${telat} hari` : tunggu > 0 ? (l?.gerbang ? `sudah ${tunggu} hari` : `Menunggu brand ${tunggu} hari`) : "";
-    return (
-      <SelEdit
-        label={`Ubah status konten ${nama(k)}`}
-        lebar={264}
-        onBuka={onBuka}
-        isi={
-          <span className="block min-w-0">
-            <Pill warna={warnaStatus(k)} titik>
-              {beres(k) ? "Selesai" : l?.nama}
-              {k.revisi && !beres(k) ? " (revisi)" : ""}
-            </Pill>
-            {catatan && <span className="mt-0.5 block text-[12px] font-semibold leading-tight sm:text-[11px]" style={macet || telat ? { color: MERAH } : { color: "var(--ink-2)" }}>{catatan}</span>}
-          </span>
-        }
-      >
-        {(tutup) => <IsiStatus k={k} tutup={tutup} onUbah={onUbah} onOpen={onOpen} />}
-      </SelEdit>
-    );
-  };
+  const selStatus = (k: Konten) => <SelStatusKonten k={k} nama={nama(k)} onUbah={onUbah} onOpen={onOpen} onBuka={onBuka} />;
 
   const selTgl = (k: Konten) => (
-    <SelEdit
+    <SelTglPost
       label={`Ubah tanggal posting ${nama(k)}`}
-      lebar={288}
+      nilai={k.date || undefined}
+      jam={k.jam}
       onBuka={onBuka}
-      isi={
-        k.date ? (
-          <span className="tnum">
-            {tglAngka(k.date)}
-            {k.jam && <span className="ml-1.5 text-[12px] text-ink-2 sm:text-[11.5px]">{k.jam}</span>}
-          </span>
-        ) : (
-          <span className="text-ink-2/60">Kosong</span>
-        )
-      }
-    >
-      {(tutup) => (
-        <KalenderTanggal
-          value={k.date || undefined}
-          onPilih={(iso) => {
-            onUbah({ ...k, date: iso ?? "" });
-            tutup();
-          }}
-          bawah={
-            <>
-              <label className="block px-1">
-                <span className={labelInp}>Jam unggah</span>
-                <input type="time" className={`${inp} tnum`} value={k.jam ?? ""} onChange={(e) => onUbah({ ...k, jam: e.target.value || undefined })} />
-              </label>
-              {k.dealId && <p className="mt-1.5 px-1 text-[12px] text-ink-2 sm:text-[11.5px]">Tanggal posting di Endorsement ikut berubah.</p>}
-            </>
-          }
-        />
-      )}
-    </SelEdit>
+      onTgl={(iso) => onUbah({ ...k, date: iso ?? "" })}
+      onJam={(jam) => onUbah({ ...k, jam })}
+      catatan={k.dealId ? "Tanggal posting di Endorsement ikut berubah." : undefined}
+    />
   );
 
   const selBayar = (k: Konten, d: Deal | undefined) => {
     if (!d) return k.alur === "endorse" ? <Link href="/cuan" className="text-[12px] font-semibold text-link">Catat kerja sama →</Link> : null;
-    const o = statusBayarOf(d);
-    const kini = kunciBayar(d);
-    return (
-      <SelEdit label={`Ubah status bayar ${nama(k)}`} lebar={256} onBuka={onBuka} isi={<Pill warna={o.c} titik>{o.l}</Pill>}>
-        {(tutup) => (
-          <PilihanSel
-            judul={isBarter(d) ? "Status barang barter" : "Status bayar"}
-            opsi={opsiBayar(d).map((x) => ({
-              kunci: x.k,
-              isi: <Pill warna={x.c} titik>{x.l}</Pill>,
-              ket: x.k === "dp" ? rupiah(d.dpJumlah ?? dpNominal(d)) : undefined,
-              aktif: x.k === kini,
-              onPilih: () => {
-                if (x.k !== kini) onUbahDeal(pilihBayar(d, x.k));
-                tutup();
-              },
-            }))}
-            catatan={
-              <>
-                {isBarter(d) ? "Barter: dibayar barang, tanpa invoice." : d.dp ? (d.dp === "awal" ? `Syarat DP ${persenDP(d)}% di awal.` : `Syarat DP ${persenDP(d)}% setelah storyline.`) : "Tanpa DP."}{" "}
-                <Link href="/cuan" className="font-semibold text-link">Ubah di Endorsement ›</Link>
-              </>
-            }
-          />
-        )}
-      </SelEdit>
-    );
+    return <SelBayar d={d} nama={nama(k)} onUbahDeal={onUbahDeal} onBuka={onBuka} />;
   };
-
-  const selTglBayar = (d: Deal) => {
-    const b = isBarter(d);
-    const jt = d.bayar !== "Lunas" && !b ? tempo(d) : undefined;
-    const lunas = d.bayar === "Lunas";
-    return (
-      <SelEdit
-        label={`Ubah tanggal bayar ${d.brand}`}
-        lebar={288}
-        onBuka={onBuka}
-        isi={
-          lunas ? (
-            <span className="tnum">{tglAngka(d.paidDate)}</span>
-          ) : d.dpDate && d.dp && !b ? (
-            <span className="tnum text-[12px] text-ink-2">DP {tglAngka(d.dpDate)}</span>
-          ) : jt ? (
-            <span className={`tnum text-[12px] ${jt < TODAY ? "font-semibold text-[#e5484d]" : "text-ink-2"}`}>tempo {tglAngka(jt)}</span>
-          ) : (
-            kosongSel
-          )
-        }
-      >
-        {(tutup) => <IsiTglBayar d={d} jt={jt} tutup={tutup} onUbahDeal={onUbahDeal} />}
-      </SelEdit>
-    );
-  };
+  const selTglBayar = (d: Deal) => <SelTglBayar d={d} invoices={invoices} onUbahDeal={onUbahDeal} onBuka={onBuka} />;
 
   // Fee dan SOW tidak diubah di sini: ikut invoice di Endorsement (angka fee membuka invoice-nya)
   const isiFee = (d: Deal) =>
