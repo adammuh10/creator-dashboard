@@ -156,6 +156,21 @@ export function alurOf(k: Pick<Konten, "alur" | "gerbang">): Langkah[] {
 }
 export const beres = (k: Konten) => k.stage >= alurOf(k).length;
 export const langkahOf = (k: Konten): Langkah | undefined => alurOf(k)[k.stage];
+/** Warna label status konten, seperti opsi status di Notion: tiap status punya warna sendiri (nama sama = warna sama). */
+const WARNA_LANGKAH: Record<string, string> = {
+  storyline: "#8b8d98", // abu
+  "kirim-sl": "#d6409f", // pink
+  "dp-awal": "#f76b15", // oranye
+  "dp-sl": "#f76b15",
+  barang: "#a18072", // cokelat
+  take: "#3e7bfa", // biru
+  draft: "#12a594", // teal
+  "kirim-draft": "#e2a400", // kuning
+  posting: "#8e4ec6", // ungu
+};
+export const WARNA_SELESAI = "#30a46c"; // hijau
+export const warnaLangkah = (l?: Pick<Langkah, "id"> | null) => (l ? WARNA_LANGKAH[l.id] ?? "#8b8d98" : WARNA_SELESAI);
+export const warnaStatus = (k: Konten) => (beres(k) ? WARNA_SELESAI : warnaLangkah(langkahOf(k)));
 export const idxLangkah = (k: Pick<Konten, "alur" | "gerbang">, id: string) => alurOf(k).findIndex((l) => l.id === id);
 /** Jatuh tempo langkah yang sedang dikerjakan; kosong kalau tanggal posting dan tenggat belum diisi. */
 export const dueOf = (k: Konten): string | undefined => k.tenggat ?? (k.date ? addDays(k.date, langkahOf(k)?.off ?? 0) : undefined);

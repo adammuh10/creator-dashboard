@@ -24,14 +24,11 @@ import { Icon } from "../ui/Icon";
 import { PilihanSel, SelEdit } from "../ui/SelEdit";
 import { KalenderTanggal, tglAngka } from "../ui/Tanggal";
 import { akunDari, useAkunSaya } from "@/lib/akun";
-import { alurOf, beres, keLangkah, labelTayang, lamaMenunggu, langkahOf, macetHari, pesanMacet, telatHari, type Konten } from "@/lib/tugas";
+import { alurOf, beres, warnaLangkah, warnaStatus, keLangkah, labelTayang, lamaMenunggu, langkahOf, macetHari, pesanMacet, telatHari, type Konten } from "@/lib/tugas";
 import type { Format, Platform } from "@/lib/types";
 
 const tint = (c: string, n: number) => `color-mix(in oklab, ${c} ${n}%, var(--card))`;
 const MERAH = "#e5484d";
-const HIJAU = "#30a46c";
-const KUNING = "#ffb224";
-const BIRU = "#3e7bfa";
 // baris selang-seling: sedikit warna aksen palet, buram supaya kolom pertama yang menempel tetap menutup isi di belakangnya
 const ZEBRA = "color-mix(in oklab, var(--accent) 6%, var(--card))";
 // isian di panel: 16px di HP supaya iPhone tidak zoom
@@ -40,8 +37,8 @@ const labelInp = "mb-1 block text-[12px] font-semibold text-ink-2 sm:text-[11.5p
 
 type Saring = "semua" | "endorse" | "daily";
 
-/** Urutan baris = urutan status konten (seperti grup status di Notion); Selesai paling bawah. */
-const URUT_STATUS = ["dp-awal", "storyline", "kirim-sl", "dp-sl", "barang", "take", "draft", "kirim-draft", "posting"];
+/** Urutan baris: yang paling dekat ke langkah terakhir paling atas (Siap posting dulu), Selesai paling bawah. */
+const URUT_STATUS = ["posting", "kirim-draft", "draft", "take", "barang", "dp-sl", "kirim-sl", "storyline", "dp-awal"];
 const posisiStatus = (k: Konten) => {
   if (beres(k)) return 99;
   const i = URUT_STATUS.indexOf(langkahOf(k)?.id ?? "");
@@ -129,7 +126,7 @@ function IsiStatus({ k, tutup, onUbah, onOpen }: { k: Konten; tutup: () => void;
       judul="Ubah status konten"
       opsi={[...a, null].map((x, i) => ({
         kunci: x?.id ?? "selesai",
-        isi: <Pill warna={x === null ? HIJAU : x.tunggu ? KUNING : BIRU} titik>{x?.nama ?? "Selesai"}</Pill>,
+        isi: <Pill warna={warnaLangkah(x)} titik>{x?.nama ?? "Selesai"}</Pill>,
         aktif: i === sekarang,
         onPilih: () => {
           if (i === sekarang) return tutup();
@@ -257,7 +254,7 @@ export function TugasTabel({ list, deals, invoices, onOpen, onUbah, onUbahDeal, 
         onBuka={onBuka}
         isi={
           <span className="block min-w-0">
-            <Pill warna={telat || macet ? MERAH : beres(k) ? HIJAU : k.menunggu ? KUNING : BIRU} titik>
+            <Pill warna={warnaStatus(k)} titik>
               {beres(k) ? "Selesai" : l?.nama}
               {k.revisi && !beres(k) ? " (revisi)" : ""}
             </Pill>

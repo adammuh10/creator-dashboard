@@ -248,7 +248,7 @@ export const masukAntara = (deals: Deal[], a: string, b: string) =>
 
 /** Pilihan status bayar sesuai jenis kerja sama. `k` = kunci pilihan, `pendek` = label sempit untuk HP. */
 export interface OpsiBayar { k: string; l: string; pendek: string; c: string }
-const W_ABU = "#8b8d98", W_BIRU = "#3e7bfa", W_UNGU = "#8e4ec6", W_HIJAU = "#30a46c", W_MERAH = "#e5484d";
+const W_ABU = "#8b8d98", W_BIRU = "#3e7bfa", W_UNGU = "#8e4ec6", W_HIJAU = "#30a46c", W_MERAH = "#e5484d", W_ORANYE = "#f76b15";
 export function opsiBayar(d: Deal): OpsiBayar[] {
   if (isBarter(d))
     return [
@@ -261,7 +261,7 @@ export function opsiBayar(d: Deal): OpsiBayar[] {
     { k: "belum", l: "Belum ditagih", pendek: "Belum tagih", c: W_ABU },
     ...(d.dp
       ? [
-          { k: "dp-tagih", l: `DP ${p}% ditagih`, pendek: "DP ditagih", c: W_BIRU },
+          { k: "dp-tagih", l: `DP ${p}% ditagih`, pendek: "DP ditagih", c: W_ORANYE },
           { k: "dp", l: `DP ${p}% masuk`, pendek: "DP masuk", c: W_UNGU },
           { k: "tagih", l: "Pelunasan ditagih", pendek: "Sisa ditagih", c: W_BIRU },
         ]

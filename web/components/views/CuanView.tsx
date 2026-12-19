@@ -329,7 +329,7 @@ function DealForm({ open, awal, kunciSow, onClose, onSave }: { open: boolean; aw
       >
         <div className="grid grid-cols-2 gap-2">
           <Field label="Brand"><input id="deal-brand" className={inputCls} value={d.brand} onChange={(e) => setD({ ...d, brand: e.target.value })} placeholder="mis. GlowLab" /></Field>
-          <Field label="Tanggal posting"><TanggalInput id="deal-tgl" label="Tanggal posting" value={d.postDate || undefined} kosong="Isi saat mau posting" onChange={(v) => setD({ ...d, postDate: v ?? "" })} /></Field>
+          <Field label="Tanggal posting (opsional)"><TanggalInput id="deal-tgl" label="Tanggal posting" value={d.postDate || undefined} kosong="Isi saat mau posting" onChange={(v) => setD({ ...d, postDate: v ?? "" })} /></Field>
         </div>
         <div>
           <p className="mb-1 text-[12px] font-medium text-ink-2">Dibayar dengan</p>
@@ -448,7 +448,7 @@ export function CuanView() {
     const n = invs.length + 1;
     // invoice DP dan pelunasan tetap memuat SOW lengkap; yang ditagih sebagian
     const bagian: Partial<Invoice> = tahap === "dp" ? { tahap, porsi: persenDP(d) } : tahap === "pelunasan" ? { tahap, dpDibayar: d.dpJumlah ?? dpNominal(d) } : {};
-    setEdit({ id: uid(), no: `${invPrefix()}${String(n).padStart(3, "0")}`, dealId: d.id, date: TODAY, dueDays: tahap === "dp" ? 7 : 14, items: d.items, billTo: d.billTo, pajak: tahap === "dp" ? "none" : "pph21", grossUp: false, view: "rinci", status: "Draft", ...bagian });
+    setEdit({ id: uid(), no: `${invPrefix()}${String(n).padStart(3, "0")}`, dealId: d.id, date: TODAY, dueDays: tahap === "dp" ? 7 : 14, items: d.items, billTo: d.billTo, pajak: "none", grossUp: false, view: "rinci", status: "Draft", ...bagian });
   };
   const simpan = (v: Invoice) => {
     setInvs((l) => (l.some((x) => x.id === v.id) ? l.map((x) => (x.id === v.id ? v : x)) : [v, ...l]));

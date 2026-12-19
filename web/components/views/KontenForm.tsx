@@ -48,6 +48,7 @@ import {
   type Konten,
   type Prioritas,
   jamSekarang,
+  warnaStatus as warnaStatusKonten,
 } from "@/lib/tugas";
 import type { Format, Platform, Post } from "@/lib/types";
 
@@ -582,7 +583,7 @@ export function KontenForm({
     <>
       <div>
         <span className="mb-1 flex items-center justify-between text-[12px] font-medium text-ink-2">
-          {kunci ? "Tanggal posting · dari Endorsement" : "Tanggal posting"}
+          {kunci ? "Tanggal posting · dari Endorsement" : "Tanggal posting (opsional)"}
           {kunci && <button type="button" onClick={() => setBuka(true)} className="font-semibold text-link">Ubah</button>}
         </span>
         <TanggalInput label="Tanggal posting" disabled={kunci} value={k.date || undefined} kosong="Isi saat mau posting" onChange={(v) => set("date", v ?? "")} />
@@ -827,7 +828,8 @@ export function KontenForm({
   ) : null;
 
   // warna status sama dengan label di tabel: biru dikerjakan, kuning menunggu brand, merah telat, hijau selesai
-  const warnaStatus = tuntas ? HIJAU : macet > 0 || telatHari(k) > 0 ? MERAH : k.menunggu ? KUNING : "#3e7bfa";
+  // warna kartu = warna status (sama dengan label di tabel); telat/macet ditandai pesan merah di bawahnya
+  const warnaStatus = warnaStatusKonten(k);
   const panelStatus = (
     <div className="rounded-2xl border p-4 sm:p-5" style={{ background: tint(warnaStatus, 9), borderColor: tint(warnaStatus, 35) }}>
       <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-2">
